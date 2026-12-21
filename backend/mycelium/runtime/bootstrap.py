@@ -1,0 +1,26 @@
+"""Day-0 organism for the seed company: one Orchestrator + the Payout Reconciler cell (the vertical slice)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+
+from ..contracts.cell import CellRole
+from ..contracts.config import CompanyConfig
+from .organism import Organism
+
+
+def bootstrap(config: CompanyConfig, db_path: str | Path = ":memory:", *, sim_start: datetime | None = None,
+              world=None) -> Organism:
+    """Open (or create) the organism. Idempotent: on restart the persisted cells are reused."""
+    org = Organism(config, db_path, sim_start=sim_start, world=world)
+    if org.cell_by_kind("orchestrator") is None:
+        orch = org.spawn_cell("orchestrator", name="Orchestrator", role=CellRole.ORCHESTRATOR,
+                              partition_id="global", capabilities=["org.route"], cell_id="cell_orchestrator")
+    else:
+        orch = org.cell_by_kind("orchestrator")
+    if org.cell_by_kind("payout_reconciler") is None:
+        org.spawn_cell("payout_reconciler", name="Payout Reconciler", role=CellRole.WORKER,
+                       partition_id="dept:finance", parent_id=orch.id, cell_id="cell_payout_reconciler",
+                       capabilities=["payout.reconcile", "payout.raise_dispute"])
+    return org

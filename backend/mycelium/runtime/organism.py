@@ -1,0 +1,226 @@
+"""The organism runtime: wires stores, cells and PolicyGuard; the only place side effects happen.
+
+Flow:  task -> Orchestrator routes -> cell.handle() PROPOSES DecisionRecords -> ledger + evidence links
+       -> RuntimeContext.execute(): PolicyGuard -> AUTO (cell.apply) | PENDING (owner) | DENIED
+       Owner: approve() / reject() / set_dial().  Everything persists in SQLite, so a restart resumes.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+
+from ..contracts.cell import Autonomy, Cell, CellRole, CellStatus, Task
+from ..contracts.common import new_id, utcnow
+from ..contracts.config import CompanyConfig
+from ..contracts.decision import ApprovalStatus, CostEntry, DecisionRecord
+from ..contracts.events import Event, EventType
+from ..contracts.hivemind import MemoryItem
+from ..contracts.policy import ConfigPolicyGuard, Executor, Verdict
+from ..store import Database, SqliteCostLedger, SqliteDecisionLedger, SqliteEventBus, SqliteHivemind, SqliteKV
+from .clock import SimClock
+
+
+class UnknownTask(LookupError):
+    pass
+
+
+class RuntimeContext:
+    """CellContext implementation handed to a cell for one task."""
+
+    def __init__(self, org: "Organism", cell: Cell):
+        self.org, self.cell, self.company_id = org, cell, org.config.id
+
+    hivemind = property(lambda self: self.org.hivemind)
+    bus = property(lambda self: self.org.bus)
+    world = property(lambda self: self.org.world)
+    guard = property(lambda self: self.org.guard)
+    costs = property(lambda self: self.org.costs)
+    clock = property(lambda self: self.org.clock)
+    config = property(lambda self: self.org.config)
+
+    def now(self) -> datetime:
+        return self.org.clock.now()
+
+    def record_cost(self, *, model: str, tokens_in: int = 0, tokens_out: int = 0, cost_usd: float = 0.0,
+                    decision_id: str | None = None, purpose: str = "") -> CostEntry:
+        entry = CostEntry(id=new_id("cost"), company_id=self.company_id, cell_id=self.cell.id,
+                          decision_id=decision_id, model=model, tokens_in=tokens_in, tokens_out=tokens_out,
+                          cost_usd=cost_usd, wall_time=utcnow(), purpose=purpose)
+        self.org.costs.record(entry)
+        self.org.emit(EventType.COST_RECORDED, self.cell.id, entry.model_dump(mode="json"))
+        return entry
+
+    async def execute(self, decision: DecisionRecord) -> DecisionRecord:
+        return await self.org.execute(decision)
+
+
+class Organism:
+    def __init__(self, config: CompanyConfig, db_path: str | Path = ":memory:", *, world=None,
+                 sim_start: datetime | None = None, runtimes: dict[str, type] | None = None):
+        from ..cells import RUNTIMES  # late import: cells depend on runtime-free contracts only
+
+        self.config = config
+        self.db = Database(db_path)
+        self.kv = SqliteKV(self.db)
+        self.bus = SqliteEventBus(self.db)
+        self.clock = SimClock(self.kv, config.id, sim_start or utcnow())
+        self.hivemind = SqliteHivemind(self.db, config.partitions, self.bus.emitter(self.clock.now))
+        self.ledger = SqliteDecisionLedger(self.db)
+        self.costs = SqliteCostLedger(self.db)
+        self.guard = ConfigPolicyGuard(config)
+        self.world = world
+        self.runtime_types = runtimes or RUNTIMES
+        self.cells: dict[str, Cell] = {}
+        self.runtimes: dict[str, object] = {}
+        for raw in self.kv.get(config.id, "cells", []):
+            self._attach(Cell.model_validate(raw["cell"]), raw["kind"])
+
+    # ------------------------------------------------------------------ cells
+    def _attach(self, cell: Cell, kind: str) -> None:
+        self.cells[cell.id] = cell
+        self.runtimes[cell.id] = self.runtime_types[kind](cell)
+
+    def _save_cells(self) -> None:
+        self.kv.set(self.config.id, "cells", [
+            {"kind": self.runtimes[c.id].kind, "cell": c.model_dump(mode="json")} for c in self.cells.values()])
+
+    def default_dials(self, capabilities: list[str]) -> dict[str, Autonomy]:
+        dials = {}
+        for cap in capabilities:
+            match = [p for p in self.config.autonomy_defaults if cap.startswith(p)]
+            dials[cap] = self.config.autonomy_defaults[max(match, key=len)] if match else Autonomy.SUGGEST
+        return dials
+
+    def spawn_cell(self, kind: str, *, name: str, role: CellRole, partition_id: str, capabilities: list[str],
+                   parent_id: str | None = None, cell_id: str | None = None, model: str | None = None) -> Cell:
+        """Create a cell. Used by bootstrap now and by the evolution engine (SPLIT/FEDERATE) later."""
+        self.config.partition(partition_id)  # raises on unknown partition
+        extra = {"model": model} if model else {}
+        cell = Cell(id=cell_id or new_id("cell"), company_id=self.config.id, name=name, role=role,
+                    parent_id=parent_id, partition_id=partition_id, capabilities=capabilities,
+                    autonomy=self.default_dials(capabilities), **extra)
+        self._attach(cell, kind)
+        self._save_cells()
+        return cell
+
+    def cell_by_kind(self, kind: str) -> Cell | None:
+        return next((self.cells[i] for i, rt in self.runtimes.items() if rt.kind == kind), None)
+
+    def set_dial(self, cell_id: str, capability: str, level: Autonomy, *, by: str = "owner", reason: str = "") -> Cell:
+        """Owner turns the autonomy dial (axis 2). Logged as control.changed for the glass box."""
+        cell = self.cells[cell_id]
+        before = cell.dial(capability)
+        cell = cell.model_copy(update={"autonomy": {**cell.autonomy, capability: Autonomy(level)}})
+        self.cells[cell_id] = cell
+        self.runtimes[cell_id].cell = cell
+        self._save_cells()
+        self.emit(EventType.CONTROL_CHANGED, cell_id, {
+            "capability": capability, "from": before.name, "to": Autonomy(level).name, "by": by,
+            "reason": reason or f"{by} set the dial"})
+        return cell
+
+    # ------------------------------------------------------------------ events
+    def emit(self, etype: EventType, source_cell_id: str | None, payload: dict, partition_id: str = "global") -> Event:
+        return self.bus.publish_nowait(Event(id=new_id("evt"), company_id=self.config.id, type=etype,
+                                             source_cell_id=source_cell_id, partition_id=partition_id,
+                                             payload=payload, sim_time=self.clock.now()))
+
+    # ------------------------------------------------------------------ memory in
+    def ingest(self, items: list[MemoryItem], actor_cell_id: str | None = None) -> list[str]:
+        """Front-door data load (orders, payouts, driver data). Idempotent on item id."""
+        actor = actor_cell_id or (self.cell_by_kind("orchestrator") or Cell.model_construct(id="system")).id
+        out = []
+        for item in items:
+            try:
+                self.hivemind.read(item.id, item.partition_id)
+                out.append(item.id)  # already there (restart / re-seed)
+            except KeyError:
+                out.append(self.hivemind.write(item, actor))
+        return out
+
+    # ------------------------------------------------------------------ tasks
+    def route(self, task: Task) -> Cell:
+        for cid, rt in self.runtimes.items():
+            if self.cells[cid].status == CellStatus.ACTIVE and any(task.kind.startswith(p) for p in rt.task_prefixes):
+                return self.cells[cid]
+        raise UnknownTask(f"no active cell handles {task.kind!r}")
+
+    async def submit(self, task: Task) -> list[DecisionRecord]:
+        cell = self.route(task)
+        orch = self.cell_by_kind("orchestrator")
+        self.emit(EventType.TASK_RECEIVED, orch.id if orch else None,
+                  {"task": task.model_dump(mode="json"), "routed_to": cell.id, "routed_to_name": cell.name},
+                  task.partition_id)
+        ctx = RuntimeContext(self, cell)
+        proposed = await self.runtimes[cell.id].handle(task, ctx)
+        done = []
+        for rec in proposed:
+            self.ledger.put(rec)
+            if rec.evidence_memory_ids:
+                self.hivemind.link(rec.id, rec.evidence_memory_ids)
+            self.emit(EventType.DECISION_PROPOSED, rec.cell_id, _brief(rec), rec.partition_id)
+            done.append(await ctx.execute(rec))
+        return done
+
+    async def execute(self, rec: DecisionRecord) -> DecisionRecord:
+        """PolicyGuard gate. The ONLY path from a proposal to a side effect."""
+        cell = self.cells[rec.cell_id]
+        verdict = self.guard.check(cell, rec.proposed_action)
+        rec = rec.model_copy(update={"policy": verdict})
+        if verdict.verdict == Verdict.DENY:
+            rec = rec.model_copy(update={"approval_status": ApprovalStatus.DENIED, "resolved_at": self.clock.now()})
+            self.ledger.put(rec)
+            self.emit(EventType.DECISION_DENIED, rec.cell_id, _brief(rec), rec.partition_id)
+            return rec
+        if verdict.verdict == Verdict.REQUIRE_APPROVAL:
+            rec = rec.model_copy(update={"approval_status": ApprovalStatus.PENDING})
+            self.ledger.put(rec)
+            return rec
+        return await self._apply(rec, approved_by=f"cell:{cell.id}", status=ApprovalStatus.AUTO)
+
+    async def _apply(self, rec: DecisionRecord, *, approved_by: str, status: ApprovalStatus) -> DecisionRecord:
+        effect = await self.runtimes[rec.cell_id].apply(rec, RuntimeContext(self, self.cells[rec.cell_id]))
+        rec = rec.model_copy(update={"approval_status": ApprovalStatus.EXECUTED if status != ApprovalStatus.AUTO
+                                     else ApprovalStatus.AUTO, "approved_by": approved_by,
+                                     "resolved_at": self.clock.now()})
+        self.ledger.put(rec)
+        self.emit(EventType.DECISION_EXECUTED, rec.cell_id, {**_brief(rec), "effect": effect}, rec.partition_id)
+        return rec
+
+    def pending(self) -> list[DecisionRecord]:
+        return self.ledger.list(self.config.id, status=ApprovalStatus.PENDING, limit=500)
+
+    async def approve(self, decision_id: str, *, by: str = "owner") -> DecisionRecord:
+        rec = self.ledger.get(decision_id)
+        if rec.approval_status != ApprovalStatus.PENDING:
+            raise ValueError(f"{decision_id} is {rec.approval_status.value}, not pending")
+        self.emit(EventType.DECISION_APPROVED, rec.cell_id, {**_brief(rec), "by": by}, rec.partition_id)
+        if rec.policy and rec.policy.executor == Executor.HUMAN:
+            # SUGGEST: the cell only drafted; the human does it. Record the yes, no machine side effect.
+            rec = rec.model_copy(update={"approval_status": ApprovalStatus.APPROVED, "approved_by": by,
+                                         "resolved_at": self.clock.now()})
+            self.ledger.put(rec)
+            return rec
+        return await self._apply(rec, approved_by=by, status=ApprovalStatus.APPROVED)
+
+    async def reject(self, decision_id: str, *, by: str = "owner", reason: str = "") -> DecisionRecord:
+        rec = self.ledger.get(decision_id)
+        if rec.approval_status != ApprovalStatus.PENDING:
+            raise ValueError(f"{decision_id} is {rec.approval_status.value}, not pending")
+        rec = rec.model_copy(update={"approval_status": ApprovalStatus.REJECTED, "approved_by": by,
+                                     "resolved_at": self.clock.now()})
+        self.ledger.put(rec)
+        self.emit(EventType.DECISION_REJECTED, rec.cell_id, {**_brief(rec), "by": by, "reason": reason},
+                  rec.partition_id)
+        return rec
+
+    def close(self) -> None:
+        self.db.close()
+
+
+def _brief(rec: DecisionRecord) -> dict:
+    return {"decision_id": rec.id, "decision_type": rec.decision_type, "capability": rec.capability,
+            "status": rec.approval_status.value, "action": rec.proposed_action.kind,
+            "amount": str(rec.proposed_action.amount.amount) if rec.proposed_action.amount else None,
+            "verdict": rec.policy.verdict.value if rec.policy else None}
