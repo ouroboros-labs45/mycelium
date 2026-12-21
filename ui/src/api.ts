@@ -5,7 +5,7 @@ export class ApiError extends Error {
 }
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, {
+  const res = await fetch(path.replace(/^\//, ""), {  // relative: works behind a /port/N/ prefix
     ...init,
     headers: init?.body ? { "content-type": "application/json" } : undefined,
   });
