@@ -1,0 +1,71 @@
+{
+ "retrieved": "2026-12-22",
+ "coverage_start": "2026-12-13",
+ "coverage_end": "2027-01-31",
+ "note": "India men's home internationals. Coverage window = days for which fixtures were checked; outside it the feed reports 'no match' with real=false. Jan 21+ Tests (Australia) start 09:30 IST: no evening effect, listed for completeness.",
+ "matches": [
+  {
+   "date": "2026-12-22",
+   "start_hour_ist": 19.0,
+   "format": "T20I",
+   "label": "India v Sri Lanka 1st T20I",
+   "venue": "Rajkot",
+   "real": true,
+   "source": "Wikipedia 'Sri Lankan cricket team in India in 2026-27' (page last edited 20 Dec 2026), retrieved 2026-12-22; kick-off time as listed, time zone not stated on page (IST assumed)"
+  },
+  {
+   "date": "2026-12-24",
+   "start_hour_ist": 19.0,
+   "format": "T20I",
+   "label": "India v Sri Lanka 2nd T20I",
+   "venue": "Cuttack",
+   "real": true,
+   "source": "Wikipedia 'Sri Lankan cricket team in India in 2026-27' (page last edited 20 Dec 2026), retrieved 2026-12-22; kick-off time as listed, time zone not stated on page (IST assumed)"
+  },
+  {
+   "date": "2026-12-27",
+   "start_hour_ist": 19.0,
+   "format": "T20I",
+   "label": "India v Sri Lanka 3rd T20I",
+   "venue": "Pune",
+   "real": true,
+   "source": "Wikipedia 'Sri Lankan cricket team in India in 2026-27' (page last edited 20 Dec 2026), retrieved 2026-12-22; kick-off time as listed, time zone not stated on page (IST assumed)"
+  },
+  {
+   "date": "2027-01-03",
+   "start_hour_ist": 14.0,
+   "format": "ODI",
+   "label": "India v Zimbabwe 1st ODI (day/night)",
+   "venue": "Kolkata",
+   "real": true,
+   "source": "Wikipedia 'Zimbabwean cricket team in India in 2026-27' (BCCI-confirmed fixtures, page last edited 2026-12-17), retrieved 2026-12-22; kick-off time as listed, time zone not stated on page (IST assumed)"
+  },
+  {
+   "date": "2027-01-06",
+   "start_hour_ist": 14.0,
+   "format": "ODI",
+   "label": "India v Zimbabwe 2nd ODI (day/night)",
+   "venue": "Hyderabad",
+   "real": true,
+   "source": "Wikipedia 'Zimbabwean cricket team in India in 2026-27' (BCCI-confirmed fixtures, page last edited 2026-12-17), retrieved 2026-12-22; kick-off time as listed, time zone not stated on page (IST assumed)"
+  },
+  {
+   "date": "2027-01-09",
+   "start_hour_ist": 14.0,
+   "format": "ODI",
+   "label": "India v Zimbabwe 3rd ODI (day/night)",
+   "venue": "Mumbai",
+   "real": true,
+   "source": "Wikipedia 'Zimbabwean cricket team in India in 2026-27' (BCCI-confirmed fixtures, page last edited 2026-12-17), retrieved 2026-12-22; kick-off time as listed, time zone not stated on page (IST assumed)"
+  },
+  {
+   "date": "2027-01-21",
+   "start_hour_ist": 9.5,
+   "format": "Test",
+   "label": "India v Australia 1st Test day 1",
+   "venue": "Nagpur",
+   "real": true,
+   "source": "Wikipedia 'Australian cricket team in India in 2026-27' via search, retrieved 2026-12-22; 09:30 IST"
+  }
+ ]
+}
