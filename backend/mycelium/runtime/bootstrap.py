@@ -1,4 +1,4 @@
-"""Day-0 organism for the seed company: one Orchestrator + the Payout Reconciler cell (the vertical slice)."""
+"""Day-0 organism for the seed company: Orchestrator + Payout Reconciler + Prep Forecaster (the vertical slice)."""
 
 from __future__ import annotations
 
@@ -23,4 +23,8 @@ def bootstrap(config: CompanyConfig, db_path: str | Path = ":memory:", *, sim_st
         org.spawn_cell("payout_reconciler", name="Payout Reconciler", role=CellRole.WORKER,
                        partition_id="dept:finance", parent_id=orch.id, cell_id="cell_payout_reconciler",
                        capabilities=["payout.reconcile", "payout.raise_dispute"])
+    if org.cell_by_kind("prep_forecaster") is None:
+        org.spawn_cell("prep_forecaster", name="Prep Forecaster", role=CellRole.WORKER,
+                       partition_id="dept:kitchen", parent_id=orch.id, cell_id="cell_prep_forecaster",
+                       capabilities=["prep.set_quantities"])
     return org

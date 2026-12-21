@@ -73,7 +73,7 @@ def test_approve_executes_and_survives_restart(setup):
 
     org2 = bootstrap(cfg, db, sim_start=datetime(2030, 1, 1, tzinfo=timezone.utc))
     assert org2.clock.now() == START
-    assert set(org2.cells) == {"cell_orchestrator", "cell_payout_reconciler"}
+    assert set(org2.cells) == {"cell_orchestrator", "cell_payout_reconciler", "cell_prep_forecaster"}
     assert org2.cells["cell_payout_reconciler"].dial("payout.raise_dispute") == Autonomy.AUTO
     assert org2.ledger.get(d.id).approval_status == ApprovalStatus.EXECUTED
     assert len(org2.bus.replay(cfg.id)) == n_events

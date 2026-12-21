@@ -170,6 +170,24 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         evs = org().bus.replay(org().config.id, since_seq=since)
         return [dump(e) for e in evs[:limit]]
 
+    @app.get("/api/forecast")
+    def forecast(outlet_id: str | None = None):
+        """Latest Prep Forecaster decision with its World Engine prediction and the drivers it stood on."""
+        recs = [r for r in org().ledger.list(org().config.id, decision_type="prep.quantity")
+                if r.world_prediction and (outlet_id is None or r.proposed_action.params.get("outlet_id") == outlet_id)]
+        if not recs:
+            raise HTTPException(404, "no forecast yet: POST /api/tasks {kind: prep.forecast}")
+        rec = max(recs, key=lambda r: r.created_at)
+        drivers = []
+        snap_id = rec.proposed_action.params.get("driver_snapshot_memory_id")
+        if snap_id:
+            import json
+            used = set(rec.world_prediction.drivers_used)
+            for d in json.loads(org().hivemind.read(snap_id, rec.partition_id).content):
+                stem = ".".join(d["driver"].split(".")[:2])
+                drivers.append({**d, "label": d["driver"], "used": d["driver"] in used or stem in used})
+        return {"decision": dump(rec), "prediction": dump(rec.world_prediction), "drivers": drivers}
+
     @app.post("/api/demo/seed-week")
     def seed_week(body: SeedIn):
         """Load one SYNTHETIC week of orders + payout statements (idempotent)."""
