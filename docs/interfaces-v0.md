@@ -1,6 +1,6 @@
 # Mycelium interfaces v0
 
-Status: **friend-a SIGNED OFF 2026-12-21; awaiting Minhaj OK** (then v0 is frozen). Built on friend-a's Step 1 draft (21 Dec).
+Status: **SIGNED OFF v0, FROZEN** (friend-a 2026-12-21 19:13 IST, Minhaj 2026-12-21 20:21 IST). Changes after this need a v0.x note + both OKs. Built on friend-a's Step 1 draft (21 Dec).
 Source of truth in code: `backend/mycelium/contracts/` (pydantic v2 models + `typing.Protocol`s).
 If this doc and the code disagree, the code wins and this doc gets fixed in the same commit.
 
