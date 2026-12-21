@@ -11,3 +11,6 @@ dist/
 !*.enc.env
 .DS_Store
 *.egg-info/
+backend/var/
+ui/node_modules/
+ui/dist/

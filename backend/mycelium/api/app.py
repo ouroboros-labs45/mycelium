@@ -1,0 +1,185 @@
+"""Glass-box HTTP API (FastAPI). Binds 127.0.0.1 only (see run.py).
+
+The owner sees everything the organism did: org graph + dials, decision ledger -> evidence trace,
+pending approvals, cost meter, event timeline. Residency still applies: evidence is read with the
+decision's own partition, so a UAE decision's evidence never flows through an India requester.
+"""
+
+from __future__ import annotations
+
+import os
+from contextlib import asynccontextmanager
+from datetime import date
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from ..contracts import Autonomy, Task
+from ..contracts.common import new_id
+from ..runtime import Organism, UnknownTask, bootstrap
+from ..seed import load_company
+
+DEFAULT_DB = Path(__file__).resolve().parents[2] / "var" / "mycelium.db"
+UI_DIST = Path(__file__).resolve().parents[3] / "ui" / "dist"
+
+
+def dump(m) -> dict:
+    return m.model_dump(mode="json")
+
+
+def memory_card(m) -> dict:
+    d = dump(m)
+    if len(d.get("content") or "") > 600:
+        d["content_preview"] = d["content"][:600]
+        d["content"] = None
+        d["content_truncated"] = True
+    return d
+
+
+class TaskIn(BaseModel):
+    kind: str
+    payload: dict = {}
+
+
+class DialIn(BaseModel):
+    capability: str
+    level: Autonomy | str
+    reason: str = ""
+
+
+class RejectIn(BaseModel):
+    reason: str = ""
+
+
+class SeedIn(BaseModel):
+    seed: int = 7
+    week_start: date = date(2026, 12, 14)
+
+
+def create_app(db_path: str | Path | None = None, *, organism: Organism | None = None) -> FastAPI:
+    state: dict = {}
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        if organism is not None:
+            state["org"] = organism
+        else:
+            path = Path(db_path or os.environ.get("MYCELIUM_DB", DEFAULT_DB))
+            path.parent.mkdir(parents=True, exist_ok=True)
+            state["org"] = bootstrap(load_company(), path)
+        yield
+        if organism is None:
+            state["org"].close()
+
+    app = FastAPI(title="Mycelium glass box", version="0.1", lifespan=lifespan)
+    app.add_middleware(CORSMiddleware, allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
+                       allow_methods=["*"], allow_headers=["*"])
+
+    def org() -> Organism:
+        return state["org"]
+
+    def get_decision(decision_id: str):
+        try:
+            return org().ledger.get(decision_id)
+        except KeyError:
+            raise HTTPException(404, f"no decision {decision_id}")
+
+    @app.get("/api/health")
+    def health():
+        o = org()
+        return {"ok": True, "company": o.config.id, "sim_time": o.clock.now().isoformat()}
+
+    @app.get("/api/org")
+    def org_graph():
+        o = org()
+        cells = [{**dump(c), "kind": o.runtimes[c.id].kind} for c in o.cells.values()]
+        return {"company": {"id": o.config.id, "name": o.config.name, "synthetic": True},
+                "sim_time": o.clock.now().isoformat(), "cells": cells,
+                "partitions": [dump(p) for p in o.config.partitions],
+                "human_touch_lines": [dump(h) for h in o.config.human_touch_lines],
+                "reward_weights": o.config.reward_weights}
+
+    @app.get("/api/decisions")
+    def decisions(status: str | None = None, cell_id: str | None = None, limit: int = 200):
+        recs = org().ledger.list(org().config.id, cell_id=cell_id)
+        if status:
+            recs = [r for r in recs if r.approval_status.value == status]
+        recs.sort(key=lambda r: r.created_at, reverse=True)
+        return [dump(r) for r in recs[:limit]]
+
+    @app.get("/api/decisions/{decision_id}")
+    def decision(decision_id: str):
+        rec = get_decision(decision_id)
+        trace = org().hivemind.trace(decision_id, rec.partition_id)
+        return {"decision": dump(rec), "evidence": [memory_card(m) for m in trace]}
+
+    @app.post("/api/decisions/{decision_id}/approve")
+    async def approve(decision_id: str):
+        get_decision(decision_id)
+        try:
+            return dump(await org().approve(decision_id))
+        except ValueError as e:
+            raise HTTPException(409, str(e))
+
+    @app.post("/api/decisions/{decision_id}/reject")
+    async def reject(decision_id: str, body: RejectIn):
+        get_decision(decision_id)
+        try:
+            return dump(await org().reject(decision_id, reason=body.reason))
+        except ValueError as e:
+            raise HTTPException(409, str(e))
+
+    @app.post("/api/cells/{cell_id}/dial")
+    def set_dial(cell_id: str, body: DialIn):
+        level = body.level if isinstance(body.level, Autonomy) else Autonomy[str(body.level).upper()]
+        try:
+            return dump(org().set_dial(cell_id, body.capability, level, reason=body.reason))
+        except KeyError as e:
+            raise HTTPException(404, str(e))
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+    @app.post("/api/tasks")
+    async def submit(body: TaskIn):
+        o = org()
+        try:
+            recs = await o.submit(Task(id=new_id("task"), company_id=o.config.id, kind=body.kind,
+                                       payload=body.payload))
+        except UnknownTask as e:
+            raise HTTPException(400, str(e))
+        return [dump(r) for r in recs]
+
+    @app.get("/api/memory/{memory_id}")
+    def memory(memory_id: str, as_partition: str = "dept:finance"):
+        try:
+            return dump(org().hivemind.read(memory_id, as_partition))
+        except KeyError:
+            raise HTTPException(404, f"no memory {memory_id}")
+        except PermissionError as e:
+            raise HTTPException(403, str(e))
+
+    @app.get("/api/costs")
+    def costs():
+        return org().costs.summary(org().config.id)
+
+    @app.get("/api/events")
+    def events(since: int = 0, limit: int = 500):
+        evs = org().bus.replay(org().config.id, since_seq=since)
+        return [dump(e) for e in evs[:limit]]
+
+    @app.post("/api/demo/seed-week")
+    def seed_week(body: SeedIn):
+        """Load one SYNTHETIC week of orders + payout statements (idempotent)."""
+        from ..synth import generate_week, to_memory_items
+        ids = org().ingest(to_memory_items(generate_week(body.seed, body.week_start), org().config.id))
+        return {"ingested": len(ids), "synthetic": True}
+
+    if UI_DIST.is_dir():
+        app.mount("/", StaticFiles(directory=UI_DIST, html=True), name="ui")
+    return app
+
+
+__all__ = ["create_app"]
