@@ -163,7 +163,14 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
 
     @app.get("/api/costs")
     def costs():
-        return org().costs.summary(org().config.id)
+        """Every cell, with tokens/USD from the cost ledger and decisions counted from the decision ledger."""
+        o = org()
+        spent = o.costs.summary(o.config.id)
+        counts: dict[str, int] = {}
+        for r in o.ledger.list(o.config.id, limit=100000):
+            counts[r.cell_id] = counts.get(r.cell_id, 0) + 1
+        return {cid: {"tokens": spent.get(cid, {}).get("tokens", 0), "cost_usd": spent.get(cid, {}).get("cost_usd", 0.0),
+                      "decisions": counts.get(cid, 0)} for cid in o.cells}
 
     @app.get("/api/events")
     def events(since: int = 0, limit: int = 500):

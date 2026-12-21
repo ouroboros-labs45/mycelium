@@ -1,0 +1,75 @@
+import type { Forecast } from "./types";
+import { fmtInr, fmtNum, fmtTime, humanize } from "./format";
+import { Card, Chip, StatusChip } from "./ui";
+
+export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; mock: boolean; onOpen: (id: string) => void }) {
+  const { prediction: p, decision: d, drivers } = forecast;
+  const o = p.outcomes;
+  const pct = Math.round(Math.max(0, Math.min(1, p.confidence)) * 100);
+  const prep = Number(d.proposed_action.params.biryani_portions ?? o.prep_portions);
+  const cap = o.capacity_portions;
+  const scaleMax = Math.max(cap ?? 0, o.portions_p90 ?? 0, prep || 0) * 1.05 || 1;
+  const at = (v: number) => `${Math.max(0, Math.min(100, (v / scaleMax) * 100))}%`;
+  const params = d.proposed_action.params as Record<string, unknown>;
+  const used = drivers.filter((x) => x.used);
+  const unused = drivers.filter((x) => !x.used);
+  const tip = (x: Forecast["drivers"][number]) =>
+    `${x.driver} = ${fmtNum(x.value)} ${x.unit}\n${x.real ? "REAL" : "ASSUMED"} · ${x.location} · ${x.day}\n${x.source_ref}`;
+  const chip = (x: Forecast["drivers"][number]) => (
+    <Chip key={x.driver} tone={x.real ? "green" : "amber"} title={tip(x)}>
+      <b>{x.real ? "REAL" : "ASSUMED"}</b> {x.label}
+    </Chip>
+  );
+  return (
+    <Card title="Prediction" right={mock ? <Chip tone="amber">mock data</Chip> : <span className="dim">{String(params.outlet_id ?? "")} · {String(params.day ?? "")}</span>}>
+      <div className="prep-head">
+        <div>
+          <div className="sub">Chosen prep</div>
+          <div className="prep-n">{fmtNum(prep)} <span className="dim">portions</span></div>
+        </div>
+        <button className="link" onClick={() => onOpen(d.id)} title="Open the decision">
+          <StatusChip status={d.approval_status} />
+        </button>
+      </div>
+
+      <div className="range" role="img" aria-label={`p10 ${o.portions_p10}, p50 ${o.portions_p50}, p90 ${o.portions_p90}, prep ${prep}`}>
+        <div className="range-track">
+          <div className="range-band" style={{ left: at(o.portions_p10), width: `calc(${at(o.portions_p90)} - ${at(o.portions_p10)})` }} />
+          <div className="range-p50" style={{ left: at(o.portions_p50) }} />
+          <div className="range-prep" style={{ left: at(prep) }} />
+          {cap != null && <div className="range-cap" style={{ left: at(cap) }} />}
+        </div>
+        <div className="range-key">
+          <span><i className="k-band" />p10–p90 {Math.round(o.portions_p10)}–{Math.round(o.portions_p90)}</span>
+          <span><i className="k-p50" />p50 {Math.round(o.portions_p50)}</span>
+          <span><i className="k-prep" />prep {fmtNum(prep)}</span>
+          {cap != null && <span><i className="k-cap" />capacity {fmtNum(cap)}</span>}
+        </div>
+      </div>
+
+      <dl className="kv">
+        {o.stockout_prob != null && <div><dt>Stock-out risk</dt><dd>{Math.round(o.stockout_prob * 100)}%</dd></div>}
+        {o.waste_kg_if_prep_p50 != null && <div><dt>Waste if p50</dt><dd>{fmtNum(o.waste_kg_if_prep_p50)} kg</dd></div>}
+        {o.waste_cost_inr_if_prep_p50 != null && <div><dt>Waste cost</dt><dd>{fmtInr(o.waste_cost_inr_if_prep_p50)}</dd></div>}
+      </dl>
+
+      <div className="conf" aria-label={`confidence ${pct}%`}>
+        <div className="conf-l"><span>Confidence</span><b>{pct}%</b></div>
+        <div className="bar"><div className="bar-f" style={{ width: `${pct}%` }} /></div>
+      </div>
+
+      <h3>Drivers <span className="dim">· {used.length} used of {drivers.length}</span></h3>
+      <div className="chips">{used.map(chip)}</div>
+      {unused.length > 0 && <div className="chips faded">{unused.map(chip)}</div>}
+
+      {p.assumptions.length > 0 && (
+        <>
+          <h3>Assumptions</h3>
+          <ul className="reasons small">{p.assumptions.map((a, i) => <li key={i}>{a}</li>)}</ul>
+        </>
+      )}
+      {p.rationale && <p className="sub" style={{ marginTop: 8 }}>{humanize(p.source)} model · {p.rationale}</p>}
+      <p className="sub">{fmtTime(d.created_at)} · prep sits at <b>suggest</b>: a human does the prep.</p>
+    </Card>
+  );
+}
