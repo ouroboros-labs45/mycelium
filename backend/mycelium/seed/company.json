@@ -1,0 +1,44 @@
+{
+  "id": "co_dum_pukht_demo",
+  "name": "Dum & Co. Biryani (SYNTHETIC demo company)",
+  "synthetic": true,
+  "partitions": [
+    {"id": "global", "kind": "global", "residency": "GLOBAL"},
+    {"id": "dept:finance", "kind": "dept", "residency": "IN", "parent_id": "global"},
+    {"id": "dept:kitchen", "kind": "dept", "residency": "IN", "parent_id": "global"},
+    {"id": "dept:procurement", "kind": "dept", "residency": "IN", "parent_id": "global"},
+    {"id": "branch:hyd-banjara", "kind": "branch", "residency": "IN", "parent_id": "global"},
+    {"id": "branch:hyd-gachibowli", "kind": "branch", "residency": "IN", "parent_id": "global"},
+    {"id": "branch:hyd-tolichowki", "kind": "branch", "residency": "IN", "parent_id": "global"},
+    {"id": "branch:hyd-kondapur", "kind": "branch", "residency": "IN", "parent_id": "global"},
+    {"id": "branch:dubai-karama", "kind": "branch", "residency": "UAE", "parent_id": "global"}
+  ],
+  "reward_weights": {
+    "margin": 0.30,
+    "cash": 0.20,
+    "customer": 0.20,
+    "waste": 0.10,
+    "staff_load": 0.10,
+    "compliance": 0.05,
+    "token_cost": 0.05
+  },
+  "human_touch_lines": [
+    {"id": "refund_over_2k", "description": "Refunds or payout write-offs of INR 2,000 or more need the owner's yes.",
+     "rule": "require_approval", "capabilities": ["payout."], "min_amount": "2000"},
+    {"id": "supplier_commit_50k", "description": "Any supplier commitment of INR 50,000 or more needs the owner's yes.",
+     "rule": "require_approval", "capabilities": ["procurement."], "min_amount": "50000"},
+    {"id": "price_change", "description": "Menu price changes are drafted by the organism, applied by a human.",
+     "rule": "human_only", "tags": ["pricing"]},
+    {"id": "udhaar_regular_clients", "description": "Never chase a catering client tagged 'family' (regulars on trust); the owner calls them personally.",
+     "rule": "forbid", "capabilities": ["udhaar."], "tags": ["family_client"]},
+    {"id": "uae_tax_filing", "description": "UAE VAT filings are prepared by the cell, submitted by the accountant.",
+     "rule": "human_only", "tags": ["tax_filing"]}
+  ],
+  "autonomy_defaults": {
+    "payout.reconcile": 2,
+    "payout.raise_dispute": 1,
+    "prep.set_quantities": 0,
+    "procurement.counter_offer": 0
+  },
+  "fx_to_inr": {"AED": 23.0}
+}
