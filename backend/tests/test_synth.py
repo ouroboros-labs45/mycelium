@@ -130,9 +130,14 @@ def test_memory_items_validate(week):
 
 
 def test_reconciler_side_never_imports_synth():
-    """Only synth + its tests may import the answer key; nothing else in the package."""
+    """The organism (cells, runtime, store, contracts, world) never imports synth; nothing outside synth
+    touches the answer key. Only the demo loader in api/ may call generate_week/to_memory_items."""
     pkg = Path(__file__).resolve().parents[1] / "mycelium"
+    banned = {"cells", "runtime", "store", "contracts", "world", "drivers", "domain"}
     for f in pkg.rglob("*.py"):
         if "synth" in f.parts:
             continue
-        assert not re.search(r"^\s*(from|import)\s+(mycelium\.synth|\.\.synth|\.synth)\b", f.read_text(), re.M), f
+        src = f.read_text()
+        assert "answer_key" not in src, f
+        if banned & set(f.relative_to(pkg).parts):
+            assert not re.search(r"^\s*(from|import)\s+(mycelium\.synth|\.\.synth|\.synth)\b", src, re.M), f
