@@ -1,6 +1,6 @@
 # Mycelium interfaces v0
 
-Status: **DRAFT for sign-off** (Minhaj + friend-a). Built on friend-a's Step 1 draft (21 Dec).
+Status: **friend-a SIGNED OFF 2026-12-21; awaiting Minhaj OK** (then v0 is frozen). Built on friend-a's Step 1 draft (21 Dec).
 Source of truth in code: `backend/mycelium/contracts/` (pydantic v2 models + `typing.Protocol`s).
 If this doc and the code disagree, the code wins and this doc gets fixed in the same commit.
 
@@ -82,7 +82,7 @@ check_contradictions(item) -> [Conflict{existing_id, new_id, field, existing_val
 link(decision_id, memory_ids); trace(decision_id, requester_partition) -> [item]
 ```
 Read visibility: IN partitions see IN + GLOBAL; UAE partitions see UAE + GLOBAL; `global` sees GLOBAL
-(plus aggregates the UAE cell chose to publish as GLOBAL). Violations raise + emit `policy.violation`.
+(plus allowlisted numeric aggregates the UAE cell published as GLOBAL, see §14.3). Violations raise + emit `policy.violation`.
 v0 query = SQLite FTS5 keyword + filters (no embeddings yet); Meko adapter implements the same Protocol.
 Facts are never overwritten: a new item `supersedes_id` the old one so traces stay valid.
 
@@ -139,7 +139,7 @@ Evaluated once per window (`window_days`, default 7 sim days). All thresholds li
   `merge_sustain_windows` (3), or whose reward/cost is below its sibling average for 3 windows, merges into
   its parent or nearest sibling. Memory stays (status=merged, `merged_into_id`). Needs the owner.
 - **RETIRE / HIBERNATE (retire.v1)** no tasks for `retire_idle_windows` (4) → retire; if its task kinds
-  are seasonal (e.g. iftar prep), hibernate instead and wake on the first matching task.
+  are seasonal (e.g. iftar prep), hibernate instead and wake on the first matching task. Hibernate auto-applies (owner notified); retire and merge need the owner.
 - **Hysteresis**: enter split at ≥30% share for 2 windows; merge only at <10% for 3 windows. The gap plus
   the cooldown means one weird week can't make the org flap.
 
@@ -199,8 +199,8 @@ decision_id, status, max_rounds=2}`. The owner decides; the recommendation becom
 `POST /api/decisions/{id}/approve|reject` · `PATCH /api/cells/{id}/autonomy` · `GET /api/evolution` ·
 `GET /api/costs` · `GET /api/referee/scoreboard` · `POST /api/world/simulate` · `WS /api/events` (live + replay).
 
-## 14. Open questions for sign-off
-1. Task clustering for SPLIT: v0 uses the task `kind` prefix + an LLM label on the free-text; OK, or embeddings from day one?
-2. Should `merge` need the owner (current) or auto-apply when the child is idle?
-3. Dubai: does the Dubai cell publish daily GLOBAL aggregates (revenue, waste) to the orchestrator? (proposed yes, no personal data.)
-4. friend-a: anything in the Hivemind Protocol that will not map cleanly to Meko?
+## 14. Sign-off decisions (friend-a, 2026-12-21)
+1. SPLIT clustering: task `kind` prefix + LLM label in v0 (deterministic, no embedding infra before 28 Dec, explainable in the glass box). Embeddings maybe later.
+2. MERGE stays owner-gated (structural). Seasonal HIBERNATE auto-applies with an owner notification (lossless; wakes on the next matching task). RETIRE stays as in retire.v1.
+3. Dubai publishes daily GLOBAL aggregates, but only as `kind="aggregate"` TABLE rows whose fields come from the numeric-only allowlist `GLOBAL_AGGREGATE_FIELDS` (period_start, period_end, outlet_id, revenue, order_count, waste, avg_rating, currency). No PII, customer ids or raw invoices. `validate_global_aggregate()` enforces this on every GLOBAL write from an IN/UAE partition (raises `ResidencyViolation`, emits `policy.violation`).
+4. Meko adapter notes for P3: (a) map residency/partition_id to separate Meko namespaces or stores so IN/UAE isolation holds under Meko; (b) TABLE modality, `check_contradictions` and `link()`/`trace()` live in the adapter layer (or a companion SQLite metadata store), not assumed native to Meko.

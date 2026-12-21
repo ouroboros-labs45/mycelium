@@ -18,7 +18,13 @@ from typing import Callable
 from mycelium.contracts.common import Partition, Residency, new_id
 from mycelium.contracts.decision import ApprovalStatus, CostEntry, DecisionRecord
 from mycelium.contracts.events import Event, EventType, Handler
-from mycelium.contracts.hivemind import Conflict, MemoryItem, Modality, ResidencyViolation
+from mycelium.contracts.hivemind import (
+    Conflict,
+    MemoryItem,
+    Modality,
+    ResidencyViolation,
+    validate_global_aggregate,
+)
 
 SCHEMA = """
 PRAGMA journal_mode=WAL;
@@ -112,6 +118,12 @@ class SqliteHivemind:
                 f"{item.residency} data cannot be written to {item.partition_id} ({home})",
                 memory_id=item.id, actor_cell_id=actor_cell_id,
             )
+        if item.residency == Residency.GLOBAL and home != Residency.GLOBAL:
+            try:
+                validate_global_aggregate(item)
+            except ResidencyViolation as e:
+                raise self._violation(item.company_id, str(e), memory_id=item.id,
+                                      actor_cell_id=actor_cell_id) from None
         if item.author_cell_id is None:
             item = item.model_copy(update={"author_cell_id": actor_cell_id})
         conflicts = self.check_contradictions(item)

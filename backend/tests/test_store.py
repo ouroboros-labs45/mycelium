@@ -18,7 +18,7 @@ PARTS = [
 
 def mem(partition, residency, content, **kw):
     return MemoryItem(id=new_id("mem"), company_id=CO, partition_id=partition, residency=residency,
-                      modality=Modality.TEXT, kind=kw.pop("kind", "observation"), content=content,
+                      modality=kw.pop("modality", Modality.TEXT), kind=kw.pop("kind", "observation"), content=content,
                       source_ref="test", created_at=T0, **kw)
 
 
@@ -33,9 +33,15 @@ def test_protocol_and_residency_rules():
     assert isinstance(hm, Hivemind)
     hyd = hm.write(mem("branch:hyd", Residency.IN, "onion supplier Ravi raised price"), "cell_a")
     dxb = hm.write(mem("branch:dxb", Residency.UAE, "Karama customer list"), "cell_b")
-    agg = hm.write(mem("branch:dxb", Residency.GLOBAL, "Karama weekly revenue aggregate"), "cell_b")
+    agg_json = '{"outlet_id": "Karama", "revenue": 18250.5, "order_count": 212, "currency": "AED"}'
+    agg = hm.write(mem("branch:dxb", Residency.GLOBAL, agg_json, kind="aggregate", modality=Modality.TABLE), "cell_b")
     with pytest.raises(ResidencyViolation):
         hm.write(mem("branch:hyd", Residency.UAE, "uae data in india"), "cell_a")
+    with pytest.raises(ResidencyViolation):  # free text can't leave UAE as GLOBAL
+        hm.write(mem("branch:dxb", Residency.GLOBAL, "Karama customer Fatima's order"), "cell_b")
+    with pytest.raises(ResidencyViolation):  # non-allowlisted field
+        hm.write(mem("branch:dxb", Residency.GLOBAL, '{"revenue": 1, "customer_phone": "050"}',
+                     kind="aggregate", modality=Modality.TABLE), "cell_b")
     assert hm.read(hyd, "branch:hyd").id == hyd
     assert hm.read(agg, "branch:hyd").id == agg  # GLOBAL visible everywhere
     with pytest.raises(ResidencyViolation):
@@ -45,7 +51,7 @@ def test_protocol_and_residency_rules():
     got = {i.id for i in hm.query("Karama", "branch:hyd")}
     assert got == {agg}
     types = [e.type for e in bus.replay(CO)]
-    assert types.count(EventType.POLICY_VIOLATION) == 3
+    assert types.count(EventType.POLICY_VIOLATION) == 5
     assert types.count(EventType.MEMORY_WRITTEN) == 3
 
 

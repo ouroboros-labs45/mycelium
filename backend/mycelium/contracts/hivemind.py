@@ -43,6 +43,35 @@ class Conflict(Model):
     note: str = ""
 
 
+AGGREGATE_KIND = "aggregate"
+# Numeric-only fields a residency partition (e.g. UAE) may publish as GLOBAL. Signed off with friend-a, 21 Dec.
+GLOBAL_AGGREGATE_FIELDS: frozenset[str] = frozenset(
+    {"period_start", "period_end", "outlet_id", "revenue", "order_count", "waste", "avg_rating", "currency"}
+)
+_AGGREGATE_NON_NUMERIC = {"period_start", "period_end", "outlet_id", "currency"}
+
+
+def validate_global_aggregate(item: "MemoryItem") -> None:
+    """A GLOBAL item written from an IN/UAE partition must be an allowlisted numeric aggregate (no PII).
+    Raises ResidencyViolation otherwise."""
+    import json
+
+    if item.kind != AGGREGATE_KIND or item.modality != Modality.TABLE:
+        raise ResidencyViolation("only kind='aggregate' TABLE items may leave a residency partition as GLOBAL")
+    try:
+        row = json.loads(item.content)
+    except ValueError:
+        raise ResidencyViolation("aggregate content must be a JSON object") from None
+    if not isinstance(row, dict):
+        raise ResidencyViolation("aggregate content must be a JSON object")
+    extra = set(row) - GLOBAL_AGGREGATE_FIELDS
+    if extra:
+        raise ResidencyViolation(f"aggregate fields not allowlisted: {sorted(extra)}")
+    for k, v in row.items():
+        if k not in _AGGREGATE_NON_NUMERIC and (isinstance(v, bool) or not isinstance(v, (int, float))):
+            raise ResidencyViolation(f"aggregate field {k!r} must be numeric")
+
+
 class ResidencyViolation(PermissionError):
     """Raised when a read/write would move data across a residency boundary."""
 
@@ -50,7 +79,8 @@ class ResidencyViolation(PermissionError):
 @runtime_checkable
 class Hivemind(Protocol):
     """Residency rules (v0):
-    - write: item.residency must match its partition's residency (GLOBAL items may go anywhere).
+    - write: item.residency must match its partition's residency. A GLOBAL item written into an IN/UAE
+      partition must pass validate_global_aggregate (allowlisted numeric aggregates only, zero PII).
     - read/query: a requester in an IN partition sees IN + GLOBAL; in a UAE partition sees UAE + GLOBAL;
       the global partition sees GLOBAL only + aggregates the UAE cell chose to publish as GLOBAL.
     - Violations raise ResidencyViolation and emit a policy event; they are never silently filtered on write.
