@@ -1,4 +1,4 @@
-import type { Scoreboard as ScoreboardData, ScoreRow } from "./types";
+import type { Calibration, Scoreboard as ScoreboardData, ScoreRow } from "./types";
 import { fmtPct, humanize } from "./format";
 import { Card, Chip, Empty, Skeleton } from "./ui";
 
@@ -21,6 +21,32 @@ function Row({ r, includeShocked }: { r: ScoreRow; includeShocked: boolean }) {
       </td>
       <td className="num" data-l={includeShocked ? "shocked incl." : "shocked excl."}>{r.shocked_count}</td>
     </tr>
+  );
+}
+
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+/** Quantile reliability: where each stated quantile should sit (tick) vs where the actuals landed (bar). */
+function CalibrationStrip({ c }: { c: Calibration }) {
+  if (c.n === 0) return null;
+  const rows = [...c.points.map((p) => ({ label: `p${Math.round(p.stated * 100)}`, stated: p.stated, observed: p.observed,
+    hint: `share of actual days at or below the forecast's p${Math.round(p.stated * 100)}` })),
+    { label: "p10–p90 band", stated: c.band.stated, observed: c.band.observed, hint: "share of actual days inside the band" }];
+  const off = (o: number | null, s: number) => (o == null ? false : Math.abs(o - s) > 0.15);
+  return (
+    <div className="calib" title="A calibrated forecaster lands on the tick. Small samples: ±10 pts is noise.">
+      <div className="calib-h"><b>Calibration</b> <span className="sub">World Engine quantiles vs actuals · n={c.n}</span></div>
+      {rows.map((r) => (
+        <div key={r.label} className="calib-row" title={r.hint}>
+          <span className="calib-l">{r.label}</span>
+          <div className="calib-track">
+            {r.observed != null && <div className={`calib-f ${off(r.observed, r.stated) ? "warn" : ""}`} style={{ width: pct(r.observed) }} />}
+            <i style={{ left: pct(r.stated) }} />
+          </div>
+          <span className="calib-v">{r.observed == null ? "—" : pct(r.observed)} <span className="dim">/ {pct(r.stated)}</span></span>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -51,6 +77,7 @@ export function ScoreboardCard({ data, error, running, onRun }: {
         </div>
       )}
       {rows.length > 0 && <p className="sub score-note">Lower MAE is better (green). The <Chip tone="amber">LLM</Chip> column is a <b>stub baseline</b> (seasonal-naive), not a real model.</p>}
+      {data?.calibration && <CalibrationStrip c={data.calibration} />}
       {data && data.limits.length > 0 && (
         <ul className="limits">{data.limits.map((l, i) => <li key={i}>{l}</li>)}</ul>
       )}

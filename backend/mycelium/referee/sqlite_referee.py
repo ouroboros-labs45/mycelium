@@ -164,6 +164,42 @@ class SqliteReferee:
                          world_win_rate=_r(mean(a["pairs"])), window_start=a["start"], window_end=a["end"])
             for dt, a in acc.items()})
 
+    def calibration(self, decision_type: str = "prep.quantity", *, include_shocked: bool = False,
+                    decision_ids: Collection[str] | None = None,
+                    quantiles: tuple[tuple[float, str], ...] = ((0.1, "portions_p10"), (0.5, "portions_p50"),
+                                                                (0.9, "portions_p90"))) -> dict:
+        """Quantile reliability of the World Engine: for each stated quantile q, the share of actuals that fell at
+        or below the predicted value. A calibrated forecaster lands near q (p10 → 10%, p90 → 90%), and its p10–p90
+        band covers ~80%. Read alongside ``n``: with a few dozen samples, ±10 pts is noise."""
+        t = self.targets.get(decision_type)
+        rows = self.db.execute(
+            "SELECT p.decision_id, p.world_json, o.json AS outcome_json FROM referee_predictions p "
+            "JOIN referee_outcomes o ON o.decision_id=p.decision_id WHERE p.company_id=? AND p.decision_type=? "
+            "AND p.world_json IS NOT NULL ORDER BY p.rowid", (self.company_id, decision_type)).fetchall()
+        wanted = set(decision_ids) if decision_ids is not None else None
+        below = {q: 0 for q, _ in quantiles}
+        n = inside = 0
+        for r in rows:
+            if t is None or (wanted is not None and r["decision_id"] not in wanted):
+                continue
+            out = Outcome.model_validate_json(r["outcome_json"])
+            if out.external_shocks and not include_shocked:
+                continue
+            actual = out.values.get(t.outcome_key)
+            pred = Prediction.model_validate_json(r["world_json"]).outcomes
+            if actual is None or any(pred.get(k) is None for _, k in quantiles):
+                continue
+            n += 1
+            for q, k in quantiles:
+                below[q] += float(actual) <= float(pred[k])
+            lo, hi = float(pred[quantiles[0][1]]), float(pred[quantiles[-1][1]])
+            inside += lo <= float(actual) <= hi
+        return {
+            "decision_type": decision_type, "n": n, "source": "world",
+            "points": [{"stated": q, "key": k, "observed": _r(below[q] / n) if n else None} for q, k in quantiles],
+            "band": {"stated": round(quantiles[-1][0] - quantiles[0][0], 4), "observed": _r(inside / n) if n else None},
+        }
+
     @staticmethod
     def _blank() -> dict:
         return {"n": 0, "shocked": 0, "llm": [], "world": [], "pairs": [], "start": None, "end": None}

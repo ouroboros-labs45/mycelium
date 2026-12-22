@@ -381,3 +381,12 @@ details.more { margin-top: 4px; font-size: 12px; } details.more summary { cursor
 .winbar .lg.demote { transform: translateX(-100%); padding-right: 4px; } .winbar .lg.promote { transform: translateX(0); padding-left: 4px; }
 @media (max-width: 640px) { .rt-grid { grid-template-columns: 1fr; } .rt-mid { order: -1; } }
 .meter-more summary { cursor: pointer; font-size: 12px; margin-top: 2px; } .meter-more[open] summary { margin-bottom: 4px; }
+.calib { margin: 10px 0 4px; display: grid; gap: 5px; }
+.calib-h { font-size: 12.5px; }
+.calib-row { display: grid; grid-template-columns: 92px 1fr 84px; gap: 8px; align-items: center; font-size: 12px; }
+.calib-l { color: var(--dim); }
+.calib-track { position: relative; height: 10px; border-radius: 5px; background: var(--line); }
+.calib-f { height: 100%; border-radius: 5px; background: var(--teal); opacity: .8; }
+.calib-f.warn { background: var(--amber); }
+.calib-track i { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--fg); }
+.calib-v { text-align: right; font-variant-numeric: tabular-nums; }

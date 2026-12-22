@@ -154,3 +154,22 @@ def test_routes(tmp_path):
     assert [e.type.value for e in org.bus.replay(org.config.id) if e.type.value == "outcome.observed"] == ["outcome.observed"] * 3
     assert c.post("/api/referee/backtest", json={"start_day": "2026-12-01", "days": 1, "outlet_ids": ["nope"]}).status_code == 400
     org.close()
+
+
+def test_calibration_quantile_reliability(ref):
+    # 10 world forecasts with p10=90, p50=100, p90=110; actuals 85..130 in steps of 5 (two shocked, excluded)
+    for i, a in enumerate([85, 95, 100, 100, 105, 108, 112, 115, 120, 130]):
+        w = Prediction(source=PredictionSource.WORLD, outcomes={"portions_p10": 90, "portions_p50": 100,
+                                                                "portions_p90": 110}, confidence=0.6)
+        ref.log_predictions(f"c{i}", T, None, w)
+        ref.record_outcome(f"c{i}", outcome(a, shocks=["rain"] if i >= 8 else ()))
+    ref.log_predictions("llm_only", T, pred(PredictionSource.LLM, 100), None)  # no world quantiles: ignored
+    ref.record_outcome("llm_only", outcome(100))
+    cal = ref.calibration(T)
+    assert cal["n"] == 8
+    got = {p["stated"]: p["observed"] for p in cal["points"]}
+    # actuals 85,95,100,100,105,108,112,115: ≤90 → 1, ≤100 → 4, ≤110 → 6
+    assert got == {0.1: 0.125, 0.5: 0.5, 0.9: 0.75}
+    assert cal["band"] == {"stated": 0.8, "observed": 0.625}  # 95,100,100,105,108 inside [90,110]
+    assert ref.calibration(T, include_shocked=True)["n"] == 10
+    assert ref.calibration("price.change")["n"] == 0

@@ -47,7 +47,8 @@ def make_router(get_org: Callable[[], object]) -> APIRouter:
     @router.get("/scoreboard")
     def scoreboard(decision_type: str | None = None, include_shocked: bool = False, since: datetime | None = None):
         board = referee().scoreboard(decision_type, since=since, include_shocked=include_shocked)
-        return {"scoreboard": board.model_dump(mode="json"), "include_shocked": include_shocked, "limits": LIMITS}
+        return {"scoreboard": board.model_dump(mode="json"), "include_shocked": include_shocked, "limits": LIMITS,
+                "calibration": referee().calibration(include_shocked=include_shocked)}
 
     @router.post("/backtest")
     def backtest(body: BacktestIn):
@@ -62,6 +63,6 @@ def make_router(get_org: Callable[[], object]) -> APIRouter:
         return {"scoreboard": run.scoreboard.model_dump(mode="json"), "include_shocked": body.include_shocked,
                 "run": {"start_day": body.start_day.isoformat(), "days": body.days, "n_scored": run.n_scored,
                         "n_new": run.n_new, "n_reused": run.n_reused, "skipped_days": run.skipped_days},
-                "limits": LIMITS}
+                "limits": LIMITS, "calibration": referee().calibration(include_shocked=body.include_shocked)}
 
     return router

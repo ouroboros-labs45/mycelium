@@ -158,6 +158,12 @@ export interface Scoreboard {
   include_shocked: boolean;
   limits: string[];
   run?: Record<string, unknown>;
+  calibration?: Calibration;
+}
+export interface Calibration {
+  decision_type: string; n: number; source: string;
+  points: { stated: number; key: string; observed: number | null }[];
+  band: { stated: number; observed: number | null };
 }
 
 /* ---- what-if (POST /api/whatif) ---- */
