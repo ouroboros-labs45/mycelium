@@ -224,7 +224,7 @@ def render(results: dict[tuple[str, str], dict], notes: list[str], seed_rows: li
             ("Decisions", lambda r: fmt(r["decisions"])),
             ("Estimated tokens per decision", lambda r: fmt(r["tokens_per_decision"])),
             ("Cross-cell memory reads", lambda r: fmt(r["cross_cell_reads"])),
-            ("... of which reminders of the owner's rejections", lambda r: fmt(r["feedback_reads"])),
+            ("... of which split cells reading their parent's rejections (lineage)", lambda r: fmt(r["feedback_reads"])),
             ("... of which work one cell did for another", lambda r: fmt(r["cross_cell_reads"] - r["feedback_reads"])),
             ("All memory reads", lambda r: fmt(r["total_reads"])),
             ("Reconciler precision", lambda r: fmt(r["precision"])),
