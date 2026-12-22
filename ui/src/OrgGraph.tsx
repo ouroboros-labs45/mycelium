@@ -34,9 +34,9 @@ function EdgeBadge({ rec, open }: { rec: EvolutionRecord; open: (id: string) => 
   );
 }
 
-function CellNode({ cell, org, kids, depth, onDial, evo }: {
+function CellNode({ cell, org, kids, depth, onDial, evo, hl }: {
   cell: Cell; org: OrgData; kids: Map<string | null, Cell[]>; depth: number;
-  onDial: (cell: Cell, capability: string, level: DialName) => void; evo: Evo;
+  onDial: (cell: Cell, capability: string, level: DialName) => void; evo: Evo; hl?: Set<string>;
 }) {
   const residency = org.partitions.find((p) => p.id === cell.partition_id)?.residency ?? "GLOBAL";
   const children = kids.get(cell.id) ?? [];
@@ -45,7 +45,7 @@ function CellNode({ cell, org, kids, depth, onDial, evo }: {
   return (
     <li className={edgeRecs.length ? "has-edge" : ""}>
       {edgeRecs.map((r) => <EdgeBadge key={r.id} rec={r} open={evo.open} />)}
-      <div className="cell" data-depth={depth}>
+      <div className={`cell ${hl?.has(cell.id) ? "hl" : ""}`} data-depth={depth}>
         <div className="cell-top">
           <strong>{cell.name}</strong>
           <StatusChip status={cell.status} />
@@ -72,16 +72,17 @@ function CellNode({ cell, org, kids, depth, onDial, evo }: {
       </div>
       {children.length > 0 && (
         <ul className="tree">
-          {children.map((c) => <CellNode key={c.id} cell={c} org={org} kids={kids} depth={depth + 1} onDial={onDial} evo={evo} />)}
+          {children.map((c) => <CellNode key={c.id} cell={c} org={org} kids={kids} depth={depth + 1} onDial={onDial} evo={evo} hl={hl} />)}
         </ul>
       )}
     </li>
   );
 }
 
-export function OrgGraph({ org, error, onDial, evolution, onOpenEvolution }: {
+export function OrgGraph({ org, error, onDial, evolution, onOpenEvolution, hl, replayLabel }: {
   org?: OrgData; error: string | null; onDial: (cell: Cell, cap: string, l: DialName) => void;
   evolution?: EvolutionRecord[]; onOpenEvolution: (id: string) => void;
+  hl?: Set<string>; replayLabel?: string;
 }) {
   const evo = useMemo<Evo>(() => {
     const edge = new Map<string, EvolutionRecord[]>();
@@ -104,11 +105,11 @@ export function OrgGraph({ org, error, onDial, evolution, onOpenEvolution }: {
   }, [org]);
   const roots = org ? (org.cells.filter((c) => !c.parent_id || !org.cells.some((x) => x.id === c.parent_id))) : [];
   return (
-    <Card title="Org graph" right={org && <span className="dim">{org.cells.length} cells</span>}>
+    <Card title="Org graph" right={org && <span className="dim">{replayLabel && <Chip tone="violet">{replayLabel}</Chip>} {org.cells.length} cells</span>}>
       {!org ? (error ? <Empty>Can't reach the API: {error}</Empty> : <Skeleton />) :
         roots.length === 0 ? <Empty>No cells yet.</Empty> : (
           <ul className="tree root">
-            {roots.map((c) => <CellNode key={c.id} cell={c} org={org} kids={kids} depth={0} onDial={onDial} evo={evo} />)}
+            {roots.map((c) => <CellNode key={c.id} cell={c} org={org} kids={kids} depth={0} onDial={onDial} evo={evo} hl={hl} />)}
           </ul>
         )}
       <p className="foot dim">Dials set how much a cell may do alone. Policy lines can still cap them.</p>

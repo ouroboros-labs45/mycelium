@@ -48,7 +48,8 @@ function evoInfo(e: BusEvent, cellName: (id: string | null) => string) {
   return { id: p.id, status: p.status ?? "", text: `${subj} → ${res || "—"} · ${p.rule_id ?? ""} · ${p.status ?? ""}` };
 }
 
-export function Timeline({ events, cells, error, onOpenDecision, onOpenEvolution }: {
+export function Timeline({ events, cells, error, onOpenDecision, onOpenEvolution, replaySeq }: {
+  replaySeq?: number | null;
   events?: BusEvent[]; cells: Cell[]; error: string | null; onOpenDecision: (id: string) => void; onOpenEvolution: (id: string) => void;
 }) {
   const [group, setGroup] = useState<keyof typeof GROUPS>("all");
@@ -92,7 +93,7 @@ export function Timeline({ events, cells, error, onOpenDecision, onOpenEvolution
         </ol>
         </>
       )}
-      <p className="foot dim">live · polling every 3s{events ? ` · ${events.length} events` : ""}</p>
+      <p className="foot dim">{replaySeq != null ? `replay · up to event #${replaySeq}` : "live · polling every 3s"}{events ? ` · ${events.length} events` : ""}</p>
     </Card>
   );
 }

@@ -1,4 +1,4 @@
-import type { BusEvent, ConveneBody, CouncilSession, CostSummary, DecisionDetail, DecisionRecord, EvolutionRecord, Forecast, MemoryCard, OrgData, Scoreboard, WhatIfBody, WhatIfResult } from "./types";
+import type { BusEvent, ConveneBody, CouncilSession, CostSummary, DecisionDetail, DecisionRecord, EvolutionRecord, Forecast, MemoryCard, OrgData, RouterSideBySide, Scoreboard, WhatIfBody, WhatIfResult } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -41,6 +41,8 @@ export const api = {
   convene: (body: ConveneBody) => post<{ session: CouncilSession | null }>("/api/council", body),
   whatif: (body: WhatIfBody) => post<WhatIfResult>("/api/whatif", body),
   /** 200 -> forecast, 404/anything else -> null (card hidden). */
+  router: (outlet: string, day: string) => req<RouterSideBySide>(`/api/router/side-by-side?outlet_id=${encodeURIComponent(outlet)}&day=${encodeURIComponent(day)}`),
+  story: () => post<{ steps: { id: string; title: string; ok: boolean; detail?: string; skipped?: boolean }[]; synthetic: boolean }>("/api/demo/story", {}),
   forecast: async (): Promise<Forecast | null> => {
     try { return await req<Forecast>("/api/forecast"); } catch { return null; }
   },

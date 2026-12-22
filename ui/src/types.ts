@@ -184,3 +184,14 @@ export interface CouncilSession {
   decision_status: string | null; max_rounds?: number; created_at?: string;
 }
 export interface ConveneBody { outlet_id: string; item: string; price_delta_pct: number; question?: string }
+
+/* ---- router side-by-side (GET /api/router/side-by-side) ---- */
+export interface RouterPrediction { source: string; outcomes: Record<string, number>; confidence: number; drivers_used: string[]; assumptions: string[]; rationale?: string }
+export interface RouterSideBySide {
+  decision_type: string; outlet_id: string; day: string;
+  llm: RouterPrediction; world: RouterPrediction;
+  route: { selected: string; mode: "llm_only" | "shadow" | "world_primary" | string; explored: boolean; rationale: string };
+  scoreboard_row: { sample_count: number; world_win_rate: number | null; llm_mae: number | null; world_mae: number | null } | null;
+  params: { promote_min_samples: number; promote_min_win_rate: number; demote_win_rate: number };
+  note?: string;
+}

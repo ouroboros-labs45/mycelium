@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, MOCK_FORECAST } from "./api";
 import type { BusEvent, Cell, CostSummary, DialName } from "./types";
 import { usePoll } from "./usePoll";
@@ -13,6 +13,10 @@ import { EvolutionPanel } from "./EvolutionPanel";
 import { ScoreboardCard } from "./Scoreboard";
 import { WhatIfCard } from "./WhatIf";
 import { CouncilCard } from "./Council";
+import { RouterCard } from "./RouterCard";
+import { ReplayBar, StoryModal, type StoryState } from "./Replay";
+import { cellsAt, proposedSeq } from "./replay";
+import { ApiError } from "./api";
 
 const POLL_MS = 3000;
 const USE_MOCK = new URLSearchParams(location.search).has("mock");
@@ -68,7 +72,7 @@ export default function App() {
         if (prev && fresh.length === 0) return prev;
         const seen = new Set((prev ?? []).map((e) => e.seq));
         const add = fresh.filter((e) => !seen.has(e.seq)).sort((a, b) => b.seq - a.seq);
-        return [...add, ...(prev ?? [])].slice(0, 600);
+        return [...add, ...(prev ?? [])].slice(0, 20000);
       });
     } catch (e) { setEvError(e instanceof Error ? e.message : String(e)); }
     finally { inflight.current = false; }
@@ -87,6 +91,15 @@ export default function App() {
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === "err" ? 7000 : 3500);
   }, []);
   const dismiss = (id: number) => setToasts((t) => t.filter((x) => x.id !== id));
+
+  // ---- timeline replay (null seq = live, follow newest)
+  const [replaySeq, setReplaySeq] = useState<number | null>(() => { const v = Number(new URLSearchParams(location.search).get("replay")); return v > 0 ? v : null; });
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState<1 | 4>(1);
+  const [story, setStory] = useState<StoryState | null>(null);
+  const eventsAsc = useMemo(() => [...(events ?? [])].sort((a, b) => a.seq - b.seq), [events]);
+  const eventsRef = useRef<BusEvent[]>([]);
+  eventsRef.current = eventsAsc;
 
   const [selected, setSelected] = useState<string | null>(null);
   const [detailKey, setDetailKey] = useState(0);
@@ -152,6 +165,57 @@ export default function App() {
   };
 
   const cells = org.data?.cells ?? [];
+  const liveCells = cells;
+  const replaying = replaySeq !== null;
+  const viewCells = useMemo(() => (replaying ? cellsAt(liveCells, eventsAsc, replaySeq) : liveCells), [replaying, liveCells, eventsAsc, replaySeq]);
+  const viewOrg = useMemo(() => (org.data && replaying ? { ...org.data, cells: viewCells } : org.data), [org.data, replaying, viewCells]);
+  const propSeq = useMemo(() => proposedSeq(eventsAsc), [eventsAsc]);
+  const dimIds = useMemo(() => {
+    if (!replaying) return undefined;
+    const s = new Set<string>();
+    for (const d of decisions.data ?? []) { const q = propSeq.get(d.id); if (q !== undefined && q > replaySeq) s.add(d.id); }
+    return s;
+  }, [replaying, decisions.data, propSeq, replaySeq]);
+  const curEvent = replaying ? eventsAsc.filter((e) => e.seq <= replaySeq).pop() : undefined;
+  const hl = useMemo(() => {
+    const s = new Set<string>();
+    if (curEvent && (curEvent.type === "cell.split" || curEvent.type === "cell.merged" || curEvent.type === "control.changed")) {
+      const p = curEvent.payload as { result_cell_ids?: string[]; subject_cell_ids?: string[] };
+      [...(p.result_cell_ids ?? []), ...(p.subject_cell_ids ?? [])].forEach((id) => s.add(id));
+      if (curEvent.type === "control.changed" && curEvent.source_cell_id) s.add(curEvent.source_cell_id);
+    }
+    return s;
+  }, [curEvent]);
+  const timelineEvents = replaying && events ? events.filter((e) => e.seq <= replaySeq) : events;
+  const nameOf = useCallback((id: string | null) => (id ? liveCells.find((c) => c.id === id)?.name ?? id : "—"), [liveCells]);
+
+  const runStory = async () => {
+    if (story) return;
+    setStory({ phase: "running" }); setPlaying(false);
+    try {
+      const r = await api.story();
+      refreshAll(); await pullEvents();
+      setStory({ phase: "done", steps: r.steps, shown: 0 });
+    } catch (e) {
+      const notYet = e instanceof ApiError && (e.status === 404 || e.status === 405);
+      setStory(null);
+      toast(notYet ? "The story endpoint isn't available on this backend yet (404). Try again once it ships." : `Story failed: ${e instanceof Error ? e.message : e}`, "err");
+    }
+  };
+  const startReplay = useCallback(() => {
+    const first = eventsRef.current[0];
+    setStory(null);
+    if (first) { setSeq1(first.seq); setPlaying(true); }
+  }, []);
+  const setSeq1 = (s: number | null) => setReplaySeq(s);
+  useEffect(() => {
+    if (!story || story.phase !== "done") return;
+    if (story.shown >= story.steps.length) { const t = setTimeout(startReplay, 900); return () => clearTimeout(t); }
+    const t = setTimeout(() => setStory({ ...story, shown: story.shown + 1 }), 320);
+    return () => clearTimeout(t);
+  }, [story, startReplay]);
+
+
   const lines = org.data?.human_touch_lines ?? [];
   const live = forecast.data ?? (USE_MOCK ? MOCK_FORECAST : null);
   const offline = org.error && !org.data;
@@ -172,6 +236,7 @@ export default function App() {
           <CostMeter costs={costs.data} cells={cells} />
         </div>
         <div className="top-actions">
+          <button className="btn btn-story" disabled={!!story} onClick={() => void runStory()} title="Seed the synthetic week, reconcile, split, council… then replay it">▶ Run the story</button>
           <button className="btn" disabled={busyAction !== null} onClick={() => void seed()}>{busyAction === "seed" ? "Loading…" : "Load synthetic week"}</button>
           <button className="btn btn-primary" disabled={busyAction !== null} onClick={() => void reconcile()}>{busyAction === "reconcile" ? "Running…" : "Run weekly reconciliation"}</button>
         </div>
@@ -179,18 +244,21 @@ export default function App() {
 
       {offline && <div className="banner">Can't reach the API ({org.error}). Is it running on 127.0.0.1:8765? Retrying…</div>}
 
+      <ReplayBar events={eventsAsc} seq={replaySeq} setSeq={setReplaySeq} playing={playing} setPlaying={setPlaying} speed={speed} setSpeed={setSpeed} name={nameOf} />
+
       <main className="grid">
         <div className="col-main">
-          <Ledger decisions={decisions.data} error={decisions.error} cells={cells} lines={lines} selected={selected} busyId={busyId}
+          <Ledger decisions={decisions.data} error={decisions.error} cells={cells} lines={lines} selected={selected} busyId={busyId} dimIds={dimIds}
             onSelect={setSelected} onApprove={(id) => void onApprove(id)} onReject={setRejectAsk} />
           <ScoreboardCard data={scoreboard.data} error={scoreboard.error} running={backtesting} onRun={() => void backtest()} />
+          <RouterCard org={org.data} />
           <WhatIfCard org={org.data} />
           <CouncilCard sessions={council.data} error={council.error} cells={cells} busy={convening} onConvene={(o, i, p) => void convene(o, i, p)} onOpenDecision={setSelected}
             partitions={(org.data?.partitions ?? []).filter((p) => p.kind === "branch" && p.id.startsWith("branch:hyd-")).map((p) => p.id.slice(7))} />
-          <Timeline events={events} cells={cells} error={evError} onOpenDecision={setSelected} onOpenEvolution={setEvoSel} />
+          <Timeline replaySeq={replaySeq} events={timelineEvents} cells={cells} error={evError} onOpenDecision={setSelected} onOpenEvolution={setEvoSel} />
         </div>
         <div className="col-side">
-          <OrgGraph org={org.data} error={org.error} onDial={(cell, cap, level) => setDialAsk({ cell, cap, level })} evolution={evolution.data} onOpenEvolution={setEvoSel} />
+          <OrgGraph hl={hl} replayLabel={replaying ? `as of #${replaySeq}` : undefined} org={viewOrg} error={org.error} onDial={(cell, cap, level) => setDialAsk({ cell, cap, level })} evolution={evolution.data} onOpenEvolution={setEvoSel} />
           {live && <ForecastCard forecast={live} mock={!forecast.data} onOpen={setSelected} />}
         </div>
       </main>
@@ -215,6 +283,7 @@ export default function App() {
         <ReasonDialog title="Reject this decision" tone="danger" confirmLabel="Reject" onCancel={() => setRejectAsk(null)} onConfirm={doReject}
           body={<p><code>{rejectAsk}</code></p>} />
       )}
+      {story && <StoryModal state={story} onClose={startReplay} />}
       <Toasts toasts={toasts} dismiss={dismiss} />
     </div>
   );
