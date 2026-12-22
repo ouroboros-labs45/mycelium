@@ -176,3 +176,49 @@ def federate_v1(*, partition_id: str, partition_residency: str, denied: list[Dec
         evidence_memory_ids=list(dict.fromkeys(m for d in sample for m in d.evidence_memory_ids[:2]))[:20],
         evidence_decision_ids=[d.id for d in sample], metrics_before=snap, est_reward_gain=0.0,
         est_added_cost_usd_per_day=round(cost / inr_per_usd, 4), requires_owner=True, created_at=now)
+
+
+# ---- retire.v1 / hibernate (axis 1: a cell with nothing to do stops costing anything) --------------------
+HIBERNATE_OVERHEAD_INR_PER_DAY = CELL_OVERHEAD_INR_PER_DAY  # saved while the cell sleeps (assumed, same as any cell)
+
+
+def hibernate_v1(*, cell: Cell, seasonal: bool, last_active: datetime | None, params: EvolutionParams,
+                 snap: MetricSnapshot, history: list[EvolutionRecord], company_id: str, now: datetime,
+                 inr_per_usd: float) -> EvolutionRecord | None:
+    """retire.v1 (docs/interfaces-v0.md §8): no tasks for ``retire_idle_windows`` windows.
+    Seasonal cell -> HIBERNATE (auto-applied, the owner is notified; it wakes on the first matching task).
+    Anything else -> RETIRE proposal that needs the owner.
+    A cell that never did any work is left alone (new cells are not 'idle')."""
+    if cell.status != "active" or cell.role != CellRole.WORKER or last_active is None:
+        return None
+    idle = (now - last_active).total_seconds() / 86400 / params.window_days
+    idle_windows = int(idle + 1e-9)  # whole windows with nothing
+    checks = [RuleCheck(name="idle_windows", value=float(idle_windows), threshold=float(params.retire_idle_windows),
+                        passed=idle_windows >= params.retire_idle_windows)]
+    last = max((h.applied_at or h.created_at for h in history if cell.id in h.subject_cell_ids + h.result_cell_ids
+                and h.status == EvolutionStatus.APPLIED), default=None)
+    windows_since = ((now - last).total_seconds() / 86400 / params.window_days) if last else 99.0
+    checks.append(RuleCheck(name="windows_since_last_restructure", value=round(windows_since, 1),
+                            threshold=params.cooldown_windows, passed=windows_since >= params.cooldown_windows))
+    pending = any(h.status == EvolutionStatus.PROPOSED and cell.id in h.subject_cell_ids
+                  and h.kind in (EvolutionKind.RETIRE, EvolutionKind.HIBERNATE) for h in history)
+    checks.append(RuleCheck(name="no_open_proposal", value=float(pending), threshold=0.0, passed=not pending))
+    if not all(c.passed for c in checks):
+        return None
+    kind = EvolutionKind.HIBERNATE if seasonal else EvolutionKind.RETIRE
+    saved = HIBERNATE_OVERHEAD_INR_PER_DAY
+    since = last_active.strftime("%d %b")
+    reason = (
+        f"{cell.name} has had no tasks since {since} ({idle_windows} windows in a row; the rule needs "
+        f"{params.retire_idle_windows}). "
+        + ("Its work is seasonal, so it goes to sleep instead of being deleted: nothing is lost, it costs nothing "
+           "while asleep, and it wakes up automatically on the first matching task of the next season. "
+           "Applied automatically; you are being told, not asked."
+           if seasonal else
+           "Its work is not seasonal, so there is no reason to keep paying for it. Retiring needs your approval.")
+        + f" Saves ~INR {saved:,.0f}/day of cell overhead (assumed).")
+    return EvolutionRecord(
+        id=new_id("evo"), company_id=company_id, kind=kind, axis=Axis.DIFFERENTIATION, rule_id="retire.v1",
+        subject_cell_ids=[cell.id], reason=reason, checks=checks, metrics_before=snap,
+        est_reward_gain=0.0, est_added_cost_usd_per_day=round(-saved / inr_per_usd, 4),
+        requires_owner=not seasonal, created_at=now)

@@ -29,6 +29,7 @@ class EventType(StrEnum):
     CELL_MERGED = "cell.merged"
     CELL_RETIRED = "cell.retired"
     CELL_HIBERNATED = "cell.hibernated"
+    CELL_WOKEN = "cell.woken"  # v0.1 additive
     CONTROL_CHANGED = "control.changed"
     COUNCIL_OPENED = "council.opened"
     COUNCIL_RESOLVED = "council.resolved"

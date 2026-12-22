@@ -5,11 +5,12 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from ..contracts.cell import CellRole, CellStatus
-from ..contracts.evolution import EvolutionKind, EvolutionRecord, EvolutionStatus, MetricSnapshot
+from ..contracts.evolution import Axis, EvolutionKind, EvolutionRecord, EvolutionStatus, MetricSnapshot
 from ..contracts.decision import ApprovalStatus
+from ..contracts.common import new_id
 from ..contracts.events import EventType
-from .metrics import compute_snapshot, window_decisions
-from .rules import federate_v1, split_v1
+from .metrics import compute_snapshot, last_active, window_decisions
+from .rules import federate_v1, hibernate_v1, split_v1
 
 KV_RECORDS = "evolution_records"
 KV_META = "evolution_meta"  # record id -> what revert needs (the parent's original runtime kind/role)
@@ -60,6 +61,12 @@ class OrgEvolution:
                            reject_reasons=reasons)
             if rec:
                 out.append(rec)
+            rec = hibernate_v1(cell=cell, seasonal=bool(getattr(org.runtimes[cid], "seasonal", False)),
+                               last_active=last_active(org.ledger, org.config.id, cid, end), params=p, snap=snap,
+                               history=history + out, company_id=org.config.id, now=end,
+                               inr_per_usd=org.config.inr_per_usd)
+            if rec:
+                out.append(rec)
         # federate.v1: residency denials grouped by the branch they were for
         denied: dict[str, list] = {}
         for d in window_decisions(org.ledger, org.config.id, start, end):
@@ -103,6 +110,8 @@ class OrgEvolution:
     async def apply(self, rec: EvolutionRecord) -> EvolutionRecord:
         if rec.kind == EvolutionKind.FEDERATE:
             return self._apply_federate(rec)
+        if rec.kind in (EvolutionKind.HIBERNATE, EvolutionKind.RETIRE):
+            return self._apply_sleep(rec)
         if rec.kind != EvolutionKind.SPLIT:
             raise NotImplementedError(rec.kind)
         org = self.org
@@ -124,6 +133,44 @@ class OrgEvolution:
                                      "applied_at": org.clock.now()})
         self._save(rec)
         org.emit(EventType.CELL_SPLIT, parent.id, rec.model_dump(mode="json"), parent.partition_id)
+        return rec
+
+    def _apply_sleep(self, rec: EvolutionRecord) -> EvolutionRecord:
+        """HIBERNATE (seasonal, auto) or RETIRE (owner-approved): the cell stops being routed to. Hibernation is
+        lossless: the cell, its dials and its memories stay and WAKE brings it back."""
+        org = self.org
+        hib = rec.kind == EvolutionKind.HIBERNATE
+        cid = rec.subject_cell_ids[0]
+        org.update_cell(cid, status=CellStatus.HIBERNATING if hib else CellStatus.RETIRED)
+        rec = rec.model_copy(update={"status": EvolutionStatus.APPLIED, "applied_at": org.clock.now()})
+        self._save(rec)
+        # owner notification: the event carries the full record (reason, checks)
+        org.emit(EventType.CELL_HIBERNATED if hib else EventType.CELL_RETIRED, cid, rec.model_dump(mode="json"),
+                 org.cells[cid].partition_id)
+        return rec
+
+    def wake(self, cell_id: str, task_kind: str) -> EvolutionRecord:
+        """A hibernating cell gets the first matching task of a new season: back to ACTIVE. Logged as a WAKE
+        record that points at the HIBERNATE it undoes."""
+        org = self.org
+        org.update_cell(cell_id, status=CellStatus.ACTIVE)
+        now = org.clock.now()
+        snap = MetricSnapshot(window_start=now, window_end=now, cells={}, active_cells=sum(
+            c.status == CellStatus.ACTIVE for c in org.cells.values()))
+        old = next((r for r in reversed(self.records()) if r.kind == EvolutionKind.HIBERNATE
+                    and r.status == EvolutionStatus.APPLIED and cell_id in r.subject_cell_ids), None)
+        name = org.cells[cell_id].name
+        rec = EvolutionRecord(
+            id=new_id("evo"), company_id=org.config.id, kind=EvolutionKind.WAKE, axis=Axis.DIFFERENTIATION,
+            rule_id="wake.v1", status=EvolutionStatus.APPLIED, subject_cell_ids=[cell_id],
+            reason=(f"{name} was asleep and a new '{task_kind}' task arrived, so it woke up to take it. "
+                    f"Its memory and settings were kept while it slept."),
+            metrics_before=snap, approved_by="rule", reverts_id=old.id if old else None, created_at=now, applied_at=now)
+        if old:
+            self._save(old.model_copy(update={"status": EvolutionStatus.REVERTED}))
+        self._save(rec)
+        org.emit(EventType.CELL_WOKEN, cell_id,
+                 {"kind": "wake", "evolution": rec.model_dump(mode="json")}, org.cells[cell_id].partition_id)
         return rec
 
     def _apply_federate(self, rec: EvolutionRecord) -> EvolutionRecord:

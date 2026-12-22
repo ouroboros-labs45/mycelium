@@ -157,6 +157,17 @@ class Organism:
         except (KeyError, ValueError):
             return None
 
+    def _wake_for(self, task: Task) -> list[Cell]:
+        """No active cell matches: a hibernating one that does is woken (evolution WAKE) and takes the task."""
+        for cid, rt in self.runtimes.items():
+            if self.cells[cid].status == CellStatus.HIBERNATING and any(task.kind.startswith(p) for p in rt.task_prefixes):
+                accepts = getattr(rt, "accepts", None)
+                if accepts is None or accepts(task):
+                    from ..evolution.engine import OrgEvolution  # lazy: evolution imports the runtime package
+                    OrgEvolution(self).wake(cid, task.kind)
+                    return [self.cells[cid]]
+        return []
+
     def route(self, task: Task) -> Cell:
         """First active cell whose prefixes match and that accepts the task. If the task names a branch, a cell
         living in that branch's residency zone wins (FEDERATE moves control there)."""
@@ -166,6 +177,8 @@ class Organism:
                 accepts = getattr(rt, "accepts", None)
                 if accepts is None or accepts(task):
                     matches.append(self.cells[cid])
+        if not matches:
+            matches = self._wake_for(task)
         if not matches:
             raise UnknownTask(f"no active cell handles {task.kind!r}")
         want = self._task_residency(task)

@@ -6,6 +6,6 @@ and its reasons survive a restart, and every change carries the evidence that tr
 
 from .engine import OrgEvolution
 from .metrics import compute_snapshot
-from .rules import split_v1
+from .rules import hibernate_v1, split_v1
 
-__all__ = ["OrgEvolution", "compute_snapshot", "split_v1"]
+__all__ = ["OrgEvolution", "compute_snapshot", "hibernate_v1", "split_v1"]

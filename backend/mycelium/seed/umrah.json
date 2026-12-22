@@ -1,0 +1,44 @@
+{
+  "id": "co_umrah_demo",
+  "name": "Noor Umrah Tours (SYNTHETIC demo company)",
+  "synthetic": true,
+  "partitions": [
+    {"id": "global", "kind": "global", "residency": "GLOBAL"},
+    {"id": "dept:sales", "kind": "dept", "residency": "IN", "parent_id": "global"},
+    {"id": "dept:ops", "kind": "dept", "residency": "IN", "parent_id": "global"},
+    {"id": "dept:finance", "kind": "dept", "residency": "IN", "parent_id": "global"},
+    {"id": "branch:hyd-office", "kind": "branch", "residency": "IN", "parent_id": "global"},
+    {"id": "branch:makkah-ops", "kind": "branch", "residency": "SA", "parent_id": "global"}
+  ],
+  "reward_weights": {
+    "margin": 0.25,
+    "cash": 0.15,
+    "customer": 0.25,
+    "waste": 0.00,
+    "staff_load": 0.10,
+    "compliance": 0.20,
+    "token_cost": 0.05
+  },
+  "human_touch_lines": [
+    {"id": "refund_over_25k", "description": "Refunds of INR 25,000 or more need the owner's yes.",
+     "rule": "require_approval", "capabilities": ["sales.refund"], "min_amount": "25000"},
+    {"id": "special_assistance_human_only", "description": "Medical / elderly special-assistance for pilgrims is always handled by a person; the organism only drafts the note.",
+     "rule": "human_only", "tags": ["special_assistance"]},
+    {"id": "visa_submission_human_only", "description": "Visa submissions go to an external authority: the organism checks documents and drafts, a human submits.",
+     "rule": "human_only", "capabilities": ["visa.submit"], "external_facing": true},
+    {"id": "hotel_commit_10l", "description": "Any hotel room-block commitment of INR 10,00,000 or more needs the owner's yes.",
+     "rule": "require_approval", "capabilities": ["hotels.negotiate_block"], "min_amount": "1000000"}
+  ],
+  "autonomy_defaults": {
+    "visa.check_documents": 2,
+    "visa.request_documents": 1,
+    "visa.submit_application": 0,
+    "hotels.negotiate_block": 0,
+    "hotels.rooming_list": 1,
+    "hotels.special_assistance": 0,
+    "sales.send_quote": 1,
+    "sales.refund": 2
+  },
+  "evolution": {"split_min_tasks": 30, "retire_idle_windows": 2},
+  "fx_to_inr": {"AED": 23.0, "SAR": 22.5}
+}

@@ -22,6 +22,12 @@ def window_decisions(ledger, company_id: str, start: datetime, end: datetime, ce
     return [d for d in ledger.list(company_id, cell_id=cell_id, limit=limit) if start <= d.created_at < end]
 
 
+def last_active(ledger, company_id: str, cell_id: str, before: datetime, limit: int = 5000) -> datetime | None:
+    """Sim time of the cell's most recent decision at or before ``before`` (None: it never did any work)."""
+    return max((d.created_at for d in ledger.list(company_id, cell_id=cell_id, limit=limit)
+                if d.created_at <= before), default=None)
+
+
 def override_rate(decs: list[DecisionRecord]) -> float | None:
     decided = [d for d in decs if d.approval_status in DECIDED_OK | {ApprovalStatus.REJECTED}]
     if not decided:

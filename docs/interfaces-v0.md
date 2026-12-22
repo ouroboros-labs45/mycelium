@@ -204,3 +204,8 @@ decision_id, status, max_rounds=2}`. The owner decides; the recommendation becom
 2. MERGE stays owner-gated (structural). Seasonal HIBERNATE auto-applies with an owner notification (lossless; wakes on the next matching task). RETIRE stays as in retire.v1.
 3. Dubai publishes daily GLOBAL aggregates, but only as `kind="aggregate"` TABLE rows whose fields come from the numeric-only allowlist `GLOBAL_AGGREGATE_FIELDS` (period_start, period_end, outlet_id, revenue, order_count, waste, avg_rating, currency). No PII, customer ids or raw invoices. `validate_global_aggregate()` enforces this on every GLOBAL write from an IN/UAE partition (raises `ResidencyViolation`, emits `policy.violation`).
 4. Meko adapter notes for P3: (a) map residency/partition_id to separate Meko namespaces or stores so IN/UAE isolation holds under Meko; (b) TABLE modality, `check_contradictions` and `link()`/`trace()` live in the adapter layer (or a companion SQLite metadata store), not assumed native to Meko.
+
+---
+## v0.1 additive notes (22 Dec, pending friend-a + Minhaj OK; nothing existing changed)
+- `Residency.SA` (Saudi), used by the second seed `co_umrah_demo` (partition `branch:makkah-ops`). SQLite and Meko visibility: SA → {SA, GLOBAL}.
+- `EventType.CELL_WOKEN = "cell.woken"`, emitted with a `wake.v1` EvolutionRecord when a hibernating seasonal cell gets its first matching task again. `hibernate_v1` implements the §8 retire.v1 rule: a seasonal cell auto-hibernates, a non-seasonal one gets a RETIRE proposal that needs the owner.

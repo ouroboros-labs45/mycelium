@@ -232,6 +232,7 @@ export default function App() {
   const live = forecast.data ?? (USE_MOCK ? MOCK_FORECAST : null);
   const offline = org.error && !org.data;
 
+  const isFood = !org.data || org.data.company.id === "co_dum_pukht_demo";
   return (
     <div className="app">
       <header className="top">
@@ -263,15 +264,16 @@ export default function App() {
           <Ledger decisions={decisions.data} error={decisions.error} cells={cells} lines={lines} selected={selected} busyId={busyId} dimIds={dimIds}
             onSelect={setSelected} onApprove={(id) => void onApprove(id)} onReject={setRejectAsk} />
           <ScoreboardCard data={scoreboard.data} error={scoreboard.error} running={backtesting} onRun={() => void backtest()} />
-          <RouterCard org={org.data} />
-          <WhatIfCard org={org.data} />
-          <CouncilCard sessions={council.data} error={council.error} cells={cells} busy={convening} onConvene={(o, i, p) => void convene(o, i, p)} onOpenDecision={setSelected}
-            partitions={(org.data?.partitions ?? []).filter((p) => p.kind === "branch" && p.id.startsWith("branch:hyd-")).map((p) => p.id.slice(7))} />
+          {/* Food-business panels (World Engine prep/pricing, Council on menu prices) only apply to the biryani seed. */}
+          {isFood && <RouterCard org={org.data} />}
+          {isFood && <WhatIfCard org={org.data} />}
+          {isFood && <CouncilCard sessions={council.data} error={council.error} cells={cells} busy={convening} onConvene={(o, i, p) => void convene(o, i, p)} onOpenDecision={setSelected}
+            partitions={(org.data?.partitions ?? []).filter((p) => p.kind === "branch" && p.id.startsWith("branch:hyd-")).map((p) => p.id.slice(7))} />}
           <Timeline replaySeq={replaySeq} events={timelineEvents} cells={cells} error={evError} onOpenDecision={setSelected} onOpenEvolution={setEvoSel} />
         </div>
         <div className="col-side">
           <OrgGraph hl={hl} replayLabel={replaying ? `as of #${replaySeq}` : undefined} org={viewOrg} error={org.error} onDial={(cell, cap, level) => setDialAsk({ cell, cap, level })} evolution={evolution.data} onOpenEvolution={setEvoSel} />
-          {live && <ForecastCard forecast={live} mock={!forecast.data} onOpen={setSelected} />}
+          {isFood && live && <ForecastCard forecast={live} mock={!forecast.data} onOpen={setSelected} />}
         </div>
       </main>
 
