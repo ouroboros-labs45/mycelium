@@ -38,7 +38,8 @@
     "payout.reconcile": 2,
     "payout.raise_dispute": 1,
     "prep.set_quantities": 0,
-    "procurement.counter_offer": 0
+    "procurement.counter_offer": 0,
+    "pricing.change_price": 0
   },
   "fx_to_inr": {"AED": 23.0}
 }
