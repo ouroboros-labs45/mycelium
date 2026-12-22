@@ -43,7 +43,7 @@ class ScoreboardRouter:
             return RouteDecision(decision_type=decision_type, selected=PredictionSource.WORLD,
                                  mode=RouteMode.WORLD_PRIMARY, rationale="no LLM prediction available")
         row = scoreboard.row(decision_type)
-        n = row.sample_count - row.shocked_count if row else 0
+        n = row.sample_count if row else 0  # the referee already leaves shocked samples out of sample_count
         rate = row.world_win_rate if row else None
         prev = self.mode_of(decision_type)
         if n < p.promote_min_samples or rate is None:
