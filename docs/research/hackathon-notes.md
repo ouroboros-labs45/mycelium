@@ -47,7 +47,7 @@ already exist. Not token efficiency: sharing memory saves us no tokens (272.6 vs
 
 ## BuildWithBold round 1 (29-30 Dec): still open
 - Team name and the three team entries in `docs/bwb-r1.md` are placeholders. Only the team can fill them.
-- `docs/demo-script.md` still has a TODO to record the backup video.
+- Backup videos are recorded (`scripts/record-demos.sh`; re-record after the new memory panel).
 
 ## Beyond the hackathons
 - **One real export.** A single restaurant's Swiggy or Zomato settlement sheet, anonymised, would say more than any

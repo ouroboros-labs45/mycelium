@@ -38,4 +38,4 @@ Use the 3-minute cut and insert these:
 ## Fallbacks
 - If the story fails at a step, the response names it. Every step is idempotent, so just click again.
 - If the LLM backend is slow, the drafts fall back to the deterministic stub. The cost meter shows which backend served each call.
-- Keep a screen-recorded backup of the full 3-minute cut (`out/demo-3min.mp4`). **[TODO: record it]**
+- Backup recordings exist: `out/demo-3min.mp4` and `out/demo-5min.mp4` (re-record with `bash scripts/record-demos.sh` after UI changes; they are not committed).
