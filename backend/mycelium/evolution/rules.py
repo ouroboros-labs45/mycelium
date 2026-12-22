@@ -40,8 +40,10 @@ def _by_cluster(decs: list[DecisionRecord]) -> dict[str, list[DecisionRecord]]:
 def split_v1(*, cell: Cell, params: EvolutionParams, snap: MetricSnapshot, prev: MetricSnapshot | None,
              decs: list[DecisionRecord], prev_decs: list[DecisionRecord], history: list[EvolutionRecord],
              company_id: str, now: datetime, inr_per_usd: float,
-             reject_reasons: dict[str, str] | None = None) -> EvolutionRecord | None:
-    """SPLIT a worker into its top-2 task clusters when the work clearly pulls two ways AND quality or
+             reject_reasons: dict[str, str] | None = None, pending_cells: int = 0) -> EvolutionRecord | None:
+    """``pending_cells``: cells that earlier proposals of this same window will add (for the worker cap).
+
+    SPLIT a worker into its top-2 task clusters when the work clearly pulls two ways AND quality or
     budget says one generalist is no longer enough AND it pays for itself."""
     m = snap.cells.get(cell.id)
     if m is None or m.tasks == 0 or cell.status != "active" or cell.role not in (CellRole.WORKER, CellRole.DEPT_HEAD):
@@ -69,24 +71,46 @@ def split_v1(*, cell: Cell, params: EvolutionParams, snap: MetricSnapshot, prev:
     worst, drop, worst_rate = None, 0.0, 0.0
     for c in (c1, c2):
         r_now, r_old = override_rate(cur.get(c, [])), override_rate(old.get(c, []))
-        if r_now is not None and (r_now - (r_old or 0.0)) >= drop:
-            worst, drop, worst_rate = c, r_now - (r_old or 0.0), r_now
+        # no decided proposals last window means there is nothing to compare with, not a 0% override rate
+        if r_now is not None and r_old is not None and r_now - r_old >= drop:
+            worst, drop, worst_rate = c, r_now - r_old, r_now
     days = max((snap.window_end - snap.window_start).total_seconds() / 86400, 1e-9)
-    over_budget = m.tokens / days > cell.token_budget_daily
-    checks.append(RuleCheck(name="quality_drop_worst_cluster", value=round(drop, 3), threshold=QUALITY_DROP_MIN,
-                            passed=drop >= QUALITY_DROP_MIN or over_budget))
+    tokens_per_day = m.tokens / days
+    over_budget = tokens_per_day > cell.token_budget_daily
+    degrading = drop >= QUALITY_DROP_MIN
+    # either trigger is enough; the one that did not fire is shown as not passed
+    quality = RuleCheck(name="quality_drop_worst_cluster", value=round(drop, 3), threshold=QUALITY_DROP_MIN,
+                        passed=degrading)
+    checks.append(quality)
+    if over_budget:
+        checks.append(RuleCheck(name="tokens_per_day_over_cell_budget", value=round(tokens_per_day, 1),
+                                threshold=cell.token_budget_daily, passed=True))
+    org_after = snap.org_tokens_per_day + tokens_per_day * SPECIALIST_TOKEN_OVERHEAD
+    checks.append(RuleCheck(name="org_tokens_per_day_after", value=round(org_after, 1),
+                            threshold=params.daily_token_budget, passed=org_after <= params.daily_token_budget))
 
     # gain / cost in INR per day
     overrides = [d for d in cur.get(worst, []) if d.approval_status == ApprovalStatus.REJECTED] if worst else []
     gain = len(overrides) / days * OWNER_MINUTES_PER_OVERRIDE * OWNER_INR_PER_MINUTE
-    cost = 2 * CELL_OVERHEAD_INR_PER_DAY + m.cost_usd / days * SPECIALIST_TOKEN_OVERHEAD * inr_per_usd
+    spend = m.cost_usd / days * inr_per_usd
+    cost = 2 * CELL_OVERHEAD_INR_PER_DAY + spend * SPECIALIST_TOKEN_OVERHEAD
+    if over_budget and not degrading:
+        # budget is the only trigger: net the specialists' extra tokens off the spend they would avoid.
+        # ASSUMED: a split brings the spend above the cell's budget back under control.
+        avoided = spend * (1.0 - cell.token_budget_daily / tokens_per_day)
+        extra = spend * SPECIALIST_TOKEN_OVERHEAD
+        checks.append(RuleCheck(name="over_budget_spend_avoided_inr", value=round(avoided, 2),
+                                threshold=round(extra, 2), passed=avoided > extra))
+        gain += avoided - extra
+        cost = 2 * CELL_OVERHEAD_INR_PER_DAY  # the token overhead is already netted out of the gain
     ratio = gain / cost if cost else 0.0
     checks.append(RuleCheck(name="gain_per_cost", value=round(ratio, 2), threshold=params.split_min_gain_per_cost,
                             passed=ratio >= params.split_min_gain_per_cost))
 
     # worker cap: the parent stays (as dept head) and two children are added
-    checks.append(RuleCheck(name="active_cells_after", value=snap.active_cells + 2, threshold=params.max_cells,
-                            passed=snap.active_cells + 2 <= params.max_cells))
+    cells_after = snap.active_cells + pending_cells + 2
+    checks.append(RuleCheck(name="active_cells_after", value=cells_after, threshold=params.max_cells,
+                            passed=cells_after <= params.max_cells))
 
     # cooldown: no restructure touching this cell in the last N windows
     last = max((h.applied_at or h.created_at for h in history if cell.id in h.subject_cell_ids + h.result_cell_ids
@@ -95,21 +119,23 @@ def split_v1(*, cell: Cell, params: EvolutionParams, snap: MetricSnapshot, prev:
     checks.append(RuleCheck(name="windows_since_last_restructure", value=round(windows_since, 1),
                             threshold=params.cooldown_windows, passed=windows_since >= params.cooldown_windows))
 
-    if not all(c.passed for c in checks):
+    if not (degrading or over_budget) or not all(c.passed for c in checks if c is not quality):
         return None
 
     requires_owner = cell.role == CellRole.DEPT_HEAD and "dept_head.split" in params.owner_approval_for
-    sample = overrides[:MAX_EVIDENCE_DECISIONS]
+    sample = (overrides or sorted(decs, key=lambda d: -d.token_cost))[:MAX_EVIDENCE_DECISIONS]
     ev_mem = list(dict.fromkeys(mid for d in sample for mid in d.evidence_memory_ids[:2]))[:20]
     reasons = [(reject_reasons or {}).get(d.id) for d in sample]
     reasons = [r for r in reasons if r]
     reason = (
         f"{cell.name} handled {m.tasks} tasks this week, split between '{c1}' ({s1:.0%}) and '{c2}' ({s2:.0%}), "
-        f"for {params.split_sustain_windows} weeks running. In '{worst}' the owner overrode "
-        f"{worst_rate:.0%} of its proposals (up {drop * 100:.0f} pts on last week)"
-        + (f", e.g. \"{reasons[0]}\"" if reasons else "")
+        f"for {params.split_sustain_windows} weeks running. "
+        + (f"In '{worst}' the owner overrode {worst_rate:.0%} of its proposals (up {drop * 100:.0f} pts on last week)"
+           + (f", e.g. \"{reasons[0]}\"" if reasons else "")
+           if degrading else
+           f"It used {tokens_per_day:,.0f} tokens/day against a budget of {cell.token_budget_daily:,}")
         + f". One generalist is no longer enough, so it splits into '{c1}' and '{c2}' specialists that start at "
-        f"SUGGEST and earn autonomy back. Estimated gain ~INR {gain:,.0f}/day of owner time vs ~INR {cost:,.0f}/day "
+        f"SUGGEST and earn autonomy back. Estimated gain ~INR {gain:,.0f}/day (owner time and over-budget spend) vs ~INR {cost:,.0f}/day "
         f"added cost (ratio {ratio:.1f}; assumed INR {OWNER_INR_PER_MINUTE:.0f}/min owner time, "
         f"{OWNER_MINUTES_PER_OVERRIDE:.0f} min/override, INR {CELL_OVERHEAD_INR_PER_DAY:.0f}/day per cell)."
     )
@@ -129,13 +155,14 @@ LOCAL_CELL_INR_PER_DAY = 15.0  # same assumed overhead as any extra cell
 def federate_v1(*, partition_id: str, partition_residency: str, denied: list[DecisionRecord],
                 cells: dict[str, Cell], params: EvolutionParams, snap: MetricSnapshot,
                 history: list[EvolutionRecord], company_id: str, now: datetime,
-                inr_per_usd: float) -> EvolutionRecord | None:
+                inr_per_usd: float, pending_cells: int = 0) -> EvolutionRecord | None:
     """A branch whose data residency differs from the cells serving it keeps getting its decisions DENIED by
     PolicyGuard. Propose a local cell in that branch's partition that takes over control of those capabilities
     for that branch (docs/interfaces-v0.md §8 FEDERATE). Always owner-gated."""
-    if any(h.kind == EvolutionKind.FEDERATE and h.status in (EvolutionStatus.PROPOSED, EvolutionStatus.APPLIED)
-           and f"[{partition_id}]" in h.reason for h in history):
-        return None
+    covered = {(c.from_cell_id, c.capability) for h in history
+               if h.kind == EvolutionKind.FEDERATE and h.status in (EvolutionStatus.PROPOSED, EvolutionStatus.APPLIED)
+               for c in h.control_changes}
+    denied = [d for d in denied if (d.cell_id, f"{d.proposed_action.capability}@{partition_id}") not in covered]
     by_cell: dict[str, list[DecisionRecord]] = defaultdict(list)
     for d in denied:
         by_cell[d.cell_id].append(d)
@@ -144,8 +171,8 @@ def federate_v1(*, partition_id: str, partition_residency: str, denied: list[Dec
     checks = [
         RuleCheck(name="residency_denials_in_window", value=len(denied), threshold=FEDERATE_MIN_DENIALS,
                   passed=len(denied) >= FEDERATE_MIN_DENIALS),
-        RuleCheck(name="active_cells_after", value=snap.active_cells + n_new, threshold=params.max_cells,
-                  passed=snap.active_cells + n_new <= params.max_cells),
+        RuleCheck(name="active_cells_after", value=snap.active_cells + pending_cells + n_new,
+                  threshold=params.max_cells, passed=snap.active_cells + pending_cells + n_new <= params.max_cells),
     ]
     if not subjects or not all(c.passed for c in checks):
         return None
