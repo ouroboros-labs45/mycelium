@@ -12,14 +12,17 @@ from datetime import datetime
 from pathlib import Path
 
 from ..contracts.cell import Autonomy, Cell, CellRole, CellStatus, Task
-from ..contracts.common import new_id, utcnow
+from ..contracts.common import Residency, new_id, utcnow
 from ..contracts.config import CompanyConfig
 from ..contracts.decision import ApprovalStatus, CostEntry, DecisionRecord
 from ..contracts.events import Event, EventType
-from ..contracts.hivemind import MemoryItem
+from ..contracts.hivemind import MemoryItem, Modality
 from ..contracts.policy import ConfigPolicyGuard, Executor, Verdict
 from ..store import Database, SqliteCostLedger, SqliteDecisionLedger, SqliteEventBus, SqliteHivemind, SqliteKV
 from .clock import SimClock
+
+
+FEEDBACK_KIND = "owner_feedback"
 
 
 class UnknownTask(LookupError):
@@ -273,12 +276,40 @@ class Organism:
         proposed = await self.runtimes[cell.id].handle(task, ctx)
         done = []
         for rec in proposed:
+            rec = self._recall_feedback(rec, ctx)
             self.ledger.put(rec)
             if rec.evidence_memory_ids:
                 self.hivemind.link(rec.id, rec.evidence_memory_ids)
             self.emit(EventType.DECISION_PROPOSED, rec.cell_id, _brief(rec), rec.partition_id)
             done.append(await ctx.execute(rec))
         return done
+
+    # ------------------------------------------------------------------ learning from the owner
+    def _remember_rejection(self, rec: DecisionRecord, reason: str) -> None:
+        """An owner's stated reason becomes memory, in the decision's own partition, so it outlives the ledger row."""
+        partition = self.config.partition(rec.partition_id)
+        if not reason.strip() or partition.residency == Residency.GLOBAL:  # free text never goes GLOBAL
+            return
+        self.hivemind.write(MemoryItem(
+            id=new_id("mem"), company_id=rec.company_id, partition_id=rec.partition_id,
+            residency=partition.residency, modality=Modality.TEXT, kind=FEEDBACK_KIND,
+            content=f"owner rejected {rec.capability}: {reason.strip()}",
+            metadata={"capability": rec.capability, "decision_id": rec.id, "reason": reason.strip()},
+            source_ref=f"owner:{rec.id}", author_cell_id=rec.cell_id, created_at=self.clock.now()), rec.cell_id)
+
+    def _recall_feedback(self, rec: DecisionRecord, ctx: RuntimeContext) -> DecisionRecord:
+        """Before a proposal reaches the owner, look up what they said the last time they rejected this kind of
+        action here, and show it with the proposal. It informs the owner; it does not change the action."""
+        found = ctx.hivemind.query(f"owner rejected {rec.capability}", rec.partition_id,
+                                   partitions=[rec.partition_id], kinds=[FEEDBACK_KIND], k=50,
+                                   company_id=rec.company_id)
+        mine = [m for m in found if m.metadata.get("capability") == rec.capability]
+        if not mine:
+            return rec
+        last = max(mine, key=lambda m: m.created_at)
+        return rec.model_copy(update={
+            "rationale": f'{rec.rationale} You rejected one like this before: "{last.metadata["reason"]}".',
+            "evidence_memory_ids": [*rec.evidence_memory_ids, last.id]})
 
     async def execute(self, rec: DecisionRecord) -> DecisionRecord:
         """PolicyGuard gate. The ONLY path from a proposal to a side effect."""
@@ -349,6 +380,8 @@ class Organism:
         self.ledger.put(rec)
         self.emit(EventType.DECISION_REJECTED, rec.cell_id, {**_brief(rec), "by": by, "reason": reason},
                   rec.partition_id)
+        if by == "owner":
+            self._remember_rejection(rec, reason)
         return rec
 
     def close(self) -> None:
