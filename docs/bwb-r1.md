@@ -34,7 +34,7 @@ Mycelium joins a business as one generalist cell and grows into that company's o
                   |      Glass Box UI (React/Vite)      |
                   | Org Graph | Dials | Ledger | Replay |
                   +------------------+------------------+
-                                     | HTTP + WebSocket
+                                     | HTTP (polling)
                   +------------------v------------------+
                   |          FastAPI + EventBus         |
                   +----+-------------+-------------+----+
@@ -58,7 +58,7 @@ Mycelium joins a business as one generalist cell and grows into that company's o
 - **Cells & Orchestrator:** Role-typed agents (`orchestrator`, `dept_head`, `worker`, `council`, `front_desk`) that propose actions without running side effects directly.
 - **PolicyGuard:** Runtime gate checking cell status, capabilities, residency, human-touch lines, and dials before execution.
 - **Hivemind:** Swappable SQLite + FTS5 store enforcing `IN`/`UAE`/`GLOBAL` isolation, contradiction checks, immutable superseding facts, and evidence links.
-- **EventBus:** Persisted, sequence-numbered log (`sim_time` + `wall_time`) powering WebSocket updates and timeline replay.
+- **EventBus:** Persisted, sequence-numbered log (`sim_time` + `wall_time`) powering live updates and timeline replay.
 - **Decision ledger:** Immutable record linking each proposal to rationale, memory trace, policy verdict, predictions, outcome, and token cost.
 - **World Engine:** Segment Monte Carlo simulator driven by local signals, returning predicted outcomes, confidence, and driver provenance.
 - **Router:** Selects LLM vs World Engine per decision type (`llm_only`, `shadow`, `world_primary`) using hysteresis and bounded exploration.
@@ -69,12 +69,15 @@ Mycelium joins a business as one generalist cell and grows into that company's o
 
 ## 4. What Already Works Today
 
-Our v0 interfaces are signed off and frozen (`docs/interfaces-v0.md`, typed Pydantic models and `Protocol` stubs in `backend/mycelium/contracts/`, tag `interfaces-v0`), and the vertical slice passes **51 tests**.
+Our v0 interfaces are signed off and frozen (`docs/interfaces-v0.md`, typed Pydantic models and `Protocol` stubs in `backend/mycelium/contracts/`, tag `interfaces-v0`), and the build passes **80 tests**.
 
 - **SYNTHETIC seed company:** **Dum & Co. Biryani** is explicitly labelled **SYNTHETIC** in config and UI (four Hyderabad outlets plus one Dubai Karama outlet).
 - **Payout Reconciler:** Audits a synthetic week of orders and Swiggy/Zomato payouts with five planted discrepancy types. Findings match the hidden answer key exactly; a test enforces that the cell never reads that key. Reconciliation runs `AUTO`, disputes pause at `PolicyGuard` (`refund_over_2k` plus dial), and approval executes to a simulated outbox with full memory traces.
 - **Prep Forecaster:** Calls `WorldEngine.simulate()` and proposes prep between p50 and p90 (~0.6 confidence). It starts at `SUGGEST` for the kitchen manager; flipping to `AUTO` lets the cell write the prep plan itself.
 - **World Engine v0 & driver honesty:** Uses a segment Monte Carlo demand model. **REAL drivers:** Open-Meteo weather (Hyderabad, Dubai), curated festival/Ramadan calendar, and India cricket fixtures. **ASSUMED drivers:** onion and rice mandi prices (labelled `ASSUMED` until a `data.gov.in` key is added). Tested against a separate held-out negative-binomial generator that cannot import the World Engine (enforced by test), recording 11–17% MAPE.
+- **Procurement Haggler + first live SPLIT:** The Haggler counters synthetic supplier quotes against the best earlier quote and drafts the message (LLM calls are stubbed for now, but their estimated tokens and cost already flow into the cost meter). When premium meat suppliers start quoting, the grade-blind generalist keeps under-offering and the simulated owner overrides 38% of its meat proposals. Rule `split.v1` then fires and records an `EvolutionRecord`: tasks 53 ≥ 40, clusters meat 55% / staples 45% sustained over two weeks, override rate up 38 pts, gain/cost 2.5 ≥ 1.5, under the cell cap, outside the cooldown. The Haggler becomes a dept head with *meat* and *staples* specialists that start at `SUGGEST`. The next week's override rate is 0%. The split survives a restart and can be reverted.
+- **Referee scoreboard:** Pre-registration is enforced: an outcome without a prior logged prediction is refused, and only allowed outcome sources count. A 14-day backtest across 5 outlets currently has the World Engine *losing* to a seasonal-naive baseline (MAE 64.5 vs 57.2 portions, n=68, 2 shocked samples excluded). We show this as-is; it is the calibration target for R2.
+- **Pricing what-if:** `POST /api/whatif` simulates a menu price change per segment, with assumed and labelled elasticities and confidence that falls as the change grows. Example: chicken dum +10% at Banjara Hills gives −10.5% portions and +INR 869/day gross margin at confidence 0.41. It has its own separate held-out ground-truth response, and the gap between the two is something the Referee can catch.
 - **Persistent Hivemind & Glass box:** SQLite enforces `IN`/`UAE` residency and the Dubai-to-`GLOBAL` numeric aggregate allowlist. Event, decision, and cost ledgers survive restarts (verified live: 78 events). The FastAPI + Vite/React UI works on desktop and phone, showing the org graph, dials, Approve/Reject ledger with traces, prediction cards, timeline, and cost meter.
 
 ---
@@ -82,15 +85,15 @@ Our v0 interfaces are signed off and frozen (`docs/interfaces-v0.md`, typed Pyda
 ## 5. Plan: R2 and R3
 
 **Round 2 (31 Dec–3 Jan — working link + repo):**
-- Grow to six v0 workers: add Procurement Haggler (3rd priority), Catering credit (`udhaar`), Ratings sleuth, and Dubai compliance.
-- Trigger the first live cell **SPLIT** in the org graph with an `EvolutionRecord` and logged reason.
+- Polish the three must-ship workers (Payout Reconciler, Prep Forecaster, Procurement Haggler) and show the live SPLIT, with its reason and evidence, in the org graph.
 - Ship a **Council** debate answering an owner question with evidence.
-- Wire **Referee** scoring to ground truth, add World Engine pricing what-ifs, and enable live LLM calls for drafts (making the cost meter live).
+- Calibrate the World Engine against the Referee (it currently loses to the naive baseline) and switch the LLM stub to live calls for drafts, so the cost meter shows real spend.
 
-**Round 3 (5–7 Jan — three promised upgrades):**
+**Round 3 (5–7 Jan):**
+- Add the other three workers: Catering credit (`udhaar`), Ratings sleuth, and Dubai compliance.
 - **Dubai federation:** Delegate UAE branch execution to a local UAE cell while keeping raw data in `UAE` and publishing allowlisted `GLOBAL` aggregates.
 - **Router side-by-side:** Display LLM vs World Engine predictions with confidence and hysteresis-gated promotion.
-- **Live Referee scoreboard:** Show per-decision-type MAE, win rates, and shocked-sample counts in the Glass box.
+- **Referee in the loop:** Score live decisions (not only backtests) as outcomes arrive, and let the Router promote or demote the World Engine per decision type from that score.
 
 ---
 
