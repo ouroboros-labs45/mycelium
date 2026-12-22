@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { BusEvent } from "./types";
 import { fmtClock } from "./format";
-import { isKey, sentence } from "./replay";
+import { isEvoEvent, isKey, sentence } from "./replay";
 import { Chip } from "./ui";
 
 export interface StoryStep { id: string; title: string; ok: boolean; detail?: string; skipped?: boolean }
@@ -52,7 +52,7 @@ export function ReplayBar({ events, seq, setSeq, playing, setPlaying, speed, set
     setSeq(events[nextKey].seq);
   };
   const pct = (i: number) => (n > 1 ? (i / (n - 1)) * 100 : 0);
-  const dot = (e: BusEvent) => (e.type === "cell.split" || e.type === "cell.merged" ? "violet" : e.type.startsWith("council") ? "blue" : "amber");
+  const dot = (e: BusEvent) => (isEvoEvent(e) ? "violet" : e.type.startsWith("council") ? "blue" : "amber");
 
   return (
     <section className={`replay ${live ? "is-live" : "is-replay"}`} aria-label="Timeline replay">

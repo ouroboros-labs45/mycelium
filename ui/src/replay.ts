@@ -3,24 +3,33 @@ import { fmtInr, humanize, short } from "./format";
 
 const LEVEL: Record<string, number> = { SUGGEST: 0, APPROVE: 1, AUTO: 2 };
 
-export const KEY_TYPES = new Set(["cell.split", "cell.merged", "cell.retired", "council.opened", "council.resolved", "control.changed", "evolution.proposed"]);
+export const KEY_TYPES = new Set(["cell.split", "cell.merged", "cell.retired", "cell.hibernated", "cell.woken", "council.opened", "council.resolved", "control.changed", "evolution.proposed"]);
 export const isKey = (e: BusEvent) => KEY_TYPES.has(e.type);
 
 type P = Record<string, unknown>;
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
+/** The EvolutionRecord an event carries. FEDERATE and WAKE nest it under `evolution`; the others are the record. */
+export const evoRecord = (e: BusEvent): P => ((e.payload as P).evolution ?? e.payload) as P;
+const isFederate = (e: BusEvent) => e.type === "control.changed" && (e.payload as P).kind === "federate";
+/** An applied restructure (a plain dial change is control.changed too, but is not one). */
+export const isEvoEvent = (e: BusEvent) =>
+  ["cell.split", "cell.merged", "cell.retired", "cell.hibernated", "cell.woken"].includes(e.type) || isFederate(e);
+/** Cells that did not exist before this event. */
+const born = (e: BusEvent) => (e.type === "cell.split" || isFederate(e) ? strs(evoRecord(e).result_cell_ids) : []);
+
 /** Org graph as it stood after event `seq` (events ascending by seq). Cells that a later split creates are hidden; dials are rewound. */
 export function cellsAt(current: Cell[], events: BusEvent[], seq: number): Cell[] {
   const created = new Set<string>();
-  for (const e of events) if (e.type === "cell.split") strs((e.payload as P).result_cell_ids).forEach((id) => created.add(id));
+  for (const e of events) born(e).forEach((id) => created.add(id));
   const alive = new Set(current.filter((c) => !created.has(c.id)).map((c) => c.id));
   const autonomy = new Map(current.map((c) => [c.id, { ...c.autonomy }]));
   // walk forward to compute which cells exist at seq
   for (const e of events) {
     if (e.seq > seq) break;
     const p = e.payload as P;
-    if (e.type === "cell.split") strs(p.result_cell_ids).forEach((id) => alive.add(id));
-    else if (e.type === "cell.merged") {
+    born(e).forEach((id) => alive.add(id));
+    if (e.type === "cell.merged") {
       const keep = new Set(strs(p.result_cell_ids));
       strs(p.subject_cell_ids).forEach((id) => { if (!keep.has(id) && created.has(id)) alive.delete(id); });
     } else if (e.type === "cell.retired" && typeof e.source_cell_id === "string") alive.delete(e.source_cell_id);
@@ -72,7 +81,14 @@ export function sentence(e: BusEvent, name: (id: string | null) => string): stri
       return `SPLIT: ${subj} → ${kids}${m ? ` (owner overrides up ${m[1]} pts)` : p.rule_id ? ` (${p.rule_id})` : ""}`;
     }
     case "cell.merged": return `MERGE: ${strs(p.subject_cell_ids).map(name).join(" + ")} → ${strs(p.result_cell_ids).map(name).join(", ") || "parent"}`;
-    case "control.changed": return `Dial: ${who} · ${p.capability} ${String(p.from).toLowerCase()} → ${String(p.to).toLowerCase()} (${p.by ?? "owner"})`;
+    case "cell.retired": return `RETIRED: ${who}`;
+    case "cell.hibernated": return `HIBERNATE: ${who} went to sleep for the off season`;
+    case "cell.woken": return `WAKE: ${who} woke up to take a new task`;
+    case "control.changed": if (isFederate(e)) {
+      const r = evoRecord(e);
+      return `FEDERATE: ${strs(r.subject_cell_ids).map(name).join(", ")} → local ${strs(r.result_cell_ids).map(name).join(", ")}`;
+    }
+    return `Dial: ${who} · ${p.capability} ${String(p.from).toLowerCase()} → ${String(p.to).toLowerCase()} (${p.by ?? "owner"})`;
     case "evolution.proposed": return p.rejected
       ? `Restructure declined: ${strs(p.subject_cell_ids).map(name).join(", ") || who} (${p.rule_id ?? "rule"})`
       : `Restructure proposed: ${strs(p.subject_cell_ids).map(name).join(", ") || who} (${p.rule_id ?? "rule"}) — waiting on owner`;
