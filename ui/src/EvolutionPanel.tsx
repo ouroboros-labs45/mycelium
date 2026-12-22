@@ -3,9 +3,14 @@ import type { Cell, CellMetrics, DecisionRecord, EvolutionRecord } from "./types
 import { fmtNum, fmtPct, fmtTime, fmtUsd, humanize } from "./format";
 import { Chip, Empty, StatusChip } from "./ui";
 
-export const EVO_LABEL: Record<string, string> = { "cell.split": "SPLIT", "cell.merged": "MERGE" };
+export const EVO_LABEL: Record<string, string> = {
+  "cell.split": "SPLIT", "cell.merged": "MERGE", "cell.retired": "RETIRE", "cell.hibernated": "HIBERNATE", "cell.woken": "WAKE",
+  "control.federated": "FEDERATE",
+};
 export const evoLabel = (kind: string) => EVO_LABEL[kind] ?? kind.replace(/^cell\./, "").toUpperCase();
 export const evoTone = (status: string) => (status === "applied" ? "violet" : status === "proposed" ? "amber" : "neutral");
+
+const SUBJECT_NOTE: Record<string, string> = { "cell.split": "split", "cell.merged": "merged" };
 
 const fmtCheck = (n: number) => (Number.isInteger(n) ? fmtNum(n) : String(Math.round(n * 1000) / 1000));
 
@@ -29,7 +34,7 @@ function MetricsTable({ rec, cellName }: { rec: EvolutionRecord; cellName: (id: 
             const b = before[id], a = after[id];
             return (
               <tr key={id}>
-                <td>{cellName(id)}{rec.subject_cell_ids.includes(id) && <span className="sub"> · split</span>}
+                <td>{cellName(id)}{rec.subject_cell_ids.includes(id) && SUBJECT_NOTE[rec.kind] && <span className="sub"> · {SUBJECT_NOTE[rec.kind]}</span>}
                   {rec.result_cell_ids.includes(id) && <span className="sub"> · new</span>}</td>
                 <td className="num nowrap">{cell(b, (m) => String(m.tasks))} <i className="arrow">→</i> {cell(a, (m) => String(m.tasks))}</td>
                 <td className={`num nowrap ${tone(b, a)}`}>{cell(b, (m) => fmtPct(m.override_rate))} <i className="arrow">→</i> <b>{cell(a, (m) => fmtPct(m.override_rate))}</b></td>

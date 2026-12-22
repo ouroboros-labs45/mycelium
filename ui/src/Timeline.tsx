@@ -3,20 +3,21 @@ import type { BusEvent, Cell } from "./types";
 import { fmtClock, fmtInr, short, summarizePayload } from "./format";
 import { Card, Chip, Empty, Skeleton } from "./ui";
 import { evoLabel, evoTone } from "./EvolutionPanel";
+import { evoRecord, isEvoEvent } from "./replay";
 
-const isEvo = (t: string) => t === "cell.split" || t === "cell.merged";
 
-const GROUPS: Record<string, (t: string) => boolean> = {
+const GROUPS: Record<string, (t: string, e: BusEvent) => boolean> = {
   all: () => true,
   decisions: (t) => t.startsWith("decision.") || t.startsWith("outcome.") || t.startsWith("policy."),
   tasks: (t) => t.startsWith("task."),
   memory: (t) => t.startsWith("memory."),
   cost: (t) => t.startsWith("cost."),
-  evolution: (t) => isEvo(t),
+  evolution: (_t, e) => isEvoEvent(e),
 };
 
-function tone(t: string): string {
-  if (isEvo(t)) return "violet";
+function tone(e: BusEvent): string {
+  const t: string = e.type;
+  if (isEvoEvent(e)) return "violet";
   if (t.includes("denied") || t.includes("rejected") || t.startsWith("policy")) return "red";
   if (t.startsWith("decision.executed") || t.includes("approved")) return "green";
   if (t.startsWith("decision")) return "blue";
@@ -40,9 +41,8 @@ function describe(e: BusEvent): string {
   }
 }
 
-/** payload of cell.split / cell.merged is the whole EvolutionRecord. */
 function evoInfo(e: BusEvent, cellName: (id: string | null) => string) {
-  const p = e.payload as { id?: string; status?: string; subject_cell_ids?: string[]; result_cell_ids?: string[]; rule_id?: string };
+  const p = evoRecord(e) as { id?: string; status?: string; subject_cell_ids?: string[]; result_cell_ids?: string[]; rule_id?: string };
   const subj = (p.subject_cell_ids ?? []).map(cellName).join(", ");
   const res = (p.result_cell_ids ?? []).map(cellName).join(", ");
   return { id: p.id, status: p.status ?? "", text: `${subj} → ${res || "—"} · ${p.rule_id ?? ""} · ${p.status ?? ""}` };
@@ -53,9 +53,9 @@ export function Timeline({ events, cells, error, onOpenDecision, onOpenEvolution
   events?: BusEvent[]; cells: Cell[]; error: string | null; onOpenDecision: (id: string) => void; onOpenEvolution: (id: string) => void;
 }) {
   const [group, setGroup] = useState<keyof typeof GROUPS>("all");
-  const rows = (events ?? []).filter((e) => GROUPS[group](e.type)).slice(0, 120);
+  const rows = (events ?? []).filter((e) => GROUPS[group](e.type, e)).slice(0, 120);
   const cellName = (id: string | null) => (id ? cells.find((c) => c.id === id)?.name ?? id : "—");
-  const evoEvents = (events ?? []).filter((e) => isEvo(e.type));
+  const evoEvents = (events ?? []).filter(isEvoEvent);
   return (
     <Card title="Timeline" className="timeline"
       right={<div className="filters">{Object.keys(GROUPS).map((g) => (
@@ -70,7 +70,7 @@ export function Timeline({ events, cells, error, onOpenDecision, onOpenEvolution
               const i = evoInfo(e, cellName);
               return (
                 <button key={e.seq} className="evo-pill" disabled={!i.id} onClick={() => i.id && onOpenEvolution(i.id)} title={i.text}>
-                  <Chip tone={evoTone(i.status)}>{evoLabel(e.type)}</Chip> {fmtClock(e.wall_time)} · {cellName(e.source_cell_id)}
+                  <Chip tone={evoTone(i.status)}>{evoLabel(String(evoRecord(e).kind ?? e.type))}</Chip> {fmtClock(e.wall_time)} · {cellName(e.source_cell_id)}
                 </button>
               );
             })}
@@ -79,12 +79,12 @@ export function Timeline({ events, cells, error, onOpenDecision, onOpenEvolution
         <ol className="events">
           {rows.map((e) => {
             const did = typeof e.payload.decision_id === "string" ? e.payload.decision_id : null;
-            const evo = isEvo(e.type) ? evoInfo(e, cellName) : null;
+            const evo = isEvoEvent(e) ? evoInfo(e, cellName) : null;
             const open = evo?.id ? () => onOpenEvolution(evo.id!) : did ? () => onOpenDecision(did) : undefined;
             return (
               <li key={e.seq} className={`${open ? "clickable" : ""} ${evo ? "evo-row" : ""}`} onClick={open}>
                 <span className="t mono">{fmtClock(e.wall_time)}</span>
-                <Chip tone={tone(e.type)}>{e.type}</Chip>
+                <Chip tone={tone(e)}>{e.type}</Chip>
                 <span className="who">{cellName(e.source_cell_id)}</span>
                 <span className="what">{short(evo ? evo.text : describe(e), 110)}</span>
               </li>

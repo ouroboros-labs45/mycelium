@@ -15,7 +15,7 @@ import { WhatIfCard } from "./WhatIf";
 import { CouncilCard } from "./Council";
 import { RouterCard } from "./RouterCard";
 import { ReplayBar, StoryModal, type StoryState } from "./Replay";
-import { cellsAt, proposedSeq } from "./replay";
+import { cellsAt, evoRecord, isEvoEvent, proposedSeq } from "./replay";
 import { ApiError } from "./api";
 
 const POLL_MS = 3000;
@@ -202,8 +202,8 @@ export default function App() {
   const curEvent = replaying ? eventsAsc.filter((e) => e.seq <= replaySeq).pop() : undefined;
   const hl = useMemo(() => {
     const s = new Set<string>();
-    if (curEvent && (curEvent.type === "cell.split" || curEvent.type === "cell.merged" || curEvent.type === "control.changed")) {
-      const p = curEvent.payload as { result_cell_ids?: string[]; subject_cell_ids?: string[] };
+    if (curEvent && (isEvoEvent(curEvent) || curEvent.type === "control.changed")) {
+      const p = evoRecord(curEvent) as { result_cell_ids?: string[]; subject_cell_ids?: string[] };
       [...(p.result_cell_ids ?? []), ...(p.subject_cell_ids ?? [])].forEach((id) => s.add(id));
       if (curEvent.type === "control.changed" && curEvent.source_cell_id) s.add(curEvent.source_cell_id);
     }
