@@ -121,3 +121,63 @@ Purpose: document what Mycelium needs to wire a real `MekoClient` behind `backen
 7. **Rate limits & retries:** What are the exact RPM / write quotas on the ContextCon hackathon tier, and does bulk seeding (`seed/company.json` + synthetic quarters) need batching or throttling?
 8. **Decision trace integration:** For ContextCon's "Best Auditability" / "Best Use of Shared Memory" criteria, should `MekoHivemind.link()` also mirror decision traces into Meko's native conversation/artifact/trace views so they show up in Meko's Observe dashboard?
 9. **ARM64 binary:** Does `github.com/yugabyte/meko` publish `linux/arm64` releases for running Meko Local on `bramble`?
+
+---
+
+## 11. Findings from running Meko Local (2026-12-22, linux/arm64)
+
+Tested against `meko 1.20261215.0` (release asset `meko-1.20261215.0-linux-arm64.tar.gz`, sha256 checked against the
+release's `SHA256SUMS`) with the REST API at `/api/v1`, plus a read of the Apache-2.0 source (`yugabyte/meko`).
+Implemented as `backend/mycelium/store/meko_local.py` (`MekoLocalClient`); see the module docstring.
+
+**Answers to section 10**
+
+1. **Cloud REST vs MCP-only.** *Not resolved for Cloud.* Meko Local's REST has `POST /datapacks/{id}/memories` and
+   `POST /datapacks/{id}/search`, and its source says Cloud's own REST has no route that adds a memory or searches
+   (Cloud is reached through MCP tools). `MekoLocalClient` therefore targets Meko Local; a Cloud client would speak MCP.
+2. **Custom ids and metadata.** *Metadata yes, custom ids no.* `memory_add` takes any JSON object as `metadata`, returns
+   it on every search hit (Meko adds `meko_*` keys), and `filters` match it (equality, any-of list, AND across keys,
+   plus `ne/gt/lt/in/contains`...). Ids are Meko-generated UUIDs, so the client stores our `item_id` in metadata and keeps
+   an `item_id <-> meko_id` map in its sidecar.
+3. **Payload ceiling.** A 124 KB `item_json` round-tripped unchanged (Local). Cloud's limit is still unknown.
+4. **Pagination / `k`.** `search` accepted `limit=1000`. `GET /memories` pages at 100 max; the MCP `memory_get_all` returns
+   only the newest 20. Neither takes metadata filters, which is why empty-query listing runs from the sidecar.
+5. **Cloud regions / datapack pinning.** Not answerable from Local. Local keeps data on-host.
+6. **Per-datapack keys.** Not answerable from Local (single local token).
+7. **Rate limits.** None on Local: 10 adds took 0.1 s, a search about 20 ms.
+8. **Decision traces.** Not mirrored yet. Evidence edges live in the sidecar, not in Meko's trace views.
+9. **ARM64 binary.** **Yes**: `meko-<ver>-linux-arm64.tar.gz` is published (also linux-x64, darwin-arm64).
+
+**Behaviours that shaped the client**
+
+- Semantic search drops weak matches, so an empty or generic query (`""`, `"*"`) returns **nothing**.
+  Listing therefore comes from the sidecar (newest first, with filters).
+- Hits carry a `score`. Relevant hits scored 0.23-0.42 and unrelated ones 0.10-0.16 on our tiny corpus, so the client
+  applies `min_score=0.2`. Tune this on real data.
+- Embeddings are weak on exact ids (`ORD-99`) so keyword queries are hybrid: semantic hits first, exact-term matches fill.
+- `memory_add` does not dedupe: replacing an item adds the new copy, then deletes the old one
+  (`DELETE /memories/{id}?datapack_id=`), so a failed write never loses the previous version.
+- `meko start` binds `127.0.0.1` only, default port 7777 (clashes with logperch on that box; use `--port`).
+- Call-home usage stats (counts/versions only) are on by default; set `MEKO_CALL_HOME=false` to turn them off.
+- Data dir paths over ~100 bytes fail (unix sockets); use a short `--data-dir`.
+
+**Verified**
+
+- `tests/test_meko.py` runs the same parity suite on SQLite, the in-memory fake, `MekoLocalClient` + a stub of the API,
+  and (with `MEKO_URL`/`MEKO_TOKEN` set) a real Meko Local: all pass.
+- The full biryani demo story (all 11 steps) ran with `MYCELIUM_HIVEMIND=meko` against real Meko Local: 358 memories landed
+  across three datapacks (`...:in` 303, `...:uae` 42, `...:global` 13); UAE data exists only in the UAE datapack.
+
+**How to run it**
+
+```bash
+# install (check the sha256 against the release's SHA256SUMS)
+gh release download meko-v1.20261215.0 -R yugabyte/meko -p 'meko-*-linux-arm64.tar.gz' -p SHA256SUMS
+MEKO_CALL_HOME=false meko start --port 7790 --data-dir /tmp/mk
+export MEKO_URL=http://127.0.0.1:7790 MEKO_TOKEN=$(meko token)
+cd backend && python -m pytest tests/test_meko.py            # includes the live backend
+MYCELIUM_HIVEMIND=meko python -m mycelium.api.run            # whole app on Meko
+```
+
+**Still open:** Cloud transport (MCP) and its filter-less search; Cloud region pinning and per-datapack keys; whether
+to mirror evidence edges into Meko artifacts/traces for the "Best Auditability" criterion; `min_score` tuning on real data.

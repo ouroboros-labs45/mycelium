@@ -7,6 +7,7 @@ Flow:  task -> Orchestrator routes -> cell.handle() PROPOSES DecisionRecords -> 
 
 from __future__ import annotations
 
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -23,6 +24,22 @@ from .clock import SimClock
 
 class UnknownTask(LookupError):
     pass
+
+
+def _make_hivemind(db: Database, config: CompanyConfig, emit, db_path: str | Path):
+    """SQLite by default. ``MYCELIUM_HIVEMIND=meko`` puts the hivemind on Meko (ContextCon), one datapack
+    per residency per company. Needs ``MEKO_TOKEN`` (``meko token``); ``MEKO_URL`` defaults to
+    http://127.0.0.1:7777. The client's sidecar index sits next to the DB (override: ``MEKO_SIDECAR``)."""
+    if os.environ.get("MYCELIUM_HIVEMIND", "sqlite").strip().lower() == "meko":
+        from ..store.meko import MekoHivemind  # late import: the default path never loads the Meko client
+        from ..store.meko_local import MekoLocalClient
+
+        sidecar = os.environ.get("MEKO_SIDECAR") or (
+            ":memory:" if str(db_path) == ":memory:" else f"{db_path}.meko-sidecar"
+        )
+        return MekoHivemind(MekoLocalClient(sidecar_path=sidecar), config.partitions, emit,
+                            namespace_prefix=f"mycelium-{config.id}")
+    return SqliteHivemind(db, config.partitions, emit)
 
 
 class RuntimeContext:
@@ -65,7 +82,7 @@ class Organism:
         self.kv = SqliteKV(self.db)
         self.bus = SqliteEventBus(self.db)
         self.clock = SimClock(self.kv, config.id, sim_start or utcnow())
-        self.hivemind = SqliteHivemind(self.db, config.partitions, self.bus.emitter(self.clock.now))
+        self.hivemind = _make_hivemind(self.db, config, self.bus.emitter(self.clock.now), db_path)
         self.ledger = SqliteDecisionLedger(self.db)
         self.costs = SqliteCostLedger(self.db)
         self.guard = ConfigPolicyGuard(config)

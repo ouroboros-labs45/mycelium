@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import uuid
 from datetime import timedelta
 from pathlib import Path
 
@@ -13,6 +15,8 @@ from mycelium.contracts.hivemind import Hivemind, Modality, ResidencyViolation
 from mycelium.store import Database, SqliteEventBus, SqliteHivemind
 from mycelium.store.meko import MekoClient, MekoHivemind, MekoRecord, namespace_for_residency
 from mycelium.store.meko_fake import InMemoryMekoClient
+from mycelium.store.meko_local import MekoLocalClient
+from tests.meko_stub import StubMeko
 from tests.test_store import CO, PARTS, T0, mem
 
 
@@ -20,6 +24,25 @@ ALL_PARTS = [
     *PARTS,
     Partition(id="branch:jed", kind=PartitionKind.BRANCH, residency=Residency.SA, parent_id="global"),
 ]
+
+
+LIVE = bool(os.environ.get("MEKO_TOKEN"))  # set MEKO_URL + MEKO_TOKEN to also run against a real Meko Local
+BACKENDS = [
+    "sqlite",
+    "meko",
+    "meko-local",
+    pytest.param("meko-live", marks=pytest.mark.skipif(not LIVE, reason="needs MEKO_TOKEN (and MEKO_URL) for a running Meko")),
+]
+
+
+def _new_local_client(backend: str) -> MekoLocalClient:
+    # Live runs get a unique namespace prefix so repeated runs never see each other's datapacks.
+    if backend == "meko-live":
+        cli = MekoLocalClient()
+    else:
+        cli = MekoLocalClient(request=StubMeko())
+    cli.test_prefix = f"t{uuid.uuid4().hex[:8]}" if backend == "meko-live" else "mycelium"
+    return cli
 
 
 def _make_store(backend: str, *, path: str | Path = ":memory:", partitions=PARTS, client: InMemoryMekoClient | None = None):
@@ -31,10 +54,13 @@ def _make_store(backend: str, *, path: str | Path = ":memory:", partitions=PARTS
     if backend == "meko":
         cli = client if client is not None else InMemoryMekoClient()
         return db, bus, MekoHivemind(cli, partitions, emit), cli
+    if backend in ("meko-local", "meko-live"):
+        cli = client if client is not None else _new_local_client(backend)
+        return db, bus, MekoHivemind(cli, partitions, emit, namespace_prefix=cli.test_prefix), cli
     raise ValueError(backend)
 
 
-@pytest.mark.parametrize("backend", ["sqlite", "meko"])
+@pytest.mark.parametrize("backend", BACKENDS)
 def test_protocol_and_residency_rules(backend):
     _, bus, hm, _ = _make_store(backend)
     assert isinstance(hm, Hivemind)
@@ -72,7 +98,7 @@ def test_protocol_and_residency_rules(backend):
     assert types.count(EventType.MEMORY_WRITTEN) == 3
 
 
-@pytest.mark.parametrize("backend", ["sqlite", "meko"])
+@pytest.mark.parametrize("backend", BACKENDS)
 def test_contradiction_and_supersede(backend):
     _, bus, hm, _ = _make_store(backend)
     a = hm.write(mem("branch:hyd", Residency.IN, "rice 62/kg", metadata={"fact_key": "price:rice:ravi"}), "c")
@@ -96,7 +122,7 @@ def test_contradiction_and_supersede(backend):
     assert [cf.existing_id for cf in hm.check_contradictions(z)] == [y]
 
 
-@pytest.mark.parametrize("backend", ["sqlite", "meko"])
+@pytest.mark.parametrize("backend", BACKENDS)
 def test_trace_and_persistence(backend, tmp_path):
     path = tmp_path / f"{backend}.db"
     db, _, hm, client = _make_store(backend, path=path)
@@ -121,7 +147,7 @@ def test_trace_and_persistence(backend, tmp_path):
     db2.close()
 
 
-@pytest.mark.parametrize("backend", ["sqlite", "meko"])
+@pytest.mark.parametrize("backend", BACKENDS)
 def test_query_filters_table_and_edge_cases(backend):
     _, _, hm, _ = _make_store(backend, partitions=ALL_PARTS)
     t1 = T0 + timedelta(hours=1)

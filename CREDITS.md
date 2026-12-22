@@ -11,6 +11,7 @@ Open-source libraries and data sources we use are listed here.
 | [FastAPI](https://github.com/fastapi/fastapi) | MIT | glass-box HTTP API |
 | [Uvicorn](https://github.com/encode/uvicorn) | BSD-3 | ASGI server |
 | [HTTPX](https://github.com/encode/httpx) | BSD-3 | API tests |
+| [Meko](https://github.com/yugabyte/meko) | Apache-2.0 | context/memory engine behind the hivemind (ContextCon); used as a service over REST, no code copied |
 
 ## Data sources
 (see also docs/research/data-sources.md)
