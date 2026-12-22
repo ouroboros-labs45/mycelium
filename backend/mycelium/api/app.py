@@ -204,6 +204,12 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         ids = org().ingest(to_memory_items(generate_week(body.seed, body.week_start), org().config.id))
         return {"ingested": len(ids), "synthetic": True}
 
+    @app.post("/api/demo/story")
+    async def demo_story():
+        """One click: run every step of the demo narrative in order (idempotent, SYNTHETIC data)."""
+        from ..demo.story import run_story
+        return {"steps": await run_story(org()), "synthetic": True}
+
     @app.get("/api/world/calibration")
     def world_calibration():
         from ..world.calibration import CalibratedWorld

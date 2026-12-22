@@ -1,0 +1,83 @@
+"""One-click demo story: every step of the glass-box narrative, in order, idempotent.
+
+Each step is recorded in kv "demo_story_done" once it succeeds, so re-running only does what is missing
+(safe to press the button twice, and safe across restarts). All data is SYNTHETIC; the World Engine uses
+real driver series. Order = the pitch: payouts -> procurement + SPLIT -> calibration -> referee -> prep -> council.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+
+from ..contracts import Task, new_id
+
+KV_DONE = "demo_story_done"
+
+STEPS: list[tuple[str, str]] = [
+    ("seed_week", "Load a synthetic week of orders + Swiggy/Zomato payouts"),
+    ("reconcile", "Payout Reconciler checks every settlement (disputes wait for you)"),
+    ("procurement", "Procurement Haggler negotiates 3 weeks of supplier quotes (watch it SPLIT)"),
+    ("calibrate", "Calibrate the World Engine on sales before 1 Dec"),
+    ("backtest", "Referee scores World Engine vs a naive baseline on held-out days"),
+    ("forecast", "Prep Forecaster asks the World Engine about tomorrow"),
+    ("council", "Council debates: +25% on chicken dum at Banjara?"),
+]
+
+
+async def _run_step(org, step: str) -> str:
+    cid = org.config.id
+    if step == "seed_week":
+        from ..synth import generate_week, to_memory_items
+        ids = org.ingest(to_memory_items(generate_week(7, date(2026, 12, 14)), cid))
+        return f"{len(ids)} memories (orders + payout statements)"
+    if step == "reconcile":
+        recs = await org.submit(Task(id=new_id("task"), company_id=cid, kind="payout.reconcile_week", payload={}))
+        pending = sum(1 for r in recs if r.approval_status.value == "pending")
+        return f"{len(recs)} decisions, {pending} disputes waiting for approval"
+    if step == "procurement":
+        from .procurement import run_scenario
+        weeks = await run_scenario(org, weeks=3)
+        splits = sum(len(w.get("evolution", [])) for w in weeks)
+        return f"{sum(w['quotes'] for w in weeks)} quotes over {len(weeks)} weeks, {splits} evolution event(s)"
+    if step == "calibrate":
+        from .calibration import fit_and_install
+        cal = fit_and_install(org)
+        return cal.summary().split(";")[0]
+    if step == "backtest":
+        from ..referee import SqliteReferee
+        from ..referee.backtest import run_backtest_detailed
+        emit = lambda etype, company_id, payload: org.emit(etype, None, payload,  # noqa: E731
+                                                          payload.get("partition_id", "global"))
+        run = run_backtest_detailed(org.config, org.db, date(2026, 12, 1), 14, referee=SqliteReferee(org.db, cid),
+                                    world=getattr(org, "world", None), emit=emit)
+        row = run.scoreboard.rows.get("prep.quantity")
+        return (f"n={row.sample_count}: World MAE {row.world_mae:.1f} vs baseline {row.llm_mae:.1f}"
+                if row else f"{run.n_scored} scored")
+    if step == "forecast":
+        recs = await org.submit(Task(id=new_id("task"), company_id=cid, kind="prep.forecast",
+                                     payload={"outlet_id": "hyd-banjara", "day": "2026-12-22"}))
+        p = recs[0].world_prediction if recs else None
+        return f"prep {recs[0].proposed_action.params.get('biryani_portions')} portions, confidence {p.confidence:.0%}" if p else "no forecast"
+    if step == "council":
+        recs = await org.submit(Task(id=new_id("task"), company_id=cid, kind="council.convene",
+                                     payload={"outlet_id": "hyd-banjara", "item": "chicken_dum", "price_delta_pct": 25}))
+        return recs[0].rationale[:160] if recs else "no decision"
+    raise ValueError(step)
+
+
+async def run_story(org) -> list[dict]:
+    done: dict = dict(org.kv.get(org.config.id, KV_DONE, {}) or {})
+    out = []
+    for step, title in STEPS:
+        if step in done:
+            out.append({"id": step, "title": title, "ok": True, "detail": done[step], "skipped": True})
+            continue
+        try:
+            detail = await _run_step(org, step)
+        except Exception as e:  # report and stop: later steps depend on earlier ones
+            out.append({"id": step, "title": title, "ok": False, "detail": f"{type(e).__name__}: {e}"})
+            break
+        done[step] = detail
+        org.kv.set(org.config.id, KV_DONE, done)
+        out.append({"id": step, "title": title, "ok": True, "detail": detail, "skipped": False})
+    return out
