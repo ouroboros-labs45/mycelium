@@ -237,6 +237,16 @@ class Organism:
         rec = self.ledger.get(decision_id)
         if rec.approval_status != ApprovalStatus.PENDING:
             raise ValueError(f"{decision_id} is {rec.approval_status.value}, not pending")
+        # Re-check at approval time: the org may have changed since the proposal (cell retired/split,
+        # dial reclaimed, a new human-touch line). A stale approval must not execute.
+        cell = self.cells.get(rec.cell_id)
+        if cell is None or cell.status != CellStatus.ACTIVE:
+            why = f"cell {rec.cell_id} is {'gone' if cell is None else cell.status.value}"
+            return self._deny_on_approve(rec, by, why)
+        verdict = self.guard.check(cell, rec.proposed_action)
+        if verdict.verdict == Verdict.DENY:
+            return self._deny_on_approve(rec, by, "; ".join(verdict.reasons) or "policy now denies")
+        rec = rec.model_copy(update={"policy": verdict})
         self.emit(EventType.DECISION_APPROVED, rec.cell_id, {**_brief(rec), "by": by}, rec.partition_id)
         if rec.policy and rec.policy.executor == Executor.HUMAN:
             # SUGGEST: the cell only drafted; the human does it. Record the yes, no machine side effect.
@@ -245,6 +255,15 @@ class Organism:
             self.ledger.put(rec)
             return rec
         return await self._apply(rec, approved_by=by, status=ApprovalStatus.APPROVED)
+
+    def _deny_on_approve(self, rec: DecisionRecord, by: str, why: str) -> DecisionRecord:
+        policy = (rec.policy.model_copy(update={"reasons": [*rec.policy.reasons, f"recheck on approve: {why}"]})
+                  if rec.policy else None)
+        rec = rec.model_copy(update={"approval_status": ApprovalStatus.DENIED, "approved_by": by, "policy": policy,
+                                     "resolved_at": self.clock.now()})
+        self.ledger.put(rec)
+        self.emit(EventType.DECISION_DENIED, rec.cell_id, {**_brief(rec), "by": by, "reason": why}, rec.partition_id)
+        return rec
 
     async def reject(self, decision_id: str, *, by: str = "owner", reason: str = "") -> DecisionRecord:
         rec = self.ledger.get(decision_id)

@@ -15,6 +15,9 @@ class BaseCell:
 
     kind: str = "base"  # runtime implementation key, persisted with the cell
     task_prefixes: tuple[str, ...] = ()  # task kinds this runtime handles, e.g. ("payout.",)
+    # split.v1 only fires for runtimes that understand scoped capabilities ("cap.<cluster>"); others would
+    # be denied every action after a split (friend-a review, PR #1).
+    splittable: bool = False
 
     def __init__(self, cell: Cell):
         self.cell = cell

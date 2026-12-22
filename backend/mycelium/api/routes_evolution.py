@@ -2,6 +2,7 @@
 
 GET  /api/evolution                    -> every EvolutionRecord (newest first) incl. checks, reason, metrics
 POST /api/evolution/{id}/approve       -> owner approves a PROPOSED (owner-gated) change
+POST /api/evolution/{id}/reject {reason} -> owner says no to a PROPOSED change
 POST /api/evolution/{id}/revert {reason} -> undo an applied SPLIT (logged as its own record)
 POST /api/demo/procurement {weeks}     -> run the remaining scenario weeks (resumable)
 """
@@ -36,6 +37,15 @@ def make_router(org: Callable) -> APIRouter:
     async def approve(record_id: str):
         try:
             return (await OrgEvolution(org()).approve(record_id)).model_dump(mode="json")
+        except KeyError:
+            raise HTTPException(404, record_id)
+        except ValueError as e:
+            raise HTTPException(409, str(e))
+
+    @r.post("/api/evolution/{record_id}/reject")
+    def reject(record_id: str, body: RevertIn):
+        try:
+            return OrgEvolution(org()).reject(record_id, reason=body.reason).model_dump(mode="json")
         except KeyError:
             raise HTTPException(404, record_id)
         except ValueError as e:

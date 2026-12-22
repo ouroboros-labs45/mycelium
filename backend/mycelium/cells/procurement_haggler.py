@@ -48,6 +48,7 @@ def counter_capability(capabilities: list[str], category: str) -> str:
 
 class ProcurementHaggler(BaseCell):
     kind = "procurement_haggler"
+    splittable = True
     task_prefixes = ("procurement.quote",)
 
     def accepts(self, task: Task) -> bool:

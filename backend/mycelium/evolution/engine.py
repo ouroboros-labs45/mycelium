@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from ..contracts.cell import CellRole, CellStatus
+from ..contracts.cell import Autonomy, CellRole, CellStatus
 from ..contracts.evolution import Axis, EvolutionKind, EvolutionRecord, EvolutionStatus, MetricSnapshot
 from ..contracts.decision import ApprovalStatus
 from ..contracts.common import new_id
@@ -54,7 +54,7 @@ class OrgEvolution:
         for cid, cell in list(org.cells.items()):
             if not org.runtimes[cid].task_prefixes:
                 continue  # orchestrator / dept heads do no routed work of their own
-            rec = split_v1(cell=cell, params=p, snap=snap, prev=prev,
+            rec = None if not getattr(org.runtimes[cid], "splittable", False) else split_v1(cell=cell, params=p, snap=snap, prev=prev,
                            decs=window_decisions(org.ledger, org.config.id, start, end, cid),
                            prev_decs=window_decisions(org.ledger, org.config.id, prev_start, start, cid),
                            history=history, company_id=org.config.id, now=end, inr_per_usd=org.config.inr_per_usd,
@@ -105,7 +105,31 @@ class OrgEvolution:
         rec = self.get(record_id)
         if rec.status != EvolutionStatus.PROPOSED:
             raise ValueError(f"{record_id} is {rec.status.value}, not proposed")
+        stale = self._stale_reason(rec)
+        if stale:  # the org moved on since the rule fired: don't apply a change to cells that no longer qualify
+            self.reject(record_id, by="system", reason=f"stale: {stale}")
+            raise ValueError(f"{record_id} is stale ({stale}); marked rejected")
         return await self.apply(rec.model_copy(update={"approved_by": by}))
+
+    def _stale_reason(self, rec: EvolutionRecord) -> str | None:
+        for cid in rec.subject_cell_ids:
+            cell = self.org.cells.get(cid)
+            if cell is None:
+                return f"cell {cid} no longer exists"
+            if cell.status != CellStatus.ACTIVE:
+                return f"cell {cid} is {cell.status.value}"
+        return None
+
+    def reject(self, record_id: str, *, by: str = "owner", reason: str = "") -> EvolutionRecord:
+        """Owner says no (or the system finds it stale). Logged; the rule's cooldown still applies."""
+        rec = self.get(record_id)
+        if rec.status != EvolutionStatus.PROPOSED:
+            raise ValueError(f"{record_id} is {rec.status.value}, not proposed")
+        rec = self._save(rec.model_copy(update={"status": EvolutionStatus.REJECTED, "approved_by": by,
+                                                "reason": f"{rec.reason} [rejected by {by}: {reason or 'no reason'}]"}))
+        self.org.emit(EventType.EVOLUTION_PROPOSED, rec.subject_cell_ids[0] if rec.subject_cell_ids else None,
+                      {**rec.model_dump(mode="json"), "rejected": True})
+        return rec
 
     async def apply(self, rec: EvolutionRecord) -> EvolutionRecord:
         if rec.kind == EvolutionKind.FEDERATE:
@@ -124,6 +148,8 @@ class OrgEvolution:
             child = org.spawn_cell(kind, name=f"{parent.name} · {cluster}", role=CellRole.WORKER,
                                    partition_id=parent.partition_id, parent_id=parent.id, model=parent.model,
                                    capabilities=[f"{cap}.{cluster}" for cap in parent.capabilities])
+            # children always start at SUGGEST (spec §8), whatever the seed defaults say for the base capability
+            child = org.update_cell(child.id, autonomy={c: Autonomy.SUGGEST for c in child.capabilities})
             children.append(child.id)
         meta = self._meta()
         meta[rec.id] = {"parent_kind": kind, "parent_role": parent.role.value}
@@ -183,9 +209,14 @@ class OrgEvolution:
         made: dict[str, str] = {}
         for cid in rec.subject_cell_ids:
             src = org.cells[cid]
+            # dials come from the record, never seed defaults: moved capabilities at their to_level, the rest of
+            # the clone's job (same runtime, same branch) starts at SUGGEST until the owner delegates it
+            moved = {c.capability.split("@", 1)[0]: c.to_level for c in rec.control_changes if c.from_cell_id == cid}
+            caps = list(src.capabilities)
             local = org.spawn_cell(org.runtimes[cid].kind, name=f"{src.name} · {label}", role=src.role,
                                    partition_id=pid, parent_id=orch.id if orch else src.parent_id,
-                                   model=src.model, capabilities=list(src.capabilities))
+                                   model=src.model, capabilities=caps)
+            local = org.update_cell(local.id, autonomy={c: moved.get(c, Autonomy.SUGGEST) for c in caps})
             made[cid] = local.id
         changes = [c.model_copy(update={"to_cell_id": made.get(c.from_cell_id)}) for c in rec.control_changes]
         rec = rec.model_copy(update={"status": EvolutionStatus.APPLIED, "result_cell_ids": list(made.values()),

@@ -65,6 +65,7 @@ def plan_rooms(pilgrims: list[dict]) -> list[dict]:
 
 class HotelsDesk(BaseCell):
     kind = "hotels_desk"
+    splittable = True
     task_prefixes = ("hotels.",)
 
     @property
