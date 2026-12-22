@@ -1,0 +1,33 @@
+# Render Blueprint template — NOT deployed.
+# Free web services spin down after 15 minutes idle (~1 min cold start) and use an ephemeral disk
+# (SQLite resets on restart/spin-down). To keep SQLite across restarts, switch `plan` to `starter`
+# and uncomment the `disk:` block below.
+
+services:
+  - type: web
+    name: mycelium-demo
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: MYCELIUM_HOST
+        value: "0.0.0.0"
+      - key: MYCELIUM_PORT
+        value: "8765"
+      - key: MYCELIUM_DB
+        value: "/data/mycelium.db"
+      - key: MYCELIUM_SEED
+        value: "biryani"
+      - key: MYCELIUM_LLM
+        value: "stub"
+      # To use Gemini free tier instead of stub, uncomment below and enter the secret in Render Dashboard:
+      # - key: GEMINI_API_KEY
+      #   sync: false
+    # Persistent disk requires `plan: starter` (or higher); Render rejects `disk:` on `plan: free`.
+    # disk:
+    #   name: mycelium-data
+    #   mountPath: /data
+    #   sizeGB: 1

@@ -30,7 +30,7 @@ log = logging.getLogger("mycelium.llm")
 MAX_PROMPT_CHARS = 6000
 TOTAL_BUDGET_S = 70.0
 AGY_TIMEOUT_S = 60
-DEFAULT_CACHE = Path(__file__).resolve().parents[2] / "var" / "llm_cache.json"
+DEFAULT_CACHE = Path(os.environ.get("MYCELIUM_LLM_CACHE") or Path(__file__).resolve().parents[2] / "var" / "llm_cache.json")
 _ERROR_MARKERS = ("traceback (most recent", "error:", "fatal:", "panic:", "unauthenticated", "not logged in",
                   "please log in", "login required", "quota exceeded", "rate limit")
 

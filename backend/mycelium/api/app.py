@@ -27,7 +27,7 @@ from ..runtime import Organism, UnknownTask, bootstrap
 from ..seed import load_company
 
 DEFAULT_DB = Path(__file__).resolve().parents[2] / "var" / "mycelium.db"
-UI_DIST = Path(__file__).resolve().parents[3] / "ui" / "dist"
+UI_DIST = Path(os.environ.get("MYCELIUM_UI_DIST") or Path(__file__).resolve().parents[3] / "ui" / "dist")
 
 
 def dump(m) -> dict:
