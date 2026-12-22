@@ -22,6 +22,7 @@ const post = <T,>(path: string, body: unknown = {}) => req<T>(path, { method: "P
 export const api = {
   org: () => req<OrgData>("/api/org"),
   costs: () => req<CostSummary>("/api/costs"),
+  costBackends: () => req<Record<string, { calls: number; tokens: number; cost_usd: number }>>("/api/costs/backends"),
   decisions: () => req<DecisionRecord[]>("/api/decisions"),
   decision: (id: string) => req<DecisionDetail>(`/api/decisions/${id}`),
   memory: (id: string, asPartition: string) => req<MemoryCard>(`/api/memory/${id}?as_partition=${encodeURIComponent(asPartition)}`),

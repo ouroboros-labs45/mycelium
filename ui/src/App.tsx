@@ -21,13 +21,24 @@ import { ApiError } from "./api";
 const POLL_MS = 3000;
 const USE_MOCK = new URLSearchParams(location.search).has("mock");
 
-function CostMeter({ costs, cells }: { costs?: CostSummary; cells: Cell[] }) {
+type Backends = Record<string, { calls: number; tokens: number; cost_usd: number }>;
+const BACKEND_LABEL: Record<string, string> = { agy: "agy (Google AI Pro)", gemini: "Gemini free tier", cache: "cache", stub: "stub", "world-engine-v0": "World Engine" };
+
+function CostMeter({ costs, cells, backends }: { costs?: CostSummary; cells: Cell[]; backends?: Backends }) {
   const entries = Object.entries(costs ?? {});
   const tokens = entries.reduce((a, [, v]) => a + v.tokens, 0);
   const usd = entries.reduce((a, [, v]) => a + v.cost_usd, 0);
   return (
     <div className="meter" title="Token + dollar spend per cell, from /api/costs">
       <div className="meter-total"><span className="dim">Cost</span> <b>{fmtNum(tokens)}</b> tokens · <b>{fmtUsd(usd)}</b></div>
+      {backends && Object.keys(backends).length > 0 && (
+        <div className="meter-cells" title="Which backend served each call (from /api/costs/backends). agy and Gemini free tier log $0.">
+          <span className="dim">Served by</span>
+          {Object.entries(backends).map(([b, v]) => (
+            <span key={b} className="meter-cell">{BACKEND_LABEL[b] ?? b}: <b>{v.calls}</b> calls · {fmtUsd(v.cost_usd)}</span>
+          ))}
+        </div>
+      )}
       <div className="meter-cells">
         {entries.length === 0 && <span className="dim">no spend yet</span>}
         {entries.map(([id, v]) => (
@@ -44,6 +55,7 @@ function CostMeter({ costs, cells }: { costs?: CostSummary; cells: Cell[] }) {
 export default function App() {
   const org = usePoll(api.org, POLL_MS);
   const costs = usePoll(api.costs, POLL_MS);
+  const backends = usePoll(api.costBackends, POLL_MS);
   const decisions = usePoll(api.decisions, POLL_MS);
   const forecast = usePoll(api.forecast, POLL_MS * 2);
   const evolution = usePoll(api.evolution, POLL_MS);
@@ -233,7 +245,7 @@ export default function App() {
         </div>
         <div className="top-mid">
           <div className="simtime" title="Simulated company clock"><span className="dim">Sim time</span> <b>{org.data ? fmtTime(org.data.sim_time) : "—"}</b></div>
-          <CostMeter costs={costs.data} cells={cells} />
+          <CostMeter costs={costs.data} cells={cells} backends={backends.data} />
         </div>
         <div className="top-actions">
           <button className="btn btn-story" disabled={!!story} onClick={() => void runStory()} title="Seed the synthetic week, reconcile, split, council… then replay it">▶ Run the story</button>

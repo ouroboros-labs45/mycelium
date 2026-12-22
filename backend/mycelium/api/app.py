@@ -70,6 +70,8 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
             path = Path(db_path or os.environ.get("MYCELIUM_DB", DEFAULT_DB))
             path.parent.mkdir(parents=True, exist_ok=True)
             state["org"] = bootstrap(load_company(), path)
+        from ..llm.chain import install_from_env
+        install_from_env()  # MYCELIUM_LLM=auto|agy|gemini|stub; never raises, falls back to the stub
         from ..demo.calibration import restore
         restore(state["org"])  # re-install a fitted World Engine calibration after restart
         yield
@@ -163,6 +165,11 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         except PermissionError as e:
             raise HTTPException(403, str(e))
 
+    @app.get("/api/llm/status")
+    def llm_status():
+        from ..llm.chain import status
+        return status()
+
     @app.get("/api/costs")
     def costs():
         """Every cell, with tokens/USD from the cost ledger and decisions counted from the decision ledger."""
@@ -173,6 +180,11 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
             counts[r.cell_id] = counts.get(r.cell_id, 0) + 1
         return {cid: {"tokens": spent.get(cid, {}).get("tokens", 0), "cost_usd": spent.get(cid, {}).get("cost_usd", 0.0),
                       "decisions": counts.get(cid, 0)} for cid in o.cells}
+
+    @app.get("/api/costs/backends")
+    def costs_by_backend():
+        """Which backend served the LLM calls (agy / gemini / cache / stub) and what they cost; free backends log $0."""
+        return org().costs.by_backend(org().config.id)
 
     @app.get("/api/events")
     def events(since: int = 0, limit: int = 500):

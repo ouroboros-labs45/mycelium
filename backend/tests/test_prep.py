@@ -44,3 +44,5 @@ def test_costs_lists_every_cell_and_counts_decisions(tmp_path):
         assert set(costs) == {"cell_orchestrator", "cell_payout_reconciler", "cell_prep_forecaster",
                              "cell_procurement_haggler", "cell_council", "cell_udhaar", "cell_ratings_sleuth", "cell_dubai_compliance"}
         assert costs["cell_prep_forecaster"]["decisions"] == 1 and costs["cell_orchestrator"]["decisions"] == 0
+        backends = c.get("/api/costs/backends").json()
+        assert backends["world-engine-v0"]["calls"] >= 1

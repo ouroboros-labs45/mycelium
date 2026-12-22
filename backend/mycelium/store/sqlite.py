@@ -338,6 +338,18 @@ class SqliteCostLedger:
         return {r["cell_id"]: {"tokens": r["t"] or 0, "cost_usd": r["c"] or 0.0, "decisions": r["d"] or 0}
                 for r in rows}
 
+    def by_backend(self, company_id: str) -> dict[str, dict[str, float]]:
+        """Calls/tokens/USD grouped by the backend prefix of the model ("agy", "gemini", "cache", "stub", "world-engine-v0")."""
+        out: dict[str, dict[str, float]] = {}
+        for r in self.db.execute("SELECT json FROM costs WHERE company_id=?", (company_id,)).fetchall():
+            e = json.loads(r["json"])
+            b = str(e.get("model", "?")).split(":", 1)[0]
+            row = out.setdefault(b, {"calls": 0, "tokens": 0, "cost_usd": 0.0})
+            row["calls"] += 1
+            row["tokens"] += int(e.get("tokens_in", 0)) + int(e.get("tokens_out", 0))
+            row["cost_usd"] += float(e.get("cost_usd", 0.0))
+        return out
+
 
 class SqliteKV:
     """Small JSON key-value store for runtime state (cells, sim clock, dials)."""
