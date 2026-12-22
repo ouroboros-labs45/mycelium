@@ -99,11 +99,14 @@ class PayoutReconciler(BaseCell):
                           company_id=me.company_id)
         cause_of: dict[str, str] = {}
         cause_ids: dict[tuple[str, str], str] = {}
+        told_by: dict[str, MemoryItem] = {}  # order -> the memory its refund cause came from
         for cm in causes:
             c = json.loads(cm.content)
+            told_by.update({oid: cm for oid, r in c["causes"].items() if r})
             cause_ids[(c["branch_id"], c["date"])] = cm.id
             cause_of.update({oid: r for oid, r in c["causes"].items() if r})
         orders_by_branch: dict[str, dict[str, dict]] = defaultdict(dict)
+        borrowed: set[str] = set()  # orders whose cause is known only from another cell's memory
         batch_ids: dict[tuple[str, str], str] = {}
         for b in batches:
             c = json.loads(b.content)
@@ -111,6 +114,8 @@ class PayoutReconciler(BaseCell):
             for o in c["orders"]:
                 if not o.get("refund_reason") and o["order_id"] in cause_of:
                     o = {**o, "refund_reason": cause_of[o["order_id"]]}
+                    if told_by[o["order_id"]].author_cell_id not in (None, me.id):
+                        borrowed.add(o["order_id"])
                 orders_by_branch[o["branch_id"]][o["order_id"]] = o
 
         out: list[DecisionRecord] = []
@@ -170,6 +175,10 @@ class PayoutReconciler(BaseCell):
             if key not in cited:
                 cited[key] = cite(hm, me.partition_id, stmt["platform"], kinds)
             clauses = cited[key]
+            # claims this cell could not have made alone: the glass box shows who it learned each one from
+            shared = [{"order_id": f["order_id"], "claim_inr": f["claim_inr"], "reason": cause_of[f["order_id"]],
+                       "memory_id": told_by[f["order_id"]].id, "author_cell_id": told_by[f["order_id"]].author_cell_id}
+                      for f in findings if f["kind"] == "platform_fault_refund_charged" and f["order_id"] in borrowed]
             draft = dispute_text(stmt, findings, total) + "\n\nTerms relied on:\n" + "\n".join(
                 f"- [{c['clause']}] {c['text']}" for c in clauses)
             out.append(DecisionRecord(
@@ -179,7 +188,8 @@ class PayoutReconciler(BaseCell):
                     kind="payout.raise_dispute", capability="payout.raise_dispute",
                     params={"statement_id": stmt["statement_id"], "platform": stmt["platform"],
                             "order_ids": [f["order_id"] for f in findings], "report_memory_id": report_id,
-                            "cited_clauses": [{"clause": c["clause"], "found_by": c["found_by"]} for c in clauses]},
+                            "cited_clauses": [{"clause": c["clause"], "found_by": c["found_by"]} for c in clauses],
+                            **({"from_shared_memory": shared} if shared else {})},
                     amount=Money(amount=total, currency=Currency.INR), target_partition=partition,
                     external_facing=True, reversible=True, tags=["platform_dispute"],
                     draft=draft),

@@ -314,6 +314,8 @@ def main() -> None:
         seed_rows = [(f"{m}, sqlite", run_seeds(m, "sqlite", None, seeds)) for m in modes]
         if "meko" in backends and args.meko_bin:  # a throwaway Meko per week needs the binary
             few = seeds[:args.meko_seeds]
+            if len(few) < len(seeds):  # the same weeks as Meko, so the baseline compares like with like
+                seed_rows += [(f"{name}, the same {len(few)} weeks", runs[:len(few)]) for name, runs in list(seed_rows)]
             seed_rows += [("shared, meko", run_seeds("shared", "meko", args.meko_bin, few)),
                           ("shared, meko, sidecar top-up off",
                            run_seeds("shared", "meko", args.meko_bin, few, fill=False))]

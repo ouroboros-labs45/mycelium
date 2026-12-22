@@ -66,6 +66,9 @@ export interface DecisionRecord {
   resolved_at: string | null;
 }
 
+/** A dispute claim that exists only because another cell's memory said why the refund happened. */
+export interface SharedClaim { order_id: string; claim_inr: string; reason: string; memory_id: string; author_cell_id: string }
+
 export interface MemoryCard {
   id: string;
   kind: string;

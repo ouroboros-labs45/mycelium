@@ -433,3 +433,4 @@ details.more { margin-top: 4px; font-size: 12px; } details.more summary { cursor
   .mt-stat dd { font-size: 17px; }
   .mt-recent li { flex-wrap: wrap; }
 }
+.mt-learned { margin: 0 0 10px; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line2); font-size: 12.5px; }

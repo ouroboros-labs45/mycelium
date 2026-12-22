@@ -286,7 +286,7 @@ export default function App() {
         </div>
         <div className="col-side">
           <OrgGraph hl={hl} replayLabel={replaying ? `as of #${replaySeq}` : undefined} org={viewOrg} error={org.error} onDial={(cell, cap, level) => setDialAsk({ cell, cap, level })} evolution={evolution.data} onOpenEvolution={setEvoSel} />
-          <MemoryTraces data={memoryReads.data} error={memoryReads.error} cells={cells} />
+          <MemoryTraces data={memoryReads.data} error={memoryReads.error} cells={cells} decisions={decisions.data} onOpenDecision={setSelected} />
           {isFood && live && <ForecastCard forecast={live} mock={!forecast.data} onOpen={setSelected} />}
         </div>
       </main>
@@ -296,7 +296,7 @@ export default function App() {
           onClose={() => setEvoSel(null)} onApprove={(id) => void onApproveEvo(id)} onReject={setEvoRejectAsk} onRevert={setRevertAsk} onOpenDecision={setSelected} />
       )}
       {selected && (
-        <DetailPanel id={selected} lines={lines} refreshKey={detailKey} busy={busyId === selected}
+        <DetailPanel id={selected} lines={lines} nameOf={nameOf} refreshKey={detailKey} busy={busyId === selected}
           onClose={() => setSelected(null)} onApprove={(id) => void onApprove(id)} onReject={setRejectAsk} />
       )}
       {dialAsk && (
