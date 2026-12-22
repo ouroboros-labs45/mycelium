@@ -19,7 +19,7 @@ Supplier procurement creates a third quiet leak. Buyers negotiate onions, basmat
 
 Mycelium joins a business as one generalist cell and grows into that company's operating shape.
 
-- **One cell to specialists:** When workload splits into distinct clusters over consecutive windows, a cell splits into specialist children (payouts, prep, procurement). Underused cells merge back or hibernate off-season; cooldowns and hysteresis stop one odd week from reshuffling the org.
+- **One cell to specialists:** When workload splits into distinct clusters over consecutive windows, a cell splits into specialist children (live today: procurement splits into meat + staples). Seasonal cells hibernate off-season and wake on demand; merging back is designed as owner-approved and not yet live; cooldowns and hysteresis stop one odd week from reshuffling the org.
 - **Per-capability autonomy dial:** Every capability runs at `SUGGEST` (cell drafts, human acts), `APPROVE` (cell acts after owner sign-off), or `AUTO` (cell acts and notifies). Fresh children start at `SUGGEST`, earn autonomy through clean history, and drop back immediately on any incident.
 - **Shared hivemind with residency partitions:** Cells share one memory partitioned into `GLOBAL`, `IN`, and `UAE`. Indian data stays in `IN`; Dubai data stays in `UAE`. Storage checks block cross-border reads, and only allowlisted numeric aggregates (revenue, order count, waste, rating) publish to `GLOBAL`.
 - **Human-touch lines in code:** High-risk boundaries live inside `PolicyGuard`, not prompts. Refunds of INR 2,000+ and supplier commitments of INR 50,000+ need owner approval. Pricing, staff, food safety, and UAE tax filings stay human-only; trusted `udhaar` clients cannot be auto-chased.

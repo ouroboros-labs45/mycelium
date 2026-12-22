@@ -7,7 +7,7 @@
 
 ## 1. Product Context: What Mycelium Is
 
-**Mycelium** is an AI operating organism for multi-branch India/GCC SMBs. It joins a business as one generalist cell and adapts along two independent axes: **differentiation** (splitting into specialist cells when workload clusters persist and quality slips, then merging or hibernating off-season under hysteresis and cooldowns) and **control** (moving a per-capability dial across `SUGGEST`, `APPROVE`, and `AUTO`—slow to earn autonomy, instant to reclaim on incidents).
+**Mycelium** is an AI operating organism for multi-branch India/GCC SMBs. It joins a business as one generalist cell and adapts along two independent axes: **differentiation** (splitting into specialist cells when workload clusters persist and quality slips, then hibernating off-season and waking on demand, under hysteresis and cooldowns; merging back is designed as owner-approved and not yet live) and **control** (moving a per-capability dial across `SUGGEST`, `APPROVE`, and `AUTO`—slow to earn autonomy; the owner can take it back at any moment with one dial move).
 
 Cells share one **Hivemind** memory partitioned by residency (`IN`, `UAE`, `SA`, `GLOBAL`), blocking raw cross-border reads in storage while allowing allowlisted numeric aggregates into `GLOBAL`. Hard **human-touch lines** (refunds ≥ INR 2,000, vendor commitments ≥ INR 50,000, staff, food safety, UAE/Saudi tax filings, trusted `udhaar`) live in code inside `PolicyGuard`, never prompts. Consequential decisions run through a **World Engine** fed real local signals (weather, Ramadan/festivals, cricket, mandi prices) and scored by an independent **Referee** against isolated held-out outcomes. Everything renders in a **glass-box UI** (org graph, dials, evidence traces, replay, cost meter). Mycelium is demoed on two synthetic cross-border SMBs: **Dum & Co. Biryani** (Hyderabad cloud kitchen + Dubai) and a **Hyderabad↔Saudi Umrah operator**.
 
@@ -66,8 +66,8 @@ We examine three real competitors representing the main ways an India/GCC SMB ca
 
 | Dimension | Lindy | Zoho Zia Agents | Petpooja | **Mycelium** |
 |---|---|---|---|---|
-| **Self-restructuring org** | No (manual agents/skills) | No (static studio agents) | No (fixed POS modules) | **Yes** — rule-gated `SPLIT`/`MERGE`/`HIBERNATE` with hysteresis, cooldowns & revert |
-| **Per-capability autonomy** | Workflow approvals + LLM validator; no earned dial | Static HITL Approval Inbox | Human-operated SaaS only | **Yes** — `SUGGEST < APPROVE < AUTO` per `(cell, capability)`; slow earn, instant reclaim |
+| **Self-restructuring org** | No (manual agents/skills) | No (static studio agents) | No (fixed POS modules) | **Yes** — rule-gated `SPLIT`/`HIBERNATE`/`FEDERATE` with hysteresis, cooldowns & revert (`MERGE` owner-gated, planned) |
+| **Per-capability autonomy** | Workflow approvals + LLM validator; no earned dial | Static HITL Approval Inbox | Human-operated SaaS only | **Yes** — `SUGGEST < APPROVE < AUTO` per `(cell, capability)`; slow earn, one-click owner reclaim |
 | **Shared memory with residency partitions** | Workspace plain files; no regional partitions | Single DC per org (`IN`/`UAE`/`SA`); no unified cross-border rollup | POS DB; residency not public | **Yes** — one Hivemind partitioned `IN`/`UAE`/`SA`/`GLOBAL`; raw reads blocked, numeric rollups allowlisted |
 | **Enforced human-touch lines** | Probabilistic LLM actor-critic validator | Prompt do's/don'ts + toxicity/bias filters | Role-based POS permissions | **Yes** — deterministic `PolicyGuard` in code (built-in + config rupee caps & tags) |
 | **What-if simulation with held-out scoring** | No | No | Basic sales forecasting; no held-out scoring | **Yes** — World Engine (real local signals) + isolated GroundTruth + pre-registered Referee |
