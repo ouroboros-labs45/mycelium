@@ -149,7 +149,10 @@ Evaluated once per window (`window_days`, default 7 sim days). All thresholds li
   dial +1 step. Never above the cap the human-touch lines impose (the guard would cap it anyway).
   APPROVE→AUTO needs the owner (`control.to_auto`).
 - **RECLAIM (reclaim.v1)** any incident (rejected-after-execute, attempted violation, outcome error over
-  bound) → dial −1 step immediately, no owner needed. Fast down, slow up.
+  bound) → dial −1 step immediately, no owner needed. Fast down, slow up. v0.2: two owner rejections
+  *with a stated reason* on one cell+capability within 7 days also count (never below SUGGEST; the pair is
+  consumed so the next step needs two fresh ones). Splittable cells are exempt: their rejections feed
+  split.v1 first (specialise before reclaiming).
 - **FEDERATE (federate.v1)** a branch whose residency differs from its controller's (Dubai = UAE) or that
   has its own rule set gets a local cell in its partition, and control over that branch's capabilities
   moves to it (`control_changes` with from/to cell). Always needs the owner.

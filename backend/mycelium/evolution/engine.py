@@ -5,7 +5,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from ..contracts.cell import Autonomy, CellRole, CellStatus
-from ..contracts.evolution import Axis, EvolutionKind, EvolutionRecord, EvolutionStatus, MetricSnapshot
+from ..contracts.evolution import (Axis, ControlChange, EvolutionKind, EvolutionRecord, EvolutionStatus, MetricSnapshot,
+                                   RuleCheck)
 from ..contracts.decision import ApprovalStatus
 from ..contracts.common import new_id
 from ..contracts.events import EventType
@@ -235,6 +236,57 @@ class OrgEvolution:
         org.emit(EventType.CONTROL_CHANGED, rec.result_cell_ids[0],
                  {"kind": "federate", "evolution": rec.model_dump(mode="json")}, pid)
         return rec
+
+    # ---- reclaim.v1: the owner says no twice, the dial steps down -------------------------------------
+    RECLAIM_REJECTIONS = 2
+    RECLAIM_WINDOW_DAYS = 7
+    KV_REJECTIONS = "evolution_rejections"
+
+    def note_rejection(self, rec, reason: str) -> EvolutionRecord | None:
+        """Called on every owner rejection. Two owner rejections with a stated reason on the same cell and
+        capability inside 7 days step that capability's dial down one level (never below SUGGEST, never up).
+        Applied at once by rule: it only makes the organism more careful. The owner can turn the dial back up.
+        Splittable cells are skipped: their rejections are split.v1's evidence (specialise first, reclaim later)."""
+        org = self.org
+        cell = org.cells.get(rec.cell_id)
+        if cell is None or not reason.strip():
+            return None
+        if getattr(org.runtimes.get(rec.cell_id), "splittable", False):
+            # fix by specialising before taking control away: split.v1 reads these rejections instead
+            return None
+        now = org.clock.now()
+        key = f"{rec.cell_id}|{rec.capability}"
+        book = org.kv.get(org.config.id, self.KV_REJECTIONS, {})
+        since = now - timedelta(days=self.RECLAIM_WINDOW_DAYS)
+        hist = [h for h in book.get(key, []) if datetime.fromisoformat(h["at"]) >= since]
+        hist.append({"decision_id": rec.id, "reason": reason.strip(), "at": now.isoformat()})
+        level = cell.dial(rec.capability)
+        fire = len(hist) >= self.RECLAIM_REJECTIONS and level > Autonomy.SUGGEST
+        book[key] = [] if fire else hist  # hysteresis: a fresh pair of rejections is needed for the next step
+        org.kv.set(org.config.id, self.KV_REJECTIONS, book)
+        if not fire:
+            return None
+        to = Autonomy(level - 1)
+        reasons = "; ".join(f'"{h["reason"]}"' for h in hist[-self.RECLAIM_REJECTIONS:])
+        snap = MetricSnapshot(window_start=since, window_end=now, cells={}, active_cells=sum(
+            c.status == CellStatus.ACTIVE for c in org.cells.values()))
+        out = EvolutionRecord(
+            id=new_id("evo"), company_id=org.config.id, kind=EvolutionKind.RECLAIM, axis=Axis.CONTROL,
+            rule_id="reclaim.v1", status=EvolutionStatus.APPLIED, subject_cell_ids=[cell.id],
+            control_changes=[ControlChange(capability=rec.capability, from_level=level, to_level=to,
+                                           from_cell_id=cell.id, to_cell_id=cell.id)],
+            reason=(f"You rejected {cell.name}'s {rec.capability} twice in {self.RECLAIM_WINDOW_DAYS} days "
+                    f"({reasons}), so it now needs a step more of your say: {level.name} to {to.name}. "
+                    f"Turn the dial back up when you trust it again."),
+            checks=[RuleCheck(name="owner rejections in window", value=float(len(hist)),
+                              threshold=float(self.RECLAIM_REJECTIONS), passed=True),
+                    RuleCheck(name="dial above SUGGEST", value=float(level), threshold=float(Autonomy.SUGGEST),
+                              passed=True)],
+            evidence_decision_ids=[h["decision_id"] for h in hist[-self.RECLAIM_REJECTIONS:]],
+            metrics_before=snap, approved_by="rule", created_at=now, applied_at=now)
+        self._save(out)
+        org.set_dial(cell.id, rec.capability, to, by="rule", reason=out.reason)
+        return out
 
     async def revert(self, record_id: str, reason: str) -> EvolutionRecord:
         """Undo a SPLIT: children retire, the parent gets its old job back. Logged as a new record."""

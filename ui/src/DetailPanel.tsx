@@ -108,6 +108,8 @@ export function DetailPanel({ id, lines, onClose, onApprove, onReject, refreshKe
               <Chip>{d.partition_id}</Chip>
               <Chip title="routed to">{d.routed_to === "none" ? "deterministic" : d.routed_to}</Chip>
               <span className="amt">{fmtMoney(d.proposed_action.amount)}</span>
+              <a className="btn btn-sm" href={`api/decisions/${encodeURIComponent(d.id)}/why?download=1`}
+                 title="Download everything behind this decision as Markdown">Export why</a>
             </div>
             {d.approval_status === "pending" && (
               <div className="panel-actions">

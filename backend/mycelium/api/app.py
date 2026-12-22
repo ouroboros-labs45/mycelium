@@ -15,7 +15,7 @@ from datetime import date
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -153,6 +153,13 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         rec = get_decision(decision_id)
         trace = org().hivemind.trace(decision_id, rec.partition_id)
         return {"decision": dump(rec), "evidence": [memory_card(m) for m in trace]}
+
+    @app.get("/api/decisions/{decision_id}/why", response_class=PlainTextResponse)
+    def decision_why(decision_id: str, download: bool = False):
+        from .why import why_markdown
+        rec = get_decision(decision_id)
+        headers = {"Content-Disposition": f'attachment; filename="why-{decision_id}.md"'} if download else {}
+        return PlainTextResponse(why_markdown(org(), rec), media_type="text/markdown; charset=utf-8", headers=headers)
 
     @app.post("/api/decisions/{decision_id}/approve")
     async def approve(decision_id: str):

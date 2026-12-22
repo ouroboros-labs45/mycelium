@@ -382,6 +382,8 @@ class Organism:
                   rec.partition_id)
         if by == "owner":
             self._remember_rejection(rec, reason)
+            from ..evolution.engine import OrgEvolution  # lazy: evolution imports the runtime package
+            OrgEvolution(self).note_rejection(rec, reason)
         return rec
 
     def close(self) -> None:
