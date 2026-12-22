@@ -90,12 +90,26 @@ class PayoutReconciler(BaseCell):
                          company_id=me.company_id)
         batches = hm.query("", me.partition_id, partitions=parts, kinds=["order_batch"], k=5000,
                            company_id=me.company_id)
+        # Order rows don't say WHY a refund happened. The cause comes from shared memory: refund_cause items
+        # another cell (Ratings Sleuth) wrote after reading the support tickets. No cause, no platform-fault claim.
+        # A real search, not a listing: only causes that are the platform's fault can be claimed back.
+        causes = hm.query("refund cause late delivery rider issue", me.partition_id, partitions=parts,
+                          kinds=["refund_cause"], k=5000,
+                          company_id=me.company_id)
+        cause_of: dict[str, str] = {}
+        cause_ids: dict[tuple[str, str], str] = {}
+        for cm in causes:
+            c = json.loads(cm.content)
+            cause_ids[(c["branch_id"], c["date"])] = cm.id
+            cause_of.update({oid: r for oid, r in c["causes"].items() if r})
         orders_by_branch: dict[str, dict[str, dict]] = defaultdict(dict)
         batch_ids: dict[tuple[str, str], str] = {}
         for b in batches:
             c = json.loads(b.content)
             batch_ids[(c["branch_id"], c["date"])] = b.id
             for o in c["orders"]:
+                if not o.get("refund_reason") and o["order_id"] in cause_of:
+                    o = {**o, "refund_reason": cause_of[o["order_id"]]}
                 orders_by_branch[o["branch_id"]][o["order_id"]] = o
 
         out: list[DecisionRecord] = []
@@ -110,7 +124,9 @@ class PayoutReconciler(BaseCell):
             findings = reconcile_statement(stmt, window_orders)
             total = sum((D(f["claim_inr"]) for f in findings), D(0))
             evidence = [item.id, *sorted({batch_ids[k] for k in batch_ids
-                                          if k[0] == branch and start.isoformat() <= k[1] <= end.isoformat()})]
+                                          if k[0] == branch and start.isoformat() <= k[1] <= end.isoformat()}),
+                        *sorted({cause_ids[k] for k in cause_ids
+                                 if k[0] == branch and start.isoformat() <= k[1] <= end.isoformat()})]
             partition = f"branch:{branch}"
 
             report = MemoryItem(

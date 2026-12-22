@@ -35,6 +35,7 @@ async def _run_step(org, step: str) -> str:
         ids = org.ingest(to_memory_items(generate_week(7, date(2026, 12, 14)), cid))
         return f"{len(ids)} memories (orders + payout statements)"
     if step == "reconcile":
+        await org.submit(Task(id=new_id("task"), company_id=cid, kind="ratings.triage_refunds", payload={}))
         recs = await org.submit(Task(id=new_id("task"), company_id=cid, kind="payout.reconcile_week", payload={}))
         pending = sum(1 for r in recs if r.approval_status.value == "pending")
         return f"{len(recs)} decisions, {pending} disputes waiting for approval"

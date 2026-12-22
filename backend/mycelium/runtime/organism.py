@@ -49,6 +49,15 @@ class ReadLoggingHivemind:
 
     def __init__(self, inner, org: "Organism", reader_cell_id: str):
         self._inner, self._org, self._reader = inner, org, reader_cell_id
+        # MYCELIUM_MEMORY=isolated is the "before" arm of the shared-memory benchmark: each cell sees only raw
+        # ingest and what it wrote itself, as if every agent had its own private memory.
+        self._isolated = os.environ.get("MYCELIUM_MEMORY", "shared").lower() == "isolated"
+
+    def _visible(self, item) -> bool:
+        if not self._isolated or item.author_cell_id in (None, self._reader, "system"):
+            return True
+        author = self._org.cells.get(item.author_cell_id)
+        return author is not None and author.role.value == "orchestrator"
 
     def __getattr__(self, name):
         return getattr(self._inner, name)
@@ -68,11 +77,13 @@ class ReadLoggingHivemind:
 
     def read(self, memory_id: str, requester_partition: str):
         item = self._inner.read(memory_id, requester_partition)
+        if not self._visible(item):
+            raise KeyError(memory_id)  # isolated memory: another cell's item does not exist for this one
         self._log([item], "read")
         return item
 
     def query(self, *args, **kwargs):
-        items = self._inner.query(*args, **kwargs)
+        items = [it for it in self._inner.query(*args, **kwargs) if self._visible(it)]
         self._log(items, "query")
         return items
 

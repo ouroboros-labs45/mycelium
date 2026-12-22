@@ -30,7 +30,9 @@ def setup(tmp_path):
     return cfg, week, db, org
 
 
-def reconcile(org):
+def reconcile(org, triage=True):
+    if triage:  # Ratings Sleuth reads the support tickets first; the reconciler reuses its refund_cause memory
+        run(org.submit(Task(id="t0", company_id=org.config.id, kind="ratings.triage_refunds")))
     return run(org.submit(Task(id="t1", company_id=org.config.id, kind="payout.weekly_reconcile")))
 
 

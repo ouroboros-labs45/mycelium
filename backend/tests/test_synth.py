@@ -115,13 +115,14 @@ def test_clean_week_has_no_findings(clean):
 
 def test_memory_items_validate(week):
     items = to_memory_items(week, "co_dum_pukht_demo")
-    assert len(items) == 4 * 7 + 8
+    assert len(items) == 4 * 7 + 4 * 7 + 8  # order batches + support-ticket batches + statements
+    assert all('refund_reason' not in o for i in items if i.kind == 'order_batch' for o in __import__('json').loads(i.content)['orders'])
     assert len({i.id for i in items}) == len(items)
     assert items == to_memory_items(week, "co_dum_pukht_demo")
     for i in items:
         MemoryItem.model_validate(i.model_dump())
         assert i.modality == Modality.TABLE and i.residency == Residency.IN and i.synthetic
-        assert i.kind in ("order_batch", "payout_statement")
+        assert i.kind in ("order_batch", "payout_statement", "support_ticket_batch")
         assert i.partition_id.startswith("branch:hyd-")
         assert i.source_ref.startswith("synthetic:")
         json.loads(i.content)

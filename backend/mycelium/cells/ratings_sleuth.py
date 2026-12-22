@@ -9,6 +9,7 @@ clusters negative reviews with a deterministic stdlib keyword map, and proposes:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections import Counter, defaultdict
@@ -194,11 +195,57 @@ def _reply_fallback(finding: dict) -> str:
     )
 
 
+# Ticket theme -> refund cause. Platform-fault causes (late delivery, rider) are the ones the Payout Reconciler
+# can claim back, so this map is what turns a customer complaint into money.
+THEME_TO_CAUSE = {"delay": "late_delivery", "rider": "rider_issue", "taste": "food_quality",
+                  "temperature": "food_quality", "portion": "missing_item", "missing": "missing_item"}
+MISSING_RE = re.compile(r"\bmissing\b|half the order", re.IGNORECASE)
+
+
+def classify_ticket(text: str) -> str | None:
+    """Refund cause from a support ticket's free text, or None when nothing matches (never guessed)."""
+    if MISSING_RE.search(text):
+        return "missing_item"
+    hits = [t for t, kws in THEME_KEYWORDS.items() if any(_keyword_pattern(k).search(text) for k in kws)]
+    for theme in ("rider", "delay", "taste", "temperature", "portion"):  # most specific first
+        if theme in hits:
+            return THEME_TO_CAUSE[theme]
+    return None
+
+
 class RatingsSleuth(BaseCell):
     kind = "ratings_sleuth"
     task_prefixes = ("ratings.",)
 
+    def _triage_refunds(self, task: Task, ctx) -> list[DecisionRecord]:
+        """Read refund tickets, write one ``refund_cause`` memory per branch-day. Idempotent (deterministic ids)."""
+        hm, me = ctx.hivemind, self.cell
+        branch = task.payload.get("branch_id")
+        batches = hm.query("", me.partition_id, partitions=[f"branch:{branch}"] if branch else None,
+                           kinds=["support_ticket_batch"], k=1000, company_id=me.company_id)
+        for b in batches:
+            c = json.loads(b.content)
+            mid = "mem_" + hashlib.sha1(f"refund_cause:{b.id}".encode()).hexdigest()[:20]
+            try:
+                hm.read(mid, b.partition_id)
+                continue
+            except KeyError:
+                pass
+            causes = {t["order_id"]: classify_ticket(t["text"]) for t in c["tickets"]}
+            item = MemoryItem(
+                id=mid, company_id=me.company_id, partition_id=b.partition_id, residency=b.residency,
+                modality=Modality.TABLE, kind="refund_cause",
+                content=json.dumps({"branch_id": c["branch_id"], "date": c["date"], "causes": causes}, sort_keys=True),
+                metadata={"branch_id": c["branch_id"], "date": c["date"], "classified": sum(v is not None for v in causes.values()),
+                          "unclassified": sum(v is None for v in causes.values()), "from_memory_id": b.id},
+                source_ref=f"cell:{me.id}", author_cell_id=me.id, created_at=ctx.now(), synthetic=b.synthetic)
+            hm.write(item, me.id)
+        ctx.record_cost(model="deterministic", purpose="ratings.triage_refunds")
+        return []
+
     async def handle(self, task: Task, ctx) -> list[DecisionRecord]:
+        if task.kind == "ratings.triage_refunds":
+            return self._triage_refunds(task, ctx)
         if task.kind != "ratings.investigate":
             return []
 
