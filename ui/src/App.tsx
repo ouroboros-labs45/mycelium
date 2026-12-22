@@ -126,6 +126,7 @@ export default function App() {
   const [evoSel, setEvoSel] = useState<string | null>(null);
   const [revertAsk, setRevertAsk] = useState<string | null>(null);
   const [evoBusy, setEvoBusy] = useState(false);
+  const [evoRejectAsk, setEvoRejectAsk] = useState<string | null>(null);
   const [backtesting, setBacktesting] = useState(false);
 
   const refreshAll = useCallback(() => {
@@ -150,6 +151,12 @@ export default function App() {
     await run(`${a.cap} → ${a.level.toLowerCase()}`, async () => { await api.dial(a.cell.id, a.cap, a.level, reason); });
   };
   const onApproveEvo = async (id: string) => { setEvoBusy(true); await run("Approved", async () => { await api.approveEvolution(id); return "Restructure approved and applied"; }); setEvoBusy(false); };
+  const doRejectEvo = async (reason: string) => {
+    const id = evoRejectAsk!;
+    setEvoRejectAsk(null); setEvoBusy(true);
+    await run("Rejected", async () => { await api.rejectEvolution(id, reason); return "Restructure rejected"; });
+    setEvoBusy(false);
+  };
   const doRevertEvo = async (reason: string) => {
     const id = revertAsk!;
     setRevertAsk(null); setEvoBusy(true);
@@ -282,8 +289,8 @@ export default function App() {
       </main>
 
       {evoSel && (
-        <EvolutionPanel rec={evolution.data?.find((r) => r.id === evoSel)} cells={cells} decisions={decisions.data} busy={evoBusy} blocked={!!selected || !!revertAsk}
-          onClose={() => setEvoSel(null)} onApprove={(id) => void onApproveEvo(id)} onRevert={setRevertAsk} onOpenDecision={setSelected} />
+        <EvolutionPanel rec={evolution.data?.find((r) => r.id === evoSel)} cells={cells} decisions={decisions.data} busy={evoBusy} blocked={!!selected || !!revertAsk || !!evoRejectAsk}
+          onClose={() => setEvoSel(null)} onApprove={(id) => void onApproveEvo(id)} onReject={setEvoRejectAsk} onRevert={setRevertAsk} onOpenDecision={setSelected} />
       )}
       {selected && (
         <DetailPanel id={selected} lines={lines} refreshKey={detailKey} busy={busyId === selected}
@@ -296,6 +303,10 @@ export default function App() {
       {revertAsk && (
         <ReasonDialog title="Revert this split" tone="danger" confirmLabel="Revert" onCancel={() => setRevertAsk(null)} onConfirm={doRevertEvo}
           body={<p>The specialists merge back into their parent. This is logged as its own record. <code>{revertAsk}</code></p>} />
+      )}
+      {evoRejectAsk && (
+        <ReasonDialog title="Reject this restructure" tone="danger" confirmLabel="Reject" optional onCancel={() => setEvoRejectAsk(null)} onConfirm={doRejectEvo}
+          body={<p>Nothing changes in the org. <code>{evoRejectAsk}</code></p>} />
       )}
       {rejectAsk && (
         <ReasonDialog title="Reject this decision" tone="danger" confirmLabel="Reject" onCancel={() => setRejectAsk(null)} onConfirm={doReject}

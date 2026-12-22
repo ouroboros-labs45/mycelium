@@ -35,6 +35,7 @@ export const api = {
   reconcile: () => post<DecisionRecord[]>("/api/tasks", { kind: "payout.weekly_reconcile" }),
   evolution: () => req<EvolutionRecord[]>("/api/evolution"),
   approveEvolution: (id: string) => post<EvolutionRecord>(`/api/evolution/${id}/approve`),
+  rejectEvolution: (id: string, reason: string) => post<EvolutionRecord>(`/api/evolution/${id}/reject`, { reason: reason || "no reason given" }),  // the API default says "owner reverted"
   revertEvolution: (id: string, reason: string) => post<EvolutionRecord>(`/api/evolution/${id}/revert`, { reason }),
   scoreboard: () => req<Scoreboard>("/api/referee/scoreboard"),
   backtest: (days: number) => post<Scoreboard>("/api/referee/backtest", { days }),
