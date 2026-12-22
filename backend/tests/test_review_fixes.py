@@ -119,3 +119,17 @@ def test_4_worker_cap_counts_proposals_made_earlier_in_the_same_run(tmp_path, mo
     monkeypatch.setattr(engine_mod, "federate_v1", spy_fed)
     OrgEvolution(org).evaluate()
     assert seen["split"] == 0 and seen["fed"] == 2  # the earlier split's two children count against the cap
+
+
+def test_reject_route_default_reason_is_not_revert(tmp_path):
+    from fastapi.testclient import TestClient
+    from mycelium.api.app import create_app
+    org = _org(tmp_path / "r.db")
+    asyncio.run(run_scenario(org, weeks=2))
+    evo = OrgEvolution(org)
+    [split] = [r for r in evo.records() if r.kind == EvolutionKind.SPLIT]
+    rec = _proposed_copy(evo, split)
+    org.close()
+    with TestClient(create_app(str(tmp_path / "r.db"))) as c:
+        out = c.post(f"/api/evolution/{rec.id}/reject", json={}).json()
+    assert out["status"] == "rejected" and "reverted" not in out["reason"] and "rejected" in out["reason"]

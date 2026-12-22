@@ -21,6 +21,10 @@ class RevertIn(BaseModel):
     reason: str = "owner reverted"
 
 
+class RejectIn(BaseModel):
+    reason: str = "owner rejected (no reason given)"
+
+
 class ScenarioIn(BaseModel):
     weeks: int = Field(3, ge=1, le=8)
 
@@ -43,7 +47,7 @@ def make_router(org: Callable) -> APIRouter:
             raise HTTPException(409, str(e))
 
     @r.post("/api/evolution/{record_id}/reject")
-    def reject(record_id: str, body: RevertIn):
+    def reject(record_id: str, body: RejectIn = RejectIn()):
         try:
             return OrgEvolution(org()).reject(record_id, reason=body.reason).model_dump(mode="json")
         except KeyError:
