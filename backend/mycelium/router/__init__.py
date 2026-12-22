@@ -42,13 +42,16 @@ class ScoreboardRouter:
         if llm_pred is None:
             return RouteDecision(decision_type=decision_type, selected=PredictionSource.WORLD,
                                  mode=RouteMode.WORLD_PRIMARY, rationale="no LLM prediction available")
+        # the incumbent is only an LLM once a real one is wired: the seasonal-naive stand-in is named as what it is
+        stub = any(a.startswith("STUB BASELINE") for a in llm_pred.assumptions)
+        who = "Baseline (stub)" if stub else "LLM"
         row = scoreboard.row(decision_type)
         n = row.sample_count if row else 0  # the referee already leaves shocked samples out of sample_count
         rate = row.world_win_rate if row else None
         prev = self.mode_of(decision_type)
         if n < p.promote_min_samples or rate is None:
             mode = RouteMode.SHADOW
-            why = f"only {n} scored pairs (< {p.promote_min_samples}): LLM acts, World Engine shadows"
+            why = f"only {n} scored pairs (< {p.promote_min_samples}): {who} acts, World Engine shadows"
         elif prev == RouteMode.WORLD_PRIMARY and rate >= p.demote_win_rate:
             mode = RouteMode.WORLD_PRIMARY
             why = (f"World wins {rate:.0%} of {n} pairs; stays primary until it drops below "
@@ -59,7 +62,7 @@ class ScoreboardRouter:
         else:
             mode = RouteMode.SHADOW
             why = (f"World wins {rate:.0%} of {n} pairs (< {p.promote_min_win_rate:.0%} needed): "
-                   f"LLM keeps acting, World keeps shadowing")
+                   f"{who} keeps acting, World keeps shadowing")
         self._set_mode(decision_type, mode)
         selected = PredictionSource.WORLD if mode == RouteMode.WORLD_PRIMARY else PredictionSource.LLM
         explored = False

@@ -1,4 +1,4 @@
-import type { Driver, Forecast } from "./types";
+import type { Driver, Forecast, PrepRoute } from "./types";
 import { fmtInr, fmtNum, fmtTime, humanize } from "./format";
 import { Card, Chip, StatusChip } from "./ui";
 
@@ -25,6 +25,12 @@ export function DriverChips({ drivers }: { drivers: Driver[] }) {
   );
 }
 
+/** The router's verdict in one line: why World is (not yet) trusted to set the number. */
+const earned = (r: PrepRoute) =>
+  r.world_win_rate == null || r.samples < r.needed_samples
+    ? `${r.samples} scored pairs, needs ${r.needed_samples}`
+    : `${Math.round(r.world_win_rate * 100)}% of ${r.samples}, needs ${Math.round(r.needed_win_rate * 100)}%`;
+
 export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; mock: boolean; onOpen: (id: string) => void }) {
   const { prediction: p, decision: d, drivers } = forecast;
   const o = p.outcomes;
@@ -34,6 +40,8 @@ export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; m
   const scaleMax = Math.max(cap ?? 0, o.portions_p90 ?? 0, prep || 0) * 1.05 || 1;
   const at = (v: number) => `${Math.max(0, Math.min(100, (v / scaleMax) * 100))}%`;
   const params = d.proposed_action.params as Record<string, unknown>;
+  const route = params.route as PrepRoute | undefined;
+  const shadow = route?.acted_by === "baseline_stub";
   return (
     <Card title="Prediction" right={mock ? <Chip tone="amber">mock data</Chip> : <span className="dim">{String(params.outlet_id ?? "")} · {String(params.day ?? "")}</span>}>
       <div className="prep-head">
@@ -45,6 +53,13 @@ export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; m
           <StatusChip status={d.approval_status} />
         </button>
       </div>
+
+      {route && (
+        <div className="chips" title={d.route_rationale}>
+          <Chip tone={shadow ? "amber" : "green"}>{shadow ? "Baseline" : "World Engine"} {d.approval_status === "denied" ? "picked, then blocked" : "acted"}{shadow && " (stub)"}</Chip>
+          {shadow && <span className="sub">World hasn't earned it yet: {earned(route)}. In shadow it would prep <b>{fmtNum(route.world_portions)}</b>.</span>}
+        </div>
+      )}
 
       <div className="range" role="img" aria-label={`p10 ${o.portions_p10}, p50 ${o.portions_p50}, p90 ${o.portions_p90}, prep ${prep}`}>
         <div className="range-track">
@@ -68,7 +83,7 @@ export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; m
       </dl>
 
       <div className="conf" aria-label={`confidence ${pct}%`}>
-        <div className="conf-l"><span>Confidence</span><b>{pct}%</b></div>
+        <div className="conf-l"><span>{shadow ? "World Engine confidence (shadow)" : "Confidence"}</span><b>{pct}%</b></div>
         <div className="bar"><div className="bar-f" style={{ width: `${pct}%` }} /></div>
       </div>
 

@@ -129,6 +129,7 @@ export function DetailPanel({ id, lines, onClose, onApprove, onReject, refreshKe
 
             <h3>Rationale</h3>
             <p>{d.rationale || <span className="dim">none recorded</span>}</p>
+            {d.route_rationale && <p className="sub">Router: {d.route_rationale}</p>}
 
             {d.proposed_action.draft && (<><h3>Draft dispute text{d.proposed_action.external_facing && <Chip tone="amber"> external-facing</Chip>}</h3><pre className="draft">{d.proposed_action.draft}</pre></>)}
 

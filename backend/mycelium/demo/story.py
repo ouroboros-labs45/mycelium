@@ -61,7 +61,10 @@ async def _run_step(org, step: str) -> str:
         recs = await org.submit(Task(id=new_id("task"), company_id=cid, kind="prep.forecast",
                                      payload={"outlet_id": "hyd-banjara", "day": "2026-12-22"}))
         p = recs[0].world_prediction if recs else None
-        return f"prep {recs[0].proposed_action.params.get('biryani_portions')} portions, confidence {p.confidence:.0%}" if p else "no forecast"
+        params = recs[0].proposed_action.params
+        who = "World Engine" if params["route"]["acted_by"] == "world" else "baseline (stub)"
+        return (f"prep {params.get('biryani_portions')} portions, {who} acted, World confidence {p.confidence:.0%}"
+                if p else "no forecast")
     if step == "council":
         recs = await org.submit(Task(id=new_id("task"), company_id=cid, kind="council.convene",
                                      payload={"outlet_id": "hyd-banjara", "item": "chicken_dum", "price_delta_pct": 25}))

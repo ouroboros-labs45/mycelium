@@ -13,7 +13,7 @@ function Row({ r, includeShocked }: { r: ScoreRow; includeShocked: boolean }) {
       <td className="c-dt"><b>{humanize(r.decision_type)}</b>
         {r.window_start && r.window_end && <div className="sub">{r.window_start.slice(0, 10)} → {r.window_end.slice(0, 10)}</div>}</td>
       <td className="num" data-l="samples">{r.sample_count}</td>
-      <td className={`num ${llmBetter ? "good" : ""}`} data-l="LLM MAE">{mae(r.llm_mae)}</td>
+      <td className={`num ${llmBetter ? "good" : ""}`} data-l="Baseline MAE">{mae(r.llm_mae)}</td>
       <td className={`num ${worldBetter ? "good" : ""}`} data-l="World MAE">{mae(r.world_mae)}</td>
       <td className="num nowrap" data-l="world wins">
         <b>{fmtPct(win)}</b>
@@ -56,7 +56,7 @@ export function ScoreboardCard({ data, error, running, onRun }: {
   const rows = Object.values(data?.scoreboard.rows ?? {});
   return (
     <Card title="Referee scoreboard" className="referee"
-      right={<button className="btn btn-sm" disabled={running} onClick={onRun} title="Replays the last 14 days: each day, what the World Engine and the LLM baseline would have predicted vs what happened">
+      right={<button className="btn btn-sm" disabled={running} onClick={onRun} title="Replays the last 14 days: each day, what the World Engine and the baseline (stub) would have predicted vs what happened">
         {running ? "Running…" : "Run backtest (14 days)"}</button>}>
       {!data ? (error ? <Empty>Can't load the scoreboard: {error}</Empty> : <Skeleton lines={3} />) :
         rows.length === 0 ? <Empty>Nothing scored yet. Hit <b>Run backtest (14 days)</b>.</Empty> : (
@@ -66,7 +66,7 @@ export function ScoreboardCard({ data, error, running, onRun }: {
               <tr>
                 <th>Decision type</th>
                 <th className="num">Samples</th>
-                <th className="num" title="Mean absolute error of the seasonal-naive STUB, not a real LLM yet">LLM (stub baseline)<div className="sub">MAE</div></th>
+                <th className="num" title="Mean absolute error of the seasonal-naive STUB, not a real LLM yet">Baseline (stub)<div className="sub">MAE</div></th>
                 <th className="num">World<div className="sub">MAE</div></th>
                 <th className="num" title="Share of samples where the World Engine was closer to the truth than the baseline">World win rate</th>
                 <th className="num">{data.include_shocked ? "Shocked incl." : "Shocked excluded"}</th>
@@ -76,7 +76,7 @@ export function ScoreboardCard({ data, error, running, onRun }: {
           </table>
         </div>
       )}
-      {rows.length > 0 && <p className="sub score-note">Lower MAE is better (green). The <Chip tone="amber">LLM</Chip> column is a <b>stub baseline</b> (seasonal-naive), not a real model.</p>}
+      {rows.length > 0 && <p className="sub score-note">Lower MAE is better (green). The <Chip tone="amber">Baseline</Chip> column is a <b>stub</b> (seasonal-naive), not a real LLM.</p>}
       {data?.calibration && <CalibrationStrip c={data.calibration} />}
       {data && data.limits.length > 0 && (
         <ul className="limits">{data.limits.map((l, i) => <li key={i}>{l}</li>)}</ul>
