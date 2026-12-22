@@ -59,7 +59,7 @@ class ProcurementHaggler(BaseCell):
         return cat in scope if cat else False
 
     async def handle(self, task: Task, ctx) -> list[DecisionRecord]:
-        qmem = ctx.hivemind.read(task.payload["quote_memory_id"], PARTITION)
+        qmem = self.read_input(task, ctx, "quote_memory_id", PARTITION)
         q = json.loads(qmem.content)
         scope = scope_of(self.cell.capabilities)
         grade_aware = bool(scope)
