@@ -42,13 +42,48 @@ def _make_hivemind(db: Database, config: CompanyConfig, emit, db_path: str | Pat
     return SqliteHivemind(db, config.partitions, emit)
 
 
+class ReadLoggingHivemind:
+    """What a cell sees as ``ctx.hivemind``: the shared Hivemind (SQLite or Meko), plus a log of every memory
+    item the cell read, and who wrote it. That log is the "who read whose memory" evidence; it lives in the
+    organism's SQLite db whatever the memory backend is. Writes and everything else pass straight through."""
+
+    def __init__(self, inner, org: "Organism", reader_cell_id: str):
+        self._inner, self._org, self._reader = inner, org, reader_cell_id
+
+    def __getattr__(self, name):
+        return getattr(self._inner, name)
+
+    def _log(self, items, op: str) -> None:
+        if not items:
+            return
+        now, db = self._org.clock.now().isoformat(), self._org.db
+        rows = [(self._org.config.id, self._reader, it.id, it.author_cell_id, it.kind, op, now) for it in items]
+        with db.lock:  # one transaction per call: per-row autocommits doubled the story's runtime
+            own = not db.conn.in_transaction
+            if own:
+                db.conn.execute("BEGIN")
+            db.conn.executemany("INSERT INTO memory_reads VALUES (?,?,?,?,?,?,?)", rows)
+            if own:
+                db.conn.execute("COMMIT")
+
+    def read(self, memory_id: str, requester_partition: str):
+        item = self._inner.read(memory_id, requester_partition)
+        self._log([item], "read")
+        return item
+
+    def query(self, *args, **kwargs):
+        items = self._inner.query(*args, **kwargs)
+        self._log(items, "query")
+        return items
+
+
 class RuntimeContext:
     """CellContext implementation handed to a cell for one task."""
 
     def __init__(self, org: "Organism", cell: Cell):
         self.org, self.cell, self.company_id = org, cell, org.config.id
 
-    hivemind = property(lambda self: self.org.hivemind)
+    hivemind = property(lambda self: ReadLoggingHivemind(self.org.hivemind, self.org, self.cell.id))
     bus = property(lambda self: self.org.bus)
     world = property(lambda self: self.org.world)
     guard = property(lambda self: self.org.guard)

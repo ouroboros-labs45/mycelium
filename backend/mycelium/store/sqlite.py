@@ -50,6 +50,9 @@ CREATE TABLE IF NOT EXISTS costs (
   tokens INTEGER NOT NULL, cost_usd REAL NOT NULL, wall_time TEXT NOT NULL, json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS kv (company_id TEXT NOT NULL, key TEXT NOT NULL, json TEXT NOT NULL,
   PRIMARY KEY (company_id, key));
+CREATE TABLE IF NOT EXISTS memory_reads (company_id TEXT NOT NULL, reader_cell_id TEXT NOT NULL,
+  memory_id TEXT NOT NULL, author_cell_id TEXT, kind TEXT, op TEXT NOT NULL, sim_time TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS memory_reads_by_reader ON memory_reads (company_id, reader_cell_id);
 """
 
 

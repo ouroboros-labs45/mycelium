@@ -287,7 +287,9 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
     from .routes_whatif import make_router as whatif_router
     from .routes_council import make_router as council_router
     from .routes_router import make_router as router_router
-    for make in (evolution_router, referee_router, whatif_router, council_router, router_router):
+    from .routes_memory_reads import memory_reads_router
+    for make in (evolution_router, referee_router, whatif_router, council_router, router_router,
+                 memory_reads_router):
         app.include_router(make(org))
 
     if UI_DIST.is_dir():
