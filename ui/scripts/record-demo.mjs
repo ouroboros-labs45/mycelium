@@ -140,7 +140,7 @@ const beats = {
   },
   async forecast() {
     await closePanels(); await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" })); await sleep(1500); await shot("forecast-card");
-    await safe("router", async () => { await reveal("Router: LLM vs World"); await sleep(4000); await shot("router"); });
+    await safe("router", async () => { await reveal("Router: baseline vs World"); await sleep(4000); await shot("router"); });
   },
   async whatif() {
     await safe("whatif", async () => {
