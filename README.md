@@ -2,11 +2,12 @@
 
 An AI organism that joins a business as one cell, splits into specialists (axis 1) and delegates or
 reclaims control per capability (axis 2), with one shared hivemind memory partitioned for data residency
-(India / UAE). Decisions are tested in a World Engine fed real local signals and scored by an independent
+(India / UAE / Saudi). Decisions are tested in a World Engine fed real local signals and scored by an independent
 Referee. Everything is visible in a "glass box" UI.
 
 Demo company: **Dum & Co. Biryani** — a SYNTHETIC Hyderabad cloud-kitchen brand with one Dubai outlet,
 driven by real local signals (mandi prices, weather, iftar times, festivals, cricket).
+Second seed on the same engine: **Noor Umrah Tours**, a SYNTHETIC Hyderabad ↔ Saudi Umrah operator.
 
 - Interfaces: [docs/interfaces-v0.md](docs/interfaces-v0.md) (code: `backend/mycelium/contracts/`)
 - Third-party code and data: [CREDITS.md](CREDITS.md)
@@ -17,15 +18,27 @@ python3 -m venv .venv && .venv/bin/pip install -e 'backend[dev]'
 cd backend && ../.venv/bin/python -m pytest -q
 ```
 
-## Run the vertical slice (glass box)
+## Quickstart (both seeds)
+Needs Python 3.12 and Node 22. All data is SYNTHETIC; the real local signals come from a cached driver snapshot.
 ```bash
-(cd ui && npm ci && npm run build)            # FastAPI serves ui/dist at /
-cd backend && MYCELIUM_DB=var/demo.db ../.venv/bin/python -m mycelium.api.run   # http://127.0.0.1:8765
+python3 -m venv .venv && .venv/bin/pip install -e 'backend[dev]'
+(cd ui && npm ci && npm run build)                       # FastAPI serves ui/dist at /
+
+# Seed 1: Dum & Co. Biryani (Hyderabad cloud kitchen + 1 Dubai outlet)
+cd backend && MYCELIUM_SEED=biryani MYCELIUM_DB=var/demo.db ../.venv/bin/python -m mycelium.api.run
+#   → http://127.0.0.1:8765, click "Run the story" (11 steps, ~11 s)
+
+# Seed 2: Noor Umrah Tours (Hyderabad ↔ Saudi), same engine, a separate DB and port
+cd backend && MYCELIUM_SEED=umrah MYCELIUM_DB=var/umrah.db MYCELIUM_PORT=8766 ../.venv/bin/python -m mycelium.api.run
+#   → http://127.0.0.1:8766, "Run the story" (8 steps, ~15 s)
 ```
-Then in the page: **Load synthetic week** → **Run weekly reconciliation**. For a World Engine forecast:
-`curl -XPOST 127.0.0.1:8765/api/tasks -H 'content-type: application/json' -d '{"kind":"prep.forecast","payload":{"outlet_id":"hyd-banjara"}}'`.
-State lives in the SQLite file, so a restart keeps the cells, dials, ledger, events and evidence.
-UI dev server: `cd ui && npm run dev` (127.0.0.1:5173, proxies /api).
+- Or headless: `curl -XPOST 127.0.0.1:8765/api/demo/story`.
+- The story is idempotent: clicking it again (or after a restart) skips the steps already done. A second click while it's still running gets a 409.
+- To start over, stop the server and delete the DB file (`rm backend/var/demo.db*`).
+- State lives in SQLite, so a restart keeps the cells, dials, ledger, events, evidence and evolution records.
+- Env: `MYCELIUM_SEED` biryani|umrah · `MYCELIUM_DB` · `MYCELIUM_PORT` (default 8765) · `MYCELIUM_LLM` auto|agy|gemini|stub (default auto: headless agy → Gemini free tier if `GEMINI_API_KEY` is set → deterministic stub; the LLM only writes narrative and drafts, never numbers).
+- API errors are always JSON `{detail}` (or `{error, detail, path}`); unexpected errors return a reference id, never a stack trace.
+- UI dev server: `cd ui && npm run dev` (127.0.0.1:5173, proxies /api). Docker and deploy options: [docs/deploy.md](docs/deploy.md). Demo video script: [docs/demo-script.md](docs/demo-script.md).
 
 ## Layout
 - `backend/mycelium/contracts/`: signed-off v0 interfaces (pydantic + Protocols)

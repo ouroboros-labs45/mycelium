@@ -7,18 +7,22 @@ decision's own partition, so a UAE decision's evidence never flows through an In
 
 from __future__ import annotations
 
+import asyncio
+import logging
 import os
 from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from ..contracts import Autonomy, Task
 from ..contracts.common import new_id
+from ..contracts.hivemind import ResidencyViolation
 from ..runtime import Organism, UnknownTask, bootstrap
 from ..seed import load_company
 
@@ -79,6 +83,32 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
             state["org"].close()
 
     app = FastAPI(title="Mycelium glass box", version="0.1", lifespan=lifespan)
+    log = logging.getLogger("mycelium.api")
+
+    # Hardening: every error leaves as JSON {error, detail, path}; nothing leaks a stack trace to the UI.
+    def _err(status: int, kind: str, detail: str, request: Request) -> JSONResponse:
+        return JSONResponse({"error": kind, "detail": detail, "path": request.url.path}, status_code=status)
+
+    @app.exception_handler(ResidencyViolation)
+    async def _residency(request: Request, exc: ResidencyViolation):
+        return _err(403, "residency_violation", str(exc), request)
+
+    @app.exception_handler(UnknownTask)
+    async def _unknown_task(request: Request, exc: UnknownTask):
+        return _err(400, "unknown_task", str(exc), request)
+
+    @app.exception_handler(ValueError)
+    async def _bad_value(request: Request, exc: ValueError):
+        return _err(422, "invalid", str(exc), request)
+
+    @app.exception_handler(Exception)
+    async def _unexpected(request: Request, exc: Exception):
+        ref = new_id("err")
+        log.exception("unhandled error %s on %s %s", ref, request.method, request.url.path)
+        return _err(500, "internal", f"unexpected error (ref {ref}); see the server log", request)
+
+    story_lock = asyncio.Lock()
+
     app.add_middleware(CORSMiddleware, allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
                        allow_methods=["*"], allow_headers=["*"])
 
@@ -220,7 +250,10 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
     async def demo_story():
         """One click: run every step of the demo narrative in order (idempotent, SYNTHETIC data)."""
         from ..demo.story import run_story
-        return {"steps": await run_story(org()), "synthetic": True}
+        if story_lock.locked():
+            raise HTTPException(409, "the story is already running; wait for it to finish")
+        async with story_lock:
+            return {"steps": await run_story(org()), "synthetic": True}
 
     @app.get("/api/world/calibration")
     def world_calibration():
