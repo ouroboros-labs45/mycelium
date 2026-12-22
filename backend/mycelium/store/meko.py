@@ -262,6 +262,17 @@ class MekoHivemind:
 
     # -- query
 
+    def search_knowledge(self, filename: str, document: str, query: str, requester_partition: str,
+                         *, limit: int = 3) -> list[str]:
+        """Search a document in the knowledge base of the requester's residency (uploaded on first use).
+        A backend without a knowledge base (the in-memory fake) finds nothing."""
+        add = getattr(self.client, "kb_add", None)
+        if add is None:
+            return []
+        namespace = self._ns(self._residency_of(requester_partition))
+        add(namespace, filename, document.encode())
+        return self.client.kb_search(namespace, query, limit=limit)
+
     def query(
         self,
         query: str,
