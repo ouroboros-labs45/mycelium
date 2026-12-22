@@ -43,9 +43,9 @@ function MetricsTable({ rec, cellName }: { rec: EvolutionRecord; cellName: (id: 
   );
 }
 
-export function EvolutionPanel({ rec, cells, decisions, busy, blocked, onClose, onApprove, onRevert, onOpenDecision }: {
+export function EvolutionPanel({ rec, cells, decisions, busy, blocked, onClose, onApprove, onReject, onRevert, onOpenDecision }: {
   rec: EvolutionRecord | undefined; cells: Cell[]; decisions?: DecisionRecord[]; busy: boolean; blocked: boolean;
-  onClose: () => void; onApprove: (id: string) => void; onRevert: (id: string) => void; onOpenDecision: (id: string) => void;
+  onClose: () => void; onApprove: (id: string) => void; onReject: (id: string) => void; onRevert: (id: string) => void; onOpenDecision: (id: string) => void;
 }) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if (e.key === "Escape" && !blocked) onClose(); };
@@ -73,13 +73,14 @@ export function EvolutionPanel({ rec, cells, decisions, busy, blocked, onClose, 
               <Chip tone={evoTone(rec.status)}>{evoLabel(rec.kind)}</Chip>
               <StatusChip status={rec.status} />
               {rec.requires_owner && <Chip tone="amber" title="This change needs the owner's yes">owner-gated</Chip>}
-              {rec.approved_by && <Chip title="who approved it">by {rec.approved_by}</Chip>}
+              {rec.approved_by && <Chip title="who decided">by {rec.approved_by}</Chip>}
               <span className="sub">{fmtTime(rec.applied_at ?? rec.created_at)}</span>
             </div>
 
             {(rec.status === "proposed" || canRevert) && (
               <div className="panel-actions">
                 {rec.status === "proposed" && <button className="btn btn-primary" disabled={busy} onClick={() => onApprove(rec.id)}>Approve</button>}
+                {rec.status === "proposed" && <button className="btn btn-danger" disabled={busy} onClick={() => onReject(rec.id)}>Reject</button>}
                 {canRevert && <button className="btn btn-danger" disabled={busy} onClick={() => onRevert(rec.id)}>Revert</button>}
               </div>
             )}

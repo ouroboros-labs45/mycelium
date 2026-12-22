@@ -32,8 +32,8 @@ export const Skeleton = ({ lines = 3 }: { lines?: number }) => (
 );
 
 /** Modal that asks for a reason (used for dial changes + rejections). */
-export function ReasonDialog({ title, body, confirmLabel, tone = "primary", onConfirm, onCancel }: {
-  title: string; body?: ReactNode; confirmLabel: string; tone?: "primary" | "danger";
+export function ReasonDialog({ title, body, confirmLabel, tone = "primary", optional = false, onConfirm, onCancel }: {
+  title: string; body?: ReactNode; confirmLabel: string; tone?: "primary" | "danger"; optional?: boolean;
   onConfirm: (reason: string) => Promise<void> | void; onCancel: () => void;
 }) {
   const [reason, setReason] = useState("");
@@ -45,14 +45,14 @@ export function ReasonDialog({ title, body, confirmLabel, tone = "primary", onCo
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, [onCancel]);
-  const ok = reason.trim().length > 0 && !busy;
+  const ok = (optional || reason.trim().length > 0) && !busy;
   const submit = async () => { setBusy(true); try { await onConfirm(reason.trim()); } finally { setBusy(false); } };
   return (
     <div className="modal-bg" onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <h3>{title}</h3>
         {body && <div className="modal-body">{body}</div>}
-        <label className="lbl" htmlFor="reason">Reason (kept in the audit trail)</label>
+        <label className="lbl" htmlFor="reason">Reason{optional ? ", optional" : ""} (kept in the audit trail)</label>
         <textarea id="reason" ref={ref} value={reason} rows={3} placeholder="Why?" onChange={(e) => setReason(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && ok) void submit(); }} />
         <div className="modal-actions">
