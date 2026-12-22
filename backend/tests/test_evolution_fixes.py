@@ -1,6 +1,9 @@
 """Regression tests for review findings on PR #1: worker cap, router sample count, split triggers, federation."""
 
+import asyncio
 from datetime import timedelta
+
+import pytest
 
 from mycelium.contracts import Prediction, PredictionSource, RouteMode, Scoreboard, ScoreRow
 from mycelium.contracts.common import new_id
@@ -111,3 +114,39 @@ def test_federation_dedupes_per_cell_and_capability_not_per_branch():
     applied = first.model_copy(update={"status": EvolutionStatus.APPLIED})
     assert propose("payout.reconcile", [first]) is None and propose("payout.reconcile", [applied]) is None
     assert propose("payout.raise_dispute", [applied]) is not None
+    declined = first.model_copy(update={"status": EvolutionStatus.REJECTED})
+    assert propose("payout.reconcile", [declined]) is None
+    old_no = declined.model_copy(update={"created_at": now - timedelta(days=30)})
+    assert propose("payout.reconcile", [old_no]) is not None
+
+
+def test_owner_no_to_retire_holds_until_the_cell_works_and_idles_again():
+    org, evo = _org(), None
+    org.ledger.put(_decision(org, PAYOUT, days_ago=0, status=ApprovalStatus.EXECUTED))
+    evo = OrgEvolution(org)
+
+    def proposals():
+        return [r for r in evo.evaluate() if r.subject_cell_ids == [PAYOUT]]
+
+    org.clock.advance(days=40)
+    [first] = proposals()
+    evo._save(first)
+    evo.reject(first.id, reason="keep it")
+    org.clock.advance(days=30)
+    assert proposals() == []
+    org.ledger.put(_decision(org, PAYOUT, days_ago=0, status=ApprovalStatus.EXECUTED))  # works again ...
+    org.clock.advance(days=40)  # ... and goes idle again
+    assert len(proposals()) == 1
+
+
+def test_retire_proposal_goes_stale_when_the_cell_works_again():
+    org = _org()
+    org.ledger.put(_decision(org, PAYOUT, days_ago=0, status=ApprovalStatus.EXECUTED))
+    evo = OrgEvolution(org)
+    org.clock.advance(days=40)
+    [first] = [r for r in evo.evaluate() if r.subject_cell_ids == [PAYOUT]]
+    evo._save(first)  # the new work lands at the same sim instant: still newer than the proposal
+    org.ledger.put(_decision(org, PAYOUT, days_ago=0, status=ApprovalStatus.EXECUTED))
+    with pytest.raises(ValueError, match="stale"):
+        asyncio.run(evo.approve(first.id))
+    assert org.cells[PAYOUT].status == "active" and evo.get(first.id).status == EvolutionStatus.REJECTED
