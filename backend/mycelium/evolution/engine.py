@@ -51,6 +51,11 @@ class OrgEvolution:
         start, prev_start = end - timedelta(days=p.window_days), end - timedelta(days=2 * p.window_days)
         snap, prev = compute_snapshot(org, start, end), compute_snapshot(org, prev_start, start)
         history, reasons, out = self.records(), self._reject_reasons(), []
+
+        def pending() -> int:  # active cells that proposals earlier in this run would add (worker cap)
+            return sum(2 if r.kind == EvolutionKind.SPLIT else len(r.subject_cell_ids)
+                       for r in out if r.kind in (EvolutionKind.SPLIT, EvolutionKind.FEDERATE))
+
         for cid, cell in list(org.cells.items()):
             if not org.runtimes[cid].task_prefixes:
                 continue  # orchestrator / dept heads do no routed work of their own
@@ -58,7 +63,7 @@ class OrgEvolution:
                            decs=window_decisions(org.ledger, org.config.id, start, end, cid),
                            prev_decs=window_decisions(org.ledger, org.config.id, prev_start, start, cid),
                            history=history, company_id=org.config.id, now=end, inr_per_usd=org.config.inr_per_usd,
-                           reject_reasons=reasons)
+                           reject_reasons=reasons, pending_cells=pending())
             if rec:
                 out.append(rec)
             rec = hibernate_v1(cell=cell, seasonal=bool(getattr(org.runtimes[cid], "seasonal", False)),
@@ -76,7 +81,8 @@ class OrgEvolution:
         for pid, ds in denied.items():
             rec = federate_v1(partition_id=pid, partition_residency=org.config.partition(pid).residency.value,
                               denied=ds, cells=org.cells, params=p, snap=snap, history=history + out,
-                              company_id=org.config.id, now=end, inr_per_usd=org.config.inr_per_usd)
+                              company_id=org.config.id, now=end, inr_per_usd=org.config.inr_per_usd,
+                              pending_cells=pending())
             if rec:
                 out.append(rec)
         return out

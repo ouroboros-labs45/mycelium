@@ -99,3 +99,23 @@ def test_3b_evolution_proposals_can_be_rejected_and_stale_ones_are_not_applied()
     with pytest.raises(ValueError, match="stale"):
         asyncio.run(evo.approve(b.id))
     assert evo.get(b.id).status == EvolutionStatus.REJECTED and len(org.cells) == n_cells
+
+
+def test_4_worker_cap_counts_proposals_made_earlier_in_the_same_run(tmp_path, monkeypatch):
+    org = _org(tmp_path / "c.db")
+    asyncio.run(run_federation(org))  # leaves residency denials for a federation proposal
+    seen = {}
+    real_fed = engine_mod.federate_v1
+
+    def fake_split(**kw):
+        seen["split"] = kw["pending_cells"]
+        return __import__("types").SimpleNamespace(kind=EvolutionKind.SPLIT, subject_cell_ids=[kw["cell"].id])
+
+    def spy_fed(**kw):
+        seen.setdefault("fed", kw["pending_cells"])
+        return real_fed(**kw)
+
+    monkeypatch.setattr(engine_mod, "split_v1", fake_split)
+    monkeypatch.setattr(engine_mod, "federate_v1", spy_fed)
+    OrgEvolution(org).evaluate()
+    assert seen["split"] == 0 and seen["fed"] == 2  # the earlier split's two children count against the cap
