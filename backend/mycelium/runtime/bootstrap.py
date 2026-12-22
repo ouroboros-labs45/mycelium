@@ -34,4 +34,11 @@ def bootstrap(config: CompanyConfig, db_path: str | Path = ":memory:", *, sim_st
     if org.cell_by_kind("council") is None:
         org.spawn_cell("council", name="Council", role=CellRole.COUNCIL, partition_id="dept:finance",
                        parent_id=orch.id, cell_id="cell_council", capabilities=["pricing.change_price"])
+    if org.cell_by_kind("udhaar") is None:
+        org.spawn_cell("udhaar", name="Udhaar", role=CellRole.WORKER, partition_id="dept:finance",
+                       parent_id=orch.id, cell_id="cell_udhaar",
+                       capabilities=["udhaar.send_reminder", "udhaar.hold_credit", "udhaar.summary"])
+    if org.cell_by_kind("ratings_sleuth") is None:
+        org.spawn_cell("ratings_sleuth", name="Ratings Sleuth", role=CellRole.WORKER, partition_id="dept:customer",
+                       parent_id=orch.id, cell_id="cell_ratings_sleuth", capabilities=["ratings.report", "ratings.reply"])
     return org

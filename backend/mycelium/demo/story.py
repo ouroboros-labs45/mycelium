@@ -20,6 +20,8 @@ STEPS: list[tuple[str, str]] = [
     ("calibrate", "Calibrate the World Engine on sales before 1 Dec"),
     ("backtest", "Referee scores World Engine vs a naive baseline on held-out days"),
     ("forecast", "Prep Forecaster asks the World Engine about tomorrow"),
+    ("udhaar", "Udhaar reviews catering credit (family clients are never chased: human-touch line)"),
+    ("ratings", "Ratings Sleuth finds why ratings dropped at two branches"),
     ("council", "Council debates: +25% on chicken dum at Banjara?"),
     ("federate", "Dubai data must stay in the UAE: blocked decisions make the organism propose a local Dubai cell"),
 ]
@@ -63,6 +65,22 @@ async def _run_step(org, step: str) -> str:
         recs = await org.submit(Task(id=new_id("task"), company_id=cid, kind="council.convene",
                                      payload={"outlet_id": "hyd-banjara", "item": "chicken_dum", "price_delta_pct": 25}))
         return recs[0].rationale[:160] if recs else "no decision"
+    if step == "udhaar":
+        from .catering import ingest_catering, run_review
+        ingest_catering(org)
+        recs = await run_review(org)
+        denied = sum(1 for r in recs if r.approval_status.value == "denied")
+        holds = sum(1 for r in recs if r.proposed_action.kind == "udhaar.hold_credit")
+        return f"{len(recs)} decisions: {denied} reminders to family clients blocked by policy, {holds} credit holds"
+    if step == "ratings":
+        from ..synth.reviews import generate_reviews, to_memory_items as review_items
+        org.ingest(review_items(generate_reviews(seed=42, start_date=date(2026, 11, 30), weeks=4), cid,
+                                start_date=date(2026, 11, 30)))
+        recs = await org.submit(Task(id=new_id("task"), company_id=cid, kind="ratings.investigate",
+                                     payload={"as_of": "2026-12-27"}))
+        causes = [f"{r.proposed_action.params['branch_id']}: {r.proposed_action.params['theme']}" for r in recs
+                  if r.proposed_action.kind == "ratings.root_cause_report"]
+        return "root causes: " + (", ".join(causes) or "none")
     if step == "federate":
         from .federation import run_federation
         denied, fed, _ = await run_federation(org)
