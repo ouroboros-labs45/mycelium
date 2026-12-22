@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
-import type { DecisionDetail, Finding, HumanTouchLine, MemoryCard } from "./types";
+import type { DecisionDetail, Finding, HumanTouchLine, MemoryCard, SharedClaim } from "./types";
 import { fmtInr, fmtMoney, fmtNum, fmtTime, humanize, short } from "./format";
 import { Chip, Empty, ResidencyChip, Skeleton, StatusChip, VerdictChip } from "./ui";
 
@@ -71,8 +71,8 @@ export function Evidence({ m, asPartition }: { m: MemoryCard; asPartition: strin
   );
 }
 
-export function DetailPanel({ id, lines, onClose, onApprove, onReject, refreshKey, busy }: {
-  id: string; lines: HumanTouchLine[]; onClose: () => void; busy: boolean;
+export function DetailPanel({ id, lines, onClose, onApprove, onReject, refreshKey, busy, nameOf }: {
+  nameOf: (id: string) => string; id: string; lines: HumanTouchLine[]; onClose: () => void; busy: boolean;
   onApprove: (id: string) => void; onReject: (id: string) => void; refreshKey: number;
 }) {
   const [detail, setDetail] = useState<DecisionDetail | null>(null);
@@ -89,6 +89,7 @@ export function DetailPanel({ id, lines, onClose, onApprove, onReject, refreshKe
   }, [onClose]);
 
   const d = detail?.decision;
+  const shared = (d?.proposed_action.params.from_shared_memory ?? []) as SharedClaim[];
   return (
     <>
       <div className="scrim" onClick={onClose} />
@@ -126,6 +127,20 @@ export function DetailPanel({ id, lines, onClose, onApprove, onReject, refreshKe
                     <div key={k}><dt>{humanize(k)}</dt><dd className="wrap">{typeof v === "number" ? fmtNum(v) : String(v)}</dd></div>
                   ))}
                 </dl>
+              </>
+            )}
+
+            {shared.length > 0 && (
+              <>
+                <h3>Learned from another cell <Chip tone="green">{fmtInr(shared.reduce((a, s) => a + Number(s.claim_inr), 0))}</Chip></h3>
+                <p>{shared.length === 1 ? "1 of these claims exists" : `${shared.length} of these claims exist`} only because another cell wrote down why the refund happened. The order rows don't say.</p>
+                <ul className="reasons">
+                  {shared.map((s) => (
+                    <li key={s.order_id}>
+                      <code>{s.order_id}</code> · {fmtInr(Number(s.claim_inr))} · {humanize(s.reason)} · from <b>{nameOf(s.author_cell_id)}</b>
+                    </li>
+                  ))}
+                </ul>
               </>
             )}
 

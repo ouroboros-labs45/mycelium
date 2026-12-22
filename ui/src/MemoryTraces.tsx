@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "./api";
-import type { Cell, MemoryCard, MemoryReadEdge, MemoryReads } from "./types";
-import { fmtNum, fmtPct, fmtTime, humanize, short } from "./format";
+import type { Cell, DecisionRecord, MemoryCard, MemoryReadEdge, MemoryReads, SharedClaim } from "./types";
+import { fmtInr, fmtNum, fmtPct, fmtTime, humanize, short } from "./format";
 import { Card, Chip, Empty, Skeleton } from "./ui";
 import { Evidence } from "./DetailPanel";
 
@@ -241,7 +241,9 @@ function BipartiteGraph({ edges }: { edges: MemoryReadEdge[] }) {
   );
 }
 
-export function MemoryTraces({ data, error, cells }: {
+export function MemoryTraces({ data, error, cells, decisions, onOpenDecision }: {
+  decisions?: DecisionRecord[];
+  onOpenDecision: (id: string) => void;
   data?: MemoryReads;
   error: string | null;
   cells: Cell[];
@@ -263,6 +265,15 @@ export function MemoryTraces({ data, error, cells }: {
     const partition = cells.find((c) => c.id === readerCellId)?.partition_id ?? "global";
     setMemView({ id: memoryId, partition });
   };
+
+  // one line per order, so a repeated reconciliation can't count the same money twice
+  const learned = new Map<string, { inr: number; decision: string }>();
+  for (const d of decisions ?? []) {
+    for (const s of (d.proposed_action.params.from_shared_memory ?? []) as SharedClaim[]) {
+      learned.set(s.order_id, { inr: Number(s.claim_inr), decision: d.id });
+    }
+  }
+  const learnedInr = [...learned.values()].reduce((a, v) => a + v.inr, 0);
 
   const totals = data?.totals;
   const recent = (data?.recent_cross_cell ?? []).slice(0, 10);
@@ -299,6 +310,14 @@ export function MemoryTraces({ data, error, cells }: {
               <span className="sub">cross-cell / total</span>
             </div>
           </dl>
+
+          {learned.size > 0 && (
+            <p className="mt-learned">
+              <b>{fmtInr(learnedInr)}</b> in {learned.size} claim{learned.size === 1 ? "" : "s"} found only because one cell
+              read what another wrote.{" "}
+              <button type="button" className="link" onClick={() => onOpenDecision([...learned.values()][0].decision)}>Show one</button>
+            </p>
+          )}
 
           {data.totals.cross_cell_reads === 0 && (
             <p className="mt-empty">No cell has reused another cell's memory yet. Cells only read raw ingest.</p>

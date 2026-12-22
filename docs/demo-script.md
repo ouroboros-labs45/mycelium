@@ -26,6 +26,12 @@ cd backend && rm -f var/demo.db* && MYCELIUM_DB=var/demo.db ../.venv/bin/python 
 | 2:25–2:50 | Evolution panel → federate proposal → **Approve** → org graph shows Dubai cell | "Dubai data must stay in the UAE. Two decisions got blocked by residency, so the organism proposed a **local Dubai cell**. The owner approves, and control moves. Memory stays partitioned by country." |
 | 2:50–3:00 | Cost meter | "Every call is metered. Ten cells, one shared memory. Mycelium: a company that grows its own team." |
 
+## Shared-memory beat (ContextCon cut, ≈ +30 s, after the reconciler)
+
+| Screen | Say |
+|---|---|
+| "Who read whose memory" panel, the line above the graph → **Show one** → "Learned from another cell" | "The order rows don't say why a refund happened. The Ratings Sleuth read the support tickets and wrote down the cause; the Reconciler read that and claimed the money back. With private memory these claims are not made. The data is synthetic and built to show this." |
+
 ## 5-minute cut (adds 4 beats)
 
 Use the 3-minute cut and insert these:

@@ -39,13 +39,22 @@ def why_markdown(org, rec) -> str:
              ""]
     if act.params:
         lines += ["| param | value |", "|---|---|"]
-        lines += [f"| {k} | {str(v)[:120]} |" for k, v in act.params.items()]
+        lines += [f"| {k} | {str(v)[:120]} |" for k, v in act.params.items() if k != "from_shared_memory"]
         lines.append("")
     if act.draft:
         lines += ["Draft (not sent unless executed):", "", *[f"> {x}" for x in act.draft.splitlines()], ""]
     lines += ["## Reasoning", "", rec.rationale or "-", ""]
     if rec.routed_to.value != "none" or rec.route_rationale:
         lines += [f"Routed to **{rec.routed_to.value}**. {rec.route_rationale}".rstrip(), ""]
+    if shared := act.params.get("from_shared_memory"):
+        lines += ["## Learned from another cell", "",
+                  "These claims exist only because another cell wrote down why the refund happened.", "",
+                  "| order | claim INR | cause | learned from | memory |", "|---|---|---|---|---|"]
+        for s in shared:
+            by = org.cells.get(s["author_cell_id"])
+            lines.append(f"| {s['order_id']} | {s['claim_inr']} | {s['reason']} | "
+                         f"{by.name if by else s['author_cell_id']} | `{s['memory_id']}` |")
+        lines.append("")
     lines += _pred("World Engine prediction", rec.world_prediction) + _pred("LLM prediction", rec.llm_prediction)
     if rec.policy:
         p = rec.policy
