@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """ContextCon evidence: run the biryani story with shared and isolated memory, on SQLite and on Meko Local.
 
-    backend/.venv/bin/python scripts/bench_contextcon.py --meko-bin /path/to/meko --out docs/contextcon-evidence.md
+    backend/.venv/bin/python scripts/bench_contextcon.py --meko-bin /path/to/meko --seeds 30 \\
+        --out docs/contextcon-evidence.md
+
+``--seeds 30`` also repeats the reuse path on that many other generated weeks (the first ``--meko-seeds`` of
+them on Meko too, with and without the sidecar's top-up), because one week could be luck.
 
 ``--meko-bin`` starts a throwaway Meko Local (own data folder, own port) for every Meko run, so no run can see
 another's memories. Without it, the Meko runs use ``MEKO_URL`` / ``MEKO_TOKEN``; without either, they are skipped
@@ -11,6 +15,8 @@ and the report says so. Every run is a fresh process with a fresh database and t
 from __future__ import annotations
 
 import argparse
+import asyncio
+import contextlib
 import json
 import os
 import socket
@@ -104,6 +110,36 @@ def worker(db_path: str) -> dict:
     }
 
 
+def seed_worker(seeds: list[int], fill: bool) -> list[dict]:
+    """Only the reuse path (ingest, ticket triage, reconcile), once per seed."""
+    sys.path.insert(0, str(BACKEND))
+    from mycelium.contracts import Task, new_id
+    from mycelium.runtime import bootstrap
+    from mycelium.seed import load_company
+    from mycelium.store.meko_local import MekoLocalClient
+    from mycelium.synth import answer_key, generate_week, to_memory_items
+
+    if not fill:  # an unlimited sidecar scan is only ever the exact-term top-up: take it away
+        scan = MekoLocalClient._scan
+        MekoLocalClient._scan = lambda self, ns, filters, limit: [] if limit is None else scan(self, ns, filters, limit)
+
+    async def one(seed: int) -> dict:
+        org = bootstrap(load_company(), ":memory:")
+        week = generate_week(seed, WEEK)
+        org.ingest(to_memory_items(week, org.config.id))
+        for kind in ("ratings.triage_refunds", "payout.reconcile_week"):
+            await org.submit(Task(id=new_id("task"), company_id=org.config.id, kind=kind, payload={}))
+        found = set()
+        for report in org.hivemind.query("", "dept:finance", kinds=["reconciliation_report"], k=500,
+                                         company_id=org.config.id):
+            found |= {(f["kind"], f["order_id"]) for f in json.loads(report.content)["findings"]}
+        org.close()
+        truth = {(str(d.kind), d.order_id) for d in answer_key(week)}
+        return {"seed": seed, "expected": len(truth), "caught": len(found & truth), "false": len(found - truth)}
+
+    return [asyncio.run(one(s)) for s in seeds]
+
+
 # ------------------------------------------------------------------------------------------ orchestration
 def _free_port() -> int:
     with socket.socket() as s:
@@ -111,7 +147,8 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
-def run_one(memory: str, backend: str, meko_bin: str | None) -> dict:
+@contextlib.contextmanager
+def child_env(memory: str, backend: str, meko_bin: str | None):
     with tempfile.TemporaryDirectory(prefix="mycelium-bench-") as tmp:
         env = {**os.environ, "MYCELIUM_SEED": "biryani", "MYCELIUM_LLM": "stub", "MYCELIUM_MEMORY": memory,
                "MYCELIUM_HIVEMIND": backend, "MYCELIUM_LLM_CACHE": f"{tmp}/llm_cache.json"}
@@ -125,17 +162,49 @@ def run_one(memory: str, backend: str, meko_bin: str | None) -> dict:
                 token = subprocess.run([meko_bin, "token", "--data-dir", data_dir], check=True, capture_output=True,
                                        text=True, timeout=30).stdout.strip()
                 env.update(MEKO_URL=f"http://127.0.0.1:{port}", MEKO_TOKEN=token)  # never printed
-            p = subprocess.run([sys.executable, __file__, "--worker", f"{tmp}/bench.db"], env=env,
-                               capture_output=True, text=True, timeout=3600)
-            if p.returncode:
-                raise SystemExit(f"{memory}/{backend} failed:\n{p.stderr[-3000:]}")
-            return json.loads(p.stdout.strip().splitlines()[-1])
+            yield tmp, env
         finally:
             if backend == "meko" and meko_bin:
                 subprocess.run([meko_bin, "stop", "--data-dir", data_dir], capture_output=True, timeout=60)
 
 
-def render(results: dict[tuple[str, str], dict], notes: list[str]) -> str:
+def _child(args: list[str], env: dict, what: str):
+    p = subprocess.run([sys.executable, __file__, *args], env=env, capture_output=True, text=True, timeout=3600)
+    if p.returncode:
+        raise SystemExit(f"{what} failed:\n{p.stderr[-3000:]}")
+    return json.loads(p.stdout.strip().splitlines()[-1])
+
+
+def run_one(memory: str, backend: str, meko_bin: str | None) -> dict:
+    with child_env(memory, backend, meko_bin) as (tmp, env):
+        return _child(["--worker", f"{tmp}/bench.db"], env, f"{memory}/{backend}")
+
+
+def run_seeds(memory: str, backend: str, meko_bin: str | None, seeds: list[int], fill: bool = True) -> list[dict]:
+    """SQLite runs share one process. Every Meko week gets its own Meko, or old weeks would crowd its search."""
+    groups = [[s] for s in seeds] if backend == "meko" else [seeds]
+    out = []
+    for group in groups:
+        with child_env(memory, backend, meko_bin) as (_, env):
+            args = ["--seed-worker", ",".join(map(str, group))] + ([] if fill else ["--no-fill"])
+            out += _child(args, env, f"seeds {group} {memory}/{backend}")
+    return out
+
+
+def render_seeds(rows: list[tuple[str, list[dict]]]) -> list[str]:
+    out = ["", "## Does it hold on other weeks?", "",
+           "Only the reuse path (ticket triage, then reconcile), one generated week per seed.", "",
+           "| Setup | Weeks | Planted discrepancies caught | Weeks with a miss | False claims |", "|---|---|---|---|---|"]
+    for name, runs in rows:
+        out.append(f"| {name} | {len(runs)} | {sum(r['caught'] for r in runs):,} of {sum(r['expected'] for r in runs):,} "
+                   f"| {sum(r['caught'] < r['expected'] for r in runs)} | {sum(r['false'] for r in runs)} |")
+    if any("top-up off" in name for name, _ in rows):
+        out += ["", "With the top-up off, only what Meko's semantic search returns reaches the reconciler. A miss there "
+                    "means full recall on Meko depends on our sidecar, not on Meko alone."]
+    return out
+
+
+def render(results: dict[tuple[str, str], dict], notes: list[str], seed_rows: list | None = None) -> str:
     cols = sorted(results, key=lambda k: (BACKENDS.index(k[1]), MEMORY_MODES.index(k[0])))
     fmt = lambda v: "n/a" if v is None else f"{v:,}" if isinstance(v, int) else str(v)  # noqa: E731
     rows = [("Story steps passed", lambda r: f"{r['steps_ok']}/{r['steps']}"),
@@ -176,6 +245,8 @@ def render(results: dict[tuple[str, str], dict], notes: list[str]) -> str:
         own, fill = m.get("results_from_meko_search", 0), m.get("results_from_sidecar_fill", 0)
         out += ["", f"**In the shared Meko run, Meko semantic search found {own} of {own + fill} results; "
                     f"the sidecar's exact-term fill added {fill}.**"]
+    if seed_rows:
+        out += render_seeds(seed_rows)
     out += ["", "## Method", "",
             "- Each column is a separate process with an empty database (and, for Meko, an empty Meko data folder).",
             "- `isolated`: a cell sees only ingested data and its own writes. `shared`: the whole Hivemind, "
@@ -202,7 +273,14 @@ def main() -> None:
     ap.add_argument("--meko-bin", help="Meko Local binary to start per run")
     ap.add_argument("--out", type=Path, help="write the report here (default: stdout)")
     ap.add_argument("--worker", metavar="DB", help=argparse.SUPPRESS)
+    ap.add_argument("--seeds", type=int, default=0, help="also check the reuse path on this many weeks")
+    ap.add_argument("--meko-seeds", type=int, default=6, help="how many of those weeks to run on Meko too")
+    ap.add_argument("--seed-worker", metavar="SEEDS", help=argparse.SUPPRESS)
+    ap.add_argument("--no-fill", action="store_true", help=argparse.SUPPRESS)
     args = ap.parse_args()
+    if args.seed_worker:
+        print(json.dumps(seed_worker([int(s) for s in args.seed_worker.split(",")], not args.no_fill)))
+        return
     if args.worker:
         print(json.dumps(worker(args.worker)))
         return
@@ -223,7 +301,17 @@ def main() -> None:
             r = results[(memory, backend)] = run_one(memory, backend, args.meko_bin)
             for failure in r["failed_steps"]:
                 notes.append(f"**{memory}, {backend}: step failed:** {failure}")
-    report = render(results, notes)
+    seed_rows = []
+    if args.seeds and isolation_supported():
+        seeds = list(range(1, args.seeds + 1))
+        print(f"checking {len(seeds)} other weeks ...", file=sys.stderr, flush=True)
+        seed_rows = [(f"{m}, sqlite", run_seeds(m, "sqlite", None, seeds)) for m in modes]
+        if "meko" in backends and args.meko_bin:  # a throwaway Meko per week needs the binary
+            few = seeds[:args.meko_seeds]
+            seed_rows += [("shared, meko", run_seeds("shared", "meko", args.meko_bin, few)),
+                          ("shared, meko, sidecar top-up off",
+                           run_seeds("shared", "meko", args.meko_bin, few, fill=False))]
+    report = render(results, notes, seed_rows)
     if args.out:
         args.out.write_text(report)
         print(f"wrote {args.out}", file=sys.stderr)
