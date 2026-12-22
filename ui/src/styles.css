@@ -335,8 +335,8 @@ details.more { margin-top: 4px; font-size: 12px; } details.more summary { cursor
 .replay-track { position: relative; height: 22px; margin: 6px 0 2px; }
 .replay-track input[type=range] { position: absolute; inset: 0; width: 100%; margin: 0; accent-color: var(--accent); background: none; z-index: 2; }
 .replay-ticks { position: absolute; left: 7px; right: 7px; top: 0; bottom: 0; pointer-events: none; z-index: 1; }
-.tick { position: absolute; top: 2px; bottom: 2px; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--amber); opacity: .85; }
-.tick-violet { background: var(--violet); } .tick-blue { background: var(--blue); }
+.replay-ticks .tick { position: absolute; top: 2px; bottom: 2px; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--amber); opacity: .85; }
+.replay-ticks .tick-violet { background: var(--violet); } .replay-ticks .tick-blue { background: var(--blue); }
 .replay-now { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13px; min-height: 20px; }
 .replay-sentence { color: var(--fg); font-weight: 550; overflow-wrap: anywhere; flex: 1 1 240px; }
 .row.future { opacity: .32; }
@@ -380,3 +380,4 @@ details.more { margin-top: 4px; font-size: 12px; } details.more summary { cursor
 .winbar .lg { position: absolute; transform: translateX(-50%); background: none !important; white-space: nowrap; font-size: 11.5px; }
 .winbar .lg.demote { transform: translateX(-100%); padding-right: 4px; } .winbar .lg.promote { transform: translateX(0); padding-left: 4px; }
 @media (max-width: 640px) { .rt-grid { grid-template-columns: 1fr; } .rt-mid { order: -1; } }
+.meter-more summary { cursor: pointer; font-size: 12px; margin-top: 2px; } .meter-more[open] summary { margin-bottom: 4px; }

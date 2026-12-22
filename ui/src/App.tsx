@@ -39,15 +39,19 @@ function CostMeter({ costs, cells, backends }: { costs?: CostSummary; cells: Cel
           ))}
         </div>
       )}
-      <div className="meter-cells">
-        {entries.length === 0 && <span className="dim">no spend yet</span>}
-        {entries.map(([id, v]) => (
-          <span key={id} className="meter-cell">
-            {cells.find((c) => c.id === id)?.name ?? id}:{" "}
-            {v.tokens === 0 ? <Chip tone="teal" title="No LLM calls: pure arithmetic">0 tokens · deterministic</Chip> : <b>{fmtNum(v.tokens)} tok · {fmtUsd(v.cost_usd)}</b>}
-          </span>
-        ))}
-      </div>
+      {entries.length === 0 ? <div className="meter-cells"><span className="dim">no spend yet</span></div> : (
+        <details className="meter-more">
+          <summary className="dim">per cell ({entries.length}) · {entries.filter(([, v]) => v.tokens === 0).length} deterministic</summary>
+          <div className="meter-cells">
+            {[...entries].sort((a, b) => b[1].tokens - a[1].tokens).map(([id, v]) => (
+              <span key={id} className="meter-cell">
+                {cells.find((c) => c.id === id)?.name ?? id}:{" "}
+                {v.tokens === 0 ? <Chip tone="teal" title="No LLM calls: pure arithmetic">0 tokens · deterministic</Chip> : <b>{fmtNum(v.tokens)} tok · {fmtUsd(v.cost_usd)}</b>}
+              </span>
+            ))}
+          </div>
+        </details>
+      )}
     </div>
   );
 }
