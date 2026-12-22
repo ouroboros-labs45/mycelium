@@ -68,6 +68,25 @@ class Council(BaseCell):
         self._commission = mean(rates) if rates else 0.0
         return deliv / n, [it.id for it in items], True
 
+    def _peer_reports(self, ctx, outlet: str) -> tuple[float, list[str], list[str]]:
+        """Other cells' work as evidence (shared Hivemind): the reconciler's payout leakage and the ratings
+        sleuth's root causes for this outlet. A real search, so Meko's semantic index is in the path."""
+        items = ctx.hivemind.query(f"reconciliation report payout leakage ratings root cause {outlet}",
+                                   self.cell.partition_id, partitions=[f"branch:{outlet}"],
+                                   kinds=["reconciliation_report", "ratings_report"], k=20,
+                                   company_id=self.cell.company_id)
+        leak, ids, notes = 0.0, [], []
+        for it in items:
+            if it.kind == "reconciliation_report":
+                leak += float(it.metadata.get("claim_total_inr") or 0.0)
+            else:
+                c = json.loads(it.content)
+                theme = c.get("dominant_theme") or c.get("theme")
+                if theme:
+                    notes.append(f"ratings: {theme}")
+            ids.append(it.id)
+        return leak, ids, notes
+
     def _chicken_trend(self, ctx, now) -> tuple[float | None, list[str]]:
         items = ctx.hivemind.query("", self.cell.partition_id, partitions=["dept:procurement"],
                                    kinds=["supplier_quote"], k=200, company_id=self.cell.company_id)
@@ -127,6 +146,7 @@ class Council(BaseCell):
         self._commission = 0.21
         share, order_ids, share_real = self._delivery_share(ctx, outlet)
         trend, quote_ids = self._chicken_trend(ctx, now)
+        leak, peer_ids, peer_notes = self._peer_reports(ctx, outlet)
         assumptions = [] if share_real else [f"delivery share {ASSUMED_DELIVERY_SHARE:.0%} assumed (no order data)"]
 
         def evaluate(d: float):
@@ -143,8 +163,12 @@ class Council(BaseCell):
                 stance = "support" if adj > 0 else "oppose"
                 arg = (f"At {d:+.0f}% the World Engine puts net gross margin at INR {adj:+,.0f}/day after aggregator "
                        f"commission on the {share:.0%} delivery share ({len(order_ids)} order batches).")
+                if peer_ids:
+                    arg += (f" Payout leakage already found this week: INR {leak:,.0f} recoverable"
+                            + (f"; {', '.join(peer_notes)}" if peer_notes else "") + ".")
                 out.append(Position(cell_id=members["finance"].id, stance=f"finance: {stance}", argument=arg,
-                                    evidence_memory_ids=[sim_mem, *order_ids[:5]], world_sim_id=sim.id, round=rnd))
+                                    evidence_memory_ids=[sim_mem, *order_ids[:5], *peer_ids[:5]],
+                                    world_sim_id=sim.id, round=rnd))
             if "kitchen" in members:
                 dp = sim.prediction.outcomes["portions_delta_p50"]
                 if lost >= 0:
