@@ -1,4 +1,5 @@
-"""SegmentDemandWorld: Monte Carlo segment-demand simulator for decision_type 'prep.quantity'.
+"""SegmentDemandWorld: Monte Carlo segment-demand simulator for decision_types 'prep.quantity' and (see
+pricing.py) 'price.change'.
 
 Outcomes are PER-DAY AVERAGES over the horizon (horizon_days=1 is the usual prep case):
   portions_p10/p50/p90, waste_kg_if_prep_p50, stockout_prob, waste_cost_inr_if_prep_p50 (Hyderabad only),
@@ -98,6 +99,21 @@ def seg_means(c: DayCtx, base: float, neutral: frozenset[str] = frozenset()) -> 
     return out
 
 
+DRIVER_NAMES = ("weather.tmax_c", "weather.rain_mm", "calendar.weekend", "calendar.public_holiday", "calendar.feast",
+                "calendar.party", "ramadan.day", "cricket.ind_match", "platform.competitor_promo")
+
+
+def moved_drivers(ctxs: list[DayCtx], base: float) -> list[str]:
+    """Counterfactual check: a driver is 'used' if switching it off moves total demand by >= MIN_EFFECT."""
+    total = sum(sum(d + v for d, v in seg_means(c, base).values()) for c in ctxs)
+    used = []
+    for n in DRIVER_NAMES:
+        alt = sum(sum(d + v for d, v in seg_means(c, base, frozenset({n})).values()) for c in ctxs)
+        if total > 0 and abs(total - alt) / total >= P.MIN_EFFECT:
+            used.append(n)
+    return used
+
+
 class SegmentDemandWorld:
     """WorldEngine implementation. Deterministic: same (seed, decision, state, horizon) -> same result."""
 
@@ -154,8 +170,13 @@ class SegmentDemandWorld:
 
     # ---- main entry ----------------------------------------------------------------------------------
     def simulate(self, decision: SimDecision, horizon_days: int, state: StateSnapshot) -> SimulationResult:
+        if decision.decision_type == "price.change":
+            from .pricing import simulate_price_change  # late import: pricing builds on this module
+
+            return simulate_price_change(self, decision, horizon_days, state)
         if decision.decision_type != "prep.quantity":
-            raise ValueError(f"SegmentDemandWorld v0 only models 'prep.quantity', got {decision.decision_type!r}")
+            raise ValueError(f"SegmentDemandWorld v0 models 'prep.quantity' and 'price.change', "
+                             f"got {decision.decision_type!r}")
         horizon = max(int(horizon_days), 1)
         ctxs, idx, loc_state = self._contexts(decision, horizon, state)
         base = P.BASE_PORTIONS.get(decision.outlet_id, P.DEFAULT_BASE)
@@ -179,14 +200,7 @@ class SegmentDemandWorld:
 
         # deterministic means + which drivers moved the number
         means = [seg_means(c, base) for c in ctxs]
-        total_mean = sum(sum(d + v for d, v in m.values()) for m in means)
-        names = ["weather.tmax_c", "weather.rain_mm", "calendar.weekend", "calendar.public_holiday", "calendar.feast",
-                 "calendar.party", "ramadan.day", "cricket.ind_match", "platform.competitor_promo"]
-        used = []
-        for n in names:
-            alt = sum(sum(d + v for d, v in seg_means(c, base, frozenset({n})).values()) for c in ctxs)
-            if total_mean > 0 and abs(total_mean - alt) / total_mean >= P.MIN_EFFECT:
-                used.append(n)
+        used = moved_drivers(ctxs, base)
 
         sigma_c = P.SIGMA_COMMON + P.SIGMA_PER_ASSUMED * (1 - real_share)
         cap = base * P.CAPACITY_FACTOR * (P.SUPPLIER_DELAY_CAPACITY_MULT if loc_state.get("supplier_delay") else 1.0)

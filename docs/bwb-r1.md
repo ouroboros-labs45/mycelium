@@ -1,0 +1,109 @@
+# Mycelium — An AI Organism for SMB Operations
+
+**BuildWithBold India 2026 — Round 1 Submission (29–30 Dec 2026)**
+**Team:** [Team Name — TBD] `[verify]`
+
+---
+
+## 1. Problem
+
+Indian cloud kitchens run on thin margins and messy settlement plumbing. Outlets take orders across Swiggy, Zomato, and direct channels while weekly payout sheets bundle base commissions, ad spends, packaging charges, GST, cancellations, and refunds. Small teams rarely reconcile every settlement line against POS logs, so skipped refunds, wrong commission slabs, and duplicate deductions leak cash every week.
+
+Daily kitchen prep is just as brittle. Managers estimate rice, meat, and gravy quantities by habit, even though demand swings with rain, weekday office lunches, weekend families, India cricket matches, festivals, and Ramadan iftar rushes. Over-prepping spoils expensive ingredients; under-prepping causes peak-hour stockouts and drags down platform ratings.
+
+Supplier procurement creates a third quiet leak. Buyers negotiate onions, basmati rice, and meat over WhatsApp and calls. When mandi rates fall, vendors rarely lower quotes unless someone tracks prices and pushes back. Vendor history, quality slips, and catering credit (`udhaar`) stay trapped in personal chats. Expanding across cities—or into Dubai—breaks this informal ops layer and adds strict data-residency rules.
+
+---
+
+## 2. Solution: Mycelium, the Organism
+
+Mycelium joins a business as one generalist cell and grows into that company's operating shape.
+
+- **One cell to specialists:** When workload splits into distinct clusters over consecutive windows, a cell splits into specialist children (payouts, prep, procurement). Underused cells merge back or hibernate off-season; cooldowns and hysteresis stop one odd week from reshuffling the org.
+- **Per-capability autonomy dial:** Every capability runs at `SUGGEST` (cell drafts, human acts), `APPROVE` (cell acts after owner sign-off), or `AUTO` (cell acts and notifies). Fresh children start at `SUGGEST`, earn autonomy through clean history, and drop back immediately on any incident.
+- **Shared hivemind with residency partitions:** Cells share one memory partitioned into `GLOBAL`, `IN`, and `UAE`. Indian data stays in `IN`; Dubai data stays in `UAE`. Storage checks block cross-border reads, and only allowlisted numeric aggregates (revenue, order count, waste, rating) publish to `GLOBAL`.
+- **Human-touch lines in code:** High-risk boundaries live inside `PolicyGuard`, not prompts. Refunds of INR 2,000+ and supplier commitments of INR 50,000+ need owner approval. Pricing, staff, food safety, and UAE tax filings stay human-only; trusted `udhaar` clients cannot be auto-chased.
+- **World Engine and independent Referee:** Cells test consequential calls in a simulator fed real local signals (weather, Ramadan/festivals, cricket, mandi prices) rather than pure LLM role-play. An independent Referee pre-registers predictions and scores LLM versus simulator error against held-out outcomes.
+
+---
+
+## 3. Architecture Sketch
+
+```text
+                  +-------------------------------------+
+                  |      Glass Box UI (React/Vite)      |
+                  | Org Graph | Dials | Ledger | Replay |
+                  +------------------+------------------+
+                                     | HTTP + WebSocket
+                  +------------------v------------------+
+                  |          FastAPI + EventBus         |
+                  +----+-------------+-------------+----+
+                       |             |             |
+         +-------------v---+   +-----v-----+   +---v---------------+
+         |  Orchestrator   |   |  Router   |   |  Decision Ledger  |
+         | & Worker Cells  +---> (LLM vs   |   |  & Cost Ledger    |
+         +--------+--------+   |  World)   |   +---------+---------+
+                  |            +-----+-----+             |
+                  | propose          |                   | score
+         +--------v--------+   +-----v-----------+   +---v---------+
+         |   PolicyGuard   |   |  World Engine   |   |   Referee   |
+         | (Dials & Lines) |   | (Real Signals + |   | (Pre-reg vs |
+         +--------+--------+   |  Segment Sim)   |   | GroundTruth)|
+                  |            +-----------------+   +-------------+
+         +--------v--------------------------------------+
+         |     Hivemind (SQLite, IN / UAE / GLOBAL)      |
+         +-----------------------------------------------+
+```
+
+- **Cells & Orchestrator:** Role-typed agents (`orchestrator`, `dept_head`, `worker`, `council`, `front_desk`) that propose actions without running side effects directly.
+- **PolicyGuard:** Runtime gate checking cell status, capabilities, residency, human-touch lines, and dials before execution.
+- **Hivemind:** Swappable SQLite + FTS5 store enforcing `IN`/`UAE`/`GLOBAL` isolation, contradiction checks, immutable superseding facts, and evidence links.
+- **EventBus:** Persisted, sequence-numbered log (`sim_time` + `wall_time`) powering WebSocket updates and timeline replay.
+- **Decision ledger:** Immutable record linking each proposal to rationale, memory trace, policy verdict, predictions, outcome, and token cost.
+- **World Engine:** Segment Monte Carlo simulator driven by local signals, returning predicted outcomes, confidence, and driver provenance.
+- **Router:** Selects LLM vs World Engine per decision type (`llm_only`, `shadow`, `world_primary`) using hysteresis and bounded exploration.
+- **Referee:** Enforces pre-registration and scores LLM vs World Engine against isolated held-out outcomes.
+- **Glass box:** Web UI showing org graph, editable dials, approve/reject queue, evidence traces, predictions, timeline, and cost meter.
+
+---
+
+## 4. What Already Works Today
+
+Our v0 interfaces are signed off and frozen (`docs/interfaces-v0.md`, typed Pydantic models and `Protocol` stubs in `backend/mycelium/contracts/`, tag `interfaces-v0`), and the vertical slice passes **51 tests**.
+
+- **SYNTHETIC seed company:** **Dum & Co. Biryani** is explicitly labelled **SYNTHETIC** in config and UI (four Hyderabad outlets plus one Dubai Karama outlet).
+- **Payout Reconciler:** Audits a synthetic week of orders and Swiggy/Zomato payouts with five planted discrepancy types. Findings match the hidden answer key exactly; a test enforces that the cell never reads that key. Reconciliation runs `AUTO`, disputes pause at `PolicyGuard` (`refund_over_2k` plus dial), and approval executes to a simulated outbox with full memory traces.
+- **Prep Forecaster:** Calls `WorldEngine.simulate()` and proposes prep between p50 and p90 (~0.6 confidence). It starts at `SUGGEST` for the kitchen manager; flipping to `AUTO` lets the cell write the prep plan itself.
+- **World Engine v0 & driver honesty:** Uses a segment Monte Carlo demand model. **REAL drivers:** Open-Meteo weather (Hyderabad, Dubai), curated festival/Ramadan calendar, and India cricket fixtures. **ASSUMED drivers:** onion and rice mandi prices (labelled `ASSUMED` until a `data.gov.in` key is added). Tested against a separate held-out negative-binomial generator that cannot import the World Engine (enforced by test), recording 11–17% MAPE.
+- **Persistent Hivemind & Glass box:** SQLite enforces `IN`/`UAE` residency and the Dubai-to-`GLOBAL` numeric aggregate allowlist. Event, decision, and cost ledgers survive restarts (verified live: 78 events). The FastAPI + Vite/React UI works on desktop and phone, showing the org graph, dials, Approve/Reject ledger with traces, prediction cards, timeline, and cost meter.
+
+---
+
+## 5. Plan: R2 and R3
+
+**Round 2 (31 Dec–3 Jan — working link + repo):**
+- Grow to six v0 workers: add Procurement Haggler (3rd priority), Catering credit (`udhaar`), Ratings sleuth, and Dubai compliance.
+- Trigger the first live cell **SPLIT** in the org graph with an `EvolutionRecord` and logged reason.
+- Ship a **Council** debate answering an owner question with evidence.
+- Wire **Referee** scoring to ground truth, add World Engine pricing what-ifs, and enable live LLM calls for drafts (making the cost meter live).
+
+**Round 3 (5–7 Jan — three promised upgrades):**
+- **Dubai federation:** Delegate UAE branch execution to a local UAE cell while keeping raw data in `UAE` and publishing allowlisted `GLOBAL` aggregates.
+- **Router side-by-side:** Display LLM vs World Engine predictions with confidence and hysteresis-gated promotion.
+- **Live Referee scoreboard:** Show per-decision-type MAE, win rates, and shocked-sample counts in the Glass box.
+
+---
+
+## 6. Why It's Different
+
+- **Two independent axes (split vs control):** Most frameworks bundle specialisation with autonomy. Mycelium separates Axis 1 (differentiation: how many cells exist) from Axis 2 (control: who executes). New children start at `SUGGEST`, earn autonomy slowly, and lose it immediately after an incident. Federation shifts control without losing global aggregates.
+- **Glass box, not black box:** Every decision links to memory evidence, `PolicyGuard` checks, predictions, outcomes, and token cost. Every restructure logs its rule thresholds and can be reverted.
+- **Honest simulation:** Pure LLM role-play drifts into circular guesses. Mycelium calibrates on real local signals, labels synthetic entities and assumed drivers openly, isolates held-out ground truth via import tests, and scores predictors through an independent Referee.
+
+---
+
+## 7. Team
+
+- **Minhaj** — [Full name, IIT Patna, 3rd-year CSE, email/GitHub] `[verify]` — Architecture, World Engine, Router, Referee.
+- **Teammate 2 (friend-a)** — [Full name, college/year, GitHub `aayan873`, email] `[verify]` — Agent layer, Hivemind, interface co-design.
+- **Teammate 3 (TBD)** — [Full name, college/year, role: Glass box UI, pitch, demo video] `[verify]`.

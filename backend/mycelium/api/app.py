@@ -202,6 +202,12 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         ids = org().ingest(to_memory_items(generate_week(body.seed, body.week_start), org().config.id))
         return {"ingested": len(ids), "synthetic": True}
 
+    from .routes_evolution import make_router as evolution_router
+    from .routes_referee import make_router as referee_router
+    from .routes_whatif import make_router as whatif_router
+    for make in (evolution_router, referee_router, whatif_router):
+        app.include_router(make(org))
+
     if UI_DIST.is_dir():
         app.mount("/", StaticFiles(directory=UI_DIST, html=True), name="ui")
     return app

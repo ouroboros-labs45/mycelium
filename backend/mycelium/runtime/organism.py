@@ -104,6 +104,13 @@ class Organism:
         self._save_cells()
         return cell
 
+    def update_cell(self, cell_id: str, *, kind: str | None = None, **updates) -> Cell:
+        """Change a cell's fields and/or runtime kind (used by evolution: a split parent becomes a dept head)."""
+        cell = self.cells[cell_id].model_copy(update=updates)
+        self._attach(cell, kind or self.runtimes[cell_id].kind)
+        self._save_cells()
+        return cell
+
     def cell_by_kind(self, kind: str) -> Cell | None:
         return next((self.cells[i] for i, rt in self.runtimes.items() if rt.kind == kind), None)
 
@@ -143,7 +150,9 @@ class Organism:
     def route(self, task: Task) -> Cell:
         for cid, rt in self.runtimes.items():
             if self.cells[cid].status == CellStatus.ACTIVE and any(task.kind.startswith(p) for p in rt.task_prefixes):
-                return self.cells[cid]
+                accepts = getattr(rt, "accepts", None)
+                if accepts is None or accepts(task):
+                    return self.cells[cid]
         raise UnknownTask(f"no active cell handles {task.kind!r}")
 
     async def submit(self, task: Task) -> list[DecisionRecord]:

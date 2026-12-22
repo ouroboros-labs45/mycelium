@@ -65,3 +65,55 @@ PORTION_KG = 0.45
 RICE_KG_PER_PORTION, ONION_KG_PER_PORTION, OTHER_INR_PER_PORTION = 0.15, 0.10, 70.0
 
 MIN_EFFECT = 0.003  # a driver counts as "used" if it moves total demand by >= 0.3%
+
+
+# ======================================================================================================
+# decision_type 'price.change'. EVERY number below is ASSUMED (no sales history exists to fit elasticities
+# on) and is echoed into SimulationResult.assumptions. Constant-elasticity response: q = q0 * (1+d)^eps.
+# ======================================================================================================
+@dataclass(frozen=True)
+class MenuItem:
+    id: str
+    label: str  # the name on the synthetic menu (mirrors mycelium.synth.orders.MENU; a test guards drift)
+    price_inr: float
+    share: float  # of Hyderabad biryani volume (biryani group) OR attach rate per biryani portion (sides)
+    group: str  # "biryani" items substitute for each other; "side" items do not
+    elasticity_mult: float  # item factor on every segment elasticity
+    rice_kg: float
+    onion_kg: float
+    other_inr: float  # protein, spices, packaging... per portion (chicken keeps the prep model's 70)
+    why: str
+
+
+# the knob is numeric (SimDecision.knobs is dict[str, float]): item is passed as the index into this tuple
+ITEMS = (
+    MenuItem("chicken_dum", "Chicken Dum Biryani", 329.0, 0.52, "biryani", 1.00, 0.15, 0.10, 70.0,
+             "the default order and the price anchor of the menu: reference elasticity"),
+    MenuItem("mutton_dum", "Mutton Dum Biryani", 449.0, 0.28, "biryani", 0.85, 0.15, 0.10, 150.0,
+             "premium, occasion-led buyers: a little less price-sensitive; mutton costs ~2x chicken"),
+    MenuItem("veg_biryani", "Veg Dum Biryani", 279.0, 0.20, "biryani", 1.10, 0.15, 0.12, 38.0,
+             "cheapest rice dish, students and lunch crowd: a little more sensitive"),
+    MenuItem("double_ka_meetha", "Double Ka Meetha", 119.0, 0.30, "side", 1.30, 0.0, 0.0, 34.0,
+             "impulse add-on: easy to skip, so the most elastic item"),
+    MenuItem("mirchi_ka_salan", "Mirchi Ka Salan", 79.0, 0.28, "side", 1.20, 0.0, 0.05, 20.0,
+             "side order: easy to skip when the bill goes up"),
+)
+ITEM_IDS = tuple(i.id for i in ITEMS)
+
+# own-price elasticity of demand by segment for the reference item (chicken_dum), at the baseline price
+SEGMENT_ELASTICITY = {
+    "students": -2.0,  # pocket-money buyers, compare Swiggy/Zomato listings, switch dish or place readily
+    "families": -1.1,  # sit-down meals, price matters but occasion matters more
+    "late_night": -1.0,  # cravings after a match/party: moderate
+    "office_lunch": -0.5,  # employer-subsidised / habitual lunch, sticky
+    "iftar_crowd": -0.4,  # fixed-time breaking-of-fast meal: low sensitivity, and only exists in Ramadan
+}
+# on feast / Ramadan days buyers are less price-sensitive (multiplies |elasticity|; students unchanged)
+FESTIVAL_ELASTICITY_MULT = {"families": 0.80, "iftar_crowd": 0.70, "late_night": 0.90}
+DELIVERY_ELASTICITY_MULT = 1.20  # the app shows rivals one swipe away: delivery customers compare more
+PROMO_DELIVERY_ELASTICITY_MULT = 1.25  # with a competitor promo live, delivery customers switch more readily
+RECAPTURE_SHARE = 0.30  # share of an item's lost (gained) portions that move to (come from) the other biryanis
+SIGMA_ELASTICITY = 0.25  # sd of the per-run multiplier on elasticities: nobody knows them, so runs disagree
+ASSUMED_ELASTICITY_CONFIDENCE = 0.80  # confidence x0.8: elasticities are assumed, not fitted
+EXTRAPOLATION_PENALTY = 0.50  # confidence x (1 - 0.5 * (|delta|/30)^1.5): bigger moves leave what we can judge
+MAX_ABS_PRICE_DELTA_PCT = 30.0

@@ -41,5 +41,6 @@ def test_costs_lists_every_cell_and_counts_decisions(tmp_path):
     with TestClient(create_app(tmp_path / "c.db")) as c:
         c.post("/api/tasks", json={"kind": "prep.forecast", "payload": {"outlet_id": "hyd-banjara", "day": "2026-12-22"}})
         costs = c.get("/api/costs").json()
-        assert set(costs) == {"cell_orchestrator", "cell_payout_reconciler", "cell_prep_forecaster"}
+        assert set(costs) == {"cell_orchestrator", "cell_payout_reconciler", "cell_prep_forecaster",
+                             "cell_procurement_haggler"}
         assert costs["cell_prep_forecaster"]["decisions"] == 1 and costs["cell_orchestrator"]["decisions"] == 0

@@ -133,7 +133,7 @@ def test_reconciler_side_never_imports_synth():
     """The organism (cells, runtime, store, contracts, world) never imports synth; nothing outside synth
     touches the answer key. Only the demo loader in api/ may call generate_week/to_memory_items."""
     pkg = Path(__file__).resolve().parents[1] / "mycelium"
-    banned = {"cells", "runtime", "store", "contracts", "world", "drivers", "domain"}
+    banned = {"cells", "runtime", "store", "contracts", "world", "drivers", "domain", "evolution", "llm", "referee"}
     for f in pkg.rglob("*.py"):
         if "synth" in f.parts:
             continue

@@ -10,7 +10,8 @@ def test_glass_box_flow(tmp_path):
     with TestClient(create_app(db)) as c:
         assert c.get("/api/health").json()["ok"]
         org = c.get("/api/org").json()
-        assert {x["kind"] for x in org["cells"]} == {"orchestrator", "payout_reconciler", "prep_forecaster"}
+        assert {x["kind"] for x in org["cells"]} == {"orchestrator", "payout_reconciler", "prep_forecaster",
+                                                  "procurement_haggler"}
         assert c.post("/api/demo/seed-week", json={}).json()["ingested"] == 36
         recs = c.post("/api/tasks", json={"kind": "payout.weekly_reconcile"}).json()
         assert recs

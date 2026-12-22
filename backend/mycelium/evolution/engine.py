@@ -1,0 +1,135 @@
+"""OrgEvolution: runs the rules once per window and applies (or queues for the owner) the changes."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+from ..contracts.cell import CellRole, CellStatus
+from ..contracts.evolution import EvolutionKind, EvolutionRecord, EvolutionStatus, MetricSnapshot
+from ..contracts.events import EventType
+from .metrics import compute_snapshot, window_decisions
+from .rules import split_v1
+
+KV_RECORDS = "evolution_records"
+KV_META = "evolution_meta"  # record id -> what revert needs (the parent's original runtime kind/role)
+
+
+class OrgEvolution:
+    def __init__(self, org):
+        self.org = org
+
+    # ---- persistence -------------------------------------------------------------------------------
+    def records(self) -> list[EvolutionRecord]:
+        return [EvolutionRecord.model_validate(r) for r in self.org.kv.get(self.org.config.id, KV_RECORDS, [])]
+
+    def get(self, record_id: str) -> EvolutionRecord:
+        for r in self.records():
+            if r.id == record_id:
+                return r
+        raise KeyError(record_id)
+
+    def _save(self, rec: EvolutionRecord) -> EvolutionRecord:
+        recs = [r for r in self.records() if r.id != rec.id] + [rec]
+        recs.sort(key=lambda r: r.created_at)
+        self.org.kv.set(self.org.config.id, KV_RECORDS, [r.model_dump(mode="json") for r in recs])
+        return rec
+
+    def _meta(self) -> dict:
+        return self.org.kv.get(self.org.config.id, KV_META, {})
+
+    # ---- one evaluation window -----------------------------------------------------------------------
+    def _reject_reasons(self) -> dict[str, str]:
+        return {e.payload.get("decision_id") or e.payload.get("id"): e.payload.get("reason", "")
+                for e in self.org.bus.replay(self.org.config.id) if e.type == EventType.DECISION_REJECTED}
+
+    def evaluate(self, end: datetime | None = None) -> list[EvolutionRecord]:
+        """Run every rule over the window ending at ``end`` (default: sim now). Pure: returns PROPOSED records."""
+        org, p = self.org, self.org.config.evolution
+        end = end or org.clock.now()
+        start, prev_start = end - timedelta(days=p.window_days), end - timedelta(days=2 * p.window_days)
+        snap, prev = compute_snapshot(org, start, end), compute_snapshot(org, prev_start, start)
+        history, reasons, out = self.records(), self._reject_reasons(), []
+        for cid, cell in list(org.cells.items()):
+            if not org.runtimes[cid].task_prefixes:
+                continue  # orchestrator / dept heads do no routed work of their own
+            rec = split_v1(cell=cell, params=p, snap=snap, prev=prev,
+                           decs=window_decisions(org.ledger, org.config.id, start, end, cid),
+                           prev_decs=window_decisions(org.ledger, org.config.id, prev_start, start, cid),
+                           history=history, company_id=org.config.id, now=end, inr_per_usd=org.config.inr_per_usd,
+                           reject_reasons=reasons)
+            if rec:
+                out.append(rec)
+        return out
+
+    async def run_window(self, end: datetime | None = None) -> list[EvolutionRecord]:
+        """Evaluate, then apply rule-approved changes and queue owner-gated ones. Also back-fills
+        ``metrics_after`` on changes applied one window ago (did it pay off?)."""
+        org, p = self.org, self.org.config.evolution
+        end = end or org.clock.now()
+        start = end - timedelta(days=p.window_days)
+        for r in self.records():
+            if r.status == EvolutionStatus.APPLIED and r.metrics_after is None and r.applied_at and r.applied_at <= start:
+                self._save(r.model_copy(update={"metrics_after": compute_snapshot(org, start, end)}))
+        out = []
+        for rec in self.evaluate(end):
+            if rec.requires_owner:
+                self._save(rec)
+                org.emit(EventType.EVOLUTION_PROPOSED, rec.subject_cell_ids[0], rec.model_dump(mode="json"))
+                out.append(rec)
+            else:
+                out.append(await self.apply(rec.model_copy(update={"approved_by": "rule"})))
+        return out
+
+    # ---- mutations -----------------------------------------------------------------------------------
+    async def approve(self, record_id: str, *, by: str = "owner") -> EvolutionRecord:
+        rec = self.get(record_id)
+        if rec.status != EvolutionStatus.PROPOSED:
+            raise ValueError(f"{record_id} is {rec.status.value}, not proposed")
+        return await self.apply(rec.model_copy(update={"approved_by": by}))
+
+    async def apply(self, rec: EvolutionRecord) -> EvolutionRecord:
+        if rec.kind != EvolutionKind.SPLIT:
+            raise NotImplementedError(rec.kind)
+        org = self.org
+        parent = org.cells[rec.subject_cell_ids[0]]
+        kind = org.runtimes[parent.id].kind
+        m = rec.metrics_before.cells[parent.id]
+        top2 = [c for c, _ in sorted(m.task_clusters.items(), key=lambda x: -x[1])[:2]]
+        children = []
+        for cluster in top2:
+            child = org.spawn_cell(kind, name=f"{parent.name} · {cluster}", role=CellRole.WORKER,
+                                   partition_id=parent.partition_id, parent_id=parent.id, model=parent.model,
+                                   capabilities=[f"{cap}.{cluster}" for cap in parent.capabilities])
+            children.append(child.id)
+        meta = self._meta()
+        meta[rec.id] = {"parent_kind": kind, "parent_role": parent.role.value}
+        org.kv.set(org.config.id, KV_META, meta)
+        org.update_cell(parent.id, kind="dept_head", role=CellRole.DEPT_HEAD)
+        rec = rec.model_copy(update={"status": EvolutionStatus.APPLIED, "result_cell_ids": children,
+                                     "applied_at": org.clock.now()})
+        self._save(rec)
+        org.emit(EventType.CELL_SPLIT, parent.id, rec.model_dump(mode="json"), parent.partition_id)
+        return rec
+
+    async def revert(self, record_id: str, reason: str) -> EvolutionRecord:
+        """Undo a SPLIT: children retire, the parent gets its old job back. Logged as a new record."""
+        org, old = self.org, self.get(record_id)
+        if old.status != EvolutionStatus.APPLIED or old.kind != EvolutionKind.SPLIT:
+            raise ValueError(f"{record_id} cannot be reverted ({old.kind.value}, {old.status.value})")
+        meta = self._meta().get(record_id, {})
+        for cid in old.result_cell_ids:
+            org.update_cell(cid, status=CellStatus.RETIRED, merged_into_id=old.subject_cell_ids[0])
+        parent_id = old.subject_cell_ids[0]
+        org.update_cell(parent_id, kind=meta.get("parent_kind"), role=CellRole(meta.get("parent_role", "worker")))
+        now = org.clock.now()
+        snap = MetricSnapshot(window_start=now, window_end=now, cells={}, active_cells=sum(
+            c.status == CellStatus.ACTIVE for c in org.cells.values()))
+        rev = EvolutionRecord(
+            id=f"{old.id}_rev", company_id=old.company_id, kind=EvolutionKind.MERGE, axis=old.axis,
+            rule_id="revert", status=EvolutionStatus.APPLIED, subject_cell_ids=old.result_cell_ids,
+            result_cell_ids=[parent_id], reason=reason, metrics_before=snap, approved_by="owner",
+            reverts_id=old.id, created_at=now, applied_at=now)
+        self._save(old.model_copy(update={"status": EvolutionStatus.REVERTED}))
+        self._save(rev)
+        org.emit(EventType.CELL_MERGED, parent_id, rev.model_dump(mode="json"))
+        return rev
