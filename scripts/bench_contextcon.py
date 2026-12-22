@@ -75,17 +75,7 @@ def worker(db_path: str) -> dict:
         meko["results_from_sidecar_fill"] += len(hits) - semantic
         return hits
 
-    def search_apart(self, namespace, query, **kwargs):
-        if not query.startswith("owner rejected "):
-            return search(self, namespace, query, **kwargs)
-        meko["feedback_lookups"] += 1
-        before = Counter(meko)
-        hits = search(self, namespace, query, **kwargs)
-        for key in ("semantic_searches", "results_from_meko_search", "results_from_sidecar_fill"):
-            meko[key] = before[key]
-        return hits
-
-    MekoLocalClient._call, MekoLocalClient.search = call, search_apart
+    MekoLocalClient._call, MekoLocalClient.search = call, search
 
     started = time.monotonic()
     org = bootstrap(load_company(), db_path)
@@ -111,7 +101,6 @@ def worker(db_path: str) -> dict:
         "tokens": tokens, "decisions": decisions,
         "tokens_per_decision": round(tokens / decisions, 1) if decisions else None,
         "cross_cell_reads": reads["totals"]["cross_cell_reads"], "total_reads": reads["totals"]["reads"],
-        "feedback_reads": sum(e["reads"] for e in cross if e["kinds"] == ["owner_feedback"]),
         "cross_cell_edges": [{k: e[k] for k in ("reader", "author", "reads", "distinct_items", "kinds")}
                              for e in sorted(cross, key=lambda e: (-e["reads"], e["reader"], e["author"]))],
         "found": len(found), "expected": len(truth), "true_positives": len(found & truth),
@@ -224,16 +213,12 @@ def render(results: dict[tuple[str, str], dict], notes: list[str], seed_rows: li
             ("Decisions", lambda r: fmt(r["decisions"])),
             ("Estimated tokens per decision", lambda r: fmt(r["tokens_per_decision"])),
             ("Cross-cell memory reads", lambda r: fmt(r["cross_cell_reads"])),
-            ("... of which split cells reading their parent's rejections (lineage)", lambda r: fmt(r["feedback_reads"])),
-            ("... of which work one cell did for another", lambda r: fmt(r["cross_cell_reads"] - r["feedback_reads"])),
             ("All memory reads", lambda r: fmt(r["total_reads"])),
             ("Reconciler precision", lambda r: fmt(r["precision"])),
             ("Reconciler recall", lambda r: f"{fmt(r['recall'])} ({r['true_positives']}/{r['expected']})"),
             ("Memories written to Meko", lambda r: fmt(r["meko"].get("memories_written")) if r["meko"] else "-"),
             ("Knowledge-base searches in Meko (contract clauses)",
              lambda r: fmt(r["meko"].get("knowledge_searches", 0)) if r["meko"] else "-"),
-            ("Owner-feedback lookups (one per proposal, not counted below)",
-             lambda r: fmt(r["meko"].get("feedback_lookups", 0)) if r["meko"] else "-"),
             ("Semantic searches in Meko", lambda r: fmt(r["meko"].get("semantic_searches", 0)) if r["meko"] else "-"),
             ("Listings served by our sidecar",
              lambda r: fmt(r["meko"].get("listings_served_by_sidecar", 0)) if r["meko"] else "-"),
@@ -272,9 +257,8 @@ def render(results: dict[tuple[str, str], dict], notes: list[str], seed_rows: li
             "under the same residency rules.",
             "- Cross-cell reads come from the `memory_reads` log: a worker cell reading what another worker wrote. "
             "Reading ingested data is not counted.",
-            "- The procurement scenario's simulated owner rejects offers with a reason. Every later proposal looks "
-            "those up, and cells created by the split read their parent's. That is the reminder loop working, not "
-            "one cell using another's work, so it is shown on its own row.",
+            "- Reminders of the owner's past rejections are found through a local index and read by id, which our "
+            "sidecar serves. That loop does not search Meko.",
             f"- Precision and recall compare the reconciliation reports with the generator's answer key "
             f"(seed {SEED}, week of {WEEK}), which the reconciler never reads.",
             "", "## Caveats", "",
