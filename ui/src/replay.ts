@@ -73,7 +73,9 @@ export function sentence(e: BusEvent, name: (id: string | null) => string): stri
     }
     case "cell.merged": return `MERGE: ${strs(p.subject_cell_ids).map(name).join(" + ")} → ${strs(p.result_cell_ids).map(name).join(", ") || "parent"}`;
     case "control.changed": return `Dial: ${who} · ${p.capability} ${String(p.from).toLowerCase()} → ${String(p.to).toLowerCase()} (${p.by ?? "owner"})`;
-    case "evolution.proposed": return `Restructure proposed: ${strs(p.subject_cell_ids).map(name).join(", ") || who} (${p.rule_id ?? "rule"}) — waiting on owner`;
+    case "evolution.proposed": return p.rejected
+      ? `Restructure declined: ${strs(p.subject_cell_ids).map(name).join(", ") || who} (${p.rule_id ?? "rule"})`
+      : `Restructure proposed: ${strs(p.subject_cell_ids).map(name).join(", ") || who} (${p.rule_id ?? "rule"}) — waiting on owner`;
     case "council.opened": return `Council opened: ${p.question ?? ""}`;
     case "council.resolved": return `Council resolved: ${short(String(p.recommendation ?? ""), 140)}`;
     default: return `${e.type} · ${who}`;

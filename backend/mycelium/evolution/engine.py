@@ -124,10 +124,14 @@ class OrgEvolution:
                 return f"cell {cid} no longer exists"
             if cell.status != CellStatus.ACTIVE:
                 return f"cell {cid} is {cell.status.value}"
+            if rec.kind == EvolutionKind.RETIRE:  # proposed for being idle: has it worked since?
+                worked = last_active(self.org.ledger, self.org.config.id, cid, self.org.clock.now())
+                if worked and worked >= rec.created_at:  # the sim clock may not have moved since
+                    return f"cell {cid} has had new work since this was proposed"
         return None
 
     def reject(self, record_id: str, *, by: str = "owner", reason: str = "") -> EvolutionRecord:
-        """Owner says no (or the system finds it stale). Logged; the rule's cooldown still applies."""
+        """Owner says no (or the system finds it stale). Logged; see rules.py for when it may be asked again."""
         rec = self.get(record_id)
         if rec.status != EvolutionStatus.PROPOSED:
             raise ValueError(f"{record_id} is {rec.status.value}, not proposed")
