@@ -16,13 +16,14 @@ from ..contracts.common import Residency, new_id, utcnow
 from ..contracts.config import CompanyConfig
 from ..contracts.decision import ApprovalStatus, CostEntry, DecisionRecord
 from ..contracts.events import Event, EventType
-from ..contracts.hivemind import MemoryItem, Modality
+from ..contracts.hivemind import MemoryItem, Modality, ResidencyViolation
 from ..contracts.policy import ConfigPolicyGuard, Executor, Verdict
 from ..store import Database, SqliteCostLedger, SqliteDecisionLedger, SqliteEventBus, SqliteHivemind, SqliteKV
 from .clock import SimClock
 
 
 FEEDBACK_KIND = "owner_feedback"
+FEEDBACK_INDEX_KEY = "owner_feedback_index"
 
 
 class UnknownTask(LookupError):
@@ -290,26 +291,29 @@ class Organism:
         partition = self.config.partition(rec.partition_id)
         if not reason.strip() or partition.residency == Residency.GLOBAL:  # free text never goes GLOBAL
             return
+        mem_id = new_id("mem")
         self.hivemind.write(MemoryItem(
-            id=new_id("mem"), company_id=rec.company_id, partition_id=rec.partition_id,
+            id=mem_id, company_id=rec.company_id, partition_id=rec.partition_id,
             residency=partition.residency, modality=Modality.TEXT, kind=FEEDBACK_KIND,
             content=f"owner rejected {rec.capability} {_subject_words(rec)}: {reason.strip()}",
             metadata={"capability": rec.capability, "decision_id": rec.id, "reason": reason.strip(),
                       "subject": _subject(rec)},
             source_ref=f"owner:{rec.id}", author_cell_id=rec.cell_id, created_at=self.clock.now()), rec.cell_id)
+        # newest-wins index, persisted in kv: proposals look it up instead of searching memory every time
+        index = self.kv.get(self.config.id, FEEDBACK_INDEX_KEY, {})
+        index[_feedback_key(rec)] = mem_id
+        self.kv.set(self.config.id, FEEDBACK_INDEX_KEY, index)
 
     def _recall_feedback(self, rec: DecisionRecord, ctx: RuntimeContext) -> DecisionRecord:
         """Before a proposal reaches the owner, look up what they said the last time they rejected this kind of
         action here, and show it with the proposal. It informs the owner; it does not change the action."""
-        found = ctx.hivemind.query(f"owner rejected {rec.capability} {_subject_words(rec)}", rec.partition_id,
-                                   partitions=[rec.partition_id], kinds=[FEEDBACK_KIND], k=3,
-                                   company_id=rec.company_id)
-        subject = _subject(rec)  # "like this" = same capability AND same item/grade/city/band, not just same verb
-        mine = [m for m in found if m.metadata.get("capability") == rec.capability
-                and m.metadata.get("subject", subject) == subject]
-        if not mine:
+        mem_id = self.kv.get(self.config.id, FEEDBACK_INDEX_KEY, {}).get(_feedback_key(rec))
+        if mem_id is None:  # no rejection on record for this capability + subject: no lookup at all
             return rec
-        last = max(mine, key=lambda m: m.created_at)
+        try:
+            last = ctx.hivemind.read(mem_id, rec.partition_id)  # logged like any other memory read
+        except (KeyError, ResidencyViolation):
+            return rec
         return rec.model_copy(update={
             "rationale": f'{rec.rationale} You rejected one like this before: "{last.metadata["reason"]}".',
             "evidence_memory_ids": [*rec.evidence_memory_ids, last.id]})
@@ -399,6 +403,10 @@ _SUBJECT_KEYS = ("item", "grade", "city", "band")
 def _subject(rec: DecisionRecord) -> str:
     p = rec.proposed_action.params or {}
     return "|".join(f"{k}={p[k]}" for k in _SUBJECT_KEYS if p.get(k) is not None)
+
+
+def _feedback_key(rec: DecisionRecord) -> str:
+    return f"{rec.partition_id}|{rec.capability}|{_subject(rec)}"  # no cell id: split children inherit the parent's notes
 
 
 def _subject_words(rec: DecisionRecord) -> str:
