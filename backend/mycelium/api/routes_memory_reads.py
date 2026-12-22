@@ -24,11 +24,13 @@ def memory_reads_router(get_org: Callable) -> APIRouter:
                   "author_cell_id": x["a"], "author": "ingest" if x["a"] in ingest else names.get(x["a"], x["a"]),
                   "reads": x["n"], "distinct_items": x["items"], "kinds": sorted((x["kinds"] or "").split(",")),
                   "cross_cell": x["a"] not in ingest and x["a"] != x["r"]} for x in rows]
+        skip = sorted(a for a in ingest if a)
+        marks = ",".join("?" * len(skip)) or "''"
         recent = [dict(x) for x in org.db.execute(
             "SELECT reader_cell_id, author_cell_id, memory_id, kind, op, sim_time FROM memory_reads "
             "WHERE company_id=? AND author_cell_id IS NOT NULL AND author_cell_id != reader_cell_id "
-            "ORDER BY rowid DESC LIMIT ?", (org.config.id, limit * 20)).fetchall()
-            if x["author_cell_id"] not in ingest][:limit]
+            f"AND author_cell_id NOT IN ({marks}) ORDER BY rowid DESC LIMIT ?",
+            (org.config.id, *skip, limit)).fetchall()]
         total = sum(e["reads"] for e in edges)
         cross = sum(e["reads"] for e in edges if e["cross_cell"])
         return {"edges": edges, "recent_cross_cell": recent,

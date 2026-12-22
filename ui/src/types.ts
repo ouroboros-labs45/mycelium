@@ -209,3 +209,33 @@ export interface RouterSideBySide {
   params: { promote_min_samples: number; promote_min_win_rate: number; demote_win_rate: number };
   note?: string;
 }
+
+/* ---- memory reads (GET /api/memory-reads) ---- */
+export interface MemoryReadEdge {
+  reader_cell_id: string;
+  reader: string;
+  author_cell_id: string | null;
+  author: string;
+  reads: number;
+  distinct_items: number;
+  kinds: string[];
+  cross_cell: boolean;
+}
+export interface MemoryReadRecent {
+  reader_cell_id: string;
+  author_cell_id: string;
+  memory_id: string;
+  kind: string;
+  op: string;
+  sim_time: string;
+}
+export interface MemoryReads {
+  edges: MemoryReadEdge[];
+  recent_cross_cell: MemoryReadRecent[];
+  totals: {
+    reads: number;
+    cross_cell_reads: number;
+    ingest_reads: number;
+    cross_cell_share: number;
+  };
+}

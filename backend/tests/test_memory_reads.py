@@ -22,7 +22,9 @@ def _story_reconcile(tmp_path, monkeypatch, mode):
         c.post("/api/tasks", json={"kind": "ratings.triage_refunds"})
         c.post("/api/tasks", json={"kind": "payout.weekly_reconcile"})
         decs = c.get("/api/decisions").json()
-        reads = c.get("/api/memory-reads").json()["totals"]
+        mr = c.get("/api/memory-reads").json()
+        reads = mr["totals"]
+        assert bool(mr["recent_cross_cell"]) == (reads["cross_cell_reads"] > 0)
         disputes = [d for d in decs if d["decision_type"] == "payout.dispute"]
         kinds = set()
         for d in disputes:

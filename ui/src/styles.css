@@ -390,3 +390,46 @@ details.more { margin-top: 4px; font-size: 12px; } details.more summary { cursor
 .calib-f.warn { background: var(--amber); }
 .calib-track i { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--fg); }
 .calib-v { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---- memory traces (who read whose memory) ---- */
+.mt-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
+.mt-stat { background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.mt-stat.is-accent { border-color: var(--accent-d); background: #58d6a00d; }
+.mt-stat dt { font-size: 11px; color: var(--dim); }
+.mt-stat dd { margin: 0; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.mt-stat.is-accent dd { color: var(--accent); }
+.mt-stat .sub { font-size: 10.5px; line-height: 1.25; }
+.mt-empty { margin: 0 0 10px; padding: 9px 11px; border-radius: 8px; background: #ffffff06; border: 1px dashed var(--line2); color: var(--dim); font-size: 12.5px; }
+.mt-graph { background: var(--bg2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 8px 6px; margin-bottom: 10px; }
+.mt-legend { display: flex; gap: 12px; justify-content: flex-end; font-size: 11px; color: var(--dim); margin-bottom: 2px; }
+.mt-dot { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: 2px; }
+.mt-dot-cross { background: var(--accent); }
+.mt-dot-ingest { background: var(--dim); opacity: .65; }
+.mt-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.mt-col-h { font-size: 9.5px; font-weight: 700; letter-spacing: .09em; fill: var(--dim); }
+.mt-node rect { fill: var(--card); stroke: var(--line2); stroke-width: 1; transition: stroke .12s, fill .12s; }
+.mt-node text { font-size: 10px; fill: var(--fg); pointer-events: none; }
+.mt-node-ingest rect { fill: #ffffff06; stroke: var(--line); stroke-dasharray: 3 2; }
+.mt-node-ingest text { fill: var(--dim); font-style: italic; }
+.mt-node.is-hl rect { stroke: var(--accent); fill: #58d6a014; }
+.mt-edge { cursor: pointer; outline: none; }
+.mt-edge-hit { fill: none; stroke: transparent; }
+.mt-edge-line { fill: none; stroke-linecap: round; transition: opacity .12s; }
+.mt-edge-cross .mt-edge-line { stroke: var(--accent); opacity: .82; }
+.mt-edge-ingest .mt-edge-line { stroke: var(--dim); opacity: .36; }
+.mt-edge-self .mt-edge-line { stroke: var(--dim); opacity: .3; stroke-dasharray: 3 3; }
+.mt-edge.is-active .mt-edge-line { opacity: 1; }
+.mt-edge.is-dim .mt-edge-line { opacity: .12; }
+.mt-tip { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); min-height: 22px; font-size: 12px; }
+.mt-tip-h { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 2px; }
+.mt-recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mt-recent li { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 6px 8px; background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; }
+.mt-recent-line { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.mt-kind { color: var(--blue); }
+.mt-recent .ev-id { flex: none; }
+@media (max-width: 640px) {
+  .mt-stats { gap: 6px; }
+  .mt-stat { padding: 6px 7px; }
+  .mt-stat dd { font-size: 17px; }
+  .mt-recent li { flex-wrap: wrap; }
+}

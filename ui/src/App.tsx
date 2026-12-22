@@ -5,6 +5,7 @@ import { usePoll } from "./usePoll";
 import { fmtNum, fmtTime, fmtUsd } from "./format";
 import { Chip, ReasonDialog, Toasts, type Toast } from "./ui";
 import { OrgGraph } from "./OrgGraph";
+import { MemoryTraces } from "./MemoryTraces";
 import { Ledger } from "./Ledger";
 import { DetailPanel } from "./DetailPanel";
 import { ForecastCard } from "./ForecastCard";
@@ -66,6 +67,7 @@ export default function App() {
   const council = usePoll(api.council, POLL_MS);
   const [convening, setConvening] = useState(false);
   const scoreboard = usePoll(api.scoreboard, POLL_MS * 4);
+  const memoryReads = usePoll(api.memoryReads, 5000);
 
   // events: incremental fetch by seq, newest first
   const [events, setEvents] = useState<BusEvent[]>();
@@ -130,8 +132,8 @@ export default function App() {
   const [backtesting, setBacktesting] = useState(false);
 
   const refreshAll = useCallback(() => {
-    org.reload(); costs.reload(); decisions.reload(); evolution.reload(); scoreboard.reload(); council.reload(); void pullEvents(); setDetailKey((k) => k + 1);
-  }, [org, costs, decisions, evolution, scoreboard, council, pullEvents]);
+    org.reload(); costs.reload(); decisions.reload(); evolution.reload(); scoreboard.reload(); council.reload(); memoryReads.reload(); void pullEvents(); setDetailKey((k) => k + 1);
+  }, [org, costs, decisions, evolution, scoreboard, council, memoryReads, pullEvents]);
 
   const run = async (label: string, fn: () => Promise<string | void>) => {
     try { const msg = await fn(); toast(msg || label); } catch (e) { toast(`${label} failed: ${e instanceof Error ? e.message : e}`, "err"); }
@@ -284,6 +286,7 @@ export default function App() {
         </div>
         <div className="col-side">
           <OrgGraph hl={hl} replayLabel={replaying ? `as of #${replaySeq}` : undefined} org={viewOrg} error={org.error} onDial={(cell, cap, level) => setDialAsk({ cell, cap, level })} evolution={evolution.data} onOpenEvolution={setEvoSel} />
+          <MemoryTraces data={memoryReads.data} error={memoryReads.error} cells={cells} />
           {isFood && live && <ForecastCard forecast={live} mock={!forecast.data} onOpen={setSelected} />}
         </div>
       </main>

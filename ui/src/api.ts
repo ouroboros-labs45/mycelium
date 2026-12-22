@@ -1,4 +1,4 @@
-import type { BusEvent, ConveneBody, CouncilSession, CostSummary, DecisionDetail, DecisionRecord, EvolutionRecord, Forecast, MemoryCard, OrgData, RouterSideBySide, Scoreboard, WhatIfBody, WhatIfResult } from "./types";
+import type { BusEvent, ConveneBody, CouncilSession, CostSummary, DecisionDetail, DecisionRecord, EvolutionRecord, Forecast, MemoryCard, MemoryReads, OrgData, RouterSideBySide, Scoreboard, WhatIfBody, WhatIfResult } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -26,6 +26,7 @@ export const api = {
   decisions: () => req<DecisionRecord[]>("/api/decisions"),
   decision: (id: string) => req<DecisionDetail>(`/api/decisions/${id}`),
   memory: (id: string, asPartition: string) => req<MemoryCard>(`/api/memory/${id}?as_partition=${encodeURIComponent(asPartition)}`),
+  memoryReads: () => req<MemoryReads>("/api/memory-reads"),
   events: (since: number) => req<BusEvent[]>(`/api/events?since=${since}&limit=500`),
   approve: (id: string) => post<DecisionRecord>(`/api/decisions/${id}/approve`),
   reject: (id: string, reason: string) => post<DecisionRecord>(`/api/decisions/${id}/reject`, { reason }),
