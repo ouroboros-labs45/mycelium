@@ -24,7 +24,7 @@ already exist. Not token efficiency: sharing memory saves us no tokens (272.6 vs
 | Memories, one datapack per residency | used |
 | Search | 4 searches in the whole story; 316 listings come from our sidecar |
 | Recall without the sidecar | 136 of 139 planted discrepancies (3 of 12 weeks had a miss) |
-| Self-learning loop | rejection reasons become memory and come back with the next proposal (advice only) |
+| Self-learning loop | rejection reasons become memory and come back with the next proposal; found by a local index, **not by a Meko search** |
 | Knowledge base | holds the platform terms; disputes quote the clause its search picks (10 of 10 on the demo week) |
 | Conversations, memory extractor, artifacts | not used |
 
