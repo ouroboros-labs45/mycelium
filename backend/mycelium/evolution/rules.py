@@ -6,7 +6,7 @@ delegate and reclaim follow the same shape.
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from ..contracts.cell import Cell, CellRole
 from ..contracts.common import new_id
@@ -159,8 +159,11 @@ def federate_v1(*, partition_id: str, partition_residency: str, denied: list[Dec
     """A branch whose data residency differs from the cells serving it keeps getting its decisions DENIED by
     PolicyGuard. Propose a local cell in that branch's partition that takes over control of those capabilities
     for that branch (docs/interfaces-v0.md §8 FEDERATE). Always owner-gated."""
+    cooldown = timedelta(days=params.cooldown_windows * params.window_days)
     covered = {(c.from_cell_id, c.capability) for h in history
-               if h.kind == EvolutionKind.FEDERATE and h.status in (EvolutionStatus.PROPOSED, EvolutionStatus.APPLIED)
+               if h.kind == EvolutionKind.FEDERATE
+               and (h.status in (EvolutionStatus.PROPOSED, EvolutionStatus.APPLIED)
+                    or (h.status == EvolutionStatus.REJECTED and now - h.created_at < cooldown))  # a "no" holds a while
                for c in h.control_changes}
     denied = [d for d in denied if (d.cell_id, f"{d.proposed_action.capability}@{partition_id}") not in covered]
     by_cell: dict[str, list[DecisionRecord]] = defaultdict(list)
@@ -230,6 +233,11 @@ def hibernate_v1(*, cell: Cell, seasonal: bool, last_active: datetime | None, pa
     pending = any(h.status == EvolutionStatus.PROPOSED and cell.id in h.subject_cell_ids
                   and h.kind in (EvolutionKind.RETIRE, EvolutionKind.HIBERNATE) for h in history)
     checks.append(RuleCheck(name="no_open_proposal", value=float(pending), threshold=0.0, passed=not pending))
+    # an owner's "keep it" stands until the cell has worked again and gone idle again
+    declined = any(h.status == EvolutionStatus.REJECTED and h.approved_by != "system" and h.kind == EvolutionKind.RETIRE
+                   and cell.id in h.subject_cell_ids and h.created_at >= last_active for h in history)
+    if declined:
+        return None
     if not all(c.passed for c in checks):
         return None
     kind = EvolutionKind.HIBERNATE if seasonal else EvolutionKind.RETIRE
