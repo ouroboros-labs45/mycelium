@@ -30,6 +30,7 @@ class Residency(StrEnum):
 
     IN = "IN"
     UAE = "UAE"
+    SA = "SA"  # v0.1 (additive): Saudi Arabia, for the second seed (Umrah operator)
     GLOBAL = "GLOBAL"  # non-personal, aggregate or public data only
 
 

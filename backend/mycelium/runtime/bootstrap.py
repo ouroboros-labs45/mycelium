@@ -1,4 +1,4 @@
-"""Day-0 organism for the seed company: Orchestrator + Payout Reconciler + Prep Forecaster + Procurement Haggler + Council."""
+"""Day-0 organism per seed company. Each company id has a plan (which cells exist on day 0); the engine is shared."""
 
 from __future__ import annotations
 
@@ -8,6 +8,15 @@ from pathlib import Path
 from ..contracts.cell import CellRole
 from ..contracts.config import CompanyConfig
 from .organism import Organism
+
+PLANS: dict = {}  # company_id -> plan(org, orch); plans for other seeds register themselves (see plan_umrah)
+
+
+def plan(company_id: str):
+    def deco(fn):
+        PLANS[company_id] = fn
+        return fn
+    return deco
 
 
 def bootstrap(config: CompanyConfig, db_path: str | Path = ":memory:", *, sim_start: datetime | None = None,
@@ -19,6 +28,13 @@ def bootstrap(config: CompanyConfig, db_path: str | Path = ":memory:", *, sim_st
                               partition_id="global", capabilities=["org.route"], cell_id="cell_orchestrator")
     else:
         orch = org.cell_by_kind("orchestrator")
+    from . import plan_umrah  # noqa: F401  (registers its plan)
+    PLANS.get(config.id, _biryani)(org, orch)
+    return org
+
+
+@plan("co_dum_pukht_demo")
+def _biryani(org: Organism, orch) -> None:
     if org.cell_by_kind("payout_reconciler") is None:
         org.spawn_cell("payout_reconciler", name="Payout Reconciler", role=CellRole.WORKER,
                        partition_id="dept:finance", parent_id=orch.id, cell_id="cell_payout_reconciler",
@@ -45,4 +61,3 @@ def bootstrap(config: CompanyConfig, db_path: str | Path = ":memory:", *, sim_st
         org.spawn_cell("dubai_compliance", name="Dubai Compliance", role=CellRole.WORKER,
                        partition_id="branch:dubai-karama", parent_id=orch.id, cell_id="cell_dubai_compliance",
                        capabilities=["compliance.vat_return", "compliance.fix_issue"])
-    return org

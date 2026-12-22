@@ -79,6 +79,7 @@ class Database:
 _VISIBLE: dict[Residency, set[Residency]] = {
     Residency.IN: {Residency.IN, Residency.GLOBAL},
     Residency.UAE: {Residency.UAE, Residency.GLOBAL},
+    Residency.SA: {Residency.SA, Residency.GLOBAL},
     Residency.GLOBAL: {Residency.GLOBAL},
 }
 

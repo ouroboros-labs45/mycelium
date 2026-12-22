@@ -98,15 +98,25 @@ async def _run_step(org, step: str) -> str:
     raise ValueError(step)
 
 
+def story_for(org):
+    """(STEPS, run_step) for this company: every seed brings its own story, same button."""
+    if org.config.id != "co_dum_pukht_demo":
+        from importlib import import_module
+        mod = import_module(f".story_{org.config.id.removeprefix('co_').removesuffix('_demo')}", __package__)
+        return mod.STEPS, mod.run_step
+    return STEPS, _run_step
+
+
 async def run_story(org) -> list[dict]:
+    steps, run_step = story_for(org)
     done: dict = dict(org.kv.get(org.config.id, KV_DONE, {}) or {})
     out = []
-    for step, title in STEPS:
+    for step, title in steps:
         if step in done:
             out.append({"id": step, "title": title, "ok": True, "detail": done[step], "skipped": True})
             continue
         try:
-            detail = await _run_step(org, step)
+            detail = await run_step(org, step)
         except Exception as e:  # report and stop: later steps depend on earlier ones
             out.append({"id": step, "title": title, "ok": False, "detail": f"{type(e).__name__}: {e}"})
             break
