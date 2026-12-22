@@ -39,7 +39,7 @@ class SeasonalSales(BaseCell):
         return await self._quote(task, ctx)
 
     async def _quote(self, task: Task, ctx) -> list[DecisionRecord]:
-        mem = ctx.hivemind.read(task.payload["booking_memory_id"], PARTITION_SALES)
+        mem = self.read_input(task, ctx, "booking_memory_id", PARTITION_SALES)
         b = json.loads(mem.content)
         rec_id = new_id("dec")
         fallback = (f"Assalamu alaikum {b['lead_name']}, thank you for your Umrah inquiry. Our {b['package']} package "
@@ -64,9 +64,9 @@ class SeasonalSales(BaseCell):
             reward_estimate={"margin": float(b["total_inr"]) * 0.12}, created_at=ctx.now())]
 
     async def _refund(self, task: Task, ctx) -> list[DecisionRecord]:
-        cmem = ctx.hivemind.read(task.payload["cancellation_memory_id"], PARTITION_SALES)
+        cmem = self.read_input(task, ctx, "cancellation_memory_id", PARTITION_SALES)
         c = json.loads(cmem.content)
-        bmem = ctx.hivemind.read(task.payload["booking_memory_id"], PARTITION_SALES)
+        bmem = self.read_input(task, ctx, "booking_memory_id", PARTITION_SALES)
         b = json.loads(bmem.content)
         pct = c["refund_inr"] / b["total_inr"] if b["total_inr"] else 0.0
         return [DecisionRecord(

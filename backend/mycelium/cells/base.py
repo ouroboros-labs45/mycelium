@@ -25,6 +25,17 @@ class BaseCell:
     async def handle(self, task: Task, ctx) -> list[DecisionRecord]:  # pragma: no cover - abstract
         raise NotImplementedError
 
+    @staticmethod
+    def read_input(task: Task, ctx, key: str, partition_id: str):
+        """The memory item a task points at. A missing or unknown id is the caller's mistake (ValueError)."""
+        memory_id = task.payload.get(key)
+        if not isinstance(memory_id, str):
+            raise ValueError(f"{task.kind} needs payload {key!r}")
+        try:
+            return ctx.hivemind.read(memory_id, partition_id)
+        except KeyError:
+            raise ValueError(f"no memory {memory_id!r} (payload {key!r})") from None
+
     async def apply(self, decision: DecisionRecord, ctx) -> dict:
         """Perform the side effect. Returns a small dict describing what happened (goes into the event)."""
         return {}

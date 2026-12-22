@@ -88,7 +88,7 @@ class HotelsDesk(BaseCell):
 
     # ---- hotel quotes -------------------------------------------------------------------------------
     async def _quote(self, task: Task, ctx) -> list[DecisionRecord]:
-        qmem = ctx.hivemind.read(task.payload["quote_memory_id"], PARTITION_OPS)
+        qmem = self.read_input(task, ctx, "quote_memory_id", PARTITION_OPS)
         q = json.loads(qmem.content)
         scope = scope_of(self.cell.capabilities)
         band_aware = bool(scope)
@@ -176,7 +176,7 @@ class HotelsDesk(BaseCell):
                            f"so it can only propose; PolicyGuard decides."),
                 evidence_memory_ids=[], created_at=ctx.now())]
 
-        mem = ctx.hivemind.read(task.payload["manifest_memory_id"], self.cell.partition_id)
+        mem = self.read_input(task, ctx, "manifest_memory_id", self.cell.partition_id)
         man = json.loads(mem.content)
         pilgrims = man["pilgrims"]
         rooms = plan_rooms(pilgrims)

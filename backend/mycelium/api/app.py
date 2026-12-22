@@ -101,6 +101,10 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
     async def _bad_value(request: Request, exc: ValueError):
         return _err(422, "invalid", str(exc), request)
 
+    @app.exception_handler(OverflowError)
+    async def _out_of_range(request: Request, exc: OverflowError):  # e.g. date arithmetic on day=9999-12-31
+        return _err(422, "invalid", str(exc), request)
+
     @app.exception_handler(Exception)
     async def _unexpected(request: Request, exc: Exception):
         ref = new_id("err")
@@ -168,7 +172,14 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
 
     @app.post("/api/cells/{cell_id}/dial")
     def set_dial(cell_id: str, body: DialIn):
-        level = body.level if isinstance(body.level, Autonomy) else Autonomy[str(body.level).upper()]
+        level = body.level
+        if not isinstance(level, Autonomy):
+            if level.upper() not in Autonomy.__members__:
+                raise HTTPException(400, f"level must be one of {', '.join(Autonomy.__members__)}, got {level!r}")
+            level = Autonomy[level.upper()]
+        cell = org().cells.get(cell_id)
+        if cell is not None and body.capability not in {*cell.capabilities, *cell.autonomy}:
+            raise HTTPException(400, f"{cell.name} has no capability {body.capability!r}")
         try:
             return dump(org().set_dial(cell_id, body.capability, level, reason=body.reason))
         except KeyError as e:

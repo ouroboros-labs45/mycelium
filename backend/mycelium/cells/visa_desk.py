@@ -56,7 +56,7 @@ class VisaDesk(BaseCell):
     task_prefixes = ("visa.",)
 
     async def handle(self, task: Task, ctx) -> list[DecisionRecord]:
-        mem = ctx.hivemind.read(task.payload["application_memory_id"], PARTITION_OPS)
+        mem = self.read_input(task, ctx, "application_memory_id", PARTITION_OPS)
         app = json.loads(mem.content)
         issues = check_application(app)
         cluster = app["visa_type"]

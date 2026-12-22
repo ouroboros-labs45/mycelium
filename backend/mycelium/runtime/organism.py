@@ -174,6 +174,17 @@ class Organism:
         except (KeyError, ValueError):
             return None
 
+    def _check_outlet(self, task: Task) -> None:
+        """Reject an unknown outlet before any cell runs: decisions are stored before the policy guard looks."""
+        p = task.payload or {}
+        for key in ("outlet_id", "branch_id"):
+            if p.get(key) is None:
+                continue
+            try:
+                self.config.partition(f"branch:{p[key]}")
+            except (KeyError, ValueError):
+                raise ValueError(f"unknown outlet {p[key]!r}") from None
+
     def _wake_for(self, task: Task) -> list[Cell]:
         """No active cell matches: a hibernating one that does is woken (evolution WAKE) and takes the task."""
         for cid, rt in self.runtimes.items():
@@ -206,6 +217,7 @@ class Organism:
         return matches[0]
 
     async def submit(self, task: Task) -> list[DecisionRecord]:
+        self._check_outlet(task)
         cell = self.route(task)
         orch = self.cell_by_kind("orchestrator")
         self.emit(EventType.TASK_RECEIVED, orch.id if orch else None,
