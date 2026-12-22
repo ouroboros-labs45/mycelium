@@ -93,8 +93,8 @@ def worker(db_path: str) -> dict:
         "tokens": tokens, "decisions": decisions,
         "tokens_per_decision": round(tokens / decisions, 1) if decisions else None,
         "cross_cell_reads": reads["totals"]["cross_cell_reads"], "total_reads": reads["totals"]["reads"],
-        "cross_cell_edges": [f"{e['reader']} read {e['distinct_items']} item(s) by {e['author']} "
-                             f"({', '.join(e['kinds'])})" for e in cross],
+        "cross_cell_edges": [{k: e[k] for k in ("reader", "author", "reads", "distinct_items", "kinds")}
+                             for e in sorted(cross, key=lambda e: (-e["reads"], e["reader"], e["author"]))],
         "found": len(found), "expected": len(truth), "true_positives": len(found & truth),
         "precision": round(len(found & truth) / len(found), 3) if found else None,
         "recall": round(len(found & truth) / len(truth), 3) if truth else None,
@@ -159,13 +159,23 @@ def render(results: dict[tuple[str, str], dict], notes: list[str]) -> str:
     out += [f"> {n}" for n in notes] + ([""] if notes else [])
     out += ["| | " + " | ".join(f"{m}, {b}" for m, b in cols) + " |", "|---" * (len(cols) + 1) + "|"]
     out += ["| " + name + " | " + " | ".join(get(results[k]) for k in cols) + " |" for name, get in rows]
-    out += ["", "## Who reused whose memory", ""]
+    out += ["", "## Who reused whose memory", "", "From `GET /api/memory-reads`: a worker cell reading another's work.",
+            "", "| Run | Reader | Author | Reads | Distinct items | Kinds |", "|---|---|---|---|---|---|"]
     for memory, backend in cols:
         edges = results[(memory, backend)]["cross_cell_edges"]
-        out += [f"**{memory}, {backend}:** " + ("no cross-cell reuse." if not edges else "")]
-        out += [f"- {e}" for e in edges] + [""]
+        out += [f"| {memory}, {backend} | {e['reader']} | {e['author']} | {e['reads']} | {e['distinct_items']} | "
+                f"{', '.join(e['kinds'])} |" for e in edges]
+        if not edges:
+            out.append(f"| {memory}, {backend} | - | - | 0 | 0 | no cross-cell reuse |")
+    out.append("")
     out += ["## Discrepancies the reconciler missed", ""]
     out += [f"- {m}, {b}: {results[(m, b)]['missed_by_kind'] or 'none'}" for m, b in cols]
+    meko_run = results.get(("shared", "meko"))
+    if meko_run:
+        m = meko_run["meko"]
+        own, fill = m.get("results_from_meko_search", 0), m.get("results_from_sidecar_fill", 0)
+        out += ["", f"**In the shared Meko run, Meko semantic search found {own} of {own + fill} results; "
+                    f"the sidecar's exact-term fill added {fill}.**"]
     out += ["", "## Method", "",
             "- Each column is a separate process with an empty database (and, for Meko, an empty Meko data folder).",
             "- `isolated`: a cell sees only ingested data and its own writes. `shared`: the whole Hivemind, "
@@ -176,7 +186,7 @@ def render(results: dict[tuple[str, str], dict], notes: list[str]) -> str:
             f"(seed {SEED}, week of {WEEK}), which the reconciler never reads.",
             "", "## Caveats", "",
             "- The LLM is a stub. Token counts are estimates of what a real call would use, not measurements. "
-            "Shared memory shows no token saving here and none is claimed.",
+            "Shared memory saves no tokens here (cited evidence makes prompts slightly longer) and no saving is claimed.",
             "- The recall gap is by design: order rows carry no refund reason, so only a cell that can read another "
             "cell's triage of the support tickets can see a platform fault. It shows that the reuse path works, not "
             "how often real businesses would benefit.",
