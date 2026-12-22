@@ -147,13 +147,33 @@ class Organism:
         return out
 
     # ------------------------------------------------------------------ tasks
+    def _task_residency(self, task: Task):
+        p = task.payload or {}
+        branch = p.get("outlet_id") or p.get("branch_id")
+        if not branch:
+            return None
+        try:
+            return self.config.partition(f"branch:{branch}").residency
+        except (KeyError, ValueError):
+            return None
+
     def route(self, task: Task) -> Cell:
+        """First active cell whose prefixes match and that accepts the task. If the task names a branch, a cell
+        living in that branch's residency zone wins (FEDERATE moves control there)."""
+        matches = []
         for cid, rt in self.runtimes.items():
             if self.cells[cid].status == CellStatus.ACTIVE and any(task.kind.startswith(p) for p in rt.task_prefixes):
                 accepts = getattr(rt, "accepts", None)
                 if accepts is None or accepts(task):
-                    return self.cells[cid]
-        raise UnknownTask(f"no active cell handles {task.kind!r}")
+                    matches.append(self.cells[cid])
+        if not matches:
+            raise UnknownTask(f"no active cell handles {task.kind!r}")
+        want = self._task_residency(task)
+        if want is not None:
+            local = [c for c in matches if self.config.partition(c.partition_id).residency == want]
+            if local:
+                return local[0]
+        return matches[0]
 
     async def submit(self, task: Task) -> list[DecisionRecord]:
         cell = self.route(task)

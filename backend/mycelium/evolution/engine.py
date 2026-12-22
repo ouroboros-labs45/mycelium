@@ -6,9 +6,10 @@ from datetime import datetime, timedelta
 
 from ..contracts.cell import CellRole, CellStatus
 from ..contracts.evolution import EvolutionKind, EvolutionRecord, EvolutionStatus, MetricSnapshot
+from ..contracts.decision import ApprovalStatus
 from ..contracts.events import EventType
 from .metrics import compute_snapshot, window_decisions
-from .rules import split_v1
+from .rules import federate_v1, split_v1
 
 KV_RECORDS = "evolution_records"
 KV_META = "evolution_meta"  # record id -> what revert needs (the parent's original runtime kind/role)
@@ -59,6 +60,18 @@ class OrgEvolution:
                            reject_reasons=reasons)
             if rec:
                 out.append(rec)
+        # federate.v1: residency denials grouped by the branch they were for
+        denied: dict[str, list] = {}
+        for d in window_decisions(org.ledger, org.config.id, start, end):
+            if d.approval_status == ApprovalStatus.DENIED and d.policy and any(
+                    r.startswith("residency:") for r in d.policy.reasons):
+                denied.setdefault(d.proposed_action.target_partition or d.partition_id, []).append(d)
+        for pid, ds in denied.items():
+            rec = federate_v1(partition_id=pid, partition_residency=org.config.partition(pid).residency.value,
+                              denied=ds, cells=org.cells, params=p, snap=snap, history=history + out,
+                              company_id=org.config.id, now=end, inr_per_usd=org.config.inr_per_usd)
+            if rec:
+                out.append(rec)
         return out
 
     async def run_window(self, end: datetime | None = None) -> list[EvolutionRecord]:
@@ -88,6 +101,8 @@ class OrgEvolution:
         return await self.apply(rec.model_copy(update={"approved_by": by}))
 
     async def apply(self, rec: EvolutionRecord) -> EvolutionRecord:
+        if rec.kind == EvolutionKind.FEDERATE:
+            return self._apply_federate(rec)
         if rec.kind != EvolutionKind.SPLIT:
             raise NotImplementedError(rec.kind)
         org = self.org
@@ -109,6 +124,28 @@ class OrgEvolution:
                                      "applied_at": org.clock.now()})
         self._save(rec)
         org.emit(EventType.CELL_SPLIT, parent.id, rec.model_dump(mode="json"), parent.partition_id)
+        return rec
+
+    def _apply_federate(self, rec: EvolutionRecord) -> EvolutionRecord:
+        """Grow one local clone per subject cell inside the branch partition; control of the branch's
+        capabilities moves to it (routing prefers a cell whose residency matches the task's branch)."""
+        org = self.org
+        pid = rec.control_changes[0].capability.split("@", 1)[1]
+        label = pid.split(":", 1)[-1]
+        orch = org.cell_by_kind("orchestrator")
+        made: dict[str, str] = {}
+        for cid in rec.subject_cell_ids:
+            src = org.cells[cid]
+            local = org.spawn_cell(org.runtimes[cid].kind, name=f"{src.name} · {label}", role=src.role,
+                                   partition_id=pid, parent_id=orch.id if orch else src.parent_id,
+                                   model=src.model, capabilities=list(src.capabilities))
+            made[cid] = local.id
+        changes = [c.model_copy(update={"to_cell_id": made.get(c.from_cell_id)}) for c in rec.control_changes]
+        rec = rec.model_copy(update={"status": EvolutionStatus.APPLIED, "result_cell_ids": list(made.values()),
+                                     "control_changes": changes, "applied_at": org.clock.now()})
+        self._save(rec)
+        org.emit(EventType.CONTROL_CHANGED, rec.result_cell_ids[0],
+                 {"kind": "federate", "evolution": rec.model_dump(mode="json")}, pid)
         return rec
 
     async def revert(self, record_id: str, reason: str) -> EvolutionRecord:

@@ -119,3 +119,60 @@ def split_v1(*, cell: Cell, params: EvolutionParams, snap: MetricSnapshot, prev:
         evidence_memory_ids=ev_mem, evidence_decision_ids=[d.id for d in sample], metrics_before=snap,
         est_reward_gain=round(gain, 2), est_added_cost_usd_per_day=round(cost / inr_per_usd, 4),
         requires_owner=requires_owner, created_at=now)
+
+
+# ---- federate.v1 (axis 2: control moves to where the data must live) -------------------------------------
+FEDERATE_MIN_DENIALS = 2  # residency denials in one window before the organism asks to grow a local cell
+LOCAL_CELL_INR_PER_DAY = 15.0  # same assumed overhead as any extra cell
+
+
+def federate_v1(*, partition_id: str, partition_residency: str, denied: list[DecisionRecord],
+                cells: dict[str, Cell], params: EvolutionParams, snap: MetricSnapshot,
+                history: list[EvolutionRecord], company_id: str, now: datetime,
+                inr_per_usd: float) -> EvolutionRecord | None:
+    """A branch whose data residency differs from the cells serving it keeps getting its decisions DENIED by
+    PolicyGuard. Propose a local cell in that branch's partition that takes over control of those capabilities
+    for that branch (docs/interfaces-v0.md §8 FEDERATE). Always owner-gated."""
+    if any(h.kind == EvolutionKind.FEDERATE and h.status in (EvolutionStatus.PROPOSED, EvolutionStatus.APPLIED)
+           and f"[{partition_id}]" in h.reason for h in history):
+        return None
+    by_cell: dict[str, list[DecisionRecord]] = defaultdict(list)
+    for d in denied:
+        by_cell[d.cell_id].append(d)
+    subjects = [cid for cid in by_cell if cid in cells]
+    n_new = len(subjects)
+    checks = [
+        RuleCheck(name="residency_denials_in_window", value=len(denied), threshold=FEDERATE_MIN_DENIALS,
+                  passed=len(denied) >= FEDERATE_MIN_DENIALS),
+        RuleCheck(name="active_cells_after", value=snap.active_cells + n_new, threshold=params.max_cells,
+                  passed=snap.active_cells + n_new <= params.max_cells),
+    ]
+    if not subjects or not all(c.passed for c in checks):
+        return None
+    from ..contracts.evolution import ControlChange
+    from ..contracts.cell import Autonomy
+    changes = []
+    for cid in subjects:
+        caps = sorted({d.proposed_action.capability for d in by_cell[cid]})
+        for cap in caps:
+            lvl = cells[cid].dial(cap)
+            changes.append(ControlChange(capability=f"{cap}@{partition_id}", from_level=lvl,
+                                         to_level=Autonomy.SUGGEST, from_cell_id=cid, to_cell_id=None))
+    names = ", ".join(cells[c].name for c in subjects)
+    sample = denied[:MAX_EVIDENCE_DECISIONS]
+    cost = LOCAL_CELL_INR_PER_DAY * n_new
+    reason = (
+        f"[{partition_id}] {len(denied)} decisions for this branch were blocked by PolicyGuard this week "
+        f"because {names} live in another data-residency zone and {partition_residency} data must stay in "
+        f"{partition_residency}. Instead of moving the data, the organism grows a local cell inside "
+        f"{partition_id} ({partition_residency}) and moves control of "
+        f"{', '.join(sorted({c.capability.split('@')[0] for c in changes}))} for this branch to it. "
+        f"The local cell starts at SUGGEST; only allow-listed aggregates flow back to global. "
+        f"Added cost ~INR {cost:,.0f}/day (assumed). Owner approval required."
+    )
+    return EvolutionRecord(
+        id=new_id("evo"), company_id=company_id, kind=EvolutionKind.FEDERATE, axis=Axis.CONTROL,
+        rule_id="federate.v1", subject_cell_ids=subjects, control_changes=changes, reason=reason, checks=checks,
+        evidence_memory_ids=list(dict.fromkeys(m for d in sample for m in d.evidence_memory_ids[:2]))[:20],
+        evidence_decision_ids=[d.id for d in sample], metrics_before=snap, est_reward_gain=0.0,
+        est_added_cost_usd_per_day=round(cost / inr_per_usd, 4), requires_owner=True, created_at=now)

@@ -21,6 +21,7 @@ STEPS: list[tuple[str, str]] = [
     ("backtest", "Referee scores World Engine vs a naive baseline on held-out days"),
     ("forecast", "Prep Forecaster asks the World Engine about tomorrow"),
     ("council", "Council debates: +25% on chicken dum at Banjara?"),
+    ("federate", "Dubai data must stay in the UAE: blocked decisions make the organism propose a local Dubai cell"),
 ]
 
 
@@ -62,6 +63,12 @@ async def _run_step(org, step: str) -> str:
         recs = await org.submit(Task(id=new_id("task"), company_id=cid, kind="council.convene",
                                      payload={"outlet_id": "hyd-banjara", "item": "chicken_dum", "price_delta_pct": 25}))
         return recs[0].rationale[:160] if recs else "no decision"
+    if step == "federate":
+        from .federation import run_federation
+        denied, fed, _ = await run_federation(org)
+        n = sum(1 for d in denied if d.approval_status.value == "denied")
+        return (f"{n} Dubai decisions blocked by residency; federate.v1 proposed a local Dubai cell "
+                f"(approve it in the Evolution panel)" if fed else f"{n} blocked, no proposal")
     raise ValueError(step)
 
 
