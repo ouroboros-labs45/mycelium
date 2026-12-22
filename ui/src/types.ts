@@ -112,3 +112,75 @@ export interface Forecast {
 }
 
 export interface Finding { order_id: string; kind: string; claim_inr: string | number; note?: string }
+
+/* ---- org evolution (GET /api/evolution) ---- */
+export interface EvolutionCheck { name: string; value: number; threshold: number; passed: boolean }
+export interface CellMetrics {
+  cell_id: string; tasks: number; task_clusters: Record<string, number>;
+  approval_rate: number | null; override_rate: number | null; incidents: number;
+  referee_rel_error: number | null; tokens: number; cost_usd: number; reward: number;
+}
+export interface EvolutionMetrics {
+  window_start: string; window_end: string; cells: Record<string, CellMetrics>;
+  org_tokens_per_day?: number; active_cells?: number;
+}
+export interface EvolutionRecord {
+  id: string;
+  kind: "cell.split" | "cell.merged" | string;
+  axis?: string;
+  rule_id: string;
+  status: "applied" | "proposed" | "reverted" | string;
+  subject_cell_ids: string[];
+  result_cell_ids: string[];
+  reason: string;
+  checks: EvolutionCheck[];
+  evidence_decision_ids: string[];
+  evidence_memory_ids: string[];
+  metrics_before?: EvolutionMetrics | null;
+  metrics_after?: EvolutionMetrics | null;
+  est_reward_gain?: number | null;
+  est_added_cost_usd_per_day?: number | null;
+  requires_owner?: boolean;
+  approved_by?: string | null;
+  reverts_id?: string | null;
+  created_at?: string;
+  applied_at?: string | null;
+}
+
+/* ---- referee scoreboard (GET /api/referee/scoreboard) ---- */
+export interface ScoreRow {
+  decision_type: string; sample_count: number; shocked_count: number;
+  llm_mae: number | null; world_mae: number | null; world_win_rate: number | null;
+  window_start?: string; window_end?: string;
+}
+export interface Scoreboard {
+  scoreboard: { rows: Record<string, ScoreRow> };
+  include_shocked: boolean;
+  limits: string[];
+  run?: Record<string, unknown>;
+}
+
+/* ---- what-if (POST /api/whatif) ---- */
+export interface WhatIfBody {
+  decision_type: "price.change" | "prep.quantity";
+  outlet_id: string; day: string; horizon_days: number;
+  knobs: Record<string, number | boolean | string>;
+}
+export interface WhatIfResult {
+  prediction: Forecast["prediction"];
+  drivers: Driver[];
+  simulation?: { n_samples?: number; narrative?: string };
+}
+
+/* ---- council (GET/POST /api/council) ---- */
+export interface CouncilPosition {
+  cell_id: string; stance: string; argument: string;
+  evidence_memory_ids: string[]; world_sim_id: string | null; round: number;
+}
+export interface CouncilSession {
+  id: string; question: string; chair_cell_id: string; member_cell_ids: string[];
+  positions: CouncilPosition[]; recommendation: string; dissent: string[];
+  decision_id: string | null; status: "resolved" | "decided" | string;
+  decision_status: string | null; max_rounds?: number; created_at?: string;
+}
+export interface ConveneBody { outlet_id: string; item: string; price_delta_pct: number; question?: string }

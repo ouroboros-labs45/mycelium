@@ -34,7 +34,7 @@ function Findings({ findings, total }: { findings: Finding[]; total?: string }) 
   );
 }
 
-function Evidence({ m, asPartition }: { m: MemoryCard; asPartition: string }) {
+export function Evidence({ m, asPartition }: { m: MemoryCard; asPartition: string }) {
   const [full, setFull] = useState<MemoryCard | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);

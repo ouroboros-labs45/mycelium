@@ -70,6 +70,8 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
             path = Path(db_path or os.environ.get("MYCELIUM_DB", DEFAULT_DB))
             path.parent.mkdir(parents=True, exist_ok=True)
             state["org"] = bootstrap(load_company(), path)
+        from ..demo.calibration import restore
+        restore(state["org"])  # re-install a fitted World Engine calibration after restart
         yield
         if organism is None:
             state["org"].close()
@@ -201,6 +203,21 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         from ..synth import generate_week, to_memory_items
         ids = org().ingest(to_memory_items(generate_week(body.seed, body.week_start), org().config.id))
         return {"ingested": len(ids), "synthetic": True}
+
+    @app.get("/api/world/calibration")
+    def world_calibration():
+        from ..world.calibration import CalibratedWorld
+        w = getattr(org(), "world", None)
+        if not isinstance(w, CalibratedWorld):
+            return {"calibrated": False}
+        return {"calibrated": True, "summary": w.calibration.summary(), **w.calibration.to_dict()}
+
+    @app.post("/api/demo/calibrate")
+    def calibrate():
+        """Fit the World Engine calibration on the (SYNTHETIC) sales ledger before 1 Dec; persisted across restarts."""
+        from ..demo.calibration import fit_and_install
+        cal = fit_and_install(org())
+        return {"calibrated": True, "summary": cal.summary(), "synthetic_sales_ledger": True}
 
     from .routes_evolution import make_router as evolution_router
     from .routes_referee import make_router as referee_router

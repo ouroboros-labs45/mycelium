@@ -1,6 +1,29 @@
-import type { Forecast } from "./types";
+import type { Driver, Forecast } from "./types";
 import { fmtInr, fmtNum, fmtTime, humanize } from "./format";
 import { Card, Chip, StatusChip } from "./ui";
+
+const driverTip = (x: Driver) =>
+  `${x.driver} = ${fmtNum(x.value)} ${x.unit}\n${x.real ? "REAL" : "ASSUMED"} · ${x.location} · ${x.day}\n${x.source_ref}`;
+
+/** One REAL / ASSUMED driver chip (shared by the Prediction card and the What-if panel). */
+export const DriverChip = ({ x }: { x: Driver }) => (
+  <Chip tone={x.real ? "green" : "amber"} title={driverTip(x)}>
+    <b>{x.real ? "REAL" : "ASSUMED"}</b> {x.label}
+  </Chip>
+);
+
+/** Used drivers first, unused faded below. */
+export function DriverChips({ drivers }: { drivers: Driver[] }) {
+  const used = drivers.filter((x) => x.used);
+  const unused = drivers.filter((x) => !x.used);
+  return (
+    <>
+      <h3>Drivers <span className="dim">· {used.length} used of {drivers.length}</span></h3>
+      <div className="chips">{used.map((x) => <DriverChip key={x.driver} x={x} />)}</div>
+      {unused.length > 0 && <div className="chips faded">{unused.map((x) => <DriverChip key={x.driver} x={x} />)}</div>}
+    </>
+  );
+}
 
 export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; mock: boolean; onOpen: (id: string) => void }) {
   const { prediction: p, decision: d, drivers } = forecast;
@@ -11,15 +34,6 @@ export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; m
   const scaleMax = Math.max(cap ?? 0, o.portions_p90 ?? 0, prep || 0) * 1.05 || 1;
   const at = (v: number) => `${Math.max(0, Math.min(100, (v / scaleMax) * 100))}%`;
   const params = d.proposed_action.params as Record<string, unknown>;
-  const used = drivers.filter((x) => x.used);
-  const unused = drivers.filter((x) => !x.used);
-  const tip = (x: Forecast["drivers"][number]) =>
-    `${x.driver} = ${fmtNum(x.value)} ${x.unit}\n${x.real ? "REAL" : "ASSUMED"} · ${x.location} · ${x.day}\n${x.source_ref}`;
-  const chip = (x: Forecast["drivers"][number]) => (
-    <Chip key={x.driver} tone={x.real ? "green" : "amber"} title={tip(x)}>
-      <b>{x.real ? "REAL" : "ASSUMED"}</b> {x.label}
-    </Chip>
-  );
   return (
     <Card title="Prediction" right={mock ? <Chip tone="amber">mock data</Chip> : <span className="dim">{String(params.outlet_id ?? "")} · {String(params.day ?? "")}</span>}>
       <div className="prep-head">
@@ -58,9 +72,7 @@ export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; m
         <div className="bar"><div className="bar-f" style={{ width: `${pct}%` }} /></div>
       </div>
 
-      <h3>Drivers <span className="dim">· {used.length} used of {drivers.length}</span></h3>
-      <div className="chips">{used.map(chip)}</div>
-      {unused.length > 0 && <div className="chips faded">{unused.map(chip)}</div>}
+      <DriverChips drivers={drivers} />
 
       {p.assumptions.length > 0 && (
         <>

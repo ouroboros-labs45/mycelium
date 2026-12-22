@@ -48,3 +48,13 @@ export function summarizePayload(p: Record<string, unknown>): string {
   }
   return parts.join("  ");
 }
+
+/** 0.4118 -> "41%" */
+export const fmtPct = (v: number | null | undefined, digits = 0): string => (v == null ? "—" : `${(v * 100).toFixed(digits)}%`);
+
+/** +12 / −30 with a real minus sign; for deltas. */
+export function fmtDelta(n: number | null | undefined, digits = 0): string {
+  if (n == null || Number.isNaN(n)) return "—";
+  const s = Math.abs(n).toLocaleString("en-IN", { maximumFractionDigits: digits, minimumFractionDigits: digits });
+  return n > 0 ? `+${s}` : n < 0 ? `−${s}` : s;
+}

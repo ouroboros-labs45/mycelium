@@ -1,0 +1,219 @@
+"""World Engine calibration: learns only from observed sales, never from the future, and honestly says how sure it is.
+
+The integration tests use the held-out ground truth ONLY as the business's sales ledger (what was actually sold),
+from outside the world package, to prove the calibrated forecast beats the uncalibrated one on days it never saw.
+"""
+
+import math
+import random
+from datetime import date, timedelta
+
+import pytest
+
+from mycelium.contracts import SimDecision
+from mycelium.drivers.state import build_state_snapshot
+from mycelium.groundtruth import HeldOutDemandGroundTruth
+from mycelium.referee.backtest import run_backtest_detailed
+from mycelium.seed import load_company
+from mycelium.store import Database
+from mycelium.world import SegmentDemandWorld
+from mycelium.world import calibration as C
+from mycelium.world.calibration import (CalibratedWorld, Calibration, CalibrationObs, collect_observations,
+                                        fit_calibration)
+
+T = "prep.quantity"
+CO = load_company()
+TRUTH = HeldOutDemandGroundTruth()
+TRAIN_START, TRAIN_END = date(2026, 8, 24), date(2026, 12, 1)  # first observed-weather day .. first test day
+RAW = SegmentDemandWorld(n_samples=500, seed=7)
+
+
+def ledger(outlet, day):
+    o = TRUTH.observe(SimDecision(decision_type=T, outlet_id=outlet), day)
+    return o.values["portions"], bool(o.external_shocks)
+
+
+# ---- synthetic data: the fit recovers a known bias --------------------------------------------------------
+def synth(n_days=60, start=date(2026, 9, 1), bias=None, wd=None, noise=0.08, seed=3):
+    rng = random.Random(seed)
+    bias = bias or {"a": 1.20, "b": 0.90}
+    wd = wd or [1.0] * 7
+    obs = []
+    for k in range(n_days):
+        d = start + timedelta(days=k)
+        for o, f in bias.items():
+            pred = 400.0
+            obs.append(CalibrationObs(o, d, pred, pred * f * wd[d.weekday()] * math.exp(rng.gauss(0, noise))))
+    return obs, start + timedelta(days=n_days)
+
+
+def test_recovers_known_outlet_bias_and_weekday_shape():
+    wd = [1.0, 1.0, 1.0, 1.0, 1.15, 1.0, 1.0]  # Fridays 15% busier than the model thinks
+    obs, end = synth(n_days=120, wd=wd)
+    cal = fit_calibration(obs, end)
+    assert cal.factor("a", date(2026, 12, 30)) == pytest.approx(1.20, rel=0.06)  # a Wednesday
+    assert cal.factor("b", date(2026, 12, 30)) == pytest.approx(0.90, rel=0.06)
+    fri, wed = date(2027, 1, 1), date(2026, 12, 30)
+    assert cal.factor("a", fri) / cal.factor("a", wed) == pytest.approx(1.15, rel=0.06)
+    assert cal.sigma("a") == pytest.approx(0.08, abs=0.02)  # residual spread ~ the noise we injected
+
+
+def test_shrinkage_small_history_moves_less_than_large():
+    small, end_s = synth(n_days=8)
+    large, end_l = synth(n_days=200)
+    f_small = fit_calibration(small, end_s, min_obs=10).factor("a", date(2027, 6, 1))
+    f_large = fit_calibration(large, end_l).factor("a", date(2027, 6, 1))
+    assert 1.0 < f_small < f_large  # both move toward 1.2 but the thin history is held back
+    assert f_small < 1.12 and f_large > 1.15
+
+
+def test_unknown_outlet_gets_global_bias_not_a_crash():
+    obs, end = synth()
+    cal = fit_calibration(obs, end)
+    f = cal.factor("brand-new-outlet", end)
+    assert math.isfinite(f) and 0.9 < f < 1.2
+    assert cal.sigma("brand-new-outlet") == cal.sigma_pooled
+
+
+# ---- no lookahead --------------------------------------------------------------------------------------------
+def test_fit_refuses_observations_from_the_future():
+    obs, end = synth()
+    with pytest.raises(ValueError, match="lookahead"):
+        fit_calibration(obs, end - timedelta(days=1))  # last training day is now on/after train_end
+    fit_calibration(obs, end)  # boundary is exclusive: train_end itself is fine when all days are < it
+
+
+def test_fit_is_a_pure_function_of_the_past():
+    """The fit is a pure function of the past: adding wild observations AFTER train_end can't change it (they raise),
+    and the same past gives the identical fit."""
+    obs, end = synth()
+    a, b = fit_calibration(obs, end), fit_calibration(list(reversed(obs)), end)
+    assert a.to_dict() == b.to_dict()
+    future = CalibrationObs("a", end, 400.0, 4000.0)
+    with pytest.raises(ValueError):
+        fit_calibration(obs + [future], end)
+
+
+def test_collect_observations_never_touches_days_on_or_after_train_end():
+    asked = []
+
+    def spy(outlet, day):
+        asked.append(day)
+        return ledger(outlet, day)
+
+    end = date(2026, 9, 10)
+    obs = collect_observations(RAW, CO, spy, date(2026, 9, 1), end, ["hyd-banjara", "dubai-karama"])
+    assert max(asked) == end - timedelta(days=1) and all(o.day < end for o in obs)
+    assert len(obs) == 2 * 9
+
+
+def test_shocked_and_invalid_days_are_excluded_from_the_fit():
+    obs, end = synth()
+    base = fit_calibration(obs, end)
+    dirty = obs + [CalibrationObs("a", obs[0].day, 400.0, 9000.0, shocked=True),
+                   CalibrationObs("a", obs[1].day, 400.0, 0.0), CalibrationObs("a", obs[2].day, 0.0, 400.0)]
+    assert fit_calibration(dirty, end).to_dict()["outlet_bias"] == base.to_dict()["outlet_bias"]
+    with pytest.raises(ValueError, match="at least"):
+        fit_calibration(obs[:5], end)
+
+
+def test_roundtrip_through_dict():
+    obs, end = synth()
+    cal = fit_calibration(obs, end)
+    assert Calibration.from_dict(cal.to_dict()) == cal
+
+
+# ---- applying it ---------------------------------------------------------------------------------------------
+@pytest.fixture(scope="module")
+def real_cal():
+    obs = collect_observations(RAW, CO, ledger, TRAIN_START, TRAIN_END)
+    return fit_calibration(obs, TRAIN_END)
+
+
+def test_train_window_ends_before_the_evaluation_window(real_cal):
+    assert real_cal.train_end == TRAIN_END and real_cal.train_start == TRAIN_START
+    assert real_cal.n_obs > 400
+    assert not real_cal.in_sample(date(2026, 12, 1)) and real_cal.in_sample(date(2026, 11, 30))
+
+
+def test_calibrated_world_beats_uncalibrated_on_held_out_days(real_cal):
+    """Same backtest, same days, same stub; the only change is the calibration, fitted on days before Dec 1."""
+    start, days = date(2026, 12, 1), 14
+    before = run_backtest_detailed(CO, Database(":memory:"), start, days, world=RAW).scoreboard.row(T)
+    after = run_backtest_detailed(CO, Database(":memory:"), start, days, world=CalibratedWorld(RAW, real_cal)).scoreboard.row(T)
+    print(f"\nHELD-OUT {start}+{days}d n={after.sample_count}: stub {before.llm_mae}  world raw {before.world_mae} "
+          f"-> calibrated {after.world_mae}; win rate {before.world_win_rate} -> {after.world_win_rate}")
+    assert before.sample_count == after.sample_count > 50 and before.llm_mae == after.llm_mae  # same stub, same days
+    assert after.world_mae < before.world_mae - 3.0  # a clear, not marginal, improvement (measured: ~ -9)
+    assert after.world_win_rate > before.world_win_rate
+    # per-outlet: the worst outlet before (the one biased low) must not get worse
+    for o in ("hyd-gachibowli", "hyd-tolichowki", "hyd-kondapur"):
+        a = run_backtest_detailed(CO, Database(":memory:"), start, days, [o], world=RAW).scoreboard.row(T).world_mae
+        b = run_backtest_detailed(CO, Database(":memory:"), start, days, [o], world=CalibratedWorld(RAW, real_cal)).scoreboard.row(T).world_mae
+        assert b < a, (o, a, b)
+
+
+def test_interval_comes_from_residual_spread_and_covers_honestly(real_cal):
+    """p10/p90 = p50 * exp(-/+ 1.2816 sigma) with sigma fitted on the train residuals; on held-out days the share of
+    actuals inside [p10, p90] must be near the nominal 80% (the uncalibrated engine managed ~60%)."""
+    cw, hit, n = CalibratedWorld(RAW, real_cal), 0, 0
+    for k in range(14):
+        d = date(2026, 12, 1) + timedelta(days=k)
+        st = build_state_snapshot(CO, d, 1)
+        for o in ("hyd-banjara", "hyd-gachibowli", "hyd-tolichowki", "hyd-kondapur", "dubai-karama"):
+            a, shocked = ledger(o, d)
+            p = cw.simulate(SimDecision(decision_type=T, outlet_id=o), 1, st).prediction
+            s = real_cal.sigma(o)
+            assert p.outcomes["portions_p10"] == pytest.approx(p.outcomes["portions_p50"] * math.exp(-C.Z80 * s), rel=2e-3)
+            assert p.outcomes["portions_p90"] == pytest.approx(p.outcomes["portions_p50"] * math.exp(C.Z80 * s), rel=2e-3)
+            if not shocked:
+                hit += p.outcomes["portions_p10"] <= a <= p.outcomes["portions_p90"]
+                n += 1
+    assert 0.68 <= hit / n <= 0.90, hit / n
+
+
+def test_confidence_is_derived_from_residual_spread_not_a_constant(real_cal):
+    st = build_state_snapshot(CO, date(2026, 12, 3), 1)
+    dec = SimDecision(decision_type=T, outlet_id="hyd-banjara")
+    conf = lambda cal: CalibratedWorld(RAW, cal).simulate(dec, 1, st).prediction.confidence  # noqa: E731
+    wide = Calibration.from_dict({**real_cal.to_dict(), "outlet_sigma": {k: v * 2 for k, v in real_cal.outlet_sigma.items()}})
+    tight = Calibration.from_dict({**real_cal.to_dict(), "outlet_sigma": {k: v * 0.5 for k, v in real_cal.outlet_sigma.items()}})
+    assert conf(tight) > conf(real_cal) > conf(wide) >= 0.0
+    assert len({round(conf(real_cal), 3), round(conf(tight), 3), round(conf(wide), 3)}) == 3
+
+
+def test_calibrated_prediction_is_labelled_and_internally_consistent(real_cal):
+    st = build_state_snapshot(CO, date(2026, 12, 4), 1)
+    dec = SimDecision(decision_type=T, outlet_id="hyd-gachibowli")
+    raw = RAW.simulate(dec, 1, st).prediction
+    res = CalibratedWorld(RAW, real_cal).simulate(dec, 1, st)
+    p = res.prediction
+    f = real_cal.factor("hyd-gachibowli", date(2026, 12, 4))
+    assert p.outcomes["portions_p50"] == pytest.approx(raw.outcomes["portions_p50"] * f, abs=0.06)
+    assert p.outcomes["portions_p10"] < p.outcomes["portions_p50"] < p.outcomes["portions_p90"]
+    assert any("CALIBRATED" in a for a in p.assumptions) and not any("IN-SAMPLE" in a for a in p.assumptions)
+    assert "calibrated" in p.rationale and p.source == raw.source and 0.0 <= p.confidence <= 1.0
+    assert sum(s["portions_p50"] for s in res.segments.values()) == pytest.approx(
+        sum(s["portions_p50"] for s in RAW.simulate(dec, 1, st).segments.values()) * f, rel=0.02)
+    # a prep knob drives stockout/waste with the calibrated distribution: more prep -> fewer stockouts, more waste
+    hi = CalibratedWorld(RAW, real_cal).simulate(dec.model_copy(update={"knobs": {"prep_portions": p.outcomes["portions_p90"]}}), 1, st).prediction.outcomes
+    lo = CalibratedWorld(RAW, real_cal).simulate(dec.model_copy(update={"knobs": {"prep_portions": p.outcomes["portions_p10"]}}), 1, st).prediction.outcomes
+    assert hi["stockout_prob"] < lo["stockout_prob"] and hi["waste_kg_if_prep_p50"] > lo["waste_kg_if_prep_p50"]
+    assert hi["stockout_prob"] == pytest.approx(0.10, abs=0.03) and lo["stockout_prob"] == pytest.approx(0.90, abs=0.03)
+    # a day inside the training window is tagged, not silently trusted
+    early = CalibratedWorld(RAW, real_cal).simulate(dec, 1, build_state_snapshot(CO, date(2026, 11, 20), 1)).prediction
+    assert any("IN-SAMPLE" in a for a in early.assumptions)
+
+
+def test_other_decision_types_pass_through_untouched(real_cal):
+    st = build_state_snapshot(CO, date(2026, 12, 4), 1)
+    dec = SimDecision(decision_type="price.change", outlet_id="hyd-banjara", knobs={"item_index": 0.0, "price_delta_pct": 5.0})
+    a, b = RAW.simulate(dec, 1, st), CalibratedWorld(RAW, real_cal).simulate(dec, 1, st)
+    assert a.prediction.outcomes == b.prediction.outcomes and a.prediction.confidence == b.prediction.confidence
+
+
+def test_calibration_module_does_not_touch_ground_truth():
+    src = C.__file__
+    text = open(src).read()
+    assert "import mycelium.groundtruth" not in text and "from mycelium.groundtruth" not in text
+    assert "from ..groundtruth" not in text and "import groundtruth" not in text

@@ -1,4 +1,4 @@
-import type { BusEvent, CostSummary, DecisionDetail, DecisionRecord, Forecast, MemoryCard, OrgData } from "./types";
+import type { BusEvent, ConveneBody, CouncilSession, CostSummary, DecisionDetail, DecisionRecord, EvolutionRecord, Forecast, MemoryCard, OrgData, Scoreboard, WhatIfBody, WhatIfResult } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -32,6 +32,14 @@ export const api = {
     post(`/api/cells/${cellId}/dial`, { capability, level, reason }),
   seedWeek: () => post<{ ingested: number }>("/api/demo/seed-week", {}),
   reconcile: () => post<DecisionRecord[]>("/api/tasks", { kind: "payout.weekly_reconcile" }),
+  evolution: () => req<EvolutionRecord[]>("/api/evolution"),
+  approveEvolution: (id: string) => post<EvolutionRecord>(`/api/evolution/${id}/approve`),
+  revertEvolution: (id: string, reason: string) => post<EvolutionRecord>(`/api/evolution/${id}/revert`, { reason }),
+  scoreboard: () => req<Scoreboard>("/api/referee/scoreboard"),
+  backtest: (days: number) => post<Scoreboard>("/api/referee/backtest", { days }),
+  council: () => req<CouncilSession[]>("/api/council"),
+  convene: (body: ConveneBody) => post<{ session: CouncilSession | null }>("/api/council", body),
+  whatif: (body: WhatIfBody) => post<WhatIfResult>("/api/whatif", body),
   /** 200 -> forecast, 404/anything else -> null (card hidden). */
   forecast: async (): Promise<Forecast | null> => {
     try { return await req<Forecast>("/api/forecast"); } catch { return null; }

@@ -9,6 +9,10 @@ import { Ledger } from "./Ledger";
 import { DetailPanel } from "./DetailPanel";
 import { ForecastCard } from "./ForecastCard";
 import { Timeline } from "./Timeline";
+import { EvolutionPanel } from "./EvolutionPanel";
+import { ScoreboardCard } from "./Scoreboard";
+import { WhatIfCard } from "./WhatIf";
+import { CouncilCard } from "./Council";
 
 const POLL_MS = 3000;
 const USE_MOCK = new URLSearchParams(location.search).has("mock");
@@ -38,6 +42,10 @@ export default function App() {
   const costs = usePoll(api.costs, POLL_MS);
   const decisions = usePoll(api.decisions, POLL_MS);
   const forecast = usePoll(api.forecast, POLL_MS * 2);
+  const evolution = usePoll(api.evolution, POLL_MS);
+  const council = usePoll(api.council, POLL_MS);
+  const [convening, setConvening] = useState(false);
+  const scoreboard = usePoll(api.scoreboard, POLL_MS * 4);
 
   // events: incremental fetch by seq, newest first
   const [events, setEvents] = useState<BusEvent[]>();
@@ -86,10 +94,14 @@ export default function App() {
   const [busyAction, setBusyAction] = useState<"seed" | "reconcile" | null>(null);
   const [dialAsk, setDialAsk] = useState<{ cell: Cell; cap: string; level: DialName } | null>(null);
   const [rejectAsk, setRejectAsk] = useState<string | null>(null);
+  const [evoSel, setEvoSel] = useState<string | null>(null);
+  const [revertAsk, setRevertAsk] = useState<string | null>(null);
+  const [evoBusy, setEvoBusy] = useState(false);
+  const [backtesting, setBacktesting] = useState(false);
 
   const refreshAll = useCallback(() => {
-    org.reload(); costs.reload(); decisions.reload(); void pullEvents(); setDetailKey((k) => k + 1);
-  }, [org, costs, decisions, pullEvents]);
+    org.reload(); costs.reload(); decisions.reload(); evolution.reload(); scoreboard.reload(); council.reload(); void pullEvents(); setDetailKey((k) => k + 1);
+  }, [org, costs, decisions, evolution, scoreboard, council, pullEvents]);
 
   const run = async (label: string, fn: () => Promise<string | void>) => {
     try { const msg = await fn(); toast(msg || label); } catch (e) { toast(`${label} failed: ${e instanceof Error ? e.message : e}`, "err"); }
@@ -107,6 +119,30 @@ export default function App() {
     const a = dialAsk!;
     setDialAsk(null);
     await run(`${a.cap} → ${a.level.toLowerCase()}`, async () => { await api.dial(a.cell.id, a.cap, a.level, reason); });
+  };
+  const onApproveEvo = async (id: string) => { setEvoBusy(true); await run("Approved", async () => { await api.approveEvolution(id); return "Restructure approved and applied"; }); setEvoBusy(false); };
+  const doRevertEvo = async (reason: string) => {
+    const id = revertAsk!;
+    setRevertAsk(null); setEvoBusy(true);
+    await run("Reverted", async () => { await api.revertEvolution(id, reason); return "Split reverted: the specialists merged back"; });
+    setEvoBusy(false);
+  };
+  const convene = async (outlet: string, item: string, pct: number) => {
+    setConvening(true);
+    await run("Council", async () => {
+      const r = await api.convene({ outlet_id: outlet, item, price_delta_pct: pct });
+      return r.session ? "Council resolved: decision is pending your approval" : "Council convened";
+    });
+    setConvening(false);
+  };
+  const backtest = async () => {
+    setBacktesting(true);
+    await run("Backtest", async () => {
+      const r = await api.backtest(14);
+      const n = r.run?.n_scored, fresh = r.run?.n_new;
+      return `Backtest done${typeof n === "number" ? `: ${n} days scored${typeof fresh === "number" ? `, ${fresh} new` : ""}` : ""}`;
+    });
+    setBacktesting(false);
   };
   const seed = async () => { setBusyAction("seed"); await run("Seeded", async () => { const r = await api.seedWeek(); return `Loaded synthetic week (${r.ingested} items)`; }); setBusyAction(null); };
   const reconcile = async () => {
@@ -147,14 +183,22 @@ export default function App() {
         <div className="col-main">
           <Ledger decisions={decisions.data} error={decisions.error} cells={cells} lines={lines} selected={selected} busyId={busyId}
             onSelect={setSelected} onApprove={(id) => void onApprove(id)} onReject={setRejectAsk} />
-          <Timeline events={events} cells={cells} error={evError} onOpenDecision={setSelected} />
+          <ScoreboardCard data={scoreboard.data} error={scoreboard.error} running={backtesting} onRun={() => void backtest()} />
+          <WhatIfCard org={org.data} />
+          <CouncilCard sessions={council.data} error={council.error} cells={cells} busy={convening} onConvene={(o, i, p) => void convene(o, i, p)} onOpenDecision={setSelected}
+            partitions={(org.data?.partitions ?? []).filter((p) => p.kind === "branch" && p.id.startsWith("branch:hyd-")).map((p) => p.id.slice(7))} />
+          <Timeline events={events} cells={cells} error={evError} onOpenDecision={setSelected} onOpenEvolution={setEvoSel} />
         </div>
         <div className="col-side">
-          <OrgGraph org={org.data} error={org.error} onDial={(cell, cap, level) => setDialAsk({ cell, cap, level })} />
+          <OrgGraph org={org.data} error={org.error} onDial={(cell, cap, level) => setDialAsk({ cell, cap, level })} evolution={evolution.data} onOpenEvolution={setEvoSel} />
           {live && <ForecastCard forecast={live} mock={!forecast.data} onOpen={setSelected} />}
         </div>
       </main>
 
+      {evoSel && (
+        <EvolutionPanel rec={evolution.data?.find((r) => r.id === evoSel)} cells={cells} decisions={decisions.data} busy={evoBusy} blocked={!!selected || !!revertAsk}
+          onClose={() => setEvoSel(null)} onApprove={(id) => void onApproveEvo(id)} onRevert={setRevertAsk} onOpenDecision={setSelected} />
+      )}
       {selected && (
         <DetailPanel id={selected} lines={lines} refreshKey={detailKey} busy={busyId === selected}
           onClose={() => setSelected(null)} onApprove={(id) => void onApprove(id)} onReject={setRejectAsk} />
@@ -162,6 +206,10 @@ export default function App() {
       {dialAsk && (
         <ReasonDialog title={`Set ${dialAsk.cap} to ${dialAsk.level.toLowerCase()}`} confirmLabel="Set dial" onCancel={() => setDialAsk(null)} onConfirm={doDial}
           body={<p><b>{dialAsk.cell.name}</b> goes from <b>{["suggest", "approve", "auto"][dialAsk.cell.autonomy[dialAsk.cap] ?? 0]}</b> to <b>{dialAsk.level.toLowerCase()}</b>.</p>} />
+      )}
+      {revertAsk && (
+        <ReasonDialog title="Revert this split" tone="danger" confirmLabel="Revert" onCancel={() => setRevertAsk(null)} onConfirm={doRevertEvo}
+          body={<p>The specialists merge back into their parent. This is logged as its own record. <code>{revertAsk}</code></p>} />
       )}
       {rejectAsk && (
         <ReasonDialog title="Reject this decision" tone="danger" confirmLabel="Reject" onCancel={() => setRejectAsk(null)} onConfirm={doReject}
