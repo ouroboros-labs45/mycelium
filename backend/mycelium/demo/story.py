@@ -23,6 +23,7 @@ STEPS: list[tuple[str, str]] = [
     ("udhaar", "Udhaar reviews catering credit (family clients are never chased: human-touch line)"),
     ("ratings", "Ratings Sleuth finds why ratings dropped at two branches"),
     ("council", "Council debates: +25% on chicken dum at Banjara?"),
+    ("dubai_vat", "Dubai Compliance drafts the UAE VAT return from UAE-only data (the accountant files it)"),
     ("federate", "Dubai data must stay in the UAE: blocked decisions make the organism propose a local Dubai cell"),
 ]
 
@@ -81,6 +82,13 @@ async def _run_step(org, step: str) -> str:
         causes = [f"{r.proposed_action.params['branch_id']}: {r.proposed_action.params['theme']}" for r in recs
                   if r.proposed_action.kind == "ratings.root_cause_report"]
         return "root causes: " + (", ".join(causes) or "none")
+    if step == "dubai_vat":
+        from ..synth.dubai import generate_dubai_quarter, to_memory_items as dubai_items
+        org.ingest(dubai_items(generate_dubai_quarter(), cid))
+        recs = await org.submit(Task(id=new_id("task"), company_id=cid, kind="compliance.vat_return",
+                                     payload={"quarter": "2026-Q4"}))
+        fixes = sum(1 for r in recs if r.proposed_action.capability == "compliance.fix_issue")
+        return f"VAT return drafted (waits for the accountant), {fixes} data issues flagged"
     if step == "federate":
         from .federation import run_federation
         denied, fed, _ = await run_federation(org)

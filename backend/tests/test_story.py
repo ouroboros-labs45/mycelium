@@ -7,7 +7,7 @@ def test_story_runs_every_step_and_is_idempotent(tmp_path):
     db = tmp_path / "s.db"
     with TestClient(create_app(db)) as c:
         steps = c.post("/api/demo/story").json()["steps"]
-        assert [s["ok"] for s in steps] == [True] * 10, steps
+        assert [s["ok"] for s in steps] == [True] * 11, steps
         assert not any(s["skipped"] for s in steps)
         n_dec = len(c.get("/api/decisions").json())
         assert any(e["type"] == "cell.split" for e in c.get("/api/events?limit=100000").json())

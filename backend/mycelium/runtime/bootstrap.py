@@ -41,4 +41,8 @@ def bootstrap(config: CompanyConfig, db_path: str | Path = ":memory:", *, sim_st
     if org.cell_by_kind("ratings_sleuth") is None:
         org.spawn_cell("ratings_sleuth", name="Ratings Sleuth", role=CellRole.WORKER, partition_id="dept:customer",
                        parent_id=orch.id, cell_id="cell_ratings_sleuth", capabilities=["ratings.report", "ratings.reply"])
+    if "cell_dubai_compliance" not in org.cells:
+        org.spawn_cell("dubai_compliance", name="Dubai Compliance", role=CellRole.WORKER,
+                       partition_id="branch:dubai-karama", parent_id=orch.id, cell_id="cell_dubai_compliance",
+                       capabilities=["compliance.vat_return", "compliance.fix_issue"])
     return org

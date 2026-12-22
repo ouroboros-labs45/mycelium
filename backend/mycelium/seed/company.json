@@ -42,7 +42,8 @@
     "procurement.counter_offer": 0,
     "pricing.change_price": 0,
     "udhaar.send_reminder": 1, "udhaar.hold_credit": 1, "udhaar.summary": 2,
-    "ratings.report": 2, "ratings.reply": 1
+    "ratings.report": 2, "ratings.reply": 1,
+    "compliance.vat_return": 0, "compliance.fix_issue": 1
   },
   "fx_to_inr": {"AED": 23.0}
 }
