@@ -24,6 +24,7 @@ class StubMeko:
         self.datapacks: dict[str, str] = {}  # id -> name
         self.memories: dict[str, dict[str, dict[str, Any]]] = {}  # dp -> memory id -> record
         self.calls: list[tuple[str, str]] = []
+        self.documents: dict[str, str] = {}  # upload key -> text
         self._tick = 0
         self._fail_first = dict(fail_first or {})  # "METHOD path-prefix" -> remaining 503s
 
@@ -64,9 +65,34 @@ class StubMeko:
                 del self.memories[dp][parts[1]]
                 return _ok({"id": parts[1]})
             return 404, "memory not found"
+        if len(parts) == 4 and parts[0] == "datapacks" and parts[2] == "knowledge-bases":
+            dp = parts[1]
+            if parts[3] == "upload-url" and method == "POST":
+                key = f"{dp}/{body['content_hash']}/{body['filename']}"
+                if key in self.documents:
+                    return _ok({"url": "", "key": key, "already_uploaded": True})
+                return _ok({"url": f"stub://upload/{key}", "key": key, "fields": {"key": key},
+                            "already_uploaded": False})
+            if parts[3] == "document-status" and method == "GET":
+                return _ok({"state": "completed"})
         return 404, f"unrouted {method} {path}"
 
+    def upload(self, url: str, fields: dict[str, str], filename: str, data: bytes) -> None:
+        self.documents[fields["key"]] = data.decode()
+
+    def _search_documents(self, dp: str, body: dict[str, Any]) -> tuple[int, Any]:
+        """One chunk per ``##`` section, ranked by shared words."""
+        q_terms = set(tokenize(body.get("query", "")))
+        chunks = [f"Section: doc > {section.strip()}"
+                  for key, text in self.documents.items() if key.startswith(dp + "/")
+                  for section in text.split("\n## ")[1:]]
+        chunks.sort(key=lambda c: -len(q_terms & set(tokenize(c))))
+        return _ok({"results": {"knowledge_base": [{"chunk_text": c} for c in chunks[: body.get("limit", 3)]],
+                                "memory": []}})
+
     def _search(self, dp: str, body: dict[str, Any]) -> tuple[int, Any]:
+        if body.get("force_source") == "knowledge_base":
+            return self._search_documents(dp, body)
         q_terms = set(tokenize(body.get("query", "")))
         filters = body.get("filters") if self.honor_filters else None
         hits = []

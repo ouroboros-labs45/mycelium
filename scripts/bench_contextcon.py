@@ -57,6 +57,8 @@ def worker(db_path: str) -> dict:
     def call(self, method, path, body=None):
         if method == "POST" and path.endswith("/memories"):
             meko["memories_written"] += 1
+        elif method == "POST" and path.endswith("/search") and (body or {}).get("force_source") == "knowledge_base":
+            meko["knowledge_searches"] += 1
         elif method == "POST" and path.endswith("/search"):
             meko["semantic_searches"] += 1
         return real_call(self, method, path, body)
@@ -215,6 +217,8 @@ def render(results: dict[tuple[str, str], dict], notes: list[str], seed_rows: li
             ("Reconciler precision", lambda r: fmt(r["precision"])),
             ("Reconciler recall", lambda r: f"{fmt(r['recall'])} ({r['true_positives']}/{r['expected']})"),
             ("Memories written to Meko", lambda r: fmt(r["meko"].get("memories_written")) if r["meko"] else "-"),
+            ("Knowledge-base searches in Meko (contract clauses)",
+             lambda r: fmt(r["meko"].get("knowledge_searches", 0)) if r["meko"] else "-"),
             ("Semantic searches in Meko", lambda r: fmt(r["meko"].get("semantic_searches", 0)) if r["meko"] else "-"),
             ("Listings served by our sidecar",
              lambda r: fmt(r["meko"].get("listings_served_by_sidecar", 0)) if r["meko"] else "-"),

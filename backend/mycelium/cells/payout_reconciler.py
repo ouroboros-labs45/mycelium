@@ -19,6 +19,7 @@ from ..contracts.cell import Task
 from ..contracts.common import Currency, Money, Residency, new_id
 from ..contracts.decision import DecisionRecord, Outcome, OutcomeSource, ProposedAction
 from ..contracts.hivemind import MemoryItem, Modality
+from ..kb import cite
 from ..domain.platform_terms import CANCEL_COMPENSATION_SHARE, COMMISSION_RATE, PLATFORM_FAULT_REASONS, PLATFORMS, q2
 from .base import BaseCell
 
@@ -113,6 +114,7 @@ class PayoutReconciler(BaseCell):
                 orders_by_branch[o["branch_id"]][o["order_id"]] = o
 
         out: list[DecisionRecord] = []
+        cited: dict[tuple[str, tuple[str, ...]], list[dict]] = {}  # one lookup per platform and set of finding kinds
         for item in sorted(stmts, key=lambda i: i.metadata.get("statement_id", i.id)):
             stmt = json.loads(item.content)
             branch = stmt["branch_id"]
@@ -164,16 +166,23 @@ class PayoutReconciler(BaseCell):
             out.append(recon)
             if not findings:
                 continue
+            key = (stmt["platform"], tuple(kinds))
+            if key not in cited:
+                cited[key] = cite(hm, me.partition_id, stmt["platform"], kinds)
+            clauses = cited[key]
+            draft = dispute_text(stmt, findings, total) + "\n\nTerms relied on:\n" + "\n".join(
+                f"- [{c['clause']}] {c['text']}" for c in clauses)
             out.append(DecisionRecord(
                 id=new_id("dec"), company_id=me.company_id, cell_id=me.id, partition_id=partition,
                 decision_type="payout.dispute", capability="payout.raise_dispute",
                 proposed_action=ProposedAction(
                     kind="payout.raise_dispute", capability="payout.raise_dispute",
                     params={"statement_id": stmt["statement_id"], "platform": stmt["platform"],
-                            "order_ids": [f["order_id"] for f in findings], "report_memory_id": report_id},
+                            "order_ids": [f["order_id"] for f in findings], "report_memory_id": report_id,
+                            "cited_clauses": [{"clause": c["clause"], "found_by": c["found_by"]} for c in clauses]},
                     amount=Money(amount=total, currency=Currency.INR), target_partition=partition,
                     external_facing=True, reversible=True, tags=["platform_dispute"],
-                    draft=dispute_text(stmt, findings, total)),
+                    draft=draft),
                 rationale=(f"{stmt['platform'].title()} owes {branch} INR {total:,.2f} across {len(findings)} "
                            f"orders. Raising a dispute recovers it in the next settlement."),
                 evidence_memory_ids=[*evidence, report_id],

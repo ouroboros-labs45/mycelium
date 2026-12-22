@@ -29,6 +29,7 @@ and are never logged.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sqlite3
@@ -37,11 +38,13 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from typing import Any, Callable
 
 from .meko import MekoRecord, tokenize
 
 Request = Callable[[str, str, "dict[str, Any] | None"], "tuple[int, Any]"]
+Upload = Callable[[str, "dict[str, str]", str, bytes], None]
 
 DEFAULT_URL = "http://127.0.0.1:7777"
 _RETRY_STATUSES = frozenset({429, 502, 503, 504})
@@ -113,6 +116,27 @@ def _urllib_request(base_url: str, token: str, timeout: float) -> Request:
     return call
 
 
+def _urllib_upload(base_url: str, timeout: float) -> Upload:
+    """Send a file to the one-time link Meko hands out. The link's ticket is the credential: no token goes with it."""
+
+    def send(url: str, fields: dict[str, str], filename: str, data: bytes) -> None:
+        if urllib.parse.urlsplit(url).netloc != urllib.parse.urlsplit(base_url).netloc:
+            raise MekoError(0, "Meko offered an upload link on another host; not sending the file")
+        boundary = uuid.uuid4().hex
+        body = b"".join(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+                        for k, v in fields.items())
+        body += (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+                 "Content-Type: text/markdown\r\n\r\n").encode() + data + f"\r\n--{boundary}--\r\n".encode()
+        req = urllib.request.Request(url, data=body, method="POST",
+                                     headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+        try:
+            urllib.request.urlopen(req, timeout=timeout).close()
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            raise MekoError(getattr(e, "code", 0), f"upload failed: {e}") from None
+
+    return send
+
+
 def _matches(metadata: dict[str, Any], filters: dict[str, Any] | None) -> bool:
     """Same semantics as the in-memory fake: scalar equality, or any-of for lists/tuples/sets."""
     if not filters:
@@ -144,6 +168,7 @@ class MekoLocalClient:
         sidecar_path: str = ":memory:",
         agent_id: str = "mycelium",
         request: Request | None = None,
+        upload: Upload | None = None,
         send_filters: bool = True,
         min_score: float = 0.2,
         timeout: float = 60.0,
@@ -157,6 +182,8 @@ class MekoLocalClient:
                 raise MekoError(0, "no Meko token: pass token= or set MEKO_TOKEN (see `meko token`)")
             request = _urllib_request(base_url, token, timeout)
         self._request = request
+        self._upload = upload or _urllib_upload(base_url, timeout)
+        self._documents: set[tuple[str, str]] = set()  # (namespace, sha256) already indexed
         self.agent_id = agent_id
         self.send_filters = send_filters
         # Meko returns loosely related memories too. Measured on Meko Local 1.20261215.0: relevant hits
@@ -362,6 +389,35 @@ class MekoLocalClient:
         with self._lock:
             rows = self._db.execute(sql + " ORDER BY seq", args).fetchall()
         return list(dict.fromkeys(r[0] for r in rows))
+
+    # ------------------------------------------------------------------ knowledge base
+
+    def kb_add(self, namespace: str, filename: str, data: bytes, *, wait: float = 60.0) -> None:
+        """Upload a document to the datapack's knowledge base and wait until it is searchable. Meko stores the
+        same bytes once, so asking again is cheap."""
+        digest = hashlib.sha256(data).hexdigest()
+        if (namespace, digest) in self._documents:
+            return
+        base = f"/datapacks/{self._datapack(namespace)}/knowledge-bases"
+        offer = self._call("POST", f"{base}/upload-url",
+                           {"filename": filename, "size": len(data), "content_hash": digest, "client": self.agent_id})
+        if not offer.get("already_uploaded"):
+            self._upload(offer["url"], offer.get("fields") or {}, filename, data)
+        status = f"{base}/document-status?document_key={urllib.parse.quote(offer['key'], safe='')}"
+        deadline = time.monotonic() + wait
+        while (state := self._call("GET", status).get("state")) != "completed":
+            if state == "failed" or time.monotonic() > deadline:
+                raise MekoError(0, f"knowledge base could not index {filename}: {state}")
+            time.sleep(0.2)
+        self._documents.add((namespace, digest))
+
+    def kb_search(self, namespace: str, query: str, *, limit: int = 3) -> list[str]:
+        """The best-matching chunks of the datapack's documents, best first."""
+        data = self._call("POST", f"/datapacks/{self._datapack(namespace)}/search",
+                          {"query": query, "force_source": "knowledge_base", "limit": limit,
+                           "agent_id": self.agent_id, "conversation_id": ""}) or {}
+        hits = ((data.get("results") or {}).get("knowledge_base")) or []
+        return [h["chunk_text"] for h in hits[:limit] if h.get("chunk_text")]
 
     # ------------------------------------------------------------------ diagnostics
 
