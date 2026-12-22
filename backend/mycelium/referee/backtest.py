@@ -54,6 +54,22 @@ def _has_observed_weather(truth, outlet: str, day: date) -> bool:
     return bool(feed.get("weather.tmax_c", location_of_outlet(outlet), day, day))
 
 
+def sales_history(outlet_id: str, day: date, today: date, days: int = 28, truth=None) -> dict[date, float]:
+    """The owner's sales ledger for the ``days`` days that are already over (or ending) by ``today`` and before
+    ``day``. A forecast for a far-off day must not see sales that have not happened yet."""
+    truth = truth or HeldOutDemandGroundTruth()
+    decision = SimDecision(decision_type=DECISION_TYPE, outlet_id=outlet_id)
+    end = min(day - timedelta(days=1), today)
+    history: dict[date, float] = {}
+    for i in range(days):
+        d = end - timedelta(days=i)
+        try:
+            history[d] = truth.observe(decision, d).values["portions"]
+        except Exception:  # no observed series that day
+            continue
+    return history
+
+
 def run_backtest_detailed(company: CompanyConfig, db: Database, start_day: date, days: int = 28,
                           outlet_ids: list[str] | None = None, *, referee: SqliteReferee | None = None,
                           world=None, truth=None, baseline: NaiveBaseline | None = None, emit: Emit | None = None,

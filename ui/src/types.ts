@@ -55,6 +55,7 @@ export interface DecisionRecord {
   rationale: string;
   evidence_memory_ids: string[];
   routed_to: string;
+  route_rationale?: string;
   policy: PolicyVerdict | null;
   approval_status: ApprovalStatus;
   approved_by: string | null;
@@ -97,6 +98,13 @@ export interface Driver {
   driver: string; kind: string; location: string; day: string;
   value: number; unit: string; real: boolean; source_ref: string; label: string; used: boolean;
 }
+/** proposed_action.params.route on a prep decision. */
+export interface PrepRoute {
+  acted_by: "world" | "baseline_stub";
+  world_portions: number; baseline_portions: number | null;
+  world_win_rate: number | null; samples: number; needed_win_rate: number; needed_samples: number;
+}
+
 export interface Forecast {
   decision: DecisionRecord;
   prediction: {

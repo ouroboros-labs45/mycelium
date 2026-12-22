@@ -1,8 +1,9 @@
-"""Prep Forecaster: tomorrow's biryani prep per outlet, from the World Engine (not the LLM).
+"""Prep Forecaster: tomorrow's biryani prep per outlet, from whichever forecaster has earned it.
 
-The cell asks WorldEngine.simulate() for the demand distribution, then picks a prep quantity that
-trades waste against stock-outs (between p50 and p90), and asks the World Engine again what that prep
-costs. It proposes ``prep.set_quantities``. The seed config keeps that capability at SUGGEST, so the
+The cell asks both the World Engine and the baseline (a seasonal-naive STUB standing in for an LLM), and the
+Router picks from the Referee's scoreboard. World acting: a quantity between p50 and p90, trading waste
+against stock-outs. Baseline acting: its point estimate (it has no interval), with the World Engine logged in
+shadow. Either way the World Engine is asked what that prep risks. It proposes ``prep.set_quantities``. The seed config keeps that capability at SUGGEST, so the
 kitchen manager decides; the cell assists. Every driver value it used is written to Hivemind as evidence,
 REAL or ASSUMED, so the glass box can show exactly what the prediction stood on.
 """
@@ -14,9 +15,13 @@ from datetime import date, timedelta
 
 from ..contracts.cell import Task
 from ..contracts.common import Residency, new_id
-from ..contracts.decision import DecisionRecord, ProposedAction, RoutedTo
+from ..contracts.decision import DecisionRecord, PredictionSource, ProposedAction, RoutedTo
 from ..contracts.hivemind import MemoryItem, Modality
 from ..contracts.world import SimDecision
+from ..referee import SqliteReferee
+from ..referee.backtest import sales_history
+from ..referee.baseline import NaiveBaseline
+from ..router import ScoreboardRouter
 from .base import BaseCell
 
 SAFETY = 0.5  # prep = p50 + SAFETY * (p90 - p50): biryani is cooked in batches, a stock-out loses the order
@@ -48,8 +53,18 @@ class PrepForecaster(BaseCell):
         world = _world(ctx)
         base = world.simulate(SimDecision(decision_type="prep.quantity", outlet_id=outlet), horizon, state)
         o = base.prediction.outcomes
-        prep = round(o["portions_p50"] + SAFETY * (o["portions_p90"] - o["portions_p50"]))
-        prep = min(prep, int(o.get("capacity_portions", prep)))
+        world_qty = round(o["portions_p50"] + SAFETY * (o["portions_p90"] - o["portions_p50"]))
+        history = sales_history(outlet, day, now.date())
+        baseline = NaiveBaseline().predict_prep(outlet, day, history) if history else None
+        board = SqliteReferee(ctx.org.db, me.company_id).scoreboard("prep.quantity")
+        router = ScoreboardRouter(kv=ctx.org.kv, company_id=me.company_id)
+        route = router.route("prep.quantity", baseline, base.prediction, board)
+        world_acts = route.selected == PredictionSource.WORLD
+        capacity = int(o.get("capacity_portions", 10**9))
+        world_qty = min(world_qty, capacity)
+        baseline_qty = None if baseline is None else min(round(baseline.outcomes["portions_p50"]), capacity)
+        prep = world_qty if world_acts else baseline_qty
+        row = board.row("prep.quantity")
         sim = world.simulate(SimDecision(decision_type="prep.quantity", outlet_id=outlet,
                                          knobs={"prep_portions": float(prep)}), horizon, state)
         ctx.record_cost(model="world-engine-v0", purpose="prep.simulate")  # sim runs, zero LLM tokens
@@ -68,21 +83,32 @@ class PrepForecaster(BaseCell):
 
         p = sim.prediction
         so = p.outcomes
-        rationale = (f"World Engine ({sim.n_samples} runs, confidence {p.confidence:.0%}) expects "
-                     f"{o['portions_p50']:.0f} portions at {outlet} on {day} (p10 {o['portions_p10']:.0f}, "
-                     f"p90 {o['portions_p90']:.0f}). Prepping {prep} keeps the stock-out risk at "
-                     f"{so.get('stockout_prob', 0):.0%} for ~{so.get('waste_kg_if_prep_p50', 0):.1f} kg expected waste.")
+        demand = (f"{o['portions_p50']:.0f} portions at {outlet} on {day} (p10 {o['portions_p10']:.0f}, "
+                  f"p90 {o['portions_p90']:.0f})")
+        risk = (f"stock-out risk at {so.get('stockout_prob', 0):.0%} for "
+                f"~{so.get('waste_kg_if_prep_p50', 0):.1f} kg expected waste")
+        if world_acts:
+            rationale = (f"World Engine ({sim.n_samples} runs, confidence {p.confidence:.0%}) expects {demand}. "
+                         f"Prepping {prep} keeps the {risk}.")
+        else:
+            rationale = (f"Baseline acted (stub): prep {prep}. World Engine, in shadow, would prep {world_qty}: it "
+                         f"expects {demand} and puts the {risk} at {prep}.")
+        routing = {"acted_by": "world" if world_acts else "baseline_stub", "world_portions": world_qty,
+                   "baseline_portions": baseline_qty, "world_win_rate": row.world_win_rate if row else None,
+                   "samples": row.sample_count if row else 0, "needed_win_rate": router.params.promote_min_win_rate,
+                   "needed_samples": router.params.promote_min_samples}
         rec = DecisionRecord(
             id=new_id("dec"), company_id=me.company_id, cell_id=me.id, partition_id=part,
             decision_type="prep.quantity", capability="prep.set_quantities",
             proposed_action=ProposedAction(
                 kind="prep.set_quantities", capability="prep.set_quantities",
                 params={"outlet_id": outlet, "day": day.isoformat(), "biryani_portions": prep,
-                        "simulation_id": sim.id, "driver_snapshot_memory_id": snap_id},
+                        "simulation_id": sim.id, "driver_snapshot_memory_id": snap_id, "route": routing},
                 target_partition=part, tags=["kitchen"],
                 draft=f"Kitchen note for {outlet}, {day}: prep {prep} biryani portions."),
             rationale=rationale, evidence_memory_ids=[snap_id],
-            world_prediction=p, routed_to=RoutedTo.WORLD,
+            llm_prediction=baseline, world_prediction=p,
+            routed_to=RoutedTo.WORLD if world_acts else RoutedTo.SHADOW, route_rationale=route.rationale,
             reward_estimate={"waste": -float(so.get("waste_kg_if_prep_p50", 0.0)),
                              "customer": -float(so.get("stockout_prob", 0.0))},
             created_at=now)

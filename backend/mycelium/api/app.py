@@ -239,7 +239,8 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
                 if r.world_prediction and (outlet_id is None or r.proposed_action.params.get("outlet_id") == outlet_id)]
         if not recs:
             raise HTTPException(404, "no forecast yet: POST /api/tasks {kind: prep.forecast}")
-        rec = max(recs, key=lambda r: r.created_at)
+        # a blocked forecast (e.g. the India cell asking about Dubai) set no prep: show it only if it is all there is
+        rec = max(recs, key=lambda r: (r.approval_status.value != "denied", r.created_at))
         drivers = []
         snap_id = rec.proposed_action.params.get("driver_snapshot_memory_id")
         if snap_id:

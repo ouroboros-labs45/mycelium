@@ -2,7 +2,7 @@
 picks one from the Referee's scoreboard, and past head-to-heads are listed with the real outcome."""
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 from typing import Callable
 
 from fastapi import APIRouter, HTTPException
@@ -11,6 +11,7 @@ from ..contracts import SimDecision
 from ..drivers.state import build_state_snapshot
 from ..groundtruth import HeldOutDemandGroundTruth
 from ..referee import SqliteReferee
+from ..referee.backtest import sales_history
 from ..referee.baseline import NaiveBaseline
 from ..router import ScoreboardRouter
 from ..world import SegmentDemandWorld
@@ -35,13 +36,7 @@ def make_router(get_org: Callable) -> APIRouter:
         world = getattr(org, "world", None) or SegmentDemandWorld(n_samples=500, seed=7)
         decision = SimDecision(decision_type=DECISION_TYPE, outlet_id=outlet_id)
         sim = world.simulate(decision, 1, build_state_snapshot(org.config, day, 1)).prediction
-        history = {}
-        for i in range(1, HISTORY_DAYS + 1):
-            d = day - timedelta(days=i)
-            try:
-                history[d] = truth.observe(decision, d).values["portions"]
-            except Exception:  # no observed series that day
-                continue
+        history = sales_history(outlet_id, day, org.clock.now().date(), HISTORY_DAYS, truth)
         llm = NaiveBaseline().predict_prep(outlet_id, day, history)
         board = SqliteReferee(org.db, org.config.id).scoreboard(DECISION_TYPE)
         r = ScoreboardRouter(kv=org.kv, company_id=org.config.id)
@@ -52,7 +47,7 @@ def make_router(get_org: Callable) -> APIRouter:
                 "llm": _pred_view(llm), "world": _pred_view(sim), "route": route.model_dump(mode="json"),
                 "scoreboard_row": row.model_dump(mode="json") if row else None,
                 "params": r.params.model_dump(mode="json"),
-                "note": "LLM side is a STUB baseline until real LLM calls are enabled"}
+                "note": "The baseline is a seasonal-naive STUB, not an LLM, until real LLM calls are enabled"}
 
     @router.get("/modes")
     def modes():
