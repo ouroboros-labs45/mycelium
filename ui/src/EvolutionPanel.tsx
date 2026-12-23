@@ -5,7 +5,7 @@ import { Chip, Empty, StatusChip } from "./ui";
 
 export const EVO_LABEL: Record<string, string> = {
   "cell.split": "SPLIT", "cell.merged": "MERGE", "cell.retired": "RETIRE", "cell.hibernated": "HIBERNATE", "cell.woken": "WAKE",
-  "control.federated": "FEDERATE",
+  "control.federated": "FEDERATE", "control.reclaimed": "RECLAIM", "org.fission": "FISSION",
 };
 export const evoLabel = (kind: string) => EVO_LABEL[kind] ?? kind.replace(/^cell\./, "").toUpperCase();
 export const evoTone = (status: string) => (status === "applied" ? "violet" : status === "proposed" ? "amber" : "neutral");

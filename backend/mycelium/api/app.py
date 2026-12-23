@@ -295,8 +295,9 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
     from .routes_council import make_router as council_router
     from .routes_router import make_router as router_router
     from .routes_memory_reads import memory_reads_router
+    from .routes_fission import make_router as fission_router  # v0.2: each route 404s unless MYCELIUM_FISSION=1
     for make in (evolution_router, referee_router, whatif_router, council_router, router_router,
-                 memory_reads_router):
+                 memory_reads_router, fission_router):
         app.include_router(make(org))
 
     if UI_DIST.is_dir():

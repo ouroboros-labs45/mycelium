@@ -11,6 +11,7 @@ import { DetailPanel } from "./DetailPanel";
 import { ForecastCard } from "./ForecastCard";
 import { Timeline } from "./Timeline";
 import { EvolutionPanel } from "./EvolutionPanel";
+import { FissionGate } from "./FissionPanel";
 import { ScoreboardCard } from "./Scoreboard";
 import { WhatIfCard } from "./WhatIf";
 import { CouncilCard } from "./Council";
@@ -288,6 +289,7 @@ export default function App() {
           <OrgGraph hl={hl} replayLabel={replaying ? `as of #${replaySeq}` : undefined} org={viewOrg} error={org.error} onDial={(cell, cap, level) => setDialAsk({ cell, cap, level })} evolution={evolution.data} onOpenEvolution={setEvoSel} />
           <MemoryTraces data={memoryReads.data} error={memoryReads.error} cells={cells} decisions={decisions.data} onOpenDecision={setSelected} />
           {isFood && live && <ForecastCard forecast={live} mock={!forecast.data} onOpen={setSelected} />}
+          <FissionGate />
         </div>
       </main>
 

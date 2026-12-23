@@ -30,6 +30,7 @@ class EvolutionKind(StrEnum):
     DELEGATE = "control.changed"  # dial up one step (kind stays control.changed; direction in ControlChange)
     RECLAIM = "control.reclaimed"
     FEDERATE = "control.federated"  # a branch gets its own local control + partition
+    ORG_FISSION = "org.fission"  # v0.2 additive: one org's Hivemind splits into two (docs/fission.md); owner-gated
 
 
 class EvolutionStatus(StrEnum):

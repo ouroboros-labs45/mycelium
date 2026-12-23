@@ -156,6 +156,11 @@ Evaluated once per window (`window_days`, default 7 sim days). All thresholds li
 - **FEDERATE (federate.v1)** a branch whose residency differs from its controller's (Dubai = UAE) or that
   has its own rule set gets a local cell in its partition, and control over that branch's capabilities
   moves to it (`control_changes` with from/to cell). Always needs the owner.
+- **FISSION (fission.v0, v0.2, behind `MYCELIUM_FISSION=1`)** one org's Hivemind divides into two independent
+  orgs (a family business splitting) by an explicit, auditable `FissionPlan` (docs/fission.md). Additive:
+  `EvolutionKind.ORG_FISSION = "org.fission"`. Always PROPOSED first, always owner-gated (`approved_by` must be
+  `"owner"`; a rule can never apply it); `evidence_memory_ids` = a capped sample of the items the owner is
+  deciding about. Nothing else in the contracts changes.
 
 Every applied record emits its event (`cell.split`, `cell.merged`, `control.changed`, …) with the record as
 payload, and is reversible (`revert` writes a new record with `reverts_id`). `metrics_after` is filled one

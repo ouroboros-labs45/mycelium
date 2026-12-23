@@ -143,6 +143,9 @@ class OrgEvolution:
         return rec
 
     async def apply(self, rec: EvolutionRecord) -> EvolutionRecord:
+        if rec.kind == EvolutionKind.ORG_FISSION:  # v0.2, behind MYCELIUM_FISSION=1; owner-gated (docs/fission.md)
+            from ..fission import service
+            return service.apply(self.org, rec)
         if rec.kind == EvolutionKind.FEDERATE:
             return self._apply_federate(rec)
         if rec.kind in (EvolutionKind.HIBERNATE, EvolutionKind.RETIRE):
