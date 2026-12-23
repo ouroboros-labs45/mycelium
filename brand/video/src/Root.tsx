@@ -1,6 +1,7 @@
 import React from "react";
 import { Composition } from "remotion";
 import { Sting } from "./Sting";
+import { DemoEdit, calcDemo } from "./Demo";
 import { LAYOUTS } from "./layouts";
 import { DURATION, FPS } from "./timeline.mjs";
 
@@ -12,6 +13,10 @@ const comps = [
 
 export const Root: React.FC = () => (
   <>
+    {["demo-3min", "demo-5min"].map((e) => (
+      <Composition key={e} id={`DemoEdit-${e}`} component={DemoEdit as any} durationInFrames={30} fps={FPS} width={1920} height={1080}
+        defaultProps={{ edit: e, bed: `bed-${e.slice(5)}` }} calculateMetadata={calcDemo as any} />
+    ))}
     {comps.map((c) => (
       <Composition
         key={c.id}

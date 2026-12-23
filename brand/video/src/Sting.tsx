@@ -15,7 +15,7 @@ const C = {
 const SERIF = K["font-display"], SANS = K["font-sans"], MONO = K["font-mono"];
 
 // ------------------------------------------------------------------ the m mark (brand/tools/wordmark.py MARK)
-const MARK_SEGS: Cubic[] = [
+export const MARK_SEGS: Cubic[] = [
   straight([9, 36], [9, 22]),
   [[9, 22], [9, 15], [23, 15], [23, 22]],
   straight([23, 22], [23, 36]),
@@ -81,7 +81,7 @@ function buildGeometry(L: Layout) {
 }
 
 // ------------------------------------------------------------------ fonts
-function useBrandFonts() {
+export function useBrandFonts() {
   const [handle] = useState(() => delayRender("brand fonts"));
   useEffect(() => {
     const face = (family: string, file: string, style = "normal", weight = "400") =>
@@ -133,7 +133,7 @@ const CharReveal: React.FC<{ lines: string[]; t: number; start: number; cps: num
 };
 
 // ------------------------------------------------------------------ the scene
-export const Sting: React.FC<{ layout: keyof typeof LAYOUTS }> = ({ layout }) => {
+export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> = ({ layout, audio = true }) => {
   useBrandFonts();
   const L = LAYOUTS[layout];
   const frame = useCurrentFrame();
@@ -241,7 +241,7 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS }> = ({ layout }) =>
 
   return (
     <AbsoluteFill style={{ background: C.bg, overflow: "hidden" }}>
-      <Html5Audio src={staticFile("audio/sting.wav")} />
+      {audio && <Html5Audio src={staticFile("audio/sting.wav")} />}
       <svg width={L.w} height={L.h} viewBox={`0 0 ${L.w} ${L.h}`} style={{ position: "absolute", inset: 0 }}>
         <defs>
           <radialGradient id="glow">

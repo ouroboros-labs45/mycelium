@@ -26,4 +26,7 @@ writeFileSync(
     `export const WORDMARK_CELL = { cx: ${c[1]}, cy: ${c[2]}, r: ${c[3]} };\n` +
     `export const WORDMARK_VIEWBOX = ${JSON.stringify(vb)} as const; // x y w h (includes 40u padding)\n`
 );
+// which optional drop-in files exist (face video, voice audio) -> src/generated/assets.json
+const have = (dir, ext) => { try { return readdirSync(join(root, "public", dir)).filter((f) => f.endsWith(ext)).map((f) => f.slice(0, -ext.length)); } catch { return []; } };
+writeFileSync(join(root, "src/generated/assets.json"), JSON.stringify({ face: have("face", ".mp4"), voice: have("voice", ".wav") }, null, 1));
 console.log("assets synced");
