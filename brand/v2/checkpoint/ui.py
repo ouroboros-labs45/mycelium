@@ -47,7 +47,10 @@ td.mono { color:var(--loam-8); } .r { text-align:right; }
 .dial { display:inline-grid; grid-template-columns:repeat(3,auto); border:1px solid var(--loam-4); border-radius:6px; overflow:hidden; }
 .dial span { font-family:"Monaspace Neon"; font-size:10.5px; letter-spacing:.04em; padding:0 8px; height:22px; display:flex; align-items:center; color:var(--loam-5); }
 .dial span + span { border-left:1px solid var(--loam-4); } .dial .on { color:var(--loam-0); background:var(--loam-8); }
-.dial.lock .on { background:transparent; color:var(--agaric); }
+.dial.lock span, .dial.lock .on { background:transparent; color:var(--loam-5); }
+.dial.lock { border-style:dashed; }
+.lockwrap { display:inline-flex; align-items:center; gap:8px; }
+.lockwrap .hl { font-size:12px; color:var(--agaric); white-space:nowrap; }
 .kv { display:grid; grid-template-columns:120px 1fr; row-gap:8px; column-gap:12px; }
 .kv dt { color:var(--loam-6); } .kv dd { margin:0; color:var(--loam-8); }
 .synth { font-family:"Monaspace Neon"; font-size:11px; letter-spacing:.06em; color:var(--loam-6); border:1px solid var(--loam-4); border-radius:6px; padding:2px 8px; }
@@ -75,21 +78,26 @@ LEDGER = [
     ("23:53", "payout.reconcile", "Payout Reconciler", "hyd-banjara", "—", "AUTO", False, "fox", "Executed"),
     ("23:53", "payout.reconcile", "Payout Reconciler", "hyd-kondapur", "—", "AUTO", False, "fox", "Executed"),
     ("23:40", "prep.set_quantities", "Prep Forecaster", "hyd-banjara", "—", "SUGGEST", False, "mut", "Suggested · shadow"),
-    ("23:35", "udhaar.send_reminder", "Udhaar", "client tagged family", "—", "APPROVE", True, "red", "Blocked · red line"),
-    ("23:35", "cell.split", "Procurement Haggler", "dept:procurement", "—", "—", False, "lil", "Applied · revertable"),
+    ("23:35", "udhaar.send_reminder", "Udhaar", "client tagged family", "—", "APPROVE", True, "red", "Human only"),
+    ("23:35", "cell.split", "Procurement Haggler", "dept:procurement", "—", "—", False, "lil", "Applied · reversible"),
     ("23:20", "ratings.report", "Ratings Sleuth", "dept:customer", "—", "AUTO", False, "fox", "Memory written"),
 ]
 
 
-def dial(level, lock=False):
-    return '<span class="dial%s">%s</span>' % (" lock" if lock else "", "".join(
-        f'<span class="{"on" if s == level else ""}">{s}</span>' for s in ["SUGGEST", "APPROVE", "AUTO"]))
+def dial(level, lock=False, label=True):
+    # human-only capabilities: the dial is locked, nothing lit, labelled in the red-line colour
+    segs = "".join(f'<span class="{"on" if s == level and not lock else ""}">{s}</span>' for s in ["SUGGEST", "APPROVE", "AUTO"])
+    if lock and not label:
+        return f'<span class="dial lock">{segs}</span>'
+    if lock:
+        return f'<span class="lockwrap"><span class="dial lock">{segs}</span><span class="hl">human only</span></span>'
+    return f'<span class="dial">{segs}</span>'
 
 
 def ledger_rows(sel=0, compact=False):
     out = []
     for i, (t, cap, cell, br, amt, lv, lock, dot, st) in enumerate(LEDGER):
-        dl = dial(lv, lock) if lv != "—" else '<span class="faint mono">—</span>'
+        dl = dial(lv, lock, label=False) if lv != "—" else '<span class="faint mono">—</span>'
         cells = [f'<td class="mono sec">{t}</td>', f'<td class="mono">{cap}</td>']
         if not compact:
             cells += [f"<td>{cell}</td>", f'<td class="sec">{br}</td>']
@@ -98,7 +106,8 @@ def ledger_rows(sel=0, compact=False):
         cells += [f'<td class="mono r num">{amt}</td>']
         if not compact:
             cells += [f"<td>{dl}</td>"]
-        cells += [f'<td><span class="st"><i class="dot d-{dot}"></i>{st}</span></td>']
+        red = ' style="color:var(--agaric)"' if lock else ''
+        cells += [f'<td><span class="st"{red}><i class="dot d-{dot}"></i>{st}</span></td>']
         out.append(f'<tr{" class=sel" if i == sel else ""}>{"".join(cells)}</tr>')
     return "".join(out)
 
@@ -128,10 +137,10 @@ def timeline():
 
 def screen_dashboard():
     dials = [("payout.reconcile", "AUTO", False, "Payout Reconciler"), ("payout.raise_dispute", "APPROVE", False, "Payout Reconciler"),
-             ("prep.set_quantities", "SUGGEST", False, "Prep Forecaster"), ("udhaar.send_reminder", "APPROVE", True, "Udhaar · family: never")]
+             ("prep.set_quantities", "SUGGEST", False, "Prep Forecaster"), ("udhaar.send_reminder", "APPROVE", True, "Udhaar · <span style=\"color:var(--agaric)\">human only</span> for family")]
     drows = "".join(
         f'<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--loam-2);gap:12px">'
-        f'<div style="min-width:0"><div class="mono">{c}</div><div class="sec" style="font-size:12px">{w}</div></div>{dial(l, k)}</div>' for c, l, k, w in dials)
+        f'<div style="min-width:0"><div class="mono">{c}</div><div class="sec" style="font-size:12px">{w}</div></div>{dial(l, k, label=False)}</div>' for c, l, k, w in dials)
     return HEAD + chrome("Decisions") + f"""
 <div class="main" style="grid-template-columns: 1fr 420px; grid-template-rows: auto auto 1fr;">
   <div class="panel" style="grid-column:1/-1"><div class="kpis">
@@ -243,7 +252,7 @@ def screen_detail():
   <div class="panel" style="box-shadow:var(--overlay, 0 0 0 transparent)">
     <div class="ph"><i class="dot d-amb"></i><b>Dispute draft</b><span class="mono sec">payout.raise_dispute</span><span class="sp"></span><span class="btn g">Close</span></div>
     <div style="padding:16px">
-      <div style="display:flex;align-items:baseline;gap:12px"><span style="font-size:32px;line-height:40px;font-weight:600;letter-spacing:-.02em" class="num">₹686.00</span><span class="sec">claimed back from Zomato for order 0256</span></div>
+      <div style="display:flex;align-items:baseline;gap:12px"><span style="font-size:32px;line-height:40px;font-weight:600;letter-spacing:-.02em" class="num">₹686.00</span><span class="sec">drafted claim · Zomato order 0256</span></div>
       <div class="body" style="margin-top:8px">The outlet was charged for a refund the rider caused. The Reconciler read the Ratings Sleuth's memory of the support ticket and drafted the claim.</div>
     </div>
     <dl class="kv" style="padding:0 16px 16px">
