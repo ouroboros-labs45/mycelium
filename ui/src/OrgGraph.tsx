@@ -5,9 +5,9 @@ import { Card, Dot, Empty, Skeleton, Tag, type DotTone } from "./ui";
 import { evoLabel } from "./EvolutionPanel";
 
 const NODE_W = 106;
-const NODE_H = 82;
-const COL_GAP = 10;
-const ROW_GAP = 64;
+const NODE_H = 92;
+const COL_GAP = 8;
+const ROW_GAP = 72;
 const PAD_X = 12;
 const PAD_TOP = 16;
 
@@ -142,14 +142,36 @@ export function OrgGraph({
   const { roots, kids } = useMemo(() => {
     const m = new Map<string | null, Cell[]>();
     const all = org?.cells ?? [];
+    const uaeParts = new Set((org?.partitions ?? []).filter((p) => p.residency === "UAE").map((p) => p.id));
+    const crossEdge = (memoryReads?.edges ?? []).find((e) => e.cross_cell && e.author_cell_id);
+
     for (const c of all) {
       const list = m.get(c.parent_id) ?? [];
       list.push(c);
       m.set(c.parent_id, list);
     }
+
+    // Order siblings so cross-cell memory partners sit side-by-side (clean non-crossing arc)
+    // and UAE residency cells sit on the right edge inside their dashed box.
+    for (const [pid, list] of m.entries()) {
+      if (list.length <= 2) continue;
+      const ordered = [...list].sort((a, b) => {
+        const aUae = uaeParts.has(a.partition_id) ? 1 : 0;
+        const bUae = uaeParts.has(b.partition_id) ? 1 : 0;
+        if (aUae !== bUae) return aUae - bUae;
+        if (crossEdge) {
+          const aMem = a.id === crossEdge.reader_cell_id ? 0 : a.id === crossEdge.author_cell_id ? 1 : 2;
+          const bMem = b.id === crossEdge.reader_cell_id ? 0 : b.id === crossEdge.author_cell_id ? 1 : 2;
+          if (aMem !== bMem) return aMem - bMem;
+        }
+        return 0;
+      });
+      m.set(pid, ordered);
+    }
+
     const r = all.filter((c) => !c.parent_id || !all.some((x) => x.id === c.parent_id));
     return { roots: r, kids: m };
-  }, [org]);
+  }, [org, memoryReads]);
 
   const layout = useMemo(() => layoutTree(roots, kids), [roots, kids]);
   const posById = useMemo(() => new Map(layout.nodes.map((n) => [n.cell.id, n])), [layout.nodes]);
@@ -179,10 +201,10 @@ export function OrgGraph({
     const y1 = a.y + NODE_H;
     const x2 = b.x + NODE_W / 2;
     const y2 = b.y + NODE_H;
-    const dropY = Math.max(y1, y2) + 22;
+    const dropY = Math.max(y1, y2) + 26;
     const d = `M ${x1} ${y1} V ${dropY - 6} Q ${x1} ${dropY} ${x1 + (x2 > x1 ? 6 : -6)} ${dropY} H ${x2 + (x2 > x1 ? -6 : 6)} Q ${x2} ${dropY} ${x2} ${dropY - 6} V ${y2}`;
     const kind = edge.kinds[0] ? humanize(edge.kinds[0]) : "shared";
-    return { d, lx: (x1 + x2) / 2, ly: dropY + 13, label: `memory read · ${kind}` };
+    return { d, lx: (x1 + x2) / 2, ly: dropY + 16, label: `memory read · ${kind}` };
   }, [memoryReads, posById]);
 
   const partitionCount = org ? new Set(org.cells.map((c) => c.partition_id)).size : 0;
@@ -193,7 +215,7 @@ export function OrgGraph({
     if (part?.residency === "UAE") return `UAE · ${c.partition_id.replace(/^branch:dubai-/, "").replace(/^branch:/, "")}`;
     const afterTasks = activeEvo?.metrics_after?.cells?.[c.id]?.tasks;
     if (newIds.has(c.id) && afterTasks != null) return `${afterTasks} tasks`;
-    return c.partition_id;
+    return c.partition_id.replace(/^dept:/, "").replace(/^branch:/, "");
   };
 
   return (
@@ -296,7 +318,7 @@ export function OrgGraph({
                       <button
                         type="button"
                         className={`org-node-edgebtn ${edgeRec.status === "reverted" ? "dead" : edgeRec.status === "proposed" ? "prop" : ""}`}
-                        style={{ left: n.x + NODE_W / 2 - 18, top: n.y - 18 }}
+                        style={{ left: n.x + NODE_W / 2, top: n.y - 20 }}
                         onClick={() => onOpenEvolution(edgeRec.id)}
                         title={`${evoLabel(edgeRec.kind)} (${edgeRec.status}) · ${edgeRec.rule_id}`}
                       >
