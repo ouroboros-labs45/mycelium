@@ -16,3 +16,7 @@ ui/node_modules/
 ui/dist/
 out/
 .venv-brand/
+
+# brand audio: licensed files are fetched by brand/audio/fetch.sh, not redistributed
+brand/audio/**/*.mp3
+brand/audio/**/*.wav

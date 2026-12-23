@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mycelium — Brand &amp; Product Mood Board (45 References)</title>
+<style>
+  :root {
+    --soil: #111310;
+    --soil-2: #181B16;
+    --soil-3: #20241E;
+    --line: #2B3028;
+    --bone: #ECE8DF;
+    --muted: #9E9B92;
+    --dim: #6F6E66;
+    --spore: #C6F25E;
+    --saffron: #F2B544;
+    --mist: #8EC5D6;
+    --chili: #F0644B;
+    --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+    --sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--soil);
+    color: var(--bone);
+    font-family: var(--sans);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    padding: 44px 48px 72px;
+  }
+
+  .wrap {
+    max-width: 1520px;
+    margin: 0 auto;
+  }
+
+  header.hero {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 28px;
+    margin-bottom: 36px;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 32px;
+    align-items: end;
+  }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--spore);
+    margin-bottom: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .eyebrow .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--spore);
+    box-shadow: 0 0 10px rgba(198, 242, 94, 0.7);
+  }
+
+  h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 56px;
+    line-height: 1.0;
+    letter-spacing: -0.02em;
+    color: var(--bone);
+  }
+
+  .hero-meta {
+    font-size: 14px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    justify-self: end;
+    max-width: 520px;
+  }
+
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--soil-2);
+    color: var(--bone);
+  }
+  .pill.spore { border-color: rgba(198, 242, 94, 0.35); color: var(--spore); }
+  .pill.saffron { border-color: rgba(242, 181, 68, 0.35); color: var(--saffron); }
+
+  section.group {
+    margin-bottom: 52px;
+  }
+
+  .sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 24px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+    margin-bottom: 20px;
+  }
+
+  .sec-head h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 32px;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .sec-num {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    color: var(--spore);
+  }
+
+  .sec-desc {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .grid.cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  article.card {
+    background: var(--soil-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .thumb-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    background: #0b0c0a;
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+  }
+
+  .motion .thumb-wrap {
+    aspect-ratio: 16 / 9;
+  }
+
+  .thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+  }
+
+  .badge-dim {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: rgba(17, 19, 16, 0.84);
+    border: 1px solid rgba(236, 232, 223, 0.18);
+    color: var(--bone);
+  }
+
+  .badge-num {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: rgba(17, 19, 16, 0.86);
+    border: 1px solid rgba(198, 242, 94, 0.4);
+    color: var(--spore);
+  }
+
+  .meta {
+    padding: 13px 15px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex: 1;
+  }
+
+  .title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--bone);
+  }
+
+  .domain {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--mist);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .why {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .borrow {
+    margin-top: auto;
+    padding-top: 7px;
+    border-top: 1px dashed var(--line);
+    font-size: 11.5px;
+    color: var(--bone);
+    line-height: 1.4;
+  }
+
+  .borrow strong {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--saffron);
+    margin-right: 5px;
+  }
+
+  footer.foot {
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--dim);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> MYCELIUM · BRAND &amp; PRODUCT MOOD BOARD</div>
+      <h1>45 Structural References</h1>
+    </div>
+    <div class="hero-meta">
+      <p>Visual benchmarks for an AI organism that grows specialist agents inside a small business, with a glass-box dashboard. Borrow structure only — grid, type scale, UI framing, colour restraint, and motion pacing. Never copy assets.</p>
+      <div class="stats">
+        <span class="pill spore">45 shots</span>
+        <span class="pill">13 sites</span>
+        <span class="pill">10 product-ui</span>
+        <span class="pill">7 type</span>
+        <span class="pill">7 colour</span>
+        <span class="pill">8 motion-stills</span>
+        <span class="pill saffron">borrow structure only</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="board"></main>
+
+  <footer class="foot">
+    <div>DOCS/BRAND/INSPIRATION · CAPTURED VIA PLAYWRIGHT (1440×900, FULL PAGES ≤5000PX) &amp; VERIFIED OFFICIAL YT THUMBNAILS</div>
+    <div>SKIPPED/GATED: MOBBIN INNER SCREENS (LOGIN) · PRIVATE/404 LEGACY YT IDS · ARC SUBPAGES (SUNSET → DIA)</div>
+  </footer>
+</div>
+
+<script>
+const SECTIONS = [
+  {
+    num: "01",
+    id: "sites",
+    title: "Sites — Landing & Launch Architecture",
+    desc: "13 shots · editorial pacing, grids & launch pages",
+    cols: 3,
+    items: [
+      { n: "01", file: "sites/apple-iphone.png", dim: "FULL · 1440×5000", title: "Apple — iPhone", domain: "apple.com/iphone", url: "https://www.apple.com/iphone/", why: "Multi-SKU hardware family presented as an unhurried editorial scroll.", borrow: "Sub-nav icon strip, 60%+ clean ground, strict 2-button CTA pair." },
+      { n: "02", file: "sites/apple-macbook-pro.png", dim: "FULL · 1440×3885", title: "Apple — MacBook Pro", domain: "apple.com/macbook-pro", url: "https://www.apple.com/macbook-pro/", why: "Dark pro-hardware stage where pure black spotlights specs and craft.", borrow: "Twin side-by-side comparison hero separated by negative space, not card boxes." },
+      { n: "03", file: "sites/apple-vision-pro.png", dim: "FULL · 1440×5000", title: "Apple — Vision Pro", domain: "apple.com/apple-vision-pro", url: "https://www.apple.com/apple-vision-pro/", why: "Introduces a strange new category with calm, human warmth.", borrow: "Bottom-pinned hero lockup leaving top 70% clear for the human focal visual." },
+      { n: "04", file: "sites/samsung-galaxy-s.png", dim: "FULL · 1440×5000", title: "Samsung — Galaxy S26 Ultra", domain: "samsung.com", url: "https://www.samsung.com/us/smartphones/galaxy-s26-ultra/", why: "High-contrast flagship launch mixing photography with feature chapters.", borrow: "Asymmetric 40/60 hero split over dark gradient edge + alternating light/dark bands." },
+      { n: "05", file: "sites/anthropic-home.png", dim: "FULL · 1440×3296", title: "Anthropic — Home", domain: "anthropic.com", url: "https://www.anthropic.com/", why: "Calm AI authority without glowing purple brains or hype slop.", borrow: "Editorial masthead, thesis H1 on warm paper, single dark rounded media hero." },
+      { n: "06", file: "sites/claude-product.png", dim: "FULL · 1440×4238", title: "Claude — Product", domain: "claude.com", url: "https://claude.com/", why: "Positions an AI teammate for everyday problem solvers.", borrow: "50/50 split: warm bone + serif headline left, tactile human photo right." },
+      { n: "07", file: "sites/linear-home.png", dim: "FULL · 1440×5000", title: "Linear — Home", domain: "linear.app", url: "https://linear.app/", why: "Gold standard for dark B2B software as hero artwork.", borrow: "2-line left H1 directly above a 1px-bordered UI stage fading smoothly into soil." },
+      { n: "08", file: "sites/vercel-home.png", dim: "FULL · 1440×5000", title: "Vercel — Agentic Infra", domain: "vercel.com", url: "https://vercel.com/", why: "Swiss-grid discipline explicitly framed around agent infrastructure.", borrow: "Visible 1px hairline chassis uniting headline, emblem, micro-notes & logo rail." },
+      { n: "09", file: "sites/stripe-home.png", dim: "FULL · 1440×5000", title: "Stripe — Home", domain: "stripe.com", url: "https://stripe.com/", why: "Makes financial payouts & reconciliation feel kinetic and legible.", borrow: "Single diagonal stage colour + live tabular telemetry directly above H1." },
+      { n: "10", file: "sites/raycast-home.png", dim: "FULL · 1440×5000", title: "Raycast — Home", domain: "raycast.com", url: "https://www.raycast.com/", why: "Tactile dark launch anchored by one intense chromatic focal point.", borrow: "Centered 3-word punchline over one glowing centerpiece + quiet agent pill below." },
+      { n: "11", file: "sites/arc-home.png", dim: "FULL · 1440×5000", title: "Arc — Farewell Letter", domain: "arc.net", url: "https://arc.net/", why: "Proves hand-drawn scribbles belong alongside crisp serifs on dark ground.", borrow: "Centered serif lockup flanked by low-opacity handwritten margin signatures." },
+      { n: "12", file: "sites/godly-index.png", dim: "1440×900", title: "Godly → Recent.design", domain: "recent.design", url: "https://godly.website/", why: "Curated web-craft gallery and dense micro-navigation.", borrow: "Left taxonomy rail + shadowless multi-aspect masonry with crisp 12px gaps." },
+      { n: "13", file: "sites/awwwards-sotd.png", dim: "1440×900", title: "Awwwards — Sites of the Day", domain: "awwwards.com", url: "https://www.awwwards.com/websites/sites_of_the_day/", why: "Contemporary benchmark for editorial art direction & hero risk-taking.", borrow: "3-column 16:10 gallery cards with compact single-line metadata footers." },
+    ]
+  },
+  {
+    num: "02",
+    id: "product-ui",
+    title: "Product UI — Framing Software & Glass-Box Dashboards",
+    desc: "10 shots · agent traces, telemetry & workspace framing",
+    cols: 3,
+    items: [
+      { n: "14", file: "product-ui/linear-ui-stage.png", dim: "1440×900", title: "Linear — Workspace Stage", domain: "linear.app", url: "https://linear.app/", why: "Dense operational UI framed without visual overload.", borrow: "Dimmed sidebar chrome + one sharply illuminated focal panel above trust bar." },
+      { n: "15", file: "product-ui/linear-agents-ui.png", dim: "1440×900", title: "Linear — For Agents", domain: "linear.app/agents", url: "https://linear.app/agents", why: "Direct peer framing AI agents as transparent colleagues.", borrow: "Centered H1 + 3-column dark cards showing one concrete agent prompt each." },
+      { n: "16", file: "product-ui/linear-changelog.png", dim: "1440×900", title: "Linear — Changelog", domain: "linear.app/changelog", url: "https://linear.app/changelog", why: "Software proof presented as an editorial timeline.", borrow: "20/80 asymmetric layout: sticky mono date rail left, cropped UI visual right." },
+      { n: "17", file: "product-ui/claude-code-ui.png", dim: "1440×900", title: "Claude Code — Agent Trace", domain: "claude.com/product/claude-code", url: "https://claude.com/product/claude-code", why: "Best-in-class glass-box agent trace on warm paper.", borrow: "35/65 split with un-skewed window showing explicit step-by-step reasoning." },
+      { n: "18", file: "product-ui/stripe-payments-ui.png", dim: "1440×900", title: "Stripe — Payments UI", domain: "stripe.com/payments", url: "https://stripe.com/payments", why: "Turns invoices and line items into tactile scannable cards.", borrow: "Layered floating UI panels with tabular currency + restrained active accent." },
+      { n: "19", file: "product-ui/stripe-billing-ui.png", dim: "1440×900", title: "Stripe — Billing Metering", domain: "stripe.com/billing", url: "https://stripe.com/billing", why: "Transparent usage & cost metering relevant to agent budgets.", borrow: "Recessed soft-tint stage holding crisp tabular metering & subtotal breakdown." },
+      { n: "20", file: "product-ui/vercel-observability-ui.png", dim: "1440×900", title: "Vercel — Observability", domain: "vercel.com/products/observability", url: "https://vercel.com/products/observability", why: "Architectural telemetry without noisy dashboard clutter.", borrow: "Hairline grid + single crisp trend line + one floating numeric tooltip." },
+      { n: "21", file: "product-ui/raycast-pro-ui.png", dim: "1440×900", title: "Raycast — Pro Tier", domain: "raycast.com/pro", url: "https://www.raycast.com/pro", why: "High-drama product lockup over shallow-depth backdrop.", borrow: "Centered badge → headline → single CTA stack with subtle radial contrast vignette." },
+      { n: "22", file: "product-ui/dribbble-dashboards.png", dim: "1440×900", title: "Dribbble — Dashboard Survey", domain: "dribbble.com", url: "https://dribbble.com/search/dashboard-ui", why: "Broad B2B dashboard reference & cliché-detector.", borrow: "3-KPI top strip, single dominant feed/chart pane, narrow left icon rail." },
+      { n: "23", file: "product-ui/mobbin-discover.png", dim: "1440×900", title: "Mobbin — Public Hero", domain: "mobbin.com", url: "https://mobbin.com/", why: "UI pattern index hero (inner libraries require login).", borrow: "Inline tactile icon chips embedded directly inside a bold austere headline." },
+    ]
+  },
+  {
+    num: "03",
+    id: "type",
+    title: "Typography — Editorial Scale, Serifs & Tabular Mono",
+    desc: "7 shots · newsroom hierarchy, essay measure & Geist specimen",
+    cols: 3,
+    items: [
+      { n: "24", file: "type/anthropic-news.png", dim: "1440×900", title: "Anthropic — Newsroom", domain: "anthropic.com/news", url: "https://www.anthropic.com/news", why: "Literary serif headlines paired with crisp mono/sans dates & nature imagery.", borrow: "3-column newspaper grid: hairline rules + eyebrow tags + 2× center feature." },
+      { n: "25", file: "type/anthropic-article.png", dim: "1440×900", title: "Anthropic — Long-Form", domain: "anthropic.com/news", url: "https://www.anthropic.com/news/claude-3-5-sonnet", why: "Readable evidence & methodology page layout.", borrow: "3-zone grid: numbered TOC left (01–05), 62ch prose center, metadata rail right." },
+      { n: "26", file: "type/anthropic-research-type.png", dim: "1440×900", title: "Anthropic — Research", domain: "anthropic.com/research", url: "https://www.anthropic.com/research", why: "Confident statement headline over calm warm paper.", borrow: "Oversized thesis H1 over 1px rule + 4 equal icon-and-blurb taxonomy columns." },
+      { n: "27", file: "type/apple-macbook-pro-type.png", dim: "1440×900", title: "Apple — Spec Scale", domain: "apple.com/macbook-pro", url: "https://www.apple.com/macbook-pro/", why: "Side-by-side numbers on pure black without heavy table chrome.", borrow: "Extreme scale jumps (3.0 lb. / 24 hours) paired with 11px muted qualifiers." },
+      { n: "28", file: "type/linear-redesign-essay.png", dim: "1440×900", title: "Linear — Craft Essay", domain: "linear.app/now", url: "https://linear.app/now/how-we-redesigned-the-linear-ui", why: "Calm dark-mode long-form reading without eye strain.", borrow: "640px centered measure, soft silver body copy, pure white reserved for H1." },
+      { n: "29", file: "type/stripe-sessions-type.png", dim: "1440×900", title: "Stripe — Sessions Display", domain: "stripe.com/sessions", url: "https://stripe.com/sessions", why: "Extreme scale contrast for decks & conference titles.", borrow: "Tight-tracked giant H1 (-0.035em) balanced by tiny tabular upper-right metadata." },
+      { n: "30", file: "type/vercel-geist-font.png", dim: "1440×900", title: "Vercel — Geist Specimen", domain: "vercel.com/font", url: "https://vercel.com/font", why: "Official specimen for Geist & Geist Mono (Mycelium's UI/mono fonts).", borrow: "Poster-scale wordmark bottom-left + tabular scale ticks pinned to right rail." },
+    ]
+  },
+  {
+    num: "04",
+    id: "colour",
+    title: "Colour — Warm Paper, Obsidian & Signal Accents",
+    desc: "7 shots · surface restraint & semantic status",
+    cols: 3,
+    items: [
+      { n: "31", file: "colour/anthropic-company-warm.png", dim: "1440×900", title: "Anthropic — Warm Paper", domain: "anthropic.com/company", url: "https://www.anthropic.com/company", why: "Direct light-mode peer to Mycelium's bone paper (#F5F2EA).", borrow: "92% warm off-white ground + charcoal ink + hairline warm rules, zero gradients." },
+      { n: "32", file: "colour/apple-iphone-pro-dark.png", dim: "1440×900", title: "Apple — iPhone 18 Pro", domain: "apple.com/iphone-18-pro", url: "https://www.apple.com/iphone-18-pro/", why: "Textbook execution of 'at most one glowing thing per frame'.", borrow: "85% obsidian void framing one luminous centerpiece + restrained bottom-right CTA." },
+      { n: "33", file: "colour/linear-method-dark.png", dim: "1440×900", title: "Linear — Method Manifesto", domain: "linear.app/method", url: "https://linear.app/method", why: "Exact visual twin to Mycelium's soil + Instrument Serif moments.", borrow: "Near-black ground, white display serif, tiny tracked eyebrow, zero decorative hue." },
+      { n: "34", file: "colour/raycast-teams-dark.png", dim: "1440×900", title: "Raycast — Orbital Network", domain: "raycast.com/teams", url: "https://www.raycast.com/teams", why: "Multi-node team network on dark ground without sci-fi neon clichés.", borrow: "Ultra-faint orbital arcs + crisp node dots + single warm amber eyebrow spark." },
+      { n: "35", file: "colour/stripe-connect-light.png", dim: "1440×900", title: "Stripe — Connect Routing", domain: "stripe.com/connect", url: "https://stripe.com/connect", why: "Multi-party payout routing diagram on austere white ground.", borrow: "Reserve colour strictly for semantic flow lines & participant badges." },
+      { n: "36", file: "colour/stripe-radar-dark.png", dim: "1440×900", title: "Stripe — Radar Glass Box", domain: "stripe.com/radar", url: "https://stripe.com/radar", why: "High-contrast dark-stage / bright-card audit framing for risk gates.", borrow: "Dark hairline grid framing one stark white inspection card + step checklist pills." },
+      { n: "37", file: "colour/vercel-ai-monochrome.png", dim: "1440×900", title: "Vercel — Monochrome AI", domain: "vercel.com/ai", url: "https://vercel.com/ai", why: "AI agents stripped of cliché rainbow gradients.", borrow: "Pure achromatic shell so semantic colours (spore/saffron/chili/mist) hit 100% signal." },
+    ]
+  },
+  {
+    num: "05",
+    id: "motion-stills",
+    title: "Motion Stills — Launch Film Thumbnails & Framing",
+    desc: "8 shots · verified official 1280×720 YouTube launch film thumbnails",
+    cols: 4,
+    motion: true,
+    items: [
+      { n: "38", file: "motion-stills/yt-apple-event.png", dim: "1280×720", title: "Apple — Wonderlust", domain: "youtube.com", url: "https://www.youtube.com/watch?v=ZiP1l7jlIIA", why: "Organic particle dissolution around a single centered mark on black.", borrow: "Centered dissolving emblem + 1-word title below — blueprint for spore→m resolve." },
+      { n: "39", file: "motion-stills/yt-samsung-first-look.png", dim: "1280×720", title: "Samsung — First Look", domain: "youtube.com", url: "https://www.youtube.com/watch?v=4LTI-rGQ5cU", why: "Theatrical spotlight staging on dark void.", borrow: "One volumetric light cone + one crisp centered line; zero visual clutter." },
+      { n: "40", file: "motion-stills/yt-anthropic-claude-code.png", dim: "1280×720", title: "Anthropic — Claude Code", domain: "youtube.com", url: "https://www.youtube.com/watch?v=AJpK3YTTKZ4", why: "Real builders on camera + huge serif title + quirky corner mascot.", borrow: "Diagonal serif split around speakers + tiny mascot pinned bottom-left." },
+      { n: "41", file: "motion-stills/yt-linear-new-linear.png", dim: "1280×720", title: "Linear — The New Linear", domain: "youtube.com", url: "https://www.youtube.com/watch?v=cqUgMrqNsog", why: "Macro UI crop treating software chrome like industrial hardware.", borrow: "Crop to 20% of the UI emerging from black — never show raw full-screen UI >3 s." },
+      { n: "42", file: "motion-stills/yt-linear-asks.png", dim: "1280×720", title: "Linear — Asks Micro-Launch", domain: "youtube.com", url: "https://www.youtube.com/watch?v=jZvZfBl3VOw", why: "Sharp social/LinkedIn kinetic title-card discipline.", borrow: "Tracked coloured eyebrow over 2-line white/grey contrast thesis." },
+      { n: "43", file: "motion-stills/yt-arc-launch.png", dim: "1280×720", title: "Arc — v1.0 Launch", domain: "youtube.com", url: "https://www.youtube.com/watch?v=n5Vwrj1gEWs", why: "Deadpan vintage weirdness paired with minimal modern framing.", borrow: "High-contrast archival-humor photo + corner mark & v1.0 stamp." },
+      { n: "44", file: "motion-stills/yt-raycast-focus.png", dim: "1280×720", title: "Raycast — Focus", domain: "youtube.com", url: "https://www.youtube.com/watch?v=ykaj0pS4A1A", why: "Cinema-grade human close-up with zero text overlay.", borrow: "Text-free macro human frame with moody practical lighting to stop muted feeds." },
+      { n: "45", file: "motion-stills/yt-stripe-sessions.png", dim: "1280×720", title: "Stripe — Sessions Keynote", domain: "youtube.com", url: "https://www.youtube.com/watch?v=lIsHZfRl2zw", why: "Editorial B2B keynote thumbnail without clickbait clutter.", borrow: "Warm off-white editorial type left + angled geometric portrait cutout right." },
+    ]
+  }
+];
+
+const board = document.getElementById("board");
+for (const sec of SECTIONS) {
+  const s = document.createElement("section");
+  s.className = "group" + (sec.motion ? " motion" : "");
+  s.innerHTML = `
+    <div class="sec-head">
+      <h2><span class="sec-num">${sec.num}</span> ${sec.title}</h2>
+      <div class="sec-desc">${sec.desc}</div>
+    </div>
+    <div class="grid ${sec.cols === 4 ? "cols-4" : ""}">
+      ${sec.items.map(it => `
+        <article class="card">
+          <div class="thumb-wrap">
+            <img src="${it.file}" alt="${it.title}" />
+            <span class="badge-num">${it.n}</span>
+            <span class="badge-dim">${it.dim}</span>
+          </div>
+          <div class="meta">
+            <div class="title-row">
+              <div class="title">${it.title}</div>
+              <a class="domain" href="${it.url}" target="_blank" rel="noopener">${it.domain} ↗</a>
+            </div>
+            <p class="why">${it.why}</p>
+            <div class="borrow"><strong>Borrow</strong>${it.borrow}</div>
+          </div>
+        </article>
+      `).join("")}
+    </div>
+  `;
+  board.appendChild(s);
+}
+</script>
+</body>
+</html>
