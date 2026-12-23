@@ -8,7 +8,8 @@ import { Mark } from "./Mark";
 import { KpiStrip } from "./KpiStrip";
 import { OrgGraph } from "./OrgGraph";
 import { MemoryTraces } from "./MemoryTraces";
-import { Ledger } from "./Ledger";
+import { Ledger, type LedgerFilter } from "./Ledger";
+import { AutonomyPanel } from "./AutonomyPanel";
 import { DetailPanel } from "./DetailPanel";
 import { ForecastCard } from "./ForecastCard";
 import { Timeline } from "./Timeline";
@@ -157,6 +158,7 @@ export default function App() {
 
   const [replayOpen, setReplayOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [ledgerFilter, setLedgerFilter] = useState<LedgerFilter>("all");
 
   const org = usePoll(api.org, POLL_MS);
   const costs = usePoll(api.costs, POLL_MS);
@@ -492,25 +494,31 @@ export default function App() {
                 <Ledger
                   decisions={decisions.data}
                   error={decisions.error}
+                  org={viewOrg}
                   cells={cells}
                   lines={lines}
                   selected={selected}
                   busyId={busyId}
                   dimIds={dimIds}
+                  filter={ledgerFilter}
+                  onFilterChange={setLedgerFilter}
                   onSelect={setSelected}
                   onApprove={(id) => void onApprove(id)}
                   onReject={setRejectAsk}
                 />
               </div>
               <div className="col-side">
-                <OrgGraph
-                  hl={hl}
-                  replayLabel={replaying ? `as of #${replaySeq}` : undefined}
+                <AutonomyPanel
                   org={viewOrg}
                   error={org.error}
+                  pendingCount={(decisions.data ?? []).filter((d) => d.approval_status === "pending").length}
                   onDial={(cell, cap, level) => setDialAsk({ cell, cap, level })}
-                  evolution={evolution.data}
-                  onOpenEvolution={setEvoSel}
+                  onReviewWaiting={() => {
+                    const first = (decisions.data ?? []).find((d) => d.approval_status === "pending");
+                    if (first) setSelected(first.id);
+                    else setLedgerFilter("pending");
+                  }}
+                  onHistory={() => setLedgerFilter("all")}
                 />
               </div>
             </div>
