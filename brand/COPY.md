@@ -39,7 +39,7 @@ Notation: `«hl»word«/hl»` = lime highlighter swipe. `✎ ...` = a Kalam marg
   - Say no twice (with a reason) and it takes the hint: the dial drops a level.
   - Some lines are hard-coded. «hl»It will never chase your auntie for money.«/hl» (udhaar reminders to family clients stay human-only.) ✎ "we checked. twice."
   - Every decision exports its "why": rows, rules, memory reads.
-- Dials (UI mock): `payouts.raise_dispute` auto · `prep.set_quantity` approve · `procurement.counter_offer` suggest · `udhaar.send_reminder · family` human only ✎ "nope"
+- Dials (match backend/mycelium/seed/company.json): `payout.reconcile` auto · `payout.raise_dispute` approve · `prep.set_quantities` suggest · `procurement.counter_offer` suggest · `udhaar.send_reminder · family` human only ✎ "nope"
 
 **Proof: "The receipts" (synthetic, and proud of it)**
 - H2: The ratings cell gossips with the payouts cell. Turns out gossip finds short payouts.
