@@ -14,7 +14,8 @@ for (const [name, vp] of [["desktop", { width: 1440, height: 900 }], ["phone", {
   const errors = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("requestfailed", (r) => errors.push(`failed ${r.url()}`));
+  // ERR_ABORTED = polling cancelled by our own tab navigation, not a site error
+  page.on("requestfailed", (r) => r.failure()?.errorText !== "net::ERR_ABORTED" && errors.push(`failed ${new URL(r.url()).pathname} ${r.failure()?.errorText}`));
   page.on("response", (r) => r.status() >= 400 && errors.push(`${r.status()} ${new URL(r.url()).pathname}`));
   const r = {};
   for (const tab of TABS) {
