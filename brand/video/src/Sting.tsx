@@ -146,6 +146,7 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
   const u = L.u;
   const N = L.nodes;
   const labelSize = 22 * u;
+  const ns = layout === "9x16" ? 56 : 46; // Kalam note size (readable on a phone)
   const cx = L.w / 2, cy = L.h / 2;
 
   // ---- global timing
@@ -385,7 +386,7 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
               const o = easeGrow(prog(t, T.split[0] + 0.3, T.split[0] + 0.9)) * (1 - easeGrow(prog(t, T.procOut[0], T.procOut[1]))) * extrasOut;
               const nx = N.S[0] + (L.proc.dx), ny = N.S[1] + L.proc.dy;
               return <>
-                <Note x={nx} y={ny} lines={portrait ? ["swamped →", "splits in two"] : ["swamped → splits in two"]} color={C.bone} size={30 * u} opacity={o} />
+                <Note x={nx} y={ny} lines={portrait ? ["swamped →", "splits in two"] : ["swamped → splits in two"]} color={C.bone} size={ns} opacity={o} />
                 <RArrow x1={nx - (portrait ? 20 : 40) * u} y1={ny - 46 * u - (portrait ? 30 * u : 0)} x2={N.S[0] + 12 * u} y2={N.S[1] + 22 * u} frame={frame} id={470}
                   color={C.bone} sw={2.4 * u} p={prog(t, T.split[0] + 0.35, T.split[0] + 1.15)} opacity={o} head={15 * u} />
               </>;
@@ -394,13 +395,13 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
               opacity={easeGrow(prog(t, T.splitLabels, T.splitLabels + 0.5)) * extrasOut} />
             <Label x={N.T[0]} y={N.T[1]} lbl={L.labels.T} text={["STAPLES"]} fill={C.boneDim} size={labelSize}
               opacity={easeGrow(prog(t, T.splitLabels, T.splitLabels + 0.5)) * extrasOut} />
-            <Note x={N.P[0] + L.ringLabel.dx} y={N.P[1] + L.ringLabel.dy} lines={["waits for you"]} color={C.saffron} size={32 * u} opacity={easeGrow(prog(t, T.ringLabel, T.ringLabel + 0.5)) * (1 - easeGrow(prog(t, T.ringLabelOut[0], T.ringLabelOut[1]))) * extrasOut} rot={-3} />
+            <Note x={N.P[0] + L.ringLabel.dx} y={N.P[1] + L.ringLabel.dy} lines={["waits for you"]} color={C.saffron} size={ns} opacity={easeGrow(prog(t, T.ringLabel, T.ringLabel + 0.5)) * (1 - easeGrow(prog(t, T.ringLabelOut[0], T.ringLabelOut[1]))) * extrasOut} rot={-3} />
             <Note x={cMid[0] + L.chiliLabel.dx} y={cMid[1] + L.chiliLabel.dy + 8} lines={L.chiliLabel.lines ? ["never chases", "your auntie"] : ["never chases your auntie"]} anchor={L.chiliLabel.anchor ?? "middle"}
-              color={C.chili} size={30 * u} opacity={easeGrow(prog(t, T.chiliLabel, T.chiliLabel + 0.5)) * (1 - easeGrow(prog(t, T.chiliLabelOut[0], T.chiliLabelOut[1]))) * extrasOut} rot={2} />
+              color="#F0644B" size={ns} opacity={easeGrow(prog(t, T.chiliLabel, T.chiliLabel + 0.5)) * (1 - easeGrow(prog(t, T.chiliLabelOut[0], T.chiliLabelOut[1]))) * extrasOut} rot={2} />
             {/* gossip */}
             {(() => {
               const mid = cubicAt(G.mist, 0.5);
-              return <Note x={mid[0]} y={mid[1] - 22 * u} lines={["gossip"]} color={C.mist} size={34 * u} opacity={easeGrow(prog(t, T.captionIn, T.captionIn + 0.5)) * (1 - easeGrow(prog(t, T.captionOut[0], T.captionOut[1]))) * extrasOut} rot={-4} />;
+              return <Note x={mid[0]} y={mid[1] - 26 * u} lines={["gossip"]} color={C.mist} size={ns} opacity={easeGrow(prog(t, T.captionIn, T.captionIn + 0.5)) * (1 - easeGrow(prog(t, T.captionOut[0], T.captionOut[1]))) * extrasOut} rot={-4} />;
             })()}
 
             {/* wordmark */}

@@ -60,7 +60,7 @@ const nodes169: Record<NodeId, P> = {
   R: [330, 480], J1: [610, 400], P: [800, 262], Pr: [860, 530], J3: [1130, 322], Ra: [1450, 440],
   S: [1190, 660], J2: [570, 640], C: [700, 780], M: [1350, 585], T: [1350, 760],
 };
-export const L169: Layout = {
+const L169raw: Layout = {
   key: "16x9", w: 1920, h: 1080, u: 1,
   nodes: nodes169,
   labels: {
@@ -74,11 +74,11 @@ export const L169: Layout = {
   mistBulge: 0.34,
   text: { lines: [L, "doing everything."], size: 84, mode: "beside", gap: 92 },
   caption: { x: 154, y: 912, align: "left", size: 64 },
-  counter: { x: 1766, y: 912, align: "right", numSize: 150, labelSize: 21, label: [SYN] },
+  counter: { x: 120, y: 300, align: "left", numSize: 150, labelSize: 24, label: [SYN] },
   lockup: hLockup(0.25, 960, 540),
   lift: 150,
-  tagline: { lines: ["The AI team that grows inside your business."], size: 76, y: 700 },
-  signoff: { y: 800, size: 32 },
+  tagline: { lines: [""], size: 100, y: 690 },
+  signoff: { y: 845, size: 36 },
 };
 
 // ---------------------------------------------------------------- 1:1
@@ -86,7 +86,7 @@ const aff = (p: P): P => [130 + (p[0] - 330) * 0.7, 215 + (p[1] - 262) * 1.0];
 const nodes11 = Object.fromEntries(
   (Object.keys(nodes169) as NodeId[]).map((k) => [k, aff(nodes169[k])])
 ) as Record<NodeId, P>;
-export const L11: Layout = {
+const L11raw: Layout = {
   key: "1x1", w: 1080, h: 1080, u: 0.8,
   nodes: nodes11,
   labels: {
@@ -100,11 +100,11 @@ export const L11: Layout = {
   mistBulge: 0.34,
   text: { lines: ["Every business starts", "as one person", "doing everything."], size: 74, mode: "beside", gap: 84 },
   caption: { x: 86, y: 850, align: "left", size: 54 },
-  counter: { x: 994, y: 955, align: "right", numSize: 92, labelSize: 17, label: [SYN] },
+  counter: { x: 994, y: 1046, align: "right", numSize: 100, labelSize: 19, label: [SYN] },
   lockup: vLockup(9, 0.2, 540, 540, 70),
   lift: 190,
-  tagline: { lines: ["The AI team that grows", "inside your business."], size: 66, y: 700 },
-  signoff: { y: 850, size: 30 },
+  tagline: { lines: [""], size: 92, y: 690 },
+  signoff: { y: 850, size: 36 },
 };
 
 // ---------------------------------------------------------------- 9:16
@@ -112,7 +112,7 @@ const nodes916: Record<NodeId, P> = {
   R: [200, 380], J1: [300, 560], P: [260, 720], Pr: [350, 960], J3: [700, 700], Ra: [840, 900],
   S: [600, 1060], J2: [520, 360], C: [840, 470], M: [400, 1170], T: [800, 1170],
 };
-export const L916: Layout = {
+const L916raw: Layout = {
   netScale: 0.15,
   key: "9x16", w: 1080, h: 1920, u: 1,
   nodes: nodes916,
@@ -127,11 +127,22 @@ export const L916: Layout = {
   mistBulge: 0.3,
   text: { lines: ["Every business", "starts as one person", "doing everything."], size: 88, mode: "below", gap: 120 },
   caption: { x: 540, y: 1335, align: "center", size: 66 },
-  counter: { x: 540, y: 1555, align: "center", numSize: 110, labelSize: 21, label: ["SHORT PAYOUTS FOUND", "139/139 · SYNTHETIC DATA"] },
+  counter: { x: 540, y: 1790, align: "center", numSize: 130, labelSize: 26, label: ["SHORT PAYOUTS FOUND", "139/139 · SYNTHETIC DATA"] },
   lockup: vLockup(11, 0.23, 540, 800, 80),
   lift: 260,
-  tagline: { lines: ["The AI team that grows", "inside your business."], size: 84, y: 1060 },
-  signoff: { y: 1280, size: 36 },
+  tagline: { lines: [""], size: 112, y: 1060 },
+  signoff: { y: 1340, size: 40 },
 };
 
+// scale the network about its bounding box and centre that box in the frame
+function fit(l: Layout, k: number, dx = 0, dy = 0): Layout {
+  const ps = Object.values(l.nodes) as P[];
+  const bx = (Math.min(...ps.map((p) => p[0])) + Math.max(...ps.map((p) => p[0]))) / 2;
+  const by = (Math.min(...ps.map((p) => p[1])) + Math.max(...ps.map((p) => p[1]))) / 2;
+  const nodes = Object.fromEntries(Object.entries(l.nodes).map(([n, p]) => [n, [l.w / 2 + dx + k * (p[0] - bx), l.h / 2 + dy + k * (p[1] - by)]])) as Record<NodeId, P>;
+  return { ...l, nodes, chiliVec: [l.chiliVec[0] * k, l.chiliVec[1] * k] };
+}
+export const L169 = fit(L169raw, 1.3, 10, 0);
+export const L11 = fit(L11raw, 1.15, 0, -20);
+export const L916 = fit(L916raw, 1.12, 0, -60);
 export const LAYOUTS = { "16x9": L169, "1x1": L11, "9x16": L916 } as const;
