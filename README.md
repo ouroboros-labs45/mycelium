@@ -5,7 +5,7 @@ dials per cell and capability (axis 2), with one shared hivemind memory partitio
 (India / UAE / Saudi). Decisions are tested in a World Engine fed real local signals and scored by an independent
 Referee. Everything is visible in a "glass box" UI.
 
-Only the owner raises a dial. Two owner rejections with reasons, on the same cell and capability within 7 days, lower
+Split children start at `SUGGEST`; only the owner turns a dial up. Two owner rejections with reasons, on the same cell and capability within 7 days, lower
 it one level, never below `SUGGEST`; cell types built to split (procurement, Umrah hotels) are exempt for now.
 Raising a dial automatically is designed, not yet live.
 
