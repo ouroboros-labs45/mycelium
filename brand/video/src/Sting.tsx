@@ -7,6 +7,7 @@ import {
   Cubic, P, cubicAt, cubicD, cubicTan, easeGrow, easeSplit, hypha, lerp, lerpCubic, lerpP, prog, rng, straight,
 } from "./anim";
 import { Layout, LAYOUTS, Lbl, NodeId } from "./layouts";
+import { KALAM, Note, RArrow, RCircle, RLine, RPath, Swipe } from "./rough";
 
 const C = {
   bg: K["soil-900"], bone: K["bone-900"], boneDim: K["bone-300"], spore: K["spore-400"], sporeGlow: K["spore-glow"],
@@ -91,6 +92,8 @@ export function useBrandFonts() {
       face("Instrument Serif", "InstrumentSerif-Italic.ttf", "italic"),
       face("Geist", "Geist-Variable.ttf", "normal", "100 900"),
       face("Geist Mono", "GeistMono-Variable.ttf", "normal", "100 900"),
+      face("Kalam", "Kalam-Regular.ttf"),
+      face("Kalam", "Kalam-Bold.ttf", "normal", "700"),
     ];
     Promise.all(faces.map((f) => f.load()))
       .then((l) => { l.forEach((f) => (document.fonts as any).add(f)); continueRender(handle); })
@@ -169,14 +172,20 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
   const glowO = easeGrow(prog(t, T.dotIn[0], T.dotIn[1] + 0.4)) * (0.78 + 0.22 * breathe + 0.25 * bump);
 
   // ---- text step 2
-  const txt = L.text;
+  const portrait = L.h > L.w;
+  const txt = { ...L.text, lines: layout === "16x9" ? ["Day one: one cell", "doing everything."] : ["Day one:", "one cell doing", "everything."] };
+  const SCRIBBLE = "payouts. prep. suppliers. mild panic.";
+  const scribN = Math.max(0, Math.floor((t - T.scribble) * T.scribbleCps));
+  const blockH = txt.lines.length * txt.size * 1.04;
+  const scribTop = txt.mode === "beside" ? N.R[1] + blockH / 2 + 8 : N.R[1] + txt.gap + blockH + 6;
+  const scribLeft = txt.mode === "beside" ? N.R[0] + txt.gap : 110;
   const textO = 1 - easeGrow(prog(t, T.textOut[0], T.textOut[1]));
   const textStyle: React.CSSProperties = txt.mode === "beside"
     ? { left: N.R[0] + txt.gap, top: N.R[1], transform: "translateY(-50%)", textAlign: "left" }
     : { left: 110, top: N.R[1] + txt.gap, textAlign: "left" };
 
   // ---- counter
-  const count = Math.round(139 * easeSplit(prog(t, T.counterTick[0], T.counterTick[1])));
+  const count = Math.round(115 + 24 * easeSplit(prog(t, T.counterTick[0], T.counterTick[1])));
   const counterO = easeGrow(prog(t, T.counterIn[0], T.counterIn[1])) * extrasOut;
   const capO = easeGrow(prog(t, T.captionIn, T.captionIn + 0.7)) * (1 - easeGrow(prog(t, T.captionOut[0], T.captionOut[1]))) * extrasOut;
 
@@ -187,17 +196,23 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
   const cellR = 9 * u;
   const strokeW = 2.2 * u;
 
-  // cell with pop
+  // cell with pop: rough disc, crossfades to a crisp disc when it becomes part of the m mark
+  const crispK = Math.min(1, em * 8);
+  let cellId = 100;
   const cell = (id: NodeId, pop: number, pos: P, r: number, scale = 1) => {
-    const s = easeGrow(prog(t, pop, pop + 0.5)) * scale;
+    const s0 = easeGrow(prog(t, pop, pop + 0.5)) * scale;
     const rp = prog(t, pop, pop + 0.9);
+    const sid = cellId += 7;
+    const isFoot = id === "Pr" || id === "Ra";
     return (
       <g key={id}>
         {rp > 0 && rp < 1 && (
-          <circle cx={pos[0]} cy={pos[1]} r={r * (1 + 3.2 * easeGrow(rp))} fill="none" stroke={C.bone}
-            strokeWidth={1.4 * u} opacity={(1 - rp) * 0.5} />
+          <RCircle cx={pos[0]} cy={pos[1]} r={r * (1 + 3.2 * easeGrow(rp))} frame={frame} id={sid + 1} color={C.bone}
+            sw={1.4 * u} opacity={(1 - rp) * 0.5} />
         )}
-        {s > 0.001 && <circle cx={pos[0]} cy={pos[1]} r={r * s} fill={C.bone} />}
+        {s0 > 0.001 && <RCircle cx={pos[0]} cy={pos[1]} r={r * s0} solid frame={frame} id={sid} color={C.bone} sw={1.2 * u}
+          roughness={1.4} opacity={isFoot ? 1 - crispK : 1} />}
+        {isFoot && s0 > 0.001 && crispK > 0 && <circle cx={pos[0]} cy={pos[1]} r={r * s0} fill={C.bone} opacity={crispK} />}
       </g>
     );
   };
@@ -231,6 +246,7 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
   const markStroke = 2.6 * markS;
   const wordO = easeGrow(prog(t, T.wordIn[0], T.wordIn[1]));
   const taglineO = easeGrow(prog(t, T.tagline, T.tagline + 0.9));
+  const swipeP = prog(t, T.swipe, T.swipe + 0.55);
   const signO = easeGrow(prog(t, T.signoff, T.signoff + 0.8));
 
   const dustParallax = 1 + (cam - 1) * 0.45;
@@ -272,8 +288,7 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
               if (p <= 0.002) return null;
               return (
                 <g key={tw.i}>
-                  <path d={cubicD(tw.cubic)} fill="none" stroke={C.bone} strokeWidth={strokeW * 0.7} opacity={0.5}
-                    strokeLinecap="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - p} />
+                  <RPath d={cubicD(tw.cubic)} frame={frame} id={300 + tw.i * 5} color={C.bone} sw={strokeW * 0.7} opacity={0.5} p={p} roughness={1.6} />
                   {p > 0.98 && <circle cx={tw.end[0]} cy={tw.end[1]} r={2.4 * u} fill={C.boneDim} opacity={0.6} />}
                 </g>
               );
@@ -289,9 +304,12 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
                 w = lerp(strokeW, markStroke, em);
               } else p *= 1 - retractP(i);
               if (p <= 0.002) return null;
+              const k = e.mark !== undefined ? Math.min(1, em * 8) : 0;
               return (
-                <path key={e.id} d={cubicD(c)} fill="none" stroke={C.bone} strokeWidth={w} opacity={lerp(0.88, 1, em)}
-                  strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - p} />
+                <g key={e.id}>
+                  {k < 1 && <RPath d={cubicD(c)} frame={frame} id={200 + i * 13} color={C.bone} sw={w * 1.05} opacity={0.92 * (1 - k)} p={p} />}
+                  {k > 0 && <path d={cubicD(c)} fill="none" stroke={C.bone} strokeWidth={w} opacity={k} strokeLinecap="round" strokeLinejoin="round" />}
+                </g>
               );
             })}
 
@@ -301,8 +319,8 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
               const rp = 1 - retractP(9 + i);
               if (rp <= 0.002) return null;
               return (
-                <path key={id} d={cubicD(hypha(N.S, pos, i === 0 ? 0.1 : -0.1))} fill="none" stroke={C.bone}
-                  strokeWidth={strokeW} opacity={0.88 * rp} strokeLinecap="round" />
+                <RPath key={id} d={cubicD(hypha(N.S, pos, i === 0 ? 0.1 : -0.1))} frame={frame} id={260 + i * 9} color={C.bone}
+                  sw={strokeW * 1.05} opacity={0.92 * rp} />
               );
             })}
 
@@ -317,25 +335,24 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
             {/* mist memory read: Ratings -> Payouts */}
             {mistDraw > 0.002 && (
               <g opacity={mistOut} mask="url(#mistMask)">
-                <path d={cubicD(G.mist)} fill="none" stroke={C.mist} strokeWidth={3.4 * u} strokeLinecap="round"
-                  strokeDasharray={`0.1 ${13 * u}`} strokeDashoffset={-(t - T.mist[0]) * 46 * u} />
+                <RPath d={cubicD(G.mist)} frame={frame} id={410} color={C.mist} sw={3.6 * u} dash={`0.1 ${13 * u}`} />
               </g>
             )}
             {arrive > 0 && arrive < 1 && (
-              <circle cx={N.P[0]} cy={N.P[1]} r={cellR * (1.4 + 3.4 * easeGrow(arrive))} fill="none" stroke={C.mist}
-                strokeWidth={1.8 * u} opacity={(1 - arrive) * 0.7 * extrasOut} />
+              <RCircle cx={N.P[0]} cy={N.P[1]} r={cellR * (1.4 + 3.4 * easeGrow(arrive))} frame={frame} id={420} color={C.mist}
+                sw={1.8 * u} opacity={(1 - arrive) * 0.7 * extrasOut} />
             )}
 
-            {/* red line: Credit never chases family clients */}
+            {/* red line: Credit never chases family clients; scribbled out with an X */}
             {chiliP > 0.002 && (
               <g opacity={extrasOut}>
-                <line x1={cA[0]} y1={cA[1]} x2={cE[0]} y2={cE[1]} stroke={C.chili} strokeWidth={2.6 * u}
-                  strokeDasharray={`${12 * u} ${9 * u}`} strokeLinecap="butt" />
-                <line x1={cB[0] - cPerp[0] * 19 * u} y1={cB[1] - cPerp[1] * 19 * u}
-                  x2={cB[0] + cPerp[0] * 19 * u} y2={cB[1] + cPerp[1] * 19 * u} stroke={C.chili}
-                  strokeWidth={4.2 * u} strokeLinecap="round" opacity={chiliEnd} />
-                <circle cx={cB[0] + cdir[0] * 38 * u} cy={cB[1] + cdir[1] * 38 * u} r={13 * u} fill="none"
-                  stroke={C.chili} strokeWidth={1.8 * u} strokeDasharray={`${4 * u} ${5 * u}`} opacity={0.55 * chiliEnd} />
+                <RLine x1={cA[0]} y1={cA[1]} x2={cE[0]} y2={cE[1]} frame={frame} id={430} color={C.chili} sw={2.8 * u} />
+                {chiliEnd > 0.01 && <>
+                  <RLine x1={cB[0] + cdir[0] * 6 * u - 20 * u} y1={cB[1] - 20 * u} x2={cB[0] + cdir[0] * 6 * u + 20 * u} y2={cB[1] + 20 * u}
+                    frame={frame} id={440} color={C.chili} sw={4 * u} p={chiliEnd} />
+                  <RLine x1={cB[0] + cdir[0] * 6 * u + 20 * u} y1={cB[1] - 20 * u} x2={cB[0] + cdir[0] * 6 * u - 20 * u} y2={cB[1] + 20 * u}
+                    frame={frame} id={450} color={C.chili} sw={4 * u} p={easeGrow(prog(chiliEnd, 0.4, 1))} />
+                </>}
               </g>
             )}
 
@@ -353,9 +370,8 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
 
             {/* saffron ring: a human decides */}
             {ringP > 0.002 && (
-              <circle cx={N.P[0]} cy={N.P[1]} r={ringR} fill="none" stroke={C.saffron} strokeWidth={2.6 * u}
-                strokeLinecap="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - ringP}
-                transform={`rotate(-90 ${N.P[0]} ${N.P[1]})`} opacity={extrasOut * (1 - easeSplit(prog(t, T.morph[0], T.morph[0] + 0.6)))} />
+              <RCircle cx={N.P[0]} cy={N.P[1]} r={ringR} frame={frame} id={460} color={C.saffron} sw={2.8 * u} p={ringP}
+                opacity={extrasOut * (1 - easeSplit(prog(t, T.morph[0], T.morph[0] + 0.6)))} roughness={1.5} />
             )}
 
             {/* labels */}
@@ -365,16 +381,27 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
             <Label x={N.C[0]} y={N.C[1]} lbl={L.labels.C} text={["CREDIT"]} fill={C.boneDim} size={labelSize} opacity={nameOpacity(T.pops.C)} />
             <Label x={N.S[0]} y={N.S[1]} lbl={L.labels.S} text={["SUPPLIERS"]} fill={C.boneDim} size={labelSize}
               opacity={nameOpacity(T.pops.S) * (1 - easeGrow(prog(t, T.split[0] - 0.5, T.split[0] - 0.1)))} />
-            <Label x={N.S[0]} y={N.S[1]} lbl={L.proc} text={["PROCUREMENT → MEAT · STAPLES"]} fill={C.boneDim} size={labelSize}
-              opacity={easeGrow(prog(t, T.split[0] + 0.3, T.split[0] + 0.9)) * (1 - easeGrow(prog(t, T.procOut[0], T.procOut[1]))) * extrasOut} />
+            {(() => {
+              const o = easeGrow(prog(t, T.split[0] + 0.3, T.split[0] + 0.9)) * (1 - easeGrow(prog(t, T.procOut[0], T.procOut[1]))) * extrasOut;
+              const nx = N.S[0] + (L.proc.dx), ny = N.S[1] + L.proc.dy;
+              return <>
+                <Note x={nx} y={ny} lines={portrait ? ["swamped →", "splits in two"] : ["swamped → splits in two"]} color={C.bone} size={30 * u} opacity={o} />
+                <RArrow x1={nx - (portrait ? 20 : 40) * u} y1={ny - 46 * u - (portrait ? 30 * u : 0)} x2={N.S[0] + 12 * u} y2={N.S[1] + 22 * u} frame={frame} id={470}
+                  color={C.bone} sw={2.4 * u} p={prog(t, T.split[0] + 0.35, T.split[0] + 1.15)} opacity={o} head={15 * u} />
+              </>;
+            })()}
             <Label x={N.M[0]} y={N.M[1]} lbl={L.labels.M} text={["MEAT"]} fill={C.boneDim} size={labelSize}
               opacity={easeGrow(prog(t, T.splitLabels, T.splitLabels + 0.5)) * extrasOut} />
             <Label x={N.T[0]} y={N.T[1]} lbl={L.labels.T} text={["STAPLES"]} fill={C.boneDim} size={labelSize}
               opacity={easeGrow(prog(t, T.splitLabels, T.splitLabels + 0.5)) * extrasOut} />
-            <Label x={N.P[0]} y={N.P[1]} lbl={L.ringLabel} text={["WAITS FOR THE OWNER"]} fill={C.saffron} size={labelSize}
-              opacity={easeGrow(prog(t, T.ringLabel, T.ringLabel + 0.5)) * (1 - easeGrow(prog(t, T.ringLabelOut[0], T.ringLabelOut[1]))) * extrasOut} />
-            <Label x={cMid[0]} y={cMid[1]} lbl={L.chiliLabel} text={["NEVER CHASES FAMILY CLIENTS"]} fill={C.chili} size={labelSize}
-              opacity={easeGrow(prog(t, T.chiliLabel, T.chiliLabel + 0.5)) * (1 - easeGrow(prog(t, T.chiliLabelOut[0], T.chiliLabelOut[1]))) * extrasOut} />
+            <Note x={N.P[0] + L.ringLabel.dx} y={N.P[1] + L.ringLabel.dy} lines={["waits for you"]} color={C.saffron} size={32 * u} opacity={easeGrow(prog(t, T.ringLabel, T.ringLabel + 0.5)) * (1 - easeGrow(prog(t, T.ringLabelOut[0], T.ringLabelOut[1]))) * extrasOut} rot={-3} />
+            <Note x={cMid[0] + L.chiliLabel.dx} y={cMid[1] + L.chiliLabel.dy + 8} lines={L.chiliLabel.lines ? ["never chases", "your auntie"] : ["never chases your auntie"]} anchor={L.chiliLabel.anchor ?? "middle"}
+              color={C.chili} size={30 * u} opacity={easeGrow(prog(t, T.chiliLabel, T.chiliLabel + 0.5)) * (1 - easeGrow(prog(t, T.chiliLabelOut[0], T.chiliLabelOut[1]))) * extrasOut} rot={2} />
+            {/* gossip */}
+            {(() => {
+              const mid = cubicAt(G.mist, 0.5);
+              return <Note x={mid[0]} y={mid[1] - 22 * u} lines={["gossip"]} color={C.mist} size={34 * u} opacity={easeGrow(prog(t, T.captionIn, T.captionIn + 0.5)) * (1 - easeGrow(prog(t, T.captionOut[0], T.captionOut[1]))) * extrasOut} rot={-4} />;
+            })()}
 
             {/* wordmark */}
             {wordO > 0.002 && (
@@ -387,10 +414,11 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
             {/* the spore cell: always last, always one glow */}
             <circle cx={sporePos[0]} cy={sporePos[1]} r={glowR} fill="url(#glow)" opacity={glowO} />
             {pulseP > 0 && pulseP < 1 && (
-              <circle cx={sporePos[0]} cy={sporePos[1]} r={sporeR * (1 + 4.2 * easeGrow(pulseP))} fill="none"
-                stroke={C.spore} strokeWidth={1.6 * u} opacity={(1 - pulseP) * 0.6} />
+              <RCircle cx={sporePos[0]} cy={sporePos[1]} r={sporeR * (1 + 4.2 * easeGrow(pulseP))} frame={frame} id={490}
+                color={C.spore} sw={1.6 * u} opacity={(1 - pulseP) * 0.6} />
             )}
-            {sporeR > 0.01 && <circle cx={sporePos[0]} cy={sporePos[1]} r={sporeR} fill={C.spore} />}
+            {sporeR > 0.01 && <RCircle cx={sporePos[0]} cy={sporePos[1]} r={sporeR} solid frame={frame} id={480} color={C.spore} sw={1.2 * u} opacity={1 - crispK} roughness={1.3} />}
+            {sporeR > 0.01 && crispK > 0 && <circle cx={sporePos[0]} cy={sporePos[1]} r={sporeR} fill={C.spore} opacity={crispK} />}
           </g>
         </g>
       </svg>
@@ -403,11 +431,10 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
         </div>
       )}
 
-      {capO > 0.002 && (
-        <div style={{ position: "absolute", top: L.caption.y, transform: `translateY(-100%)${L.caption.align === "center" ? " translateX(-50%)" : ""}`,
-          fontFamily: SERIF, fontSize: L.caption.size, color: C.bone, letterSpacing: K["tracking-display"], lineHeight: 1,
-          opacity: capO, ...(L.caption.align === "center" ? { left: L.caption.x } : alignStyle(L.caption.align, L.caption.x)) }}>
-          Learned from another cell.
+      {textO > 0.002 && scribN > 0 && (
+        <div style={{ position: "absolute", left: scribLeft, top: scribTop, fontFamily: KALAM, fontSize: txt.size * 0.4, color: C.boneDim,
+          opacity: textO, transform: "rotate(-1.5deg)", transformOrigin: "left top", whiteSpace: "pre" }}>
+          {SCRIBBLE.slice(0, scribN)}
         </div>
       )}
 
@@ -418,21 +445,26 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
             letterSpacing: K["tracking-display"], fontVariantNumeric: "tabular-nums" }}>{count}</div>
           <div style={{ fontFamily: MONO, fontSize: L.counter.labelSize, color: C.mist, letterSpacing: K["tracking-eyebrow"],
             textTransform: "uppercase", marginTop: 14, lineHeight: 1.45 }}>
-            {L.counter.label.map((ln, i) => <div key={i}>{ln}</div>)}
+            {(portrait ? ["short payouts found", "synthetic data"] : ["short payouts found · synthetic data"]).map((ln, i) => <div key={i}>{ln}</div>)}
           </div>
         </div>
       )}
 
       {taglineO > 0.002 && (
         <div style={{ position: "absolute", left: 0, width: L.w, top: L.tagline.y, transform: `translateY(${(1 - taglineO) * 14}px)`,
-          textAlign: "center", fontFamily: SERIF, fontSize: L.tagline.size, lineHeight: 1.04, color: C.bone,
+          textAlign: "center", fontFamily: SERIF, fontSize: L.tagline.size, lineHeight: 1.12, color: C.bone,
           letterSpacing: K["tracking-display"], opacity: taglineO }}>
-          {L.tagline.lines.map((ln, i) => <div key={i}>{ln}</div>)}
+          {(portrait ? [["Your new hire"], ["is a ", "fungus", "."]] : [["Your new hire is a ", "fungus", "."]]).map((segs, i) => (
+            <div key={i}>{segs.map((sg, j) => sg === "fungus"
+              ? <span key={j} style={{ position: "relative", display: "inline-block", isolation: "isolate", color: swipeP > 0.35 ? C.bg : C.bone, padding: "0 0.08em" }}>
+                  <Swipe frame={frame} p={swipeP} color={C.spore} />{sg}</span>
+              : <span key={j}>{sg}</span>)}</div>
+          ))}
         </div>
       )}
       {signO > 0.002 && (
-        <div style={{ position: "absolute", left: 0, width: L.w, top: L.signoff.y, textAlign: "center", fontFamily: SANS,
-          fontSize: L.signoff.size, color: C.boneDim, letterSpacing: K["tracking-body"], opacity: signO,
+        <div style={{ position: "absolute", left: 0, width: L.w, top: L.signoff.y, textAlign: "center", fontFamily: KALAM,
+          fontSize: L.signoff.size * 1.15, color: C.boneDim, letterSpacing: K["tracking-body"], opacity: signO,
           transform: `translateY(${(1 - signO) * 8}px)` }}>
           It grows on you.
         </div>

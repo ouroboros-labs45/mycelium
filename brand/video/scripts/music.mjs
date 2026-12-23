@@ -27,6 +27,20 @@ const rnd = mulberry32(SEED);
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const sstep = (a, b, x) => { const k = clamp01((x - a) / (b - a)); return k * k * (3 - 2 * k); };
 
+
+/** pencil scratch: band-passed noise with a few quick stroke bursts */
+function scratch(dur = 0.16, amp = 0.12, strokes = 3) {
+  const n = Math.round(dur * SR), out = new Float32Array(n);
+  let lp = 0, lp2 = 0;
+  for (let i = 0; i < n; i++) {
+    const x = i / n, w = rnd() * 2 - 1;
+    lp += 0.45 * (w - lp); lp2 += 0.05 * (lp - lp2); // band: remove lows (lp2) from highs (lp)
+    const env = Math.pow(Math.abs(Math.sin(Math.PI * strokes * x)), 1.5) * (1 - x) * Math.min(1, i / 60);
+    out[i] = (lp - lp2) * env * amp;
+  }
+  return out;
+}
+
 // buses: dry (L,R) and reverb send (mono is fine, spread by the reverb)
 const dryL = new Float32Array(N), dryR = new Float32Array(N), send = new Float32Array(N);
 
@@ -211,6 +225,14 @@ put(T.counterTick[1] + 0.05, pluck(659.25, 2.6, 0.14), 0.4, 1, 0.5);
 put(SOUND.retract, sweep(T.hit - SOUND.retract - 0.05, 220, 5200, 0.1, 0.5, (x) => Math.pow(x, 1.7) * (1 - x * 0.2)), 0, 1, 0.35);
 
 // the low hit on the mark resolve
+// pencil scratches on every doodle
+SOUND.pops.forEach((t, i) => put(t + 0.01, scratch(0.18, 0.2, 3), popPan[i], 1, 0.1));
+put(SOUND.ring, scratch(0.22, 0.2, 2), -0.2, 1, 0.1);
+put(SOUND.chili - 0.05, scratch(0.3, 0.22, 4), 0.3, 1, 0.1);
+put(SOUND.mist, scratch(0.4, 0.14, 8), 0.4, 1, 0.1);
+put(SOUND.split + 0.1, scratch(0.25, 0.18, 2), 0.2, 1, 0.1);
+put(T.scribble ?? 4.9, scratch(1.1, 0.1, 14), 0.1, 1, 0.1);
+put(T.swipe ?? 24.35, scratch(0.5, 0.2, 2), 0, 1, 0.1);
 put(SOUND.hit, thud(130, 44, 3.2, 0.85, 0.07), 0, 1, 0.18);
 put(SOUND.hit, thud(260, 88, 0.6, 0.22, 0.03), 0, 1, 0.3);
 put(SOUND.hit, sweep(0.18, 90, 400, 0.18, 0.9, (x) => Math.exp(-x * 7)), 0, 1, 0.1);

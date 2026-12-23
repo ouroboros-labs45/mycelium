@@ -9,9 +9,11 @@ export const T = {
   // 2. the line types on beside the dot
   dotDock: [2.3, 3.3],
   typeStart: 3.45,
-  typeCps: 22,
+  typeCps: 26,
+  scribble: 4.9,
+  scribbleCps: 30,
   pulse: 5.85,
-  textOut: [6.15, 6.75],
+  textOut: [6.2, 6.7],
   // 3. hyphae grow, cells pop (edge: [draw start, draw end]; pop = end of leaf edge)
   edges: {
     trunk: [6.2, 7.0],
@@ -31,7 +33,7 @@ export const T = {
   ring: [12.9, 13.7],
   ringLabel: 13.2,
   ringLabelOut: [13.9, 14.2],
-  procOut: [12.6, 12.95],
+  procOut: [12.75, 13.05],
   chili: [13.95, 14.95],
   chiliLabel: 14.5,
   chiliLabelOut: [15.05, 15.35],
@@ -51,6 +53,7 @@ export const T = {
   // 7. tagline and sign-off
   lift: [23.0, 24.0],
   tagline: 23.55,
+  swipe: 24.35,
   signoff: 25.45,
 };
 
