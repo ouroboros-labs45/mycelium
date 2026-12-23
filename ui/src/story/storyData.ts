@@ -93,6 +93,7 @@ export interface BossDecisionItem {
   statusText: string;
   dateLabel: string;
   title: string;
+  orderLine: string | null;
   outlet: string;
   actorTitle: string;
   amountText: string | null;
@@ -327,7 +328,7 @@ export function mapWorkerRole(c: Pick<Cell, "id" | "name" | "role" | "kind" | "p
       id,
       avatar: "detective",
       title: "The Complaint Detective",
-      job: "Reads complaints to find the real cause",
+      job: "Reads complaints to find the cause",
       isSpecialist: false,
       parentId: c.parent_id,
     };
@@ -474,7 +475,7 @@ interface RawFinding extends Finding {
   actual_inr?: string | number;
 }
 
-/** Load real single-order numbers from a live payout dispute and its attached evidence. */
+/** Load single-order numbers from a live payout dispute and its attached evidence. */
 export async function loadOrderMismatch(decision: DecisionRecord): Promise<OrderMismatch | null> {
   try {
     const detail = await api.decision(decision.id);
@@ -503,7 +504,7 @@ export async function loadOrderMismatch(decision: DecisionRecord): Promise<Order
       : [];
     const targetOrderId = finding?.order_id ?? orderIds[0] ?? "";
 
-    // 2. Find matching payout statement line for real paid / should-have-paid figures
+    // 2. Find matching payout statement line for paid / should-have-paid figures
     let payoutLine: { net?: string; gross?: string; commission_rate?: string; order_date?: string } | null = null;
     const stmtCard = detail.evidence.find((e) => e.kind === "payout_statement");
     if (stmtCard && targetOrderId) {
@@ -687,12 +688,18 @@ function buildBossItem(
     : [];
 
   let title = "Pending request";
+  let orderLine: string | null = null;
   let whyText = sanitizeStoryText(d.rationale || "Prepared by your team for review.");
   let nextText = "If you approve, the team carries this out. If you tap Not now, nothing changes.";
 
   if (d.decision_type === "payout.dispute") {
     title = "Send a short-payout claim to the delivery app";
     if (mismatch && mismatch.decisionId === d.id) {
+      if (mismatch.itemsSummary) {
+        orderLine = `${mismatch.orderNumber} · ${mismatch.itemsSummary}`;
+      } else {
+        orderLine = mismatch.orderNumber;
+      }
       whyText = `${mismatch.whyText} On ${mismatch.dateLabel}, ${outlet} was paid ${fmtInr(mismatch.actuallyPaid)} instead of ${fmtInr(mismatch.shouldPaid)}.`;
     } else {
       const countText = orderIds.length === 1 ? "1 order" : `${orderIds.length || "several"} orders`;
@@ -731,6 +738,7 @@ function buildBossItem(
     statusText,
     dateLabel: formatShortDate(d.created_at),
     title,
+    orderLine,
     outlet,
     actorTitle: actor.title,
     amountText,

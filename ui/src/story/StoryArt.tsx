@@ -12,7 +12,7 @@ const S = {
   fill: "none",
 };
 
-/** Friendly geometric character portrait (48x48 viewBox) for each helper role. */
+/** Distinct flat geometric character portrait (48x48 viewBox) for each helper role. */
 export function WorkerAvatar({ kind, size = 48 }: { kind: AvatarKind; size?: number }) {
   return (
     <svg
@@ -34,122 +34,191 @@ export function WorkerAvatar({ kind, size = 48 }: { kind: AvatarKind; size?: num
         strokeWidth="1.5"
       />
 
-      {kind === "pricing" ? (
-        /* Three small heads around a round table */
+      {kind === "accountant" && (
+        /* Side-part hair, crisp rectangular spectacles, shirt collar + ruled account book */
         <g stroke="var(--color-text)" {...S}>
-          <circle cx="24" cy="14" r="4" />
-          <circle cx="13" cy="24" r="3.5" />
-          <circle cx="35" cy="24" r="3.5" />
-          <ellipse cx="24" cy="34" rx="12" ry="5" stroke="var(--color-wait)" />
-          <line x1="20" y1="34" x2="28" y2="34" stroke="var(--color-text-secondary)" />
-          <circle cx="24" cy="24" r="2" fill="var(--color-wait)" stroke="none" />
+          <path d="M9 43 C9 34, 29 34, 29 43" fill="var(--color-panel)" />
+          <path d="M16 35 L19 40 L22 35" stroke="var(--color-text-secondary)" />
+          <circle cx="19" cy="23" r="7.5" fill="var(--color-panel)" />
+          {/* Side-part hair cap */}
+          <path d="M11.5 22 C12 15, 25 14, 26.5 21 C23 19, 17 19, 11.5 22 Z" fill="var(--color-text)" stroke="none" />
+          {/* Rectangular spectacles */}
+          <rect x="13" y="21.5" width="5.2" height="3.8" rx="1" fill="var(--color-raised)" stroke="var(--color-accent)" />
+          <rect x="19.8" y="21.5" width="5.2" height="3.8" rx="1" fill="var(--color-raised)" stroke="var(--color-accent)" />
+          <line x1="18.2" y1="23.4" x2="19.8" y2="23.4" stroke="var(--color-accent)" />
+          {/* Account book prop */}
+          <rect x="30" y="26" width="11" height="15" rx="1.5" fill="var(--color-panel)" stroke="var(--color-accent)" />
+          <line x1="33" y1="26" x2="33" y2="41" stroke="var(--color-border-strong)" />
+          <line x1="35" y1="30.5" x2="38.5" y2="30.5" stroke="var(--color-accent)" />
+          <line x1="35" y1="34" x2="38.5" y2="34" stroke="var(--color-text-secondary)" />
+          <line x1="35" y1="37.5" x2="38.5" y2="37.5" stroke="var(--color-text-secondary)" />
         </g>
-      ) : (
+      )}
+
+      {kind === "kitchen" && (
+        /* Tall pleated chef toque, double-breasted coat silhouette, ladle/steam */
         <g stroke="var(--color-text)" {...S}>
-          {/* Shoulders */}
-          <path d="M12 42 C12 34, 36 34, 36 42" />
+          <path d="M11 43 C11 33, 33 33, 33 43" fill="var(--color-panel)" />
+          <line x1="20" y1="34.5" x2="20" y2="43" stroke="var(--color-wait)" />
+          <circle cx="23.5" cy="38" r="0.9" fill="var(--color-wait)" stroke="none" />
+          <circle cx="23.5" cy="41" r="0.9" fill="var(--color-wait)" stroke="none" />
           {/* Head */}
-          <circle cx="24" cy="23" r="8.5" fill="var(--color-panel)" />
-          {/* Eyes & gentle smile */}
-          <circle cx="21" cy="22.5" r="1" fill="var(--color-text)" stroke="none" />
-          <circle cx="27" cy="22.5" r="1" fill="var(--color-text)" stroke="none" />
-          <path d="M21.5 26.2 Q24 28.2 26.5 26.2" />
+          <rect x="15.5" y="18.5" width="13" height="13.5" rx="6.5" fill="var(--color-panel)" />
+          {/* Tall pleated toque */}
+          <path
+            d="M15 20 V14 C13 11, 16.5 8, 19.5 10 C20.5 7, 23.5 7, 24.5 10 C27.5 8, 31 11, 29 14 V20 Z"
+            fill="var(--color-panel)"
+            stroke="var(--color-wait)"
+          />
+          <line x1="15.5" y1="18.5" x2="28.5" y2="18.5" stroke="var(--color-wait)" />
+          {/* Steam curl */}
+          <path d="M36 22 Q39 19 36 16" stroke="var(--color-wait)" />
+          <path d="M40 24 Q42 22 40 20" stroke="var(--color-text-secondary)" />
+        </g>
+      )}
 
-          {/* Role-specific geometric headwear / prop */}
-          {kind === "accountant" && (
-            <>
-              <circle cx="20.5" cy="22.5" r="3" stroke="var(--color-accent)" />
-              <circle cx="27.5" cy="22.5" r="3" stroke="var(--color-accent)" />
-              <line x1="23.5" y1="22.5" x2="24.5" y2="22.5" stroke="var(--color-accent)" />
-              <rect x="33" y="33" width="7" height="8" rx="1.5" fill="var(--color-panel)" stroke="var(--color-accent)" />
-              <line x1="35" y1="36" x2="38" y2="36" stroke="var(--color-accent)" />
-              <line x1="35" y1="38.5" x2="38" y2="38.5" stroke="var(--color-text-secondary)" />
-            </>
-          )}
+      {kind === "bargainer" && (
+        /* Flat-cap market buyer in profile-tilt with crisp balance scale */
+        <g stroke="var(--color-text)" {...S}>
+          <path d="M10 43 C10 34, 30 34, 30 43" fill="var(--color-panel)" />
+          {/* Scarf collar */}
+          <path d="M15 35 Q20 39 25 35" stroke="var(--color-memory)" />
+          <circle cx="20" cy="24" r="7.5" fill="var(--color-panel)" />
+          {/* Flat market cap */}
+          <path d="M12 21 C12.5 16, 25.5 15, 28 20 L30 21 H12 Z" fill="var(--color-panel)" stroke="var(--color-memory)" />
+          {/* Neat mustache silhouette */}
+          <path d="M17.5 27 Q20 26 22.5 27" stroke="var(--color-text-secondary)" />
+          {/* Balance scale prop on right */}
+          <line x1="36" y1="13" x2="36" y2="31" stroke="var(--color-memory)" />
+          <line x1="30" y1="16" x2="42" y2="16" stroke="var(--color-memory)" />
+          <path d="M29 21 L31 16 L33 21 Z" stroke="var(--color-memory)" />
+          <path d="M39 21 L41 16 L43 21 Z" stroke="var(--color-memory)" />
+        </g>
+      )}
 
-          {kind === "kitchen" && (
-            <>
-              {/* Chef hat */}
-              <path
-                d="M17 16 L17 13 C17 10, 20.5 9.5, 22 11 C23 8.5, 25 8.5, 26 11 C27.5 9.5, 31 10, 31 13 L31 16 Z"
-                fill="var(--color-panel)"
-                stroke="var(--color-wait)"
-              />
-              {/* Steam curl */}
-              <path d="M36 16 Q38 14 36 12" stroke="var(--color-wait)" />
-            </>
-          )}
+      {kind === "detective" && (
+        /* Angled brimmed hat + upturned collar + raised magnifying glass */
+        <g stroke="var(--color-text)" {...S}>
+          <path d="M9 43 C9 34, 30 34, 30 43" fill="var(--color-panel)" />
+          {/* Upturned trench collar */}
+          <path d="M13 35 L16 32 L19.5 36 L23 32 L26 35" fill="var(--color-panel)" stroke="var(--color-text-secondary)" />
+          {/* Head tucked under brim */}
+          <circle cx="19.5" cy="24.5" r="7" fill="var(--color-panel)" />
+          {/* Detective fedora brim */}
+          <path d="M11.5 21 L14 14 L25 14 L27.5 21" fill="var(--color-panel)" stroke="var(--color-memory)" />
+          <line x1="9.5" y1="21" x2="29.5" y2="21" stroke="var(--color-memory)" />
+          {/* Magnifying glass held on right */}
+          <circle cx="35.5" cy="24.5" r="5" fill="var(--color-raised)" stroke="var(--color-memory)" />
+          <line x1="39" y1="28.5" x2="42.5" y2="33" stroke="var(--color-memory)" />
+        </g>
+      )}
 
-          {kind === "bargainer" && (
-            <>
-              {/* Balance scale accent cleanly above head */}
-              <line x1="15" y1="9.5" x2="33" y2="9.5" stroke="var(--color-memory)" />
-              <line x1="24" y1="6.5" x2="24" y2="12.5" stroke="var(--color-memory)" />
-              <path d="M13 12.5 L15 9.5 L17 12.5 Z" stroke="var(--color-memory)" />
-              <path d="M31 12.5 L33 9.5 L35 12.5 Z" stroke="var(--color-memory)" />
-            </>
-          )}
+      {kind === "credit" && (
+        /* High hair bun, half-moon glasses, stitched notebook with bookmark */
+        <g stroke="var(--color-text)" {...S}>
+          <path d="M9 43 C9 34, 29 34, 29 43" fill="var(--color-panel)" />
+          {/* Hair bun on crown */}
+          <circle cx="19" cy="12" r="3.5" fill="var(--color-text)" stroke="none" />
+          {/* Head + draped hair */}
+          <path d="M12 22 C12 15.5, 26 15.5, 26 22 V26 C26 30, 12 30, 12 26 Z" fill="var(--color-panel)" />
+          <path d="M12 21 Q19 17 26 21" stroke="var(--color-text)" />
+          {/* Half-moon glasses */}
+          <path d="M14 23.5 H18.2 A2.1 2.1 0 0 1 14 23.5 Z" stroke="var(--color-wait)" />
+          <path d="M19.8 23.5 H24 A2.1 2.1 0 0 1 19.8 23.5 Z" stroke="var(--color-wait)" />
+          {/* Stitched notebook */}
+          <rect x="31" y="25" width="10" height="15" rx="1.5" fill="var(--color-panel)" stroke="var(--color-wait)" />
+          <path d="M37 25 V31 L38.5 29.5 L40 31 V25" stroke="var(--color-wait)" />
+          <line x1="33.5" y1="35" x2="38.5" y2="35" stroke="var(--color-text-secondary)" />
+        </g>
+      )}
 
-          {kind === "meat" && (
-            <>
-              {/* Specialist collar & butcher weight tag */}
-              <path d="M18 35 L24 40 L30 35" stroke="var(--color-memory)" />
-              <rect x="33" y="10" width="8" height="8" rx="2" fill="var(--color-panel)" stroke="var(--color-memory)" />
-              <path d="M35 14 L39 14 M37 12 L37 16" stroke="var(--color-memory)" />
-            </>
-          )}
+      {kind === "tax" && (
+        /* Clean bob silhouette, blazer lapels, folded stamped tax form */
+        <g stroke="var(--color-text)" {...S}>
+          <path d="M9 43 C9 34, 29 34, 29 43" fill="var(--color-panel)" />
+          <path d="M14 35 L19 42 L24 35" stroke="var(--color-accent)" />
+          {/* Bob hair silhouette */}
+          <path d="M11 28 V21 C11 14, 27 14, 27 21 V28" fill="var(--color-panel)" />
+          <circle cx="19" cy="23" r="6.5" fill="var(--color-panel)" />
+          <path d="M13 20 Q19 16 25 20" stroke="var(--color-text)" />
+          {/* Folded tax document with seal */}
+          <path d="M31 24 H38 L41 27 V40 H31 Z" fill="var(--color-panel)" stroke="var(--color-accent)" />
+          <path d="M38 24 V27 H41" stroke="var(--color-accent)" />
+          <line x1="33.5" y1="31" x2="38.5" y2="31" stroke="var(--color-text-secondary)" />
+          <circle cx="36" cy="36" r="2" fill="var(--color-accent)" stroke="none" />
+        </g>
+      )}
 
-          {kind === "staples" && (
-            <>
-              {/* Grain & leaf mark */}
-              <path d="M18 35 L24 40 L30 35" stroke="var(--color-accent)" />
-              <path d="M36 18 C36 12, 41 11, 41 11 C41 11, 41 17, 36 18 Z" fill="var(--color-panel)" stroke="var(--color-accent)" />
-              <line x1="36" y1="18" x2="34" y2="20" stroke="var(--color-accent)" />
-            </>
-          )}
+      {kind === "pricing" && (
+        /* Three distinct geometric silhouettes gathered around a round table */
+        <g stroke="var(--color-text)" {...S}>
+          <circle cx="24" cy="13.5" r="3.8" fill="var(--color-panel)" />
+          <path d="M18.5 21.5 C18.5 18, 29.5 18, 29.5 21.5" />
+          <circle cx="12" cy="22.5" r="3.2" fill="var(--color-panel)" />
+          <circle cx="36" cy="22.5" r="3.2" fill="var(--color-panel)" />
+          <ellipse cx="24" cy="34" rx="13" ry="5.5" fill="var(--color-panel)" stroke="var(--color-wait)" />
+          <line x1="19" y1="34" x2="29" y2="34" stroke="var(--color-text-secondary)" />
+          <circle cx="24" cy="25" r="2" fill="var(--color-wait)" stroke="none" />
+        </g>
+      )}
 
-          {kind === "detective" && (
-            <>
-              {/* Brim cap */}
-              <path d="M15 16.5 Q24 11 33 16.5" fill="var(--color-panel)" stroke="var(--color-memory)" />
-              <line x1="13" y1="16.5" x2="36" y2="16.5" stroke="var(--color-memory)" />
-              {/* Magnifier */}
-              <circle cx="36" cy="34" r="3.5" fill="var(--color-panel)" stroke="var(--color-memory)" />
-              <line x1="38.5" y1="36.5" x2="41.5" y2="39.5" stroke="var(--color-memory)" />
-            </>
-          )}
+      {kind === "meat" && (
+        /* Tied kitchen bandana, sturdy butcher apron straps, hanging weight tag */
+        <g stroke="var(--color-text)" {...S}>
+          <path d="M10 43 C10 34, 30 34, 30 43" fill="var(--color-panel)" />
+          {/* Butcher apron bib + straps */}
+          <rect x="14.5" y="36" width="11" height="7" fill="var(--color-raised)" stroke="var(--color-memory)" />
+          <line x1="16" y1="34" x2="16" y2="36" stroke="var(--color-memory)" />
+          <line x1="24" y1="34" x2="24" y2="36" stroke="var(--color-memory)" />
+          {/* Head + bandana wrap */}
+          <circle cx="20" cy="23.5" r="7.5" fill="var(--color-panel)" />
+          <path d="M12.8 20.5 C15 16, 25 16, 27.2 20.5 Z" fill="var(--color-memory)" stroke="var(--color-memory)" />
+          <path d="M27 19 L30.5 17.5 M27 20.5 L30.5 22" stroke="var(--color-memory)" />
+          {/* Weight prop */}
+          <path d="M33 30 H41 L42 40 H32 Z" fill="var(--color-panel)" stroke="var(--color-memory)" />
+          <path d="M35 30 A2 2 0 0 1 39 30" stroke="var(--color-memory)" />
+        </g>
+      )}
 
-          {kind === "credit" && (
-            <>
-              {/* Notebook & bookmark */}
-              <rect x="33" y="31" width="8" height="10" rx="1.5" fill="var(--color-panel)" stroke="var(--color-wait)" />
-              <line x1="35.5" y1="34.5" x2="38.5" y2="34.5" stroke="var(--color-wait)" />
-              <line x1="35.5" y1="37.5" x2="38.5" y2="37.5" stroke="var(--color-text-secondary)" />
-              <circle cx="24" cy="11" r="2" fill="var(--color-wait)" stroke="none" />
-            </>
-          )}
+      {kind === "staples" && (
+        /* Waved hair silhouette, wide market apron, grain sprig */
+        <g stroke="var(--color-text)" {...S}>
+          <path d="M10 43 C10 34, 30 34, 30 43" fill="var(--color-panel)" />
+          <path d="M14 35 H26 V43 H14 Z" fill="var(--color-raised)" stroke="var(--color-accent)" />
+          {/* Waved hair + head */}
+          <path d="M12 28 C10 22, 13 14.5, 20 14.5 C27 14.5, 30 22, 28 28" fill="var(--color-panel)" />
+          <circle cx="20" cy="23.5" r="6.5" fill="var(--color-panel)" />
+          <path d="M14 21 Q17 18.5 20 20.5 Q23 18.5 26 21" stroke="var(--color-text)" />
+          {/* Grain sprig prop */}
+          <line x1="36" y1="40" x2="36" y2="17" stroke="var(--color-accent)" />
+          <path d="M36 23 C33 21, 33 18, 36 17 C39 18, 39 21, 36 23 Z" fill="var(--color-panel)" stroke="var(--color-accent)" />
+          <path d="M36 29 C32.5 27.5, 32.5 25, 36 24" stroke="var(--color-accent)" />
+          <path d="M36 29 C39.5 27.5, 39.5 25, 36 24" stroke="var(--color-accent)" />
+        </g>
+      )}
 
-          {kind === "tax" && (
-            <>
-              {/* Neat folded document badge */}
-              <path d="M33 32 H39 L41 34 V41 H33 Z" fill="var(--color-panel)" stroke="var(--color-accent)" />
-              <line x1="35" y1="36.5" x2="39" y2="36.5" stroke="var(--color-accent)" />
-              <path d="M16 14 L24 10 L32 14" stroke="var(--color-accent)" />
-            </>
-          )}
+      {kind === "manager" && (
+        /* Short cropped hair, neat headset + mic, collared jacket with routing badge */
+        <g stroke="var(--color-text)" {...S}>
+          <path d="M11 43 C11 33.5, 37 33.5, 37 43" fill="var(--color-panel)" />
+          <path d="M19 34.5 L24 39.5 L29 34.5" stroke="var(--color-accent)" />
+          {/* Head */}
+          <circle cx="24" cy="23.5" r="7.5" fill="var(--color-panel)" />
+          {/* Short cropped hair */}
+          <path d="M17 20 C17.5 15.5, 30.5 15.5, 31 20 C27 18.5, 21 18.5, 17 20 Z" fill="var(--color-text)" stroke="none" />
+          {/* Headset band & mic */}
+          <path d="M15.5 23 A8.5 8.5 0 0 1 32.5 23" stroke="var(--color-accent)" />
+          <rect x="13.5" y="21.5" width="2.5" height="4.5" rx="1" fill="var(--color-accent)" stroke="none" />
+          <path d="M15 26 Q18 28.5 22 27.5" stroke="var(--color-accent)" />
+          <circle cx="22.5" cy="27.5" r="1.2" fill="var(--color-accent)" stroke="none" />
+        </g>
+      )}
 
-          {kind === "manager" && (
-            <>
-              {/* Routing compass pin */}
-              <circle cx="24" cy="11" r="2.2" fill="var(--color-accent)" stroke="none" />
-              <path d="M16 14 L24 11 L32 14" stroke="var(--color-text-secondary)" />
-              <path d="M21 35 L24 39 L27 35" stroke="var(--color-accent)" />
-            </>
-          )}
-
-          {kind === "helper" && (
-            <circle cx="36" cy="13" r="2.5" fill="var(--color-accent)" stroke="none" />
-          )}
+      {kind === "helper" && (
+        <g stroke="var(--color-text)" {...S}>
+          <path d="M12 43 C12 34, 36 34, 36 43" fill="var(--color-panel)" />
+          <circle cx="24" cy="23" r="7.5" fill="var(--color-panel)" />
+          <circle cx="36" cy="13" r="2.5" fill="var(--color-accent)" stroke="none" />
         </g>
       )}
     </svg>
@@ -202,28 +271,54 @@ export function ShopIllustration({
         );
       })}
 
-      {/* Center-right: Tired owner at desk with lamp & receipt stacks */}
+      {/* Center-right: Owner seen from behind in crafted silhouette at the counter under a late-night lamp */}
       <g stroke="var(--color-text)" {...S}>
-        {/* Desk */}
-        <rect x="176" y="106" width="84" height="32" rx="2" fill="var(--color-panel)" />
-        {/* Receipt stacks */}
-        <rect x="184" y="92" width="16" height="14" rx="1" fill="var(--color-raised)" stroke="var(--color-wait)" />
-        <line x1="187" y1="96" x2="197" y2="96" stroke="var(--color-wait)" />
-        <line x1="187" y1="100" x2="195" y2="100" stroke="var(--color-text-secondary)" />
-        <rect x="203" y="97" width="14" height="9" rx="1" fill="var(--color-raised)" stroke="var(--color-text-secondary)" />
+        {/* Countertop & wooden front */}
+        <rect x="172" y="108" width="90" height="30" rx="2" fill="var(--color-panel)" />
+        <line x1="172" y1="115" x2="262" y2="115" stroke="var(--color-border-strong)" />
 
-        {/* Owner sitting, resting chin on hand */}
-        <circle cx="232" cy="76" r="9.5" fill="var(--color-panel)" />
-        {/* Tired half-closed eyes */}
-        <path d="M227.5 76 H230.5 M233.5 76 H236.5" />
-        <path d="M230 80.5 Q232 79.5 234 80.5" stroke="var(--color-text-secondary)" />
-        {/* Shoulders & elbow on desk */}
-        <path d="M218 106 C218 93, 246 93, 246 106" />
-        <path d="M224 106 L225 90 L228 84" />
+        {/* Stacked bill books on left edge of counter */}
+        <rect x="178" y="95" width="18" height="13" rx="1" fill="var(--color-raised)" stroke="var(--color-wait)" />
+        <line x1="181" y1="99" x2="193" y2="99" stroke="var(--color-wait)" />
+        <line x1="181" y1="103" x2="191" y2="103" stroke="var(--color-text-secondary)" />
+        <rect x="180" y="90" width="14" height="5" rx="1" fill="var(--color-panel)" stroke="var(--color-text-secondary)" />
 
-        {/* Desk lamp */}
-        <path d="M254 106 V86 L246 80" stroke="var(--color-wait)" />
-        <path d="M242 82 L250 78 L249 85 Z" fill="var(--color-wait)" stroke="none" />
+        {/* Open account book on counter */}
+        <path d="M200 108 L204 101 H228 L232 108" fill="var(--color-raised)" stroke="var(--color-text-secondary)" />
+        <line x1="216" y1="101" x2="216" y2="108" stroke="var(--color-border-strong)" />
+
+        {/* Architect desk lamp on right of counter */}
+        <line x1="252" y1="108" x2="255" y2="85" stroke="var(--color-wait)" />
+        <line x1="255" y1="85" x2="243" y2="76" stroke="var(--color-wait)" />
+        <path d="M236 79 L246 72 L248 82 Z" fill="var(--color-raised)" stroke="var(--color-wait)" />
+        {/* Warm geometric lamp rays (1.5px dashes, no gradient) */}
+        <line x1="238" y1="84" x2="233" y2="92" stroke="var(--color-wait)" strokeDasharray="2 3" />
+        <line x1="243" y1="85" x2="242" y2="94" stroke="var(--color-wait)" strokeDasharray="2 3" />
+
+        {/* Owner from behind (crafted seated back & tilted head silhouette) */}
+        <path
+          d="M202 108 C203 95, 209 89, 217 89 C226 89, 232 95, 234 108 Z"
+          fill="var(--color-raised)"
+          stroke="var(--color-text)"
+        />
+        {/* Back of neck & bowed head looking down at bills */}
+        <path
+          d="M210 89 C209 82, 212 75, 218.5 75 C225 75, 228 81, 226.5 89 Z"
+          fill="var(--color-panel)"
+          stroke="var(--color-text)"
+        />
+        {/* Hairline / crown contour from behind */}
+        <path
+          d="M211 84 C211 77, 226 77, 226.5 83.5 C223 81.5, 214 81.5, 211 84 Z"
+          fill="var(--color-text)"
+          stroke="none"
+        />
+        {/* Subtle shoulder crease */}
+        <path d="M209 99 Q217 96 226 99" stroke="var(--color-border-strong)" />
+
+        {/* Small teacup & steam wisp on counter */}
+        <rect x="243" y="102" width="7" height="6" rx="1" fill="var(--color-panel)" stroke="var(--color-text-secondary)" />
+        <path d="M246.5 99 Q248 97 246.5 95" stroke="var(--color-text-secondary)" />
       </g>
 
       {/* Dashed sea / city divider */}

@@ -274,7 +274,7 @@ export function StoryView({
               The delivery app paid too little
             </h2>
             <p className="st-tile-lead">
-              The Accountant checked this week's payout against our kitchen slips and spotted a real order that came up short.
+              The Accountant checked this week's payout against our kitchen slips and spotted an order that came up short.
             </p>
           </div>
 
@@ -413,6 +413,9 @@ export function StoryView({
 
                   {activeBoss.amountText && (
                     <div className="st-boss-amount num">{activeBoss.amountText}</div>
+                  )}
+                  {activeBoss.orderLine && (
+                    <div className="st-boss-order">{activeBoss.orderLine}</div>
                   )}
                   <div className="st-boss-what">
                     {activeBoss.title} · {activeBoss.outlet}

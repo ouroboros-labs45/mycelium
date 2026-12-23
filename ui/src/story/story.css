@@ -36,6 +36,11 @@
   min-width: 0;
 }
 
+.st-brand .top-sep,
+.st-shop-name {
+  display: none;
+}
+
 .st-shop-name {
   font: var(--text-small);
   font-weight: 500;
@@ -43,6 +48,13 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+@media (min-width: 560px) {
+  .st-brand .top-sep,
+  .st-shop-name {
+    display: block;
+  }
 }
 
 .st-hood-btn {
@@ -466,6 +478,12 @@
   letter-spacing: -0.02em;
   color: var(--color-text);
   margin-top: var(--space-1);
+}
+
+.st-boss-order {
+  font: var(--text-small);
+  color: var(--color-text-body);
+  margin-bottom: var(--space-1);
 }
 
 .st-boss-what {
