@@ -68,17 +68,17 @@ const L169raw: Layout = {
     S: { dx: 0, dy: 44 }, M: { dx: 0, dy: -30 }, T: { dx: 0, dy: 44 },
   },
   ringLabel: { dx: 0, dy: -68 },
-  proc: { dx: 90, dy: 190, anchor: "middle" },
+  proc: { dx: -165, dy: 175, anchor: "middle" },
   chiliVec: [210, 0],
   chiliLabel: { dx: 0, dy: 50 },
   mistBulge: 0.34,
   text: { lines: [L, "doing everything."], size: 84, mode: "beside", gap: 92 },
   caption: { x: 154, y: 912, align: "left", size: 64 },
-  counter: { x: 120, y: 300, align: "left", numSize: 150, labelSize: 24, label: [SYN] },
+  counter: { x: 96, y: 235, align: "left", numSize: 138, labelSize: 20, label: [SYN] },
   lockup: hLockup(0.25, 960, 540),
   lift: 150,
-  tagline: { lines: [""], size: 100, y: 690 },
-  signoff: { y: 845, size: 36 },
+  tagline: { lines: [""], size: 96, y: 690 },
+  signoff: { y: 840, size: 42 },
 };
 
 // ---------------------------------------------------------------- 1:1
@@ -94,7 +94,7 @@ const L11raw: Layout = {
     S: { dx: 0, dy: 40 }, M: { dx: 0, dy: -28 }, T: { dx: 0, dy: 40 },
   },
   ringLabel: { dx: 0, dy: -60 },
-  proc: { dx: 0, dy: 130, anchor: "middle" },
+  proc: { dx: -190, dy: 185, anchor: "middle" },
   chiliVec: [150, 0],
   chiliLabel: { dx: 0, dy: 44 },
   mistBulge: 0.34,
@@ -103,8 +103,8 @@ const L11raw: Layout = {
   counter: { x: 994, y: 1046, align: "right", numSize: 100, labelSize: 19, label: [SYN] },
   lockup: vLockup(9, 0.2, 540, 540, 70),
   lift: 190,
-  tagline: { lines: [""], size: 92, y: 690 },
-  signoff: { y: 850, size: 36 },
+  tagline: { lines: [""], size: 86, y: 690 },
+  signoff: { y: 836, size: 40 },
 };
 
 // ---------------------------------------------------------------- 9:16
@@ -120,18 +120,18 @@ const L916raw: Layout = {
     P: { dx: 0, dy: -34 }, Pr: { dx: 0, dy: 44 }, Ra: { dx: 0, dy: 44 }, C: { dx: 0, dy: -32 },
     S: { dx: 0, dy: -30 }, M: { dx: 0, dy: 44 }, T: { dx: 0, dy: 44 },
   },
-  ringLabel: { dx: 0, dy: -68 },
+  ringLabel: { dx: 110, dy: -74 },
   proc: { dx: 0, dy: 215, anchor: "middle" },
   chiliVec: [0, 190],
   chiliLabel: { dx: -24, dy: 0, anchor: "end", lines: ["NEVER CHASES", "FAMILY CLIENTS"] },
   mistBulge: 0.3,
   text: { lines: ["Every business", "starts as one person", "doing everything."], size: 88, mode: "below", gap: 120 },
   caption: { x: 540, y: 1335, align: "center", size: 66 },
-  counter: { x: 540, y: 1790, align: "center", numSize: 130, labelSize: 26, label: ["SHORT PAYOUTS FOUND", "139/139 · SYNTHETIC DATA"] },
+  counter: { x: 540, y: 1710, align: "center", numSize: 136, labelSize: 26, label: ["SHORT PAYOUTS FOUND", "SYNTHETIC DATA"] },
   lockup: vLockup(11, 0.23, 540, 800, 80),
   lift: 260,
-  tagline: { lines: [""], size: 112, y: 1060 },
-  signoff: { y: 1340, size: 40 },
+  tagline: { lines: [""], size: 106, y: 1055 },
+  signoff: { y: 1335, size: 46 },
 };
 
 // scale the network about its bounding box and centre that box in the frame

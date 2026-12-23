@@ -383,11 +383,13 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
             <Label x={N.S[0]} y={N.S[1]} lbl={L.labels.S} text={["SUPPLIERS"]} fill={C.boneDim} size={labelSize}
               opacity={nameOpacity(T.pops.S) * (1 - easeGrow(prog(t, T.split[0] - 0.5, T.split[0] - 0.1)))} />
             {(() => {
-              const o = easeGrow(prog(t, T.split[0] + 0.3, T.split[0] + 0.9)) * (1 - easeGrow(prog(t, T.procOut[0], T.procOut[1]))) * extrasOut;
+              const o = easeGrow(prog(t, T.split[0] + 0.3, T.split[0] + 0.75)) * (1 - easeGrow(prog(t, T.procOut[0], T.procOut[1]))) * extrasOut;
               const nx = N.S[0] + (L.proc.dx), ny = N.S[1] + L.proc.dy;
+              const ax1 = portrait ? nx - 20 * u : nx + 80 * u;
+              const ay1 = ny - 48 * u - (portrait ? 30 * u : 0);
               return <>
                 <Note x={nx} y={ny} lines={portrait ? ["swamped →", "splits in two"] : ["swamped → splits in two"]} color={C.bone} size={ns} opacity={o} />
-                <RArrow x1={nx - (portrait ? 20 : 40) * u} y1={ny - 46 * u - (portrait ? 30 * u : 0)} x2={N.S[0] + 12 * u} y2={N.S[1] + 22 * u} frame={frame} id={470}
+                <RArrow x1={ax1} y1={ay1} x2={N.S[0] - (portrait ? -12 : 10) * u} y2={N.S[1] + 20 * u} frame={frame} id={470}
                   color={C.bone} sw={2.4 * u} p={prog(t, T.split[0] + 0.35, T.split[0] + 1.15)} opacity={o} head={15 * u} />
               </>;
             })()}
@@ -395,13 +397,13 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
               opacity={easeGrow(prog(t, T.splitLabels, T.splitLabels + 0.5)) * extrasOut} />
             <Label x={N.T[0]} y={N.T[1]} lbl={L.labels.T} text={["STAPLES"]} fill={C.boneDim} size={labelSize}
               opacity={easeGrow(prog(t, T.splitLabels, T.splitLabels + 0.5)) * extrasOut} />
-            <Note x={N.P[0] + L.ringLabel.dx} y={N.P[1] + L.ringLabel.dy} lines={["waits for you"]} color={C.saffron} size={ns} opacity={easeGrow(prog(t, T.ringLabel, T.ringLabel + 0.5)) * (1 - easeGrow(prog(t, T.ringLabelOut[0], T.ringLabelOut[1]))) * extrasOut} rot={-3} />
+            <Note x={N.P[0] + L.ringLabel.dx} y={N.P[1] + L.ringLabel.dy} lines={["waits for you"]} color={C.saffron} size={ns} opacity={easeGrow(prog(t, T.ringLabel, T.ringLabel + 0.4)) * (1 - easeGrow(prog(t, T.ringLabelOut[0], T.ringLabelOut[1]))) * extrasOut} rot={-3} />
             <Note x={cMid[0] + L.chiliLabel.dx} y={cMid[1] + L.chiliLabel.dy + 8} lines={L.chiliLabel.lines ? ["never chases", "your auntie"] : ["never chases your auntie"]} anchor={L.chiliLabel.anchor ?? "middle"}
-              color="#F0644B" size={ns} opacity={easeGrow(prog(t, T.chiliLabel, T.chiliLabel + 0.5)) * (1 - easeGrow(prog(t, T.chiliLabelOut[0], T.chiliLabelOut[1]))) * extrasOut} rot={2} />
+              color="#F0644B" size={ns} opacity={easeGrow(prog(t, T.chiliLabel, T.chiliLabel + 0.4)) * (1 - easeGrow(prog(t, T.chiliLabelOut[0], T.chiliLabelOut[1]))) * extrasOut} rot={2} />
             {/* gossip */}
             {(() => {
               const mid = cubicAt(G.mist, 0.5);
-              return <Note x={mid[0]} y={mid[1] - 26 * u} lines={["gossip"]} color={C.mist} size={ns} opacity={easeGrow(prog(t, T.captionIn, T.captionIn + 0.5)) * (1 - easeGrow(prog(t, T.captionOut[0], T.captionOut[1]))) * extrasOut} rot={-4} />;
+              return <Note x={mid[0]} y={mid[1] - 26 * u} lines={["gossip"]} color={C.mist} size={ns} opacity={easeGrow(prog(t, T.captionIn, T.captionIn + 0.4)) * (1 - easeGrow(prog(t, T.captionOut[0], T.captionOut[1]))) * extrasOut} rot={-4} />;
             })()}
 
             {/* wordmark */}
@@ -433,7 +435,7 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
       )}
 
       {textO > 0.002 && scribN > 0 && (
-        <div style={{ position: "absolute", left: scribLeft, top: scribTop, fontFamily: KALAM, fontSize: txt.size * 0.4, color: C.boneDim,
+        <div style={{ position: "absolute", left: scribLeft, top: scribTop, fontFamily: KALAM, fontSize: layout === "9x16" ? 52 : 44, color: C.boneDim,
           opacity: textO, transform: "rotate(-1.5deg)", transformOrigin: "left top", whiteSpace: "pre" }}>
           {SCRIBBLE.slice(0, scribN)}
         </div>
@@ -457,15 +459,22 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
           letterSpacing: K["tracking-display"], opacity: taglineO }}>
           {(portrait ? [["Your new hire"], ["is a ", "fungus", "."]] : [["Your new hire is a ", "fungus", "."]]).map((segs, i) => (
             <div key={i}>{segs.map((sg, j) => sg === "fungus"
-              ? <span key={j} style={{ position: "relative", display: "inline-block", isolation: "isolate", color: swipeP > 0.35 ? C.bg : C.bone, padding: "0 0.08em" }}>
-                  <Swipe frame={frame} p={swipeP} color={C.spore} />{sg}</span>
+              ? <span key={j} style={{ position: "relative", display: "inline-block", isolation: "isolate", padding: "0 0.08em" }}>
+                  <Swipe frame={frame} p={swipeP} color={C.spore} />
+                  <span style={{ color: C.bone }}>{sg}</span>
+                  {swipeP > 0.002 && (
+                    <span aria-hidden style={{ position: "absolute", inset: 0, padding: "0 0.08em", color: C.bg, clipPath: `inset(0 ${(1 - easeGrow(swipeP)) * 100}% 0 0)` }}>
+                      {sg}
+                    </span>
+                  )}
+                </span>
               : <span key={j}>{sg}</span>)}</div>
           ))}
         </div>
       )}
       {signO > 0.002 && (
         <div style={{ position: "absolute", left: 0, width: L.w, top: L.signoff.y, textAlign: "center", fontFamily: KALAM,
-          fontSize: L.signoff.size * 1.15, color: C.boneDim, letterSpacing: K["tracking-body"], opacity: signO,
+          fontSize: L.signoff.size, color: C.boneDim, letterSpacing: K["tracking-body"], opacity: signO,
           transform: `translateY(${(1 - signO) * 8}px)` }}>
           It grows on you.
         </div>

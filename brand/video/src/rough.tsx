@@ -100,17 +100,30 @@ export const Note: React.FC<{ x: number; y: number; lines: string[]; color: stri
   );
 };
 
-/** Lime highlighter swipe, sized to its parent inline-block (use behind a word). */
+/** Lime highlighter swipe, sized to its parent inline-block (use behind a word).
+ *  Draws a rough, slightly crooked chisel-tipped marker swipe that wipes left->right cleanly. */
 export const Swipe: React.FC<{ frame: number; p: number; color: string; id?: number }> = ({ frame, p, color, id = 901 }) => {
   if (p <= 0.002) return null;
-  const o = { seed: boil(frame, id), color, sw: 46, roughness: 1.6 };
-  const ps = pieces("swipe", () => gen.path("M 8 32 C 60 28, 140 34, 192 29", base(o)), o);
+  const k = easeGrow(p);
+  const seed = boil(frame, id);
+  const o = { seed, color, sw: 2.5, roughness: 1.9, fill: true };
+  // slightly tilted, chisel-ended highlighter bar (matches sketch.css .hl tilt)
+  const pts: [number, number][] = [[10, 12], [198, 5], [190, 52], [2, 57]];
+  const ps = pieces("swipePoly", () => gen.polygon(pts, { ...base(o), fillStyle: "solid", bowing: 1.4 }), o);
+  const clipId = `swipe-clip-${id}`;
   return (
-    <svg viewBox="0 0 200 60" preserveAspectRatio="none" style={{ position: "absolute", left: "1%", top: "4%", width: "99%", height: "96%", zIndex: -1, overflow: "visible" }}>
-      {ps.map((q, i) => (
-        <path key={i} d={q.d} fill="none" stroke={q.stroke} strokeWidth={46} strokeLinecap="round" vectorEffect="non-scaling-stroke"
-          style={{ strokeWidth: "0.98em" } as any} pathLength={1} strokeDasharray={1} strokeDashoffset={1 - easeGrow(p)} opacity={0.96} />
-      ))}
+    <svg viewBox="0 0 200 60" preserveAspectRatio="none"
+      style={{ position: "absolute", left: "-0.08em", top: "0.14em", width: "calc(100% + 0.16em)", height: "1.04em", zIndex: -1, overflow: "visible", pointerEvents: "none" }}>
+      <defs>
+        <clipPath id={clipId}>
+          <rect x={-20} y={-20} width={240 * k} height={100} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clipId})`} opacity={0.96}>
+        {ps.map((q, i) => (
+          <path key={i} d={q.d} fill={q.fill} stroke={q.stroke} strokeWidth={q.sw} strokeLinecap="round" strokeLinejoin="round" />
+        ))}
+      </g>
     </svg>
   );
 };
