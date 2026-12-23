@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { Cell, DecisionRecord, EvolutionRecord, MemoryReads, OrgData } from "./types";
 import { fmtNum, humanize } from "./format";
 import { Card, Dot, Empty, Skeleton, Tag, type DotTone } from "./ui";
@@ -174,6 +174,12 @@ export function OrgGraph({
   }, [org, memoryReads]);
 
   const layout = useMemo(() => layoutTree(roots, kids), [roots, kids]);
+  // On narrow screens the tree is wider than the card: start scrolled to the middle so the root is in view.
+  const wrapRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const w = wrapRef.current;
+    if (w && w.scrollWidth > w.clientWidth && w.scrollLeft === 0) w.scrollLeft = (w.scrollWidth - w.clientWidth) / 2;
+  }, [layout.width]);
   const posById = useMemo(() => new Map(layout.nodes.map((n) => [n.cell.id, n])), [layout.nodes]);
 
   // UAE residency bounding boxes
@@ -267,7 +273,7 @@ export function OrgGraph({
         <Empty>No cells yet.</Empty>
       ) : (
         <>
-          <div className="org-canvas-wrap">
+          <div className="org-canvas-wrap" ref={wrapRef}>
             <div className="org-canvas" style={{ width: layout.width, height: layout.height }}>
               <svg className="org-svg" width={layout.width} height={layout.height} aria-hidden>
                 {layout.nodes.map((n) => {

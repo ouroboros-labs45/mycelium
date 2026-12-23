@@ -56,6 +56,26 @@ CREATE INDEX IF NOT EXISTS memory_reads_by_reader ON memory_reads (company_id, r
 """
 
 
+class _Result:
+    """A cursor's results, fully fetched under the database lock (fetchone/fetchall/iteration/rowcount/lastrowid)."""
+
+    def __init__(self, rows: list, rowcount: int, lastrowid: int | None):
+        self._rows, self._i, self.rowcount, self.lastrowid = rows, 0, rowcount, lastrowid
+
+    def fetchone(self):
+        if self._i >= len(self._rows):
+            return None
+        self._i += 1
+        return self._rows[self._i - 1]
+
+    def fetchall(self) -> list:
+        rest, self._i = self._rows[self._i:], len(self._rows)
+        return rest
+
+    def __iter__(self):
+        return iter(self.fetchall())
+
+
 class Database:
     """Thin shared connection (check_same_thread off + a lock; v0 is single-process)."""
 
@@ -74,9 +94,12 @@ class Database:
         with self.lock:
             return self.conn.execute(sql, params).fetchall()
 
-    def execute(self, sql: str, params: tuple = ()) -> sqlite3.Cursor:
+    def execute(self, sql: str, params: tuple = ()) -> "_Result":
+        # Rows are fetched while the lock is held: handing out a live cursor let concurrent requests
+        # interleave fetches on the shared connection (IndexError / TypeError seen under parallel reads).
         with self.lock:
-            return self.conn.execute(sql, params)
+            cur = self.conn.execute(sql, params)
+            return _Result(cur.fetchall(), cur.rowcount, cur.lastrowid)
 
     def close(self) -> None:
         self.conn.close()

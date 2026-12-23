@@ -136,7 +136,7 @@ export function FissionGate() {
     let live = true;
     (async () => {
       try {
-        if (!(await call<{ enabled: boolean }>("api/fission/status"))) return;
+        if (!(await call<{ enabled: boolean }>("api/fission/status"))?.enabled) return;
         const r = await call<Report>("api/fission/preview", {
           method: "POST",
           headers: { "content-type": "application/json" },
