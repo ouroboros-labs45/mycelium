@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mycelium · deck</title>
+<link rel="stylesheet" href="../tokens/fonts.css">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<!--
+  One source, three decks. Each slide lists the decks it belongs to in data-deck:
+    d = Dubai Create AI Agents master (12)   b = BuildWithBold short   c = ContextCon short
+  Open slides.html?deck=d|b|c. brand/deck/render.mjs writes the PDFs and PNGs.
+  Every number here is from docs/contextcon-evidence.md, docs/demo-script.md or the split log, on SYNTHETIC data.
+-->
+
+<!-- 1 · TITLE -->
+<section class="slide title" data-deck="d b c">
+  <div class="glowdot" style="width:1100px;height:1100px;right:-260px;top:-200px"></div>
+  <img class="lock" src="../logo/lockup-dark.svg" alt="mycelium">
+  <svg class="hy" viewBox="0 0 800 600" style="position:absolute;right:120px;top:190px;width:760px">
+    <path d="M400 330 C 340 300, 260 300, 180 330"/><path d="M400 330 C 420 250, 380 180, 300 140"/>
+    <path d="M400 330 C 470 270, 540 220, 600 160"/><path d="M600 160 C 650 140, 690 120, 730 110"/><path d="M600 160 C 650 175, 690 195, 720 215"/>
+    <path d="M400 330 C 480 350, 560 360, 640 390"/><path d="M400 330 C 390 400, 360 450, 320 490"/>
+    <path class="mem" d="M300 140 C 420 40, 760 80, 640 390"/>
+    <circle class="glow" cx="400" cy="330" r="70"/><circle class="a" cx="400" cy="330" r="13"/>
+    <circle cx="180" cy="330" r="7"/><circle cx="300" cy="140" r="7"/><circle cx="600" cy="160" r="7"/><circle cx="730" cy="110" r="5"/><circle cx="720" cy="215" r="5"/><circle cx="640" cy="390" r="7"/>
+    <circle class="ring" cx="320" cy="490" r="14"/><circle cx="320" cy="490" r="7"/>
+  </svg>
+  <div>
+    <h1>One cell.<br>Then the team<br><em>your business</em> needs.</h1>
+    <p class="sub" style="max-width:900px">An AI organism for small businesses. It grows the specialists the work needs, shows its working, and steps back when you say no.</p>
+  </div>
+  <div class="row" style="align-items:center;gap:28px">
+    <span class="badge">Synthetic data</span>
+    <span class="small dim" data-event></span>
+  </div>
+</section>
+
+<!-- 2 · PROBLEM -->
+<section class="slide" data-deck="d b">
+  <div class="eb"><span class="n">01</span> The problem</div>
+  <h2>Money leaks where nobody has time to look.</h2>
+  <p class="sub">A four-outlet kitchen runs on WhatsApp and a spreadsheet. Nobody reads every settlement line.</p>
+  <div class="cols c5">
+    <div class="item"><span class="k">01</span><p>Delivery payouts arrive short and nobody checks why.</p></div>
+    <div class="item"><span class="k">02</span><p>Prep is guessed, and the leftovers go in the bin.</p></div>
+    <div class="item"><span class="k">03</span><p>Supplier quotes drift and nobody compares like with like.</p></div>
+    <div class="item"><span class="k">04</span><p>Catering on credit gets forgotten.</p></div>
+    <div class="item"><span class="k">05</span><p>The Dubai outlet plays by different rules.</p></div>
+  </div>
+</section>
+
+<!-- 3 · THE IDEA -->
+<section class="slide" data-deck="d b c">
+  <div class="eb"><span class="n">02</span> The idea</div>
+  <h2>Hire one cell. Let it grow <em>the team</em>.</h2>
+  <p class="sub">Same engine, different shapes. Every change shows up on a live org chart with its reason, and can be reverted.</p>
+  <div class="cols c3">
+    <div class="item">
+      <svg class="hy" viewBox="0 0 360 140" style="width:100%;height:140px;margin-bottom:24px"><path d="M60 70 C 140 70, 180 70, 220 70"/><path d="M220 70 C 260 70, 280 30, 320 30"/><path d="M220 70 C 260 70, 280 110, 320 110"/><circle class="a" cx="60" cy="70" r="10"/><circle cx="220" cy="70" r="6"/><circle cx="320" cy="30" r="9"/><circle cx="320" cy="110" r="9"/></svg>
+      <h3>Split</h3><p>A job outgrows one cell, so it divides. The buyer became a meat buyer and a staples buyer.</p></div>
+    <div class="item">
+      <svg class="hy" viewBox="0 0 360 140" style="width:100%;height:140px;margin-bottom:24px"><path d="M60 70 C 140 70, 200 70, 280 70"/><rect x="230" y="18" width="110" height="104" rx="14" fill="none" stroke="var(--my-line-strong)" stroke-dasharray="4 8" stroke-width="2"/><circle class="a" cx="60" cy="70" r="10"/><circle cx="285" cy="70" r="9"/><text x="248" y="112">UAE</text></svg>
+      <h3>Federate</h3><p>A new region gets its own cell, its own rules and its own memory partition.</p></div>
+    <div class="item">
+      <svg class="hy" viewBox="0 0 360 140" style="width:100%;height:140px;margin-bottom:24px"><path d="M60 70 C 140 70, 200 70, 280 70" style="stroke-dasharray:6 10"/><circle class="a" cx="60" cy="70" r="10"/><circle class="dormant" cx="285" cy="70" r="9"/><text x="205" y="118">after Eid</text></svg>
+      <h3>Hibernate</h3><p>Seasonal work sleeps and keeps its memory. The Umrah sales desk rests after Eid.</p></div>
+  </div>
+</section>
+
+<!-- 4 · GLASS BOX (real prototype) -->
+<section class="slide" data-deck="d b c">
+  <div class="eb"><span class="n">03</span> The glass box</div>
+  <div class="split">
+    <div>
+      <h2 style="font-size:84px">Nothing happens behind your back.</h2>
+      <p class="sub" style="font-size:30px">Every decision links to the exact rows behind it, the rule that allowed it and the terms it relied on. One click exports the why.</p>
+      <div class="grow"></div>
+      <div class="big" style="font-size:220px">16</div>
+      <div class="cap">Evidence items behind one ₹29.80 dispute</div>
+    </div>
+    <div>
+      <div class="shot" style="--sw:1440;--sh:900;--cw:703;--x:737;--y:0;aspect-ratio:703/790;height:100%">
+        <img src="img/3min-03-evidence-trace.png" alt="Decision detail: a payout dispute with its evidence">
+        <div class="callout human" style="left:0.4%;top:10.2%;width:32%;height:19.5%"></div>
+        <div class="callout memory" style="left:0.4%;top:59.5%;width:98.5%;height:34.8%"></div>
+        <span class="tag" style="top:20px;bottom:auto;left:auto;right:20px">Working prototype · screen capture</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · CONTROL -->
+<section class="slide" data-deck="d b">
+  <div class="eb"><span class="n">04</span> Control</div>
+  <div class="split" style="grid-template-columns:1fr 860px">
+    <div>
+      <h2 style="font-size:84px">It earns trust one job at a time.</h2>
+      <div class="cols" style="gap:36px">
+        <div class="item"><h3 style="font-size:40px">A dial per job</h3><p>Suggest, approve or auto. Reconciling can run on auto while a dispute waits for the owner.</p></div>
+        <div class="item"><h3 style="font-size:40px">Say no twice and it steps back</h3><p>Two rejections with a reason and the job drops a level. New cells start at suggest.</p></div>
+        <div class="item"><h3 style="font-size:40px">Red lines live in code</h3><p>It never chases a family client for money. No prompt can change that.</p></div>
+      </div>
+    </div>
+    <div style="justify-content:center">
+      <div class="dials">
+        <div class="dr"><span class="c">payout.reconcile</span><span class="dial"><span>suggest</span><span>approve</span><span class="auto">auto</span></span></div>
+        <div class="dr"><span class="c">payout.raise_dispute</span><span class="dial"><span>suggest</span><span class="human">approve</span><span>auto</span></span></div>
+        <div class="dr"><span class="c">prep.set_quantities</span><span class="dial"><span class="human">suggest</span><span>approve</span><span>auto</span></span></div>
+        <div class="dr"><span class="c">credit.chase_family</span><span class="dial"><span class="red">red line</span></span></div>
+      </div>
+      <p class="small dim" style="margin-top:28px;font-size:22px">Dial states from the demo run. Lime = it acted alone · saffron = waits for you · red = never.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · SPLIT PROOF -->
+<section class="slide" data-deck="d">
+  <div class="eb"><span class="n">05</span> Why it splits</div>
+  <div class="split">
+    <div>
+      <h2 style="font-size:84px">It splits when you keep correcting it.</h2>
+      <p class="sub" style="font-size:30px">The owner overrode the generalist buyer's meat offers. Rule split.v1 checked its conditions, then made a meat buyer and a staples buyer.</p>
+      <div class="grow"></div>
+      <div class="row" style="align-items:flex-end;gap:48px">
+        <div><div class="big" style="font-size:200px;color:var(--my-text-3)">38%</div><div class="cap">Meat offers overridden</div></div>
+        <div><div class="big acc" style="font-size:200px">0</div><div class="cap">After the split</div></div>
+      </div>
+      <p class="small dim" style="font-size:20px;margin-top:24px">Synthetic week. Estimated gain-to-cost 2.5, on assumed owner time.</p>
+    </div>
+    <div>
+      <div class="shot" style="--sw:1440;--sh:900;--cw:747;--x:693;--y:0;aspect-ratio:747/800;height:100%">
+        <img src="img/3min-08-split-reason.png" alt="Split log: why the procurement cell split">
+        <div class="callout" style="left:1%;top:31%;width:97%;height:21%"></div>
+        <span class="tag">Working prototype · split log</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · UAE RESIDENCY -->
+<section class="slide" data-deck="d">
+  <div class="eb"><span class="n">06</span> Built for the Gulf</div>
+  <h2>Dubai data stays in <em>Dubai</em>.</h2>
+  <p class="sub">One shared memory, partitioned by country. When a decision would have crossed the border, the organism proposed its own Dubai cell. The owner approved it.</p>
+  <div class="cols c3">
+    <div class="item"><span class="k">IN · UAE · SA</span><h3>Partitioned memory</h3><p>Each fact carries its residency. A cell can only read what its region allows.</p></div>
+    <div class="item"><span class="k">FEDERATE</span><h3>A local cell</h3><p>Dubai gets its own prep forecaster and a compliance cell. Global totals still add up.</p></div>
+    <div class="item"><span class="k">EXPORT WHY</span><h3>An audit on demand</h3><p>Any decision exports its evidence, rule and owner sign-off as one file.</p></div>
+  </div>
+</section>
+
+<!-- 8 · SHARED MEMORY PROOF -->
+<section class="slide" data-deck="d b c">
+  <div class="eb"><span class="n">07</span> Proof <span class="badge" style="font-size:14px">Synthetic data</span></div>
+  <h2 style="font-size:84px">Shared memory catches what silos miss.</h2>
+  <div class="grow"></div>
+  <div class="row" style="align-items:flex-end;gap:80px">
+    <div><div class="big" style="color:var(--my-text-3)">115<small>/139</small></div><div class="cap">Short payouts found · private memory</div></div>
+    <svg viewBox="0 0 160 30" style="width:160px;margin-bottom:120px"><path d="M0 15 H150 M138 5 L150 15 L138 25" fill="none" stroke="var(--my-text-3)" stroke-width="2"/></svg>
+    <div><div class="big acc">139<small>/139</small></div><div class="cap">Shared memory</div></div>
+  </div>
+  <p class="small dim" style="margin-top:48px;font-size:22px">Twelve synthetic weeks, same planted discrepancies. The ratings cell knew which orders were refunded; with shared memory the payout cell could read it. Token cost +0.17% (estimated).</p>
+</section>
+
+<!-- 9 · CONTEXTCON: WHO READ WHOSE MEMORY -->
+<section class="slide" data-deck="c">
+  <div class="eb"><span class="n">08</span> Who read whose memory</div>
+  <div class="split" style="grid-template-columns:1fr 1fr">
+    <div>
+      <h2 style="font-size:84px">30 reads across cells. Each one on the record.</h2>
+      <p class="sub" style="font-size:30px">28 were the ratings cell's refund causes, read by the payout cell. 2 were the council citing the payout report. Every read is linked to the decision it changed.</p>
+    </div>
+    <div style="justify-content:center">
+      <div class="vs" style="grid-template-columns:1.3fr 1fr 1fr;margin:0">
+        <div class="h"></div><div class="h">Private</div><div class="h">Shared</div>
+        <div class="l">Recall, demo week</div><div class="them mono">10/14</div><div class="us mono">14/14</div>
+        <div class="l">Precision</div><div class="them mono">1.0</div><div class="us mono">1.0</div>
+        <div class="l">Cross-cell reads</div><div class="them mono">0</div><div class="us mono">30</div>
+        <div class="l">Est. tokens, story</div><div class="them mono">52,064</div><div class="us mono">52,155</div>
+        <div class="l">Reconciler LLM calls</div><div class="them mono">0</div><div class="us mono">0</div>
+      </div>
+      <p class="small dim" style="font-size:20px;margin-top:28px">Same results on SQLite and on Meko. Token counts are estimates; we claim no saving.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · ARCHITECTURE -->
+<section class="slide" data-deck="b c">
+  <div class="eb"><span class="n">09</span> Architecture</div>
+  <h2 style="font-size:84px">Cells propose. A guard decides. Everything is logged.</h2>
+  <div class="cols" style="grid-template-columns:repeat(4,1fr);gap:28px">
+    <div class="item"><span class="k">CELLS</span><p>Orchestrator, department heads and workers. They propose; they never act directly.</p></div>
+    <div class="item"><span class="k">POLICYGUARD</span><p>Checks dials, red lines, residency and capability before anything runs.</p></div>
+    <div class="item"><span class="k">HIVEMIND</span><p>One memory, partitioned IN / UAE / GLOBAL, with evidence links. SQLite or Meko.</p></div>
+    <div class="item"><span class="k">LEDGER</span><p>Every proposal, rationale, verdict, outcome and token cost. Replayable.</p></div>
+    <div class="item"><span class="k">WORLD ENGINE</span><p>A simulator fed by real signals: weather, festivals, cricket.</p></div>
+    <div class="item"><span class="k">ROUTER</span><p>Picks LLM or World Engine per decision type, with hysteresis.</p></div>
+    <div class="item"><span class="k">REFEREE</span><p>Pre-registered predictions scored against held-out outcomes.</p></div>
+    <div class="item"><span class="k">GLASS BOX</span><p>Org chart, dials, approvals, evidence, timeline, cost meter.</p></div>
+  </div>
+</section>
+
+<!-- 11 · HONEST LIMITS -->
+<section class="slide" data-deck="d b c">
+  <div class="eb"><span class="n">10</span> What we don't claim</div>
+  <div class="split" style="grid-template-columns:1fr 760px">
+    <div>
+      <h2 style="font-size:84px">Our simulator isn't good enough yet. So it isn't in charge.</h2>
+      <p class="sub" style="font-size:30px">The World Engine beat the baseline on 56% of held-out days. The bar to take over is 60%. So it runs in shadow, and the Referee keeps score.</p>
+    </div>
+    <div style="justify-content:flex-end">
+      <div class="big" style="font-size:260px">56<small>%</small></div>
+      <div style="position:relative;height:14px;background:var(--my-soil-600);border-radius:7px;margin-top:40px">
+        <div style="position:absolute;left:0;top:0;bottom:0;width:56%;background:var(--my-text-2);border-radius:7px"></div>
+        <div style="position:absolute;left:60%;top:-14px;bottom:-14px;width:3px;background:var(--my-human)"></div>
+      </div>
+      <div class="row mono" style="justify-content:space-between;font-size:20px;color:var(--my-text-3);margin-top:18px"><span>68 held-out days</span><span style="color:var(--my-human)">60% bar</span></div>
+      <p class="small dim" style="font-size:20px;margin-top:40px">Companies are synthetic. Weather, festivals and cricket are real. Mandi prices are assumed without a data.gov.in key. LLM costs are estimates.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 12 · BUSINESS -->
+<section class="slide" data-deck="d">
+  <div class="eb"><span class="n">11</span> The business</div>
+  <h2>Pay for the cells you use.</h2>
+  <p class="sub">Owners start with one cell on suggest and keep the ones that find money. Pricing per active cell is what we want our first pilots to test.</p>
+  <div class="cols c3">
+    <div class="item"><span class="k">WHO</span><h3>Multi-outlet operators</h3><p>Cloud kitchens and travel agencies across India and the Gulf, with too many statements and no analyst.</p></div>
+    <div class="item"><span class="k">WHY THEY STAY</span><h3>The ledger shows it</h3><p>Every rupee or dirham recovered sits in the decision ledger, with its evidence.</p></div>
+    <div class="item"><span class="k">WHY US</span><h3>It generalises</h3><p>The same engine runs a biryani brand and an Umrah tour operator. Only the seed data differs.</p></div>
+  </div>
+</section>
+
+<!-- 13 · NEXT + TEAM -->
+<section class="slide" data-deck="d b">
+  <div class="eb"><span class="n">12</span> What's next</div>
+  <div class="split" style="grid-template-columns:1fr 1fr">
+    <div>
+      <h2 style="font-size:84px">Next: one real business.</h2>
+      <div class="cols" style="gap:30px">
+        <div class="item"><span class="k">NOW</span><p>Working prototype, two synthetic businesses, 244 tests.</p></div>
+        <div class="item"><span class="k">NEXT</span><p>Live model calls, so the cost meter shows real spend.</p></div>
+        <div class="item"><span class="k">THEN</span><p>Replace one synthetic feed with a real owner's export, and let the Referee score live decisions.</p></div>
+      </div>
+    </div>
+    <div style="justify-content:flex-end">
+      <div class="slot">[TEAM] Names, photos and roles go here.<br>Minhaj to confirm who is listed and how.<br>Nothing about team members is filled in on purpose.</div>
+      <p class="sub" style="font-size:30px">If you run a cloud kitchen in Dubai, we'd like to read your statements with you.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 14 · CLOSE -->
+<section class="slide title" data-deck="d b c">
+  <div class="glowdot" style="width:900px;height:900px;left:420px;top:-120px"></div>
+  <div></div>
+  <div>
+    <img src="../logo/wordmark-dark.svg" alt="mycelium" style="height:230px">
+    <p class="sub" style="font-size:40px;max-width:1300px">It doesn't replace your staff with one big bot. It grows the team your business needs, shows its working, and gives control back when you say no.</p>
+  </div>
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <span class="endline">It grows on you.</span>
+    <span class="small dim mono" style="font-size:20px">All companies in this deck are synthetic</span>
+  </div>
+</section>
+
+<script>
+const q = new URLSearchParams(location.search), deck = q.get("deck") || "d";
+const EVENTS = { d: "Create AI Agents · Dubai · Business category", b: "BuildWithBold · Round 1", c: "ContextCon · shared memory" };
+document.querySelectorAll("[data-event]").forEach(e => e.textContent = EVENTS[deck] || "");
+let n = 0;
+const shown = [...document.querySelectorAll(".slide")].filter(s => {
+  const on = s.dataset.deck.split(" ").includes(deck);
+  s.hidden = !on; return on;
+});
+shown.forEach((s, i) => {
+  const eb = s.querySelector(".eb .n"); if (eb) eb.textContent = String(i).padStart(2, "0");
+  if (i === 0 || i === shown.length - 1) return;
+  const f = document.createElement("div"); f.className = "foot";
+  f.innerHTML = `<img src="../logo/lockup-dark.svg" alt=""><span><span class="syn">Synthetic data</span> · ${String(i + 1).padStart(2, "0")} / ${shown.length}</span>`;
+  s.appendChild(f);
+});
+document.title = "Mycelium · " + (EVENTS[deck] || "deck");
+</script>
+</body>
+</html>
