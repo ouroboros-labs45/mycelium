@@ -208,6 +208,24 @@ def render_seeds(rows: list[tuple[str, list[dict]]]) -> list[str]:
     return out
 
 
+def render_tokens(results: dict[tuple[str, str], dict]) -> list[str]:
+    """What sharing costs in estimated tokens, from the two SQLite runs."""
+    a, b = results.get(("isolated", "sqlite")), results.get(("shared", "sqlite"))
+    if not (a and b):
+        return []
+    extra = b["tokens"] - a["tokens"]
+    council = [r["tokens_by_cell"].get("cell_council", 0) for r in (a, b)]
+    return ["", "## What shared memory costs in tokens", "",
+            f"Whole story: {a['tokens']:,} \u2192 {b['tokens']:,} estimated tokens ({extra:+,}, {extra / a['tokens']:+.2%}), "
+            f"USD {b['cost_usd'] - a['cost_usd']:+.4f} at assumed list prices.", "",
+            f"- **Where the extra recall comes from:** the Payout Reconciler ({a['true_positives']}/{a['expected']} \u2192 "
+            f"{b['true_positives']}/{b['expected']}). It does plain arithmetic and uses no LLM tokens in either setup; "
+            "reading another cell's refund causes costs memory reads, not prompt tokens.",
+            f"- **Where the extra tokens go:** mostly the Council ({council[0]:,} \u2192 {council[1]:,}), which cites the "
+            "reconciler's report as evidence when memory is shared.",
+            "- We do not claim shared memory saves tokens. These are estimates from a stub LLM, not billed usage."]
+
+
 def render(results: dict[tuple[str, str], dict], notes: list[str], seed_rows: list | None = None) -> str:
     cols = sorted(results, key=lambda k: (BACKENDS.index(k[1]), MEMORY_MODES.index(k[0])))
     fmt = lambda v: "n/a" if v is None else f"{v:,}" if isinstance(v, int) else str(v)  # noqa: E731
@@ -257,6 +275,7 @@ def render(results: dict[tuple[str, str], dict], notes: list[str], seed_rows: li
         own, fill = m.get("results_from_meko_search", 0), m.get("results_from_sidecar_fill", 0)
         out += ["", f"**In the shared Meko run, Meko semantic search found {own} of {own + fill} results; "
                     f"the sidecar's exact-term fill added {fill}.**"]
+    out += render_tokens(results)
     if seed_rows:
         out += render_seeds(seed_rows)
     out += ["", "## Method", "",
@@ -324,7 +343,8 @@ def main() -> None:
             few = seeds[:args.meko_seeds]
             if len(few) < len(seeds):  # the same weeks as Meko, so the baseline compares like with like
                 seed_rows += [(f"{name}, the same {len(few)} weeks", runs[:len(few)]) for name, runs in list(seed_rows)]
-            seed_rows += [("shared, meko", run_seeds("shared", "meko", args.meko_bin, few)),
+            seed_rows += [("isolated, meko", run_seeds("isolated", "meko", args.meko_bin, few)),
+                              ("shared, meko", run_seeds("shared", "meko", args.meko_bin, few)),
                           ("shared, meko, sidecar top-up off",
                            run_seeds("shared", "meko", args.meko_bin, few, fill=False))]
     report = render(results, notes, seed_rows)
