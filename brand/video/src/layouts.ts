@@ -10,6 +10,7 @@ export interface Layout {
   key: "16x9" | "1x1" | "9x16";
   w: number;
   h: number;
+  netScale?: number; // extra network zoom (fraction), eases to 0 at the morph
   u: number; // UI scale for dots, strokes and labels
   nodes: Record<NodeId, P>;
   labels: Partial<Record<NodeId, Lbl>>;
@@ -52,7 +53,7 @@ function vLockup(ms: number, kw: number, cx: number, cy: number, gap: number) {
 }
 
 const L = "Every business starts as one person";
-const SYN = "planted discrepancies caught · synthetic data";
+const SYN = "SHORT PAYOUTS FOUND · 139/139 · SYNTHETIC DATA";
 
 // ---------------------------------------------------------------- 16:9
 const nodes169: Record<NodeId, P> = {
@@ -112,6 +113,7 @@ const nodes916: Record<NodeId, P> = {
   S: [600, 1060], J2: [520, 360], C: [840, 470], M: [400, 1170], T: [800, 1170],
 };
 export const L916: Layout = {
+  netScale: 0.15,
   key: "9x16", w: 1080, h: 1920, u: 1,
   nodes: nodes916,
   labels: {
@@ -125,7 +127,7 @@ export const L916: Layout = {
   mistBulge: 0.3,
   text: { lines: ["Every business", "starts as one person", "doing everything."], size: 88, mode: "below", gap: 120 },
   caption: { x: 540, y: 1335, align: "center", size: 66 },
-  counter: { x: 540, y: 1555, align: "center", numSize: 110, labelSize: 21, label: ["planted discrepancies caught", "synthetic data"] },
+  counter: { x: 540, y: 1555, align: "center", numSize: 110, labelSize: 21, label: ["SHORT PAYOUTS FOUND", "139/139 · SYNTHETIC DATA"] },
   lockup: vLockup(11, 0.23, 540, 800, 80),
   lift: 260,
   tagline: { lines: ["The AI team that grows", "inside your business."], size: 84, y: 1060 },

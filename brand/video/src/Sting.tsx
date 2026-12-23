@@ -148,10 +148,11 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS }> = ({ layout }) =>
   // ---- global timing
   const em = easeSplit(prog(t, T.morph[0], T.morph[1])); // 0 network -> 1 m
   const preCam = 1 + 0.04 * easeSplit(prog(t, T.push[0], T.push[1])) + 0.015 * prog(t, T.push[1], T.morph[0]);
-  const cam = t < T.morph[0] ? preCam : lerp(preCam, 1, em);
+  const cam0 = t < T.morph[0] ? preCam : lerp(preCam, 1, em);
+  const cam = cam0 * (1 + (L.netScale ?? 0) * (1 - em));
   const liftY = -L.lift * easeGrow(prog(t, T.lift[0], T.lift[1]));
   const extrasOut = 1 - easeGrow(prog(t, T.extrasOut[0], T.extrasOut[1]));
-  const retractP = (i: number) => easeSplit(prog(t, T.retract[0] + i * 0.05, T.retract[1] + i * 0.02));
+  const retractP = (_i: number) => easeSplit(prog(t, T.retract[0], T.retract[1])); // one calm, simultaneous contraction
 
   // ---- spore cell
   const dockP = easeGrow(prog(t, T.dotDock[0], T.dotDock[1]));
@@ -175,9 +176,9 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS }> = ({ layout }) =>
     : { left: 110, top: N.R[1] + txt.gap, textAlign: "left" };
 
   // ---- counter
-  const count = Math.round(115 + 24 * easeSplit(prog(t, T.counterTick[0], T.counterTick[1])));
+  const count = Math.round(139 * easeSplit(prog(t, T.counterTick[0], T.counterTick[1])));
   const counterO = easeGrow(prog(t, T.counterIn[0], T.counterIn[1])) * extrasOut;
-  const capO = easeGrow(prog(t, T.captionIn, T.captionIn + 0.7)) * extrasOut;
+  const capO = easeGrow(prog(t, T.captionIn, T.captionIn + 0.7)) * (1 - easeGrow(prog(t, T.captionOut[0], T.captionOut[1]))) * extrasOut;
 
   // ---- split
   const splitP = easeSplit(prog(t, T.split[0], T.split[1]));
@@ -289,7 +290,7 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS }> = ({ layout }) =>
               } else p *= 1 - retractP(i);
               if (p <= 0.002) return null;
               return (
-                <path key={e.id} d={cubicD(c)} fill="none" stroke={C.bone} strokeWidth={w} opacity={0.88}
+                <path key={e.id} d={cubicD(c)} fill="none" stroke={C.bone} strokeWidth={w} opacity={lerp(0.88, 1, em)}
                   strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - p} />
               );
             })}
@@ -363,17 +364,17 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS }> = ({ layout }) =>
             <Label x={N.Ra[0]} y={N.Ra[1]} lbl={L.labels.Ra} text={["RATINGS"]} fill={C.boneDim} size={labelSize} opacity={nameOpacity(T.pops.Ra)} />
             <Label x={N.C[0]} y={N.C[1]} lbl={L.labels.C} text={["CREDIT"]} fill={C.boneDim} size={labelSize} opacity={nameOpacity(T.pops.C)} />
             <Label x={N.S[0]} y={N.S[1]} lbl={L.labels.S} text={["SUPPLIERS"]} fill={C.boneDim} size={labelSize}
-              opacity={nameOpacity(T.pops.S) * (1 - easeGrow(prog(t, T.split[0] - 0.15, T.split[0] + 0.25)))} />
+              opacity={nameOpacity(T.pops.S) * (1 - easeGrow(prog(t, T.split[0] - 0.5, T.split[0] - 0.1)))} />
             <Label x={N.S[0]} y={N.S[1]} lbl={L.proc} text={["PROCUREMENT → MEAT · STAPLES"]} fill={C.boneDim} size={labelSize}
-              opacity={easeGrow(prog(t, T.split[0] + 0.3, T.split[0] + 0.9)) * extrasOut} />
+              opacity={easeGrow(prog(t, T.split[0] + 0.3, T.split[0] + 0.9)) * (1 - easeGrow(prog(t, T.procOut[0], T.procOut[1]))) * extrasOut} />
             <Label x={N.M[0]} y={N.M[1]} lbl={L.labels.M} text={["MEAT"]} fill={C.boneDim} size={labelSize}
               opacity={easeGrow(prog(t, T.splitLabels, T.splitLabels + 0.5)) * extrasOut} />
             <Label x={N.T[0]} y={N.T[1]} lbl={L.labels.T} text={["STAPLES"]} fill={C.boneDim} size={labelSize}
               opacity={easeGrow(prog(t, T.splitLabels, T.splitLabels + 0.5)) * extrasOut} />
             <Label x={N.P[0]} y={N.P[1]} lbl={L.ringLabel} text={["WAITS FOR THE OWNER"]} fill={C.saffron} size={labelSize}
-              opacity={easeGrow(prog(t, T.ringLabel, T.ringLabel + 0.5)) * extrasOut} />
+              opacity={easeGrow(prog(t, T.ringLabel, T.ringLabel + 0.5)) * (1 - easeGrow(prog(t, T.ringLabelOut[0], T.ringLabelOut[1]))) * extrasOut} />
             <Label x={cMid[0]} y={cMid[1]} lbl={L.chiliLabel} text={["NEVER CHASES FAMILY CLIENTS"]} fill={C.chili} size={labelSize}
-              opacity={easeGrow(prog(t, T.chiliLabel, T.chiliLabel + 0.5)) * extrasOut} />
+              opacity={easeGrow(prog(t, T.chiliLabel, T.chiliLabel + 0.5)) * (1 - easeGrow(prog(t, T.chiliLabelOut[0], T.chiliLabelOut[1]))) * extrasOut} />
 
             {/* wordmark */}
             {wordO > 0.002 && (
