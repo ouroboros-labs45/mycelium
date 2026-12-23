@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Mycelium — Hero Shot (1080p 2.39:1 Final Look)</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #060504;
+    color: var(--loam-8);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #frame {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    background: #060504;
+    overflow: hidden;
+  }
+
+  /* 2.39:1 anamorphic aperture: 1920 × 804 centered in 1920 × 1080 */
+  #aperture {
+    position: absolute;
+    left: 0;
+    top: 138px;
+    width: 1920px;
+    height: 804px;
+    background: #090807;
+    overflow: hidden;
+    border-top: 1px solid rgba(236, 231, 220, 0.08);
+    border-bottom: 1px solid rgba(236, 231, 220, 0.08);
+  }
+
+  #gl {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 804px;
+    display: block;
+    z-index: 1;
+  }
+
+  #ink {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 804px;
+    display: block;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  #overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  #top-matte {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 138px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 64px 20px;
+    z-index: 10;
+  }
+  #hero-tag {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #4a453d;
+  }
+  #example-note {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: #827b6e;
+  }
+
+  #bottom-matte {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 138px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 110px;
+    z-index: 10;
+  }
+  #caption {
+    font-family: var(--font-sans);
+    font-size: 26px;
+    font-weight: 400;
+    line-height: 1.35;
+    letter-spacing: 0.005em;
+    color: rgba(236, 231, 220, 0.90);
+    text-align: center;
+  }
+
+  .title-scrim {
+    position: absolute;
+    left: 0; top: 0;
+    width: 980px;
+    height: 300px;
+    background: radial-gradient(ellipse 85% 90% at 18% 22%, rgba(9, 8, 7, 0.88) 0%, rgba(9, 8, 7, 0.45) 56%, rgba(9, 8, 7, 0) 100%);
+  }
+  .display-line {
+    font-family: var(--font-sans);
+    font-stretch: 112%;
+    font-weight: 500;
+    letter-spacing: -0.028em;
+    color: #ece7dc;
+    text-shadow: 0 6px 32px rgba(6, 5, 4, 0.92);
+  }
+  .mono-sub {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    letter-spacing: 0.09em;
+    color: #bdb7aa;
+    text-shadow: 0 4px 16px rgba(6, 5, 4, 0.95);
+  }
+</style>
+</head>
+<body>
+<div id="frame">
+  <div id="top-matte">
+    <div id="hero-tag">HERO SHOT · RECEIPTS CITY · 1080P 2.39:1</div>
+    <div id="example-note">Example data.</div>
+  </div>
+  <div id="aperture">
+    <canvas id="gl" width="1920" height="804"></canvas>
+    <canvas id="ink" width="1920" height="804"></canvas>
+    <div id="overlay"></div>
+  </div>
+  <div id="bottom-matte">
+    <div id="caption">Four Hyderabad kitchens. 7,584 orders in a week. 14 short payouts across three of them.</div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from "./node_modules/three/build/three.module.min.js";
+
+const W = 1920, H = 804;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ── Renderer & RenderTarget ──
+const glCanvas = document.getElementById("gl");
+const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.setClearColor(0x080706, 1);
+
+const rt = new THREE.WebGLRenderTarget(W, H, {
+  minFilter: THREE.LinearFilter,
+  magFilter: THREE.LinearFilter,
+  format: THREE.RGBAFormat,
+  type: THREE.UnsignedByteType,
+});
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080706);
+scene.fog = new THREE.FogExp2(0x080706, 0.0155);
+
+const camera = new THREE.PerspectiveCamera(37, W / H, 0.08, 220);
+
+// ── Dark wood/asphalt night plane with subtle arterial avenues ──
+function makeNightTableTexture() {
+  const c = document.createElement("canvas");
+  c.width = 1024; c.height = 1024;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#090807";
+  ctx.fillRect(0, 0, 1024, 1024);
+  const rng = mulberry32(7584);
+  for (let i = 0; i < 24000; i++) {
+    const x = rng() * 1024, y = rng() * 1024;
+    const v = 9 + Math.floor(rng() * 10);
+    ctx.fillStyle = `rgb(${v},${v - 1},${v - 2})`;
+    ctx.fillRect(x, y, 2, 1);
+  }
+  // Subtle dark avenue lines between the 4 Hyderabad neighborhoods
+  ctx.strokeStyle = "rgba(236, 231, 220, 0.032)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(512, 0); ctx.lineTo(512, 1024); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, 512); ctx.lineTo(1024, 512); ctx.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(110, 74),
+  new THREE.MeshBasicMaterial({ map: makeNightTableTexture() })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.02;
+scene.add(ground);
+
+// ── Procedural printed thermal-receipt texture for ALL city receipt strips! ──
+function makeGenericReceiptTexture() {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 512;
+  const ctx = c.getContext("2d");
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, "#1c1a16");
+  g.addColorStop(0.5, "#171512");
+  g.addColorStop(1, "#12100d");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 512);
+
+  // Subtle printed receipt horizontal rows + right-aligned price columns
+  const rng = mulberry32(5291);
+  ctx.fillStyle = "rgba(236, 231, 220, 0.14)";
+  ctx.fillRect(18, 22, 140, 5);
+  ctx.fillStyle = "rgba(236, 231, 220, 0.08)";
+  ctx.fillRect(18, 36, 220, 2);
+
+  for (let y = 54; y < 486; y += 16) {
+    if (rng() < 0.14) continue;
+    const w = 68 + rng() * 90;
+    const op = 0.06 + rng() * 0.09;
+    ctx.fillStyle = `rgba(225, 218, 204, ${op.toFixed(3)})`;
+    ctx.fillRect(18, y, w, 3);
+    ctx.fillRect(198, y, 38, 3);
+  }
+  ctx.strokeStyle = "rgba(236, 231, 220, 0.09)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(2, 2, 252, 508);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 8;
+  return tex;
+}
+
+// ── High-res macro texture for the hero ₹29.80 thermal receipt slip ──
+function makeHeroReceiptTexture() {
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 768;
+  const ctx = c.getContext("2d");
+  const g = ctx.createLinearGradient(0, 0, 512, 768);
+  g.addColorStop(0, "#25221c");
+  g.addColorStop(0.5, "#1b1914");
+  g.addColorStop(1, "#14120f");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 768);
+
+  const rng = mulberry32(2980);
+  for (let i = 0; i < 3600; i++) {
+    ctx.fillStyle = rng() > 0.5 ? "rgba(236,231,220,0.035)" : "rgba(0,0,0,0.09)";
+    ctx.fillRect(rng() * 512, rng() * 768, 2 + rng() * 6, 1);
+  }
+
+  ctx.strokeStyle = "rgba(242, 174, 75, 0.58)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(10, 10, 492, 748);
+
+  ctx.fillStyle = "#9b9487";
+  ctx.font = "500 18px monospace";
+  ctx.fillText("DELIVERY APP · WEEKLY SETTLEMENT", 38, 68);
+  ctx.fillStyle = "#6c665b";
+  ctx.fillText("OUTLET: TOLICHOWKI   WEEK: 2026-W51", 38, 102);
+  ctx.fillText("------------------------------------", 38, 134);
+
+  const lines = [
+    ["ORDER 0204   GROSS", "₹612.00"],
+    ["ORDER 0205   GROSS", "₹488.00"],
+    ["ORDER 0206   GROSS", "₹596.00"],
+    ["CONTRACTED   22.0%", "-₹131.12"],
+  ];
+  ctx.font = "400 20px monospace";
+  lines.forEach(([l, r], idx) => {
+    ctx.fillStyle = "#cbc5b8";
+    ctx.fillText(l, 38, 186 + idx * 46);
+    ctx.fillText(r, 376, 186 + idx * 46);
+  });
+
+  // Highlighted chanterelle discrepancy row
+  ctx.fillStyle = "rgba(242, 174, 75, 0.20)";
+  ctx.fillRect(26, 372, 460, 76);
+  ctx.strokeStyle = "rgba(242, 174, 75, 0.88)";
+  ctx.lineWidth = 2.2;
+  ctx.strokeRect(26, 372, 460, 76);
+
+  ctx.fillStyle = "#f2ae4b";
+  ctx.font = "700 22px monospace";
+  ctx.fillText("CHARGED 27.0%  SHORT", 38, 418);
+  ctx.fillText("-₹29.80", 374, 418);
+
+  ctx.fillStyle = "#7a7468";
+  ctx.font = "400 17px monospace";
+  for (let i = 0; i < 6; i++) {
+    ctx.fillText(`LINE 020${7 + i} · SETTLED OK`, 38, 496 + i * 38);
+    ctx.fillText(`₹${(410 + i * 37).toFixed(2)}`, 392, 496 + i * 38);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 8;
+  return tex;
+}
+
+// ── 4 HYDERABAD SHOPS — SPRAWLING EDGE-TO-EDGE 2.39:1 NIGHT CITY ──
+// Verified live via GET /api/decisions (payout.reconcile):
+//   Tolichowki: 1,786 orders, 6 wrong
+//   Gachibowli: 2,130 orders, 6 wrong
+//   Banjara:    1,756 orders, 2 wrong
+//   Kondapur:   1,912 orders, 0 wrong (CLEAN!)
+const DISTRICTS = [
+  { id: "tolichowki", label: "TOLICHOWKI", sub: "1,786 · 6 wrong", orders: 1786, errors: 6, cx: -10.8, cz:  5.4, w: 19.2, d: 10.6 },
+  { id: "gachibowli", label: "GACHIBOWLI", sub: "2,130 · 6 wrong", orders: 2130, errors: 6, cx:  11.0, cz:  5.4, w: 19.8, d: 10.8 },
+  { id: "banjara",    label: "BANJARA",    sub: "1,756 · 2 wrong", orders: 1756, errors: 2, cx: -10.8, cz: -6.8, w: 19.2, d: 10.2 },
+  { id: "kondapur",   label: "KONDAPUR",   sub: "1,912 · 0 wrong", orders: 1912, errors: 0, cx:  11.0, cz: -6.8, w: 19.6, d: 10.2 },
+];
+
+const HERO_POS = new THREE.Vector3(-4.8, 0.05, 5.4);
+const rngCity = mulberry32(758414);
+const TOTAL_ORDERS = 7584;
+
+// Instanced slender printed receipt strips laid out like city blocks & avenues
+const stripTex = makeGenericReceiptTexture();
+const stripGeo = new THREE.PlaneGeometry(1, 1);
+stripGeo.rotateX(-Math.PI / 2);
+const stripMat = new THREE.MeshBasicMaterial({ map: stripTex });
+
+const stripEntries = [];
+for (const dist of DISTRICTS) {
+  const cols = 19, rows = 8;
+  const cw = dist.w / cols, cd = dist.d / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      // Organic urban perimeter: gently feather outermost corners so it feels like a real city silhouette
+      const nx = (c / (cols - 1) - 0.5) * 2;
+      const nz = (r / (rows - 1) - 0.5) * 2;
+      if (nx * nx + nz * nz > 1.55 && rngCity() < 0.65) continue;
+
+      const sx = dist.cx - dist.w / 2 + (c + 0.5) * cw + (rngCity() - 0.5) * 0.08;
+      const sz = dist.cz - dist.d / 2 + (r + 0.5) * cd + (rngCity() - 0.5) * 0.08;
+      // Leave clean breathing space directly under the hero macro receipt slip
+      if (Math.hypot(sx - HERO_POS.x, sz - HERO_POS.z) < 1.25) continue;
+
+      const lenScale = 0.72 + rngCity() * 0.42;
+      const widScale = 0.62 + rngCity() * 0.24;
+      stripEntries.push({
+        x: sx,
+        y: 0.01 + rngCity() * 0.03,
+        z: sz,
+        sw: cw * widScale,
+        sd: cd * lenScale,
+        rot: (rngCity() - 0.5) * 0.05,
+        shade: 0.78 + rngCity() * 0.36,
+      });
+    }
+  }
+}
+
+const stripMesh = new THREE.InstancedMesh(stripGeo, stripMat, stripEntries.length);
+const dummy = new THREE.Object3D();
+const tmpColor = new THREE.Color();
+stripEntries.forEach((e, idx) => {
+  dummy.position.set(e.x, e.y, e.z);
+  dummy.scale.set(e.sw, 1, e.sd);
+  dummy.rotation.set(0, e.rot, 0);
+  dummy.updateMatrix();
+  stripMesh.setMatrixAt(idx, dummy.matrix);
+  tmpColor.setRGB(e.shade, e.shade * 0.98, e.shade * 0.94);
+  stripMesh.setColorAt(idx, tmpColor);
+});
+stripMesh.instanceMatrix.needsUpdate = true;
+stripMesh.instanceColor.needsUpdate = true;
+scene.add(stripMesh);
+
+// Hero macro ₹29.80 receipt slip
+const heroSlip = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.22, 1.84),
+  new THREE.MeshBasicMaterial({ map: makeHeroReceiptTexture() })
+);
+heroSlip.rotation.x = -Math.PI / 2;
+heroSlip.position.copy(HERO_POS);
+scene.add(heroSlip);
+
+// Exact 7,584 individual order lights across the 4 Hyderabad districts
+const lightPos = new Float32Array(TOTAL_ORDERS * 3);
+const lightCol = new Float32Array(TOTAL_ORDERS * 3);
+const lightSize = new Float32Array(TOTAL_ORDERS);
+const lightKind = new Float32Array(TOTAL_ORDERS);
+
+const ERROR_NODES = [];
+const ERROR_SLOTS = {
+  tolichowki: [
+    [HERO_POS.x + 0.36, HERO_POS.z + 0.08], // #1: directly on the -₹29.80 highlighted line!
+    [-16.2, 2.6], [-12.6, 8.2], [-8.4, 2.2], [-17.4, 7.6], [-3.0, 8.6],
+  ],
+  gachibowli: [
+    [3.8, 2.8], [8.2, 8.1], [13.6, 3.4], [17.8, 7.5], [6.8, 5.2], [15.4, 2.1],
+  ],
+  banjara: [
+    [-14.8, -5.2], [-6.6, -8.8],
+  ],
+  kondapur: [], // 0 wrong — completely clean!
+};
+
+let pIdx = 0;
+for (const dist of DISTRICTS) {
+  const errSlots = ERROR_SLOTS[dist.id];
+  const normalCount = dist.orders - dist.errors;
+
+  for (let i = 0; i < normalCount; i++) {
+    let x = 0, z = 0;
+    for (let tries = 0; tries < 8; tries++) {
+      const bx = Math.floor(rngCity() * 19);
+      const bz = Math.floor(rngCity() * 8);
+      const cw = dist.w / 19, cd = dist.d / 8;
+      x = dist.cx - dist.w / 2 + (bx + 0.16 + rngCity() * 0.68) * cw;
+      z = dist.cz - dist.d / 2 + (bz + 0.16 + rngCity() * 0.68) * cd;
+      // Keep the printed hero ₹29.80 receipt surface crystal-clear in macro!
+      if (Math.abs(x - HERO_POS.x) > 0.78 || Math.abs(z - HERO_POS.z) > 1.08) break;
+    }
+    const y = 0.06 + rngCity() * 0.06;
+
+    lightPos[pIdx * 3]     = x;
+    lightPos[pIdx * 3 + 1] = y;
+    lightPos[pIdx * 3 + 2] = z;
+
+    // Tiny crisp pale-ivory / warm-white order lights like nocturnal city windows
+    const b = 0.34 + Math.pow(rngCity(), 1.9) * 0.56;
+    const warm = rngCity();
+    lightCol[pIdx * 3]     = b * lerp(0.84, 0.92, warm);
+    lightCol[pIdx * 3 + 1] = b * lerp(0.82, 0.88, warm);
+    lightCol[pIdx * 3 + 2] = b * lerp(0.77, 0.80, warm);
+    lightSize[pIdx] = 3.8 + rngCity() * 4.8;
+    lightKind[pIdx] = 0.0;
+    pIdx++;
+  }
+
+  for (let e = 0; e < dist.errors; e++) {
+    const [ex, ez] = errSlots[e];
+    const ey = 0.11;
+    lightPos[pIdx * 3]     = ex;
+    lightPos[pIdx * 3 + 1] = ey;
+    lightPos[pIdx * 3 + 2] = ez;
+
+    // Subtle, unmistakable chanterelle amber (#f2ae4b)
+    lightCol[pIdx * 3]     = 1.0;
+    lightCol[pIdx * 3 + 1] = 0.67;
+    lightCol[pIdx * 3 + 2] = 0.21;
+    lightSize[pIdx] = 16.5;
+    lightKind[pIdx] = 1.0;
+
+    ERROR_NODES.push({
+      pos: new THREE.Vector3(ex, ey, ez),
+      district: dist.id,
+      seed: 100 + ERROR_NODES.length * 41,
+    });
+    pIdx++;
+  }
+}
+
+const lightsGeo = new THREE.BufferGeometry();
+lightsGeo.setAttribute("position", new THREE.BufferAttribute(lightPos, 3));
+lightsGeo.setAttribute("aColor", new THREE.BufferAttribute(lightCol, 3));
+lightsGeo.setAttribute("aSize", new THREE.BufferAttribute(lightSize, 1));
+lightsGeo.setAttribute("aKind", new THREE.BufferAttribute(lightKind, 1));
+
+const lightsMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  uniforms: {
+    uErrBoost: { value: 1.0 },
+  },
+  vertexShader: `
+    attribute vec3 aColor;
+    attribute float aSize;
+    attribute float aKind;
+    varying vec3 vColor;
+    varying float vKind;
+    uniform float uErrBoost;
+    void main() {
+      vColor = aColor;
+      vKind = aKind;
+      vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+      float dist = max(1.4, -mvPos.z);
+      float sz = aSize * (20.0 / dist);
+      if (aKind > 0.5) sz *= (1.0 + 0.16 * uErrBoost);
+      gl_PointSize = clamp(sz, 1.6, 36.0);
+      gl_Position = projectionMatrix * mvPos;
+    }
+  `,
+  fragmentShader: `
+    varying vec3 vColor;
+    varying float vKind;
+    void main() {
+      vec2 uv = gl_PointCoord - 0.5;
+      float d = length(uv) * 2.0;
+      if (d > 1.0) discard;
+      float core = exp(-d * d * (vKind > 0.5 ? 5.2 : 8.5));
+      float halo = exp(-d * d * 1.9) * (vKind > 0.5 ? 0.52 : 0.12);
+      float a = clamp(core + halo, 0.0, 1.0);
+      vec3 col = vColor * (core * 1.3 + halo * 0.72);
+      gl_FragColor = vec4(col, a);
+    }
+  `,
+});
+scene.add(new THREE.Points(lightsGeo, lightsMat));
+
+// Practical desk-lamp warm cone illuminating the macro receipt at t=0
+const lampGeo = new THREE.CylinderGeometry(0.45, 5.2, 11, 32, 1, true);
+const lampMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  uniforms: { uOp: { value: 0.16 } },
+  vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+    void main(){ vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.0); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`,
+  fragmentShader: `uniform float uOp; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+    void main(){ float e=pow(abs(dot(vN,vV)),1.7); float v=smoothstep(0.0,0.4,vUv.y)*smoothstep(1.0,0.6,vUv.y); gl_FragColor=vec4(0.95,0.68,0.29, e*v*uOp); }`
+});
+const heroLamp = new THREE.Mesh(lampGeo, lampMat);
+heroLamp.position.set(HERO_POS.x, 5.5, HERO_POS.z);
+scene.add(heroLamp);
+
+// ── PASS 2: GLSL ANAMORPHIC CINEMA POST-SHADER (12-tap Circular Bokeh Tilt-Shift + Horizontal Halation + Filmic Grade + Native 1080p Grain) ──
+const postScene = new THREE.Scene();
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const postMat = new THREE.ShaderMaterial({
+  uniforms: {
+    tDiffuse: { value: rt.texture },
+    uRes: { value: new THREE.Vector2(W, H) },
+    uTime: { value: 0 },
+    uTiltStrength: { value: 1.0 },
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+  `,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform vec2 uRes;
+    uniform float uTime;
+    uniform float uTiltStrength;
+    varying vec2 vUv;
+
+    float hash12(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.x + p3.y) * p3.z);
+    }
+
+    vec3 aces(vec3 x) {
+      return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    }
+
+    void main() {
+      vec2 px = 1.0 / uRes;
+
+      // 1. True circular 12-tap Vogel-disk tilt-shift bokeh (no axial '+' artifacts!)
+      float band = abs(vUv.y - 0.50);
+      float blurR = smoothstep(0.16, 0.49, band) * 5.2 * uTiltStrength;
+      vec3 base = texture2D(tDiffuse, vUv).rgb;
+      if (blurR > 0.25) {
+        vec3 acc = base;
+        float wsum = 1.0;
+        const float GOLDEN = 2.39996323;
+        for (int i = 1; i <= 12; i++) {
+          float fi = float(i);
+          float r = sqrt(fi / 12.0) * blurR;
+          float a = fi * GOLDEN;
+          // Slight anamorphic vertical oval bokeh (1.0 x 1.25)
+          vec2 off = vec2(cos(a) * r * px.x, sin(a) * r * 1.25 * px.y);
+          acc += texture2D(tDiffuse, vUv + off).rgb;
+          wsum += 1.0;
+        }
+        base = acc / wsum;
+      }
+
+      // 2. Anamorphic horizontal halation on chanterelle & brightest city lights
+      vec3 bloom = vec3(0.0);
+      for (int i = -6; i <= 6; i++) {
+        float fi = float(i);
+        float w = exp(-fi * fi * 0.09);
+        vec3 s = texture2D(tDiffuse, vUv + vec2(fi * 3.6 * px.x, 0.0)).rgb;
+        float lum = dot(s, vec3(0.299, 0.587, 0.114));
+        vec3 hi = max(s - vec3(0.28), vec3(0.0)) * smoothstep(0.26, 0.68, lum);
+        bloom += hi * w;
+      }
+      bloom /= 5.4;
+
+      vec3 vBloom = vec3(0.0);
+      for (int j = -3; j <= 3; j++) {
+        float fj = float(j);
+        vec3 s = texture2D(tDiffuse, vUv + vec2(0.0, fj * 3.0 * px.y)).rgb;
+        vBloom += max(s - vec3(0.34), vec3(0.0)) * exp(-fj * fj * 0.28);
+      }
+      vBloom /= 4.4;
+
+      vec3 col = base + bloom * vec3(1.12, 0.94, 0.72) * 0.56 + vBloom * 0.30;
+
+      // 3. Filmic ACES grade + warm loam dark floor
+      col = aces(col * 1.16);
+      col = max(col, vec3(0.036, 0.033, 0.029));
+
+      // 4. Anamorphic optical vignette
+      vec2 vc = (vUv - 0.5) * vec2(1.18, 1.0);
+      float vig = smoothstep(0.95, 0.26, length(vc));
+      col *= mix(0.42, 1.0, vig);
+
+      // 5. Native 1080p per-pixel halide film grain
+      float g = hash12(gl_FragCoord.xy + vec2(floor(uTime * 24.0) * 19.7, floor(uTime * 24.0) * 7.3)) - 0.5;
+      col += g * 0.028;
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,
+});
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+
+// ── 2D HAND-DRAWN GREASE-PENCIL / INK CIRCLES PROJECTED FROM 3D WORLD COORDS ──
+const inkCanvas = document.getElementById("ink");
+const inkCtx = inkCanvas.getContext("2d");
+const overlay = document.getElementById("overlay");
+
+function drawHandCircle(ctx, cx, cy, radius, progress, seed) {
+  if (progress <= 0.005) return;
+  const rng = mulberry32(seed);
+  const rot = (rng() - 0.5) * 0.9;
+  const rx = radius * (1.08 + (rng() - 0.5) * 0.14);
+  const ry = radius * (0.86 + (rng() - 0.5) * 0.14);
+  const w1 = (rng() - 0.5) * 0.09;
+  const w2 = (rng() - 0.5) * 0.06;
+  const startAngle = -Math.PI * 0.65 + (rng() - 0.5) * 0.8;
+  const totalAngle = Math.PI * 2.20;
+  const steps = 46;
+  const maxStep = Math.max(2, Math.floor(steps * progress));
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  const trace = (ox, oy, sc) => {
+    ctx.beginPath();
+    for (let i = 0; i <= maxStep; i++) {
+      const f = i / steps;
+      const a = startAngle + f * totalAngle;
+      const drift = 1.0 + w1 * Math.sin(a * 2.0 + 0.7) + w2 * Math.cos(a * 3.0 - 0.4) + f * 0.055;
+      const x = Math.cos(a) * rx * drift * sc + ox;
+      const y = Math.sin(a) * ry * drift * sc + oy;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  };
+
+  ctx.strokeStyle = "rgba(7, 6, 5, 0.60)";
+  ctx.lineWidth = 4.6;
+  trace(1.5, 2.0, 1.0);
+
+  ctx.strokeStyle = "rgba(242, 174, 75, 0.94)";
+  ctx.lineWidth = 2.7;
+  trace(0, 0, 1.0);
+
+  ctx.strokeStyle = "rgba(236, 231, 220, 0.45)";
+  ctx.lineWidth = 1.1;
+  trace(0.8, -0.7, 1.02);
+  ctx.restore();
+}
+
+// ── DETERMINISTIC FRAME RENDERER: window.renderAt(t), t in [0.0, 7.0] ──
+window.renderAt = function renderAt(t) {
+  const DUR = 7.0;
+  const p = clamp(t / DUR);
+
+  // Continuous smooth crane pull-back from macro ₹29.80 receipt to wide edge-to-edge 2.39:1 aerial city
+  const pull = Math.pow(smooth(0.0, 0.94, p), 1.46);
+  const camX = lerp(HERO_POS.x + 0.12, 0.1, pull);
+  const camY = lerp(1.55, 22.8, pull);
+  const camZ = lerp(HERO_POS.z + 2.25, 29.8, pull);
+
+  const lookX = lerp(HERO_POS.x, 0.1, pull);
+  const lookY = lerp(0.02, -0.4, pull);
+  const lookZ = lerp(HERO_POS.z - 0.22, -0.8, pull);
+
+  camera.position.set(camX, camY, camZ);
+  camera.lookAt(lookX, lookY, lookZ);
+  camera.updateMatrixWorld();
+
+  lampMat.uniforms.uOp.value = lerp(0.18, 0.0, smooth(0.0, 0.42, p));
+  lightsMat.uniforms.uErrBoost.value = smooth(0.25, 0.65, p);
+
+  renderer.setRenderTarget(rt);
+  renderer.render(scene, camera);
+
+  postMat.uniforms.uTime.value = t;
+  postMat.uniforms.uTiltStrength.value = lerp(1.30, 0.78, pull);
+  renderer.setRenderTarget(null);
+  renderer.render(postScene, postCam);
+
+  // Draw the 14 hand-drawn ink circles one by one (staggered 2.45 s .. 6.05 s)
+  inkCtx.clearRect(0, 0, W, H);
+  const proj = new THREE.Vector3();
+  let circledCount = 0;
+
+  for (let i = 0; i < ERROR_NODES.length; i++) {
+    const startT = 2.45 + i * 0.25;
+    const drawP = smooth(startT, startT + 0.24, t);
+    if (drawP > 0.01) {
+      if (drawP > 0.4) circledCount++;
+      proj.copy(ERROR_NODES[i].pos).project(camera);
+      const sx = (proj.x * 0.5 + 0.5) * W;
+      const sy = (-proj.y * 0.5 + 0.5) * H;
+      const rad = lerp(42, 25, pull);
+      drawHandCircle(inkCtx, sx, sy, rad, drawP, ERROR_NODES[i].seed);
+    }
+  }
+
+  // Quiet district tags once aerial view opens (Kondapur cleanly shows 0 wrong)
+  const labelOp = smooth(4.5, 5.6, t);
+  let labelsHtml = "";
+  if (labelOp > 0.01) {
+    for (const d of DISTRICTS) {
+      proj.set(d.cx, 0.2, d.cz + d.d * 0.5 + 0.45).project(camera);
+      const sx = (proj.x * 0.5 + 0.5) * W;
+      const sy = (-proj.y * 0.5 + 0.5) * H;
+      const isClean = d.errors === 0;
+      labelsHtml += `
+        <div style="position:absolute;left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;transform:translate(-50%,-50%);
+                    opacity:${(labelOp * (isClean ? 0.66 : 0.92)).toFixed(3)};text-align:center;white-space:nowrap;
+                    padding:3px 10px;border-radius:4px;background:rgba(9,8,7,0.72);">
+          <div style="font-family:var(--font-mono);font-size:12px;letter-spacing:0.14em;color:${isClean ? '#8a8478' : '#f2ae4b'};">
+            ${d.label} · ${d.sub}
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  const line1Op = smooth(0.25, 0.85, t) * (1 - smooth(2.25, 2.75, t));
+  const line2Op = smooth(3.05, 3.65, t);
+  const scrimOp = Math.max(line1Op, line2Op);
+
+  overlay.innerHTML = `
+    ${scrimOp > 0.01 ? `<div class="title-scrim" style="opacity:${scrimOp.toFixed(3)};"></div>` : ""}
+    ${line1Op > 0.01 ? `
+      <div class="display-line" style="position:absolute;left:96px;top:76px;font-size:66px;opacity:${line1Op.toFixed(3)};">
+        It's always only.
+      </div>
+    ` : ""}
+    ${line2Op > 0.01 ? `
+      <div style="position:absolute;left:96px;top:58px;opacity:${line2Op.toFixed(3)};">
+        <div class="display-line" style="font-size:74px;">7,584 orders. <span style="color:#f2ae4b;">14 wrong.</span></div>
+        <div class="mono-sub" style="margin-top:12px;">${circledCount} / 14 CIRCLED · 3 OF 4 HYDERABAD SHOPS · KONDAPUR CLEAN</div>
+      </div>
+    ` : ""}
+    ${labelsHtml}
+  `;
+};
+
+window.renderAt(6.4);
+</script>
+</body>
+</html>

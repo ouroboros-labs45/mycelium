@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280, initial-scale=1">
+<title>Mycelium — Promo Film Storyboard & Timed Animatic (Gate 2)</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1280px;
+    height: 720px;
+    overflow: hidden;
+    background: #070605;
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #frame {
+    position: relative;
+    width: 1280px;
+    height: 720px;
+    background: #070605;
+    overflow: hidden;
+  }
+
+  /* 2.39:1 anamorphic aperture (1280 × 536 centered in 1280 × 720) */
+  #aperture {
+    position: absolute;
+    left: 0;
+    top: 92px;
+    width: 1280px;
+    height: 536px;
+    background: var(--loam-0);
+    overflow: hidden;
+    border-top: 1px solid rgba(236, 231, 220, 0.08);
+    border-bottom: 1px solid rgba(236, 231, 220, 0.08);
+  }
+
+  #gl { position: absolute; inset: 0; width: 1280px; height: 536px; display: block; z-index: 1; }
+  #ink { position: absolute; inset: 0; width: 1280px; height: 536px; display: block; z-index: 2; pointer-events: none; }
+  #stage-svg { position: absolute; inset: 0; width: 1280px; height: 536px; z-index: 3; pointer-events: none; }
+  #vignette {
+    position: absolute; inset: 0; z-index: 4; pointer-events: none;
+    background: radial-gradient(ellipse 80% 74% at 50% 50%, rgba(13,12,10,0) 48%, rgba(7,6,5,0.64) 100%);
+  }
+  #overlay { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+  #grain {
+    position: absolute; inset: 0; width: 1280px; height: 536px; z-index: 6;
+    pointer-events: none; opacity: 0.032; mix-blend-mode: screen;
+  }
+
+  #top-matte {
+    position: absolute; top: 0; left: 0; right: 0; height: 92px;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    padding: 0 44px 14px; z-index: 10;
+  }
+  #example-note { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.07em; color: #7a7468; }
+  #act-note { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #46423b; }
+
+  #bottom-matte {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 92px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 72px; z-index: 10;
+  }
+  #caption {
+    font-family: var(--font-sans); font-size: 18px; font-weight: 400;
+    line-height: 1.35; letter-spacing: 0.005em;
+    color: rgba(236, 231, 220, 0.90); text-align: center; max-width: 980px;
+  }
+
+  .title-block { position: absolute; }
+  .display-hero {
+    font-family: var(--font-sans); font-stretch: 112%; font-weight: 500;
+    letter-spacing: -0.025em; color: var(--loam-8); line-height: 1.06;
+    text-shadow: 0 4px 24px rgba(7,6,5,0.88);
+  }
+  .display-num {
+    font-family: var(--font-sans); font-stretch: 112%; font-weight: 600;
+    letter-spacing: -0.03em; color: var(--loam-8); line-height: 1.0;
+    font-variant-numeric: tabular-nums;
+  }
+  .mono-eyebrow {
+    font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--loam-6);
+  }
+  .mono-meta { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.03em; color: var(--loam-7); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px; height: 24px; padding: 0 10px;
+    border-radius: 6px; border: 1px solid rgba(236,231,220,0.16); background: rgba(20,19,16,0.88);
+    font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--loam-7);
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+
+  .screen-placeholder {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 780px; height: 438px; background: rgba(18,17,14,0.95);
+    border: 1px solid rgba(236,231,220,0.22); border-radius: 8px;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.78); overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .sp-topbar {
+    height: 36px; padding: 0 16px; border-bottom: 1px solid rgba(236,231,220,0.08);
+    background: rgba(20,19,16,0.98); display: flex; align-items: center; justify-content: space-between;
+  }
+  .sp-body { flex: 1; position: relative; padding: 24px 28px; display: flex; flex-direction: column; justify-content: space-between; }
+  .sp-stamp {
+    position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
+    padding: 16px 32px; border: 1px dashed rgba(142,240,167,0.56);
+    background: rgba(13,12,10,0.92); border-radius: 6px; text-align: center; z-index: 3; min-width: 460px;
+  }
+  .sp-stamp-title { font-family: var(--font-mono); font-size: 21px; font-weight: 600; letter-spacing: 0.04em; color: var(--foxfire); white-space: nowrap; }
+  .sp-stamp-sub { margin-top: 6px; font-family: var(--font-sans); font-size: 13px; color: var(--loam-7); }
+  .sp-wire-row {
+    height: 34px; border-radius: 4px; border: 1px solid rgba(236,231,220,0.06);
+    background: rgba(27,26,22,0.55); display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; font-family: var(--font-mono); font-size: 11px; color: var(--loam-6);
+  }
+  .crop-corner { position: absolute; width: 14px; height: 14px; border-color: rgba(236,231,220,0.35); border-style: solid; border-width: 0; }
+</style>
+</head>
+<body>
+<div id="frame">
+  <div id="top-matte">
+    <div id="act-note"></div>
+    <div id="example-note">Example data.</div>
+  </div>
+  <div id="aperture">
+    <canvas id="gl" width="1280" height="536"></canvas>
+    <canvas id="ink" width="1280" height="536"></canvas>
+    <svg id="stage-svg" viewBox="0 0 1280 536" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="vignette"></div>
+    <div id="overlay"></div>
+    <canvas id="grain" width="640" height="268"></canvas>
+  </div>
+  <div id="bottom-matte">
+    <div id="caption"></div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from "./node_modules/three/build/three.module.min.js";
+
+const LOGO_B_PATH = "M3 21L6 21A3 3 0 0 0 9 18L9 18A3 3 0 0 0 6 15L6 15A3 3 0 0 1 3 12L3 6A3 3 0 0 1 6 3L6 3A3 3 0 0 1 9 6L9 6A3 3 0 0 0 12 9L12 9A3 3 0 0 0 15 6L15 6A3 3 0 0 1 18 3L18 3A3 3 0 0 1 21 6L21 12A3 3 0 0 1 18 15L18 15A3 3 0 0 0 15 18L15 18A3 3 0 0 0 18 21L21 21";
+
+// ── 16-SHOT TIMELINE (84.0 s total, incorporating all lead & co-director notes) ──
+export const SHOTS = [
+  { id: 1,  t0: 0.0,  t1: 3.8,  act: "ACT I",   mid: 2.8,  caption: "One delivery-app order. Commission billed at 27% instead of 22%." },
+  { id: 2,  t0: 3.8,  t1: 10.8, act: "ACT I",   mid: 10.1, caption: "Four Hyderabad kitchens. 7,584 orders in a week. 14 short payouts across three of them." },
+  { id: 3,  t0: 10.8, t1: 15.0, act: "ACT I",   mid: 13.8, caption: "Five drafted claims totalling ₹4,007.28. Zero errors in Kondapur." },
+  { id: 4,  t0: 15.0, t1: 18.0, act: "ACT II",  mid: 16.8, caption: "Tonight." },
+  { id: 5,  t0: 18.0, t1: 21.0, act: "ACT II",  mid: 19.8, caption: "This week." },
+  { id: 6,  t0: 21.0, t1: 24.0, act: "ACT II",  mid: 22.8, caption: "This season." },
+  { id: 7,  t0: 24.0, t1: 34.0, act: "ACT II",  mid: 30.8, caption: "" }, // 9-19 s shrinking cross-cuts, NO captions
+  { id: 8,  t0: 34.0, t1: 40.0, act: "ACT II",  mid: 38.6, caption: "Three clocks align on one button. Only the owner turns the dial up." },
+  { id: 9,  t0: 40.0, t1: 43.2, act: "ACT III", mid: 42.1, caption: "Tap. Approved." },
+  { id: 10, t0: 43.2, t1: 46.2, act: "ACT III", mid: 45.1, caption: "Drafted claim leaves for the delivery-app outbox. No faked payout." },
+  { id: 11, t0: 46.2, t1: 49.5, act: "ACT III", mid: 48.6, caption: "Threads light only when a worker finds something. Kondapur stays quiet." },
+  { id: 12, t0: 49.5, t1: 57.5, act: "ACT IV",  mid: 54.4, caption: "The Bargainer splits into Meat and Staples specialists. Both start at Suggest." },
+  { id: 13, t0: 57.5, t1: 63.0, act: "ACT IV",  mid: 60.2, caption: "Real product: every claim links to the exact rows, terms and memory behind it." },
+  { id: 14, t0: 63.0, t1: 68.5, act: "ACT IV",  mid: 65.8, caption: "Ten active cells. Reversible splits. UAE data stays in the UAE." },
+  { id: 15, t0: 68.5, t1: 74.0, act: "ACT IV",  mid: 71.2, caption: "You hand over trust one job at a time. Hard-coded lines stay human." },
+  { id: 16, t0: 74.0, t1: 84.0, act: "ACT V",   mid: 82.6, caption: "It starts small. It grows specialists when the work demands it." },
+];
+window.SHOTS = SHOTS;
+
+// 9-19 s shrinking cross-cut schedule (24.0..34.0 s, strictly Minute -> Week -> Season)
+const CLOCK_CUTS = [
+  { t0: 24.0, t1: 26.0, clk: 0 }, { t0: 26.0, t1: 27.8, clk: 1 }, { t0: 27.8, t1: 29.4, clk: 2 },
+  { t0: 29.4, t1: 30.6, clk: 0 }, { t0: 30.6, t1: 31.6, clk: 1 }, { t0: 31.6, t1: 32.4, clk: 2 },
+  { t0: 32.4, t1: 33.0, clk: 0 }, { t0: 33.0, t1: 33.5, clk: 1 }, { t0: 33.5, t1: 34.0, clk: 2 },
+];
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ── Three.js r170 WebGL2 setup ──
+const W = 1280, H = 536;
+const glCanvas = document.getElementById("gl");
+const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.setClearColor(0x090807, 1);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x090807, 0.032);
+const camera = new THREE.PerspectiveCamera(36, W / H, 0.08, 220);
+
+function makeBokehTexture() {
+  const c = document.createElement("canvas");
+  c.width = 64; c.height = 64;
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0.0, "rgba(255,255,255,1.0)");
+  g.addColorStop(0.3, "rgba(255,255,255,0.58)");
+  g.addColorStop(0.7, "rgba(255,255,255,0.12)");
+  g.addColorStop(1.0, "rgba(255,255,255,0.0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+const bokehTex = makeBokehTexture();
+
+function makeVolumetricCone(rt, rb, h, hex, op = 0.18) {
+  const geo = new THREE.CylinderGeometry(rt, rb, h, 32, 1, true);
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    uniforms: { uColor: { value: new THREE.Color(hex) }, uOpacity: { value: op } },
+    vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      void main(){ vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.0); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      void main(){ float e=pow(abs(dot(vN,vV)),1.6); float v=smoothstep(0.0,0.35,vUv.y)*smoothstep(1.0,0.65,vUv.y); gl_FragColor=vec4(uColor, e*v*uOpacity); }`,
+  });
+  return new THREE.Mesh(geo, mat);
+}
+
+// Dust motes
+const rDust = mulberry32(4219);
+const DUST_N = 650;
+const dustPos = new Float32Array(DUST_N * 3);
+const dustBase = new Float32Array(DUST_N * 3);
+for (let i = 0; i < DUST_N; i++) {
+  dustPos[i*3] = dustBase[i*3] = (rDust() - 0.5) * 44;
+  dustPos[i*3+1] = dustBase[i*3+1] = (rDust() - 0.5) * 18;
+  dustPos[i*3+2] = dustBase[i*3+2] = (rDust() - 0.5) * 32;
+}
+const dustGeo = new THREE.BufferGeometry();
+dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+const dustMat = new THREE.PointsMaterial({ map: bokehTex, color: 0xece7dc, size: 0.22, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending });
+const dustPts = new THREE.Points(dustGeo, dustMat);
+scene.add(dustPts);
+
+const worlds = {};
+const makeWorld = (n) => { const g = new THREE.Group(); g.visible = false; scene.add(g); worlds[n] = g; return g; };
+
+// ── WORLD 1: VOID & SODIUM SLIT (Shots 01, 13-16 backdrop) ──
+const wVoid = makeWorld("void");
+const voidBeam = makeVolumetricCone(0.45, 4.8, 18, 0xf2ae4b, 0.16);
+voidBeam.position.set(2.8, 1.2, -2.5); voidBeam.rotation.z = 0.24;
+wVoid.add(voidBeam);
+
+// ── WORLD 2: RECEIPTS CITY AT NIGHT (Shots 02 & 03 — 4 Hyderabad shops, 7,584 lights, 14 chanterelle in 3 shops) ──
+const wCity = makeWorld("city");
+const CITY_DISTRICTS = [
+  { id: "tolichowki", label: "TOLICHOWKI", sub: "1,786 · 6 wrong", orders: 1786, errors: 6, cx: -10.4, cz:  5.2, w: 18.6, d: 10.0 },
+  { id: "gachibowli", label: "GACHIBOWLI", sub: "2,130 · 6 wrong", orders: 2130, errors: 6, cx:  10.6, cz:  5.2, w: 19.0, d: 10.0 },
+  { id: "banjara",    label: "BANJARA",    sub: "1,756 · 2 wrong", orders: 1756, errors: 2, cx: -10.4, cz: -6.4, w: 18.6, d:  9.8 },
+  { id: "kondapur",   label: "KONDAPUR",   sub: "1,912 · 0 wrong", orders: 1912, errors: 0, cx:  10.6, cz: -6.4, w: 18.8, d:  9.8 },
+];
+const HERO_POS = new THREE.Vector3(-4.6, 0.05, 5.2);
+const ERROR_SLOTS = {
+  tolichowki: [[HERO_POS.x + 0.35, HERO_POS.z + 0.08], [-15.8, 2.5], [-12.2, 7.8], [-8.0, 2.2], [-16.8, 7.2], [-2.8, 8.2]],
+  gachibowli: [[3.6, 2.6], [8.0, 7.8], [13.2, 3.2], [17.2, 7.2], [6.6, 5.0], [15.0, 2.0]],
+  banjara:    [[-14.2, -5.0], [-6.4, -8.4]],
+  kondapur:   [], // 0 wrong!
+};
+
+function makeReceiptTex() {
+  const c = document.createElement("canvas"); c.width = 128; c.height = 256;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#171511"; ctx.fillRect(0, 0, 128, 256);
+  const r = mulberry32(5291);
+  for (let y = 18; y < 240; y += 10) {
+    if (r() < 0.15) continue;
+    ctx.fillStyle = `rgba(225,218,204,${(0.06 + r() * 0.08).toFixed(3)})`;
+    ctx.fillRect(10, y, 40 + r() * 44, 2);
+    ctx.fillRect(96, y, 22, 2);
+  }
+  ctx.strokeStyle = "rgba(236,231,220,0.09)"; ctx.strokeRect(1, 1, 126, 254);
+  return new THREE.CanvasTexture(c);
+}
+
+const rCity = mulberry32(758414);
+const stripGeo = new THREE.PlaneGeometry(1, 1); stripGeo.rotateX(-Math.PI / 2);
+const stripEntries = [];
+for (const d of CITY_DISTRICTS) {
+  const cols = 16, rows = 7, cw = d.w / cols, cd = d.d / rows;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const sx = d.cx - d.w/2 + (c + 0.5) * cw, sz = d.cz - d.d/2 + (r + 0.5) * cd;
+    if (Math.hypot(sx - HERO_POS.x, sz - HERO_POS.z) < 1.2) continue;
+    stripEntries.push({ x: sx, z: sz, sw: cw * 0.72, sd: cd * (0.74 + rCity() * 0.3), shade: 0.75 + rCity() * 0.35 });
+  }
+}
+const stripMesh = new THREE.InstancedMesh(stripGeo, new THREE.MeshBasicMaterial({ map: makeReceiptTex() }), stripEntries.length);
+const dum = new THREE.Object3D(), tCol = new THREE.Color();
+stripEntries.forEach((e, i) => {
+  dum.position.set(e.x, 0.01, e.z); dum.scale.set(e.sw, 1, e.sd); dum.updateMatrix();
+  stripMesh.setMatrixAt(i, dum.matrix);
+  tCol.setRGB(e.shade, e.shade * 0.97, e.shade * 0.92);
+  stripMesh.setColorAt(i, tCol);
+});
+stripMesh.instanceMatrix.needsUpdate = true; stripMesh.instanceColor.needsUpdate = true;
+wCity.add(stripMesh);
+
+// Hero macro slip in Tolichowki
+const heroPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.2, 1.8),
+  new THREE.MeshBasicMaterial({ color: 0x221f19 })
+);
+heroPlane.rotation.x = -Math.PI / 2; heroPlane.position.copy(HERO_POS);
+heroPlane.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1.2, 1.8)), new THREE.LineBasicMaterial({ color: 0xf2ae4b })));
+wCity.add(heroPlane);
+
+// 7,584 order lights
+const cityPos = new Float32Array(7584 * 3), cityCol = new Float32Array(7584 * 3), citySz = new Float32Array(7584), cityKind = new Float32Array(7584);
+const CITY_ERRORS = [];
+let ci = 0;
+for (const d of CITY_DISTRICTS) {
+  const errs = ERROR_SLOTS[d.id];
+  const norm = d.orders - d.errors;
+  for (let i = 0; i < norm; i++) {
+    const bx = Math.floor(rCity() * 16), bz = Math.floor(rCity() * 7);
+    const x = d.cx - d.w/2 + (bx + 0.18 + rCity() * 0.64) * (d.w/16);
+    const z = d.cz - d.d/2 + (bz + 0.18 + rCity() * 0.64) * (d.d/7);
+    cityPos[ci*3] = x; cityPos[ci*3+1] = 0.07; cityPos[ci*3+2] = z;
+    const b = 0.34 + Math.pow(rCity(), 1.8) * 0.56;
+    cityCol[ci*3] = b * 0.90; cityCol[ci*3+1] = b * 0.86; cityCol[ci*3+2] = b * 0.78;
+    citySz[ci] = 3.2 + rCity() * 3.8; cityKind[ci] = 0;
+    ci++;
+  }
+  for (let e = 0; e < d.errors; e++) {
+    const [ex, ez] = errs[e];
+    cityPos[ci*3] = ex; cityPos[ci*3+1] = 0.11; cityPos[ci*3+2] = ez;
+    cityCol[ci*3] = 1.0; cityCol[ci*3+1] = 0.67; cityCol[ci*3+2] = 0.21;
+    citySz[ci] = 13.5; cityKind[ci] = 1;
+    CITY_ERRORS.push({ pos: new THREE.Vector3(ex, 0.11, ez), seed: 100 + CITY_ERRORS.length * 41 });
+    ci++;
+  }
+}
+const cityLightsGeo = new THREE.BufferGeometry();
+cityLightsGeo.setAttribute("position", new THREE.BufferAttribute(cityPos, 3));
+cityLightsGeo.setAttribute("aColor", new THREE.BufferAttribute(cityCol, 3));
+cityLightsGeo.setAttribute("aSize", new THREE.BufferAttribute(citySz, 1));
+cityLightsGeo.setAttribute("aKind", new THREE.BufferAttribute(cityKind, 1));
+const cityLightsMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `attribute vec3 aColor; attribute float aSize; attribute float aKind; varying vec3 vC; varying float vK;
+    void main(){ vC=aColor; vK=aKind; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=clamp(aSize*(18.0/max(1.5,-mv.z)),1.6,28.0); gl_Position=projectionMatrix*mv; }`,
+  fragmentShader: `varying vec3 vC; varying float vK;
+    void main(){ float d=length(gl_PointCoord-0.5)*2.0; if(d>1.0)discard; float c=exp(-d*d*(vK>0.5?4.5:8.0)); float h=exp(-d*d*1.8)*(vK>0.5?0.55:0.14); gl_FragColor=vec4(vC*(c*1.3+h*0.7), clamp(c+h,0.0,1.0)); }`
+});
+wCity.add(new THREE.Points(cityLightsGeo, cityLightsMat));
+
+// ── WORLD 3: FINDING-TRIGGERED NETWORK (Shot 11 — 4 Hyderabad shops, ONLY 3 with findings light up; Kondapur stays dark!) ──
+const wFind = makeWorld("findings");
+const findGrid = new THREE.GridHelper(48, 32, 0x22201b, 0x13120f); findGrid.position.y = -1.6;
+wFind.add(findGrid);
+const FIND_SHOPS = [
+  { name: "TOLICHOWKI", findings: 6, x: -9.2, z:  1.4, at: 0.08 },
+  { name: "GACHIBOWLI", findings: 6, x: -2.4, z: -1.4, at: 0.34 },
+  { name: "BANJARA",    findings: 2, x:  3.6, z:  1.6, at: 0.62 },
+  { name: "KONDAPUR",   findings: 0, x:  9.8, z: -0.6, at: 99.0 }, // 0 findings -> NEVER lights a thread!
+];
+const findThreads = [];
+const findNodes = [];
+for (const s of FIND_SHOPS) {
+  const box = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.1, 1.7), new THREE.MeshBasicMaterial({ color: 0x181713 }));
+  box.position.set(s.x, 1.6, s.z); wFind.add(box);
+  const winMat = new THREE.MeshBasicMaterial({ color: 0xf2ae4b, transparent: true, opacity: 0.04 });
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.42), winMat);
+  win.position.set(s.x, 1.6, s.z + 0.87); wFind.add(win);
+  const cone = makeVolumetricCone(0.22, 1.7, 5.2, 0x8ef0a7, 0.0);
+  cone.position.set(s.x, 3.8, s.z); wFind.add(cone);
+  findNodes.push({ s, winMat, cone });
+
+  // Only create finding threads for actual findings (6, 6, 2; Kondapur = 0!)
+  for (let k = 0; k < s.findings; k++) {
+    const spread = (k - (s.findings - 1) / 2) * 0.45;
+    const pts = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(s.x + spread, 1.0, s.z),
+      new THREE.Vector3(s.x + spread * 1.4, -0.4, s.z + (k % 2 ? 0.5 : -0.5)),
+      new THREE.Vector3(lerp(s.x, -1.5, 0.5), -1.4, s.z * 0.5),
+      new THREE.Vector3(-1.5, -1.5, 0.0), // back to Payout Reconciler finding hub
+    ]).getPoints(48);
+    const l = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color: k === 0 ? 0xf2ae4b : 0x8ef0a7, transparent: true, opacity: 0.85 })
+    );
+    wFind.add(l);
+    findThreads.push({ line: l, total: pts.length, startT: s.at + k * 0.035, endT: s.at + 0.18 + k * 0.035 });
+  }
+}
+
+// ── WORLD 4: THE BARGAINER SPLITS (Shot 12 — music enters here!) ──
+const wSplit = makeWorld("split");
+const rMit = mulberry32(2924);
+const MIT_N = 1100;
+const mitPos = new Float32Array(MIT_N * 3), mitCol = new Float32Array(MIT_N * 3), mitMeta = [];
+const cMeat = new THREE.Color(0xf2ae4b), cStaples = new THREE.Color(0x8ef0a7), cParent = new THREE.Color(0xece7dc);
+for (let i = 0; i < MIT_N; i++) {
+  const side = i < 600 ? -1 : 1;
+  const u = rMit() * Math.PI * 2, v = Math.acos(2 * rMit() - 1), rad = 0.6 + Math.pow(rMit(), 0.6) * 1.45;
+  mitMeta.push({ side, lx: rad*Math.sin(v)*Math.cos(u), ly: rad*Math.sin(v)*Math.sin(u), lz: rad*Math.cos(v), phase: rMit()*6.28 });
+}
+const mitGeo = new THREE.BufferGeometry();
+mitGeo.setAttribute("position", new THREE.BufferAttribute(mitPos, 3));
+mitGeo.setAttribute("color", new THREE.BufferAttribute(mitCol, 3));
+wSplit.add(new THREE.Points(mitGeo, new THREE.PointsMaterial({ map: bokehTex, size: 0.28, vertexColors: true, transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending })));
+const splitBridges = [];
+for (let i = 0; i < 16; i++) {
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-1,0,0), new THREE.Vector3(1,0,0)]), new THREE.LineBasicMaterial({ color: 0x8ef0a7, transparent: true, opacity: 0.5 }));
+  wSplit.add(l); splitBridges.push({ line: l, yOff: (i/15 - 0.5)*1.5, zOff: Math.sin(i*1.7)*0.7 });
+}
+
+// ── WORLD 5: END HOLD SPORE (Shot 16) ──
+const wEnd = makeWorld("end");
+const endSpore = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 24), new THREE.MeshBasicMaterial({ color: 0x8ef0a7 }));
+endSpore.position.set(-4.0, 0, 0); wEnd.add(endSpore);
+const endHalo = makeVolumetricCone(0.15, 3.0, 12, 0x8ef0a7, 0.10);
+endHalo.position.set(-4.0, 1.0, -1.2); wEnd.add(endHalo);
+
+// ── 2D INK & GRAIN CANVASES ──
+const inkCanvas = document.getElementById("ink");
+const inkCtx = inkCanvas.getContext("2d");
+const grainCanvas = document.getElementById("grain");
+const grainCtx = grainCanvas.getContext("2d");
+const grainImg = grainCtx.createImageData(grainCanvas.width, grainCanvas.height);
+
+function renderGrain(t) {
+  const rng = mulberry32(Math.floor(t * 24) * 7919 + 13);
+  const d = grainImg.data;
+  for (let i = 0; i < d.length; i += 4) { const v = (rng()*255)|0; d[i]=v; d[i+1]=v; d[i+2]=v; d[i+3]=255; }
+  grainCtx.putImageData(grainImg, 0, 0);
+}
+
+function drawHandCircle(ctx, cx, cy, radius, progress, seed) {
+  if (progress <= 0.005) return;
+  const rng = mulberry32(seed);
+  const rot = (rng() - 0.5) * 0.9, rx = radius * (1.08 + (rng()-0.5)*0.14), ry = radius * (0.86 + (rng()-0.5)*0.14);
+  const w1 = (rng()-0.5)*0.09, w2 = (rng()-0.5)*0.06, startA = -Math.PI*0.65 + (rng()-0.5)*0.8;
+  const steps = 40, maxStep = Math.max(2, Math.floor(steps * progress));
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(242, 174, 75, 0.94)"; ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let i = 0; i <= maxStep; i++) {
+    const f = i / steps, a = startA + f * Math.PI * 2.2;
+    const dr = 1.0 + w1*Math.sin(a*2+0.7) + w2*Math.cos(a*3-0.4) + f*0.05;
+    const x = Math.cos(a)*rx*dr, y = Math.sin(a)*ry*dr;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+// ── THREE CLOCKS SVG RENDERER (Locked positions: LEFT=Minute, CENTER=Week, RIGHT=Season) ──
+function renderClocksSvg(activeClock, t, mergeP = 0) {
+  // activeClock: 0 (Minute/Left), 1 (Week/Center), 2 (Season/Right), or 3 (ALL THREE merging into Approve!)
+  const showL = activeClock === 0 || activeClock === 3;
+  const showC = activeClock === 1 || activeClock === 3;
+  const showR = activeClock === 2 || activeClock === 3;
+  const midY = 268;
+  const scrollOff = ((t * 58) % 160);
+
+  // Merge animation (19-25 s of clocks: mergeP 0->0.55 aligns all 3 into one horizontal line, 0.55->1.0 morphs line into Approve button!)
+  const alignP = smooth(0.0, 0.52, mergeP);
+  const btnP = smooth(0.54, 0.90, mergeP);
+  const bgFade = 1 - smooth(0.35, 0.72, mergeP);
+
+  const leftLineY = lerp(296, midY, alignP);
+  const midLineY  = lerp(242, midY, alignP);
+  const rightLineY = lerp(236, midY, alignP);
+
+  return `
+    <!-- Subtle vertical third dividers -->
+    <line x1="426" y1="24" x2="426" y2="512" stroke="rgba(236,231,220,0.06)" stroke-width="1"/>
+    <line x1="854" y1="24" x2="854" y2="512" stroke="rgba(236,231,220,0.06)" stroke-width="1"/>
+
+    <!-- CLOCK I (MINUTE · LEFT THIRD): Owner's hand + horizontal shop shutter light -->
+    <g opacity="${showL ? 1 : 0.08}">
+      <g opacity="${bgFade.toFixed(3)}">
+        <rect x="44" y="54" width="338" height="236" fill="#12110e" stroke="rgba(236,231,220,0.08)"/>
+        ${Array.from({length: 9}, (_, i) => `<line x1="44" y1="${78 + i*24}" x2="382" y2="${78 + i*24}" stroke="rgba(236,231,220,0.05)" stroke-width="1"/>`).join("")}
+        <text x="58" y="84" fill="#8a8478" font-family="Monaspace Neon, monospace" font-size="10" letter-spacing="1.4">CLOCK I · 23:59 · CLOSING</text>
+        <!-- Silhouette hand reaching near shutter light -->
+        <path d="M 40 448 C 110 412, 164 378, 224 352 C 254 338, 280 348, 274 366 C 266 386, 212 406, 154 440 L 40 492 Z"
+              fill="#0c0b09" stroke="#f2ae4b" stroke-opacity="0.48" stroke-width="1.4"/>
+      </g>
+      <!-- The horizontal shutter light slit (merges into global line!) -->
+      <rect x="${lerp(44, 0, alignP).toFixed(1)}" y="${(leftLineY - 3).toFixed(1)}" width="${lerp(338, 430, alignP).toFixed(1)}" height="${lerp(6, 3, alignP).toFixed(1)}" rx="2" fill="#f2ae4b" opacity="${(1 - btnP * 0.7).toFixed(3)}"/>
+    </g>
+
+    <!-- CLOCK II (WEEK · CENTER THIRD): Scrolling paper statement + chanterelle highlight row -->
+    <g opacity="${showC ? 1 : 0.08}">
+      <g opacity="${bgFade.toFixed(3)}">
+        <rect x="470" y="44" width="340" height="448" rx="4" fill="#151410" stroke="rgba(236,231,220,0.12)"/>
+        <text x="492" y="74" fill="#8a8478" font-family="Monaspace Neon, monospace" font-size="10" letter-spacing="1.4">CLOCK II · DELIVERY APP STATEMENT</text>
+        ${Array.from({length: 11}, (_, i) => {
+          const ry = 104 + ((i * 34 + scrollOff) % 360);
+          return `<rect x="492" y="${ry.toFixed(1)}" width="160" height="4" fill="rgba(236,231,220,0.11)"/><rect x="720" y="${ry.toFixed(1)}" width="66" height="4" fill="rgba(236,231,220,0.11)"/>`;
+        }).join("")}
+        <text x="492" y="${(midLineY - 12).toFixed(1)}" fill="#f2ae4b" font-family="Monaspace Neon, monospace" font-size="11">SHORT -₹29.80 · 16 RECEIPTS</text>
+      </g>
+      <!-- Highlighted statement line (merges into global line!) -->
+      <rect x="${lerp(484, 426, alignP).toFixed(1)}" y="${(midLineY - 3).toFixed(1)}" width="${lerp(312, 428, alignP).toFixed(1)}" height="${lerp(7, 3, alignP).toFixed(1)}" rx="2" fill="#f2ae4b" opacity="${(1 - btnP * 0.7).toFixed(3)}"/>
+    </g>
+
+    <!-- CLOCK III (SEASON · RIGHT THIRD): Network growing on findings -->
+    <g opacity="${showR ? 1 : 0.08}">
+      <g opacity="${bgFade.toFixed(3)}">
+        <rect x="898" y="54" width="338" height="428" rx="4" fill="#12110e" stroke="rgba(236,231,220,0.08)"/>
+        <text x="916" y="84" fill="#8a8478" font-family="Monaspace Neon, monospace" font-size="10" letter-spacing="1.4">CLOCK III · 53 QUOTES · 38% MEAT</text>
+        <circle cx="964" cy="180" r="6" fill="#8ef0a7"/>
+        <circle cx="1064" cy="146" r="5" fill="#f2ae4b"/>
+        <circle cx="1160" cy="316" r="5" fill="#8ef0a7"/>
+        <circle cx="1028" cy="368" r="5" fill="#b4a4f2"/>
+        <path d="M 964 180 Q 1018 156, 1064 146 M 964 180 Q 1004 280, 1028 368 M 1064 146 Q 1126 220, 1160 316"
+              fill="none" stroke="rgba(142,240,167,0.45)" stroke-width="1.6"/>
+        <text x="916" y="454" fill="#8a8478" font-family="Monaspace Neon, monospace" font-size="11">30 CROSS-CELL READS · SPLIT.V1</text>
+      </g>
+      <!-- Network finding thread (merges into global line!) -->
+      <rect x="${lerp(916, 854, alignP).toFixed(1)}" y="${(rightLineY - 2).toFixed(1)}" width="${lerp(300, 426, alignP).toFixed(1)}" height="${lerp(4, 3, alignP).toFixed(1)}" rx="2" fill="#8ef0a7" opacity="${(1 - btnP * 0.7).toFixed(3)}"/>
+    </g>
+
+    <!-- UNIFIED HORIZONTAL LINE MORPHING INTO APPROVE BUTTON (19-25 s of clocks) -->
+    ${alignP > 0.35 ? `
+      <line x1="0" y1="${midY}" x2="1280" y2="${midY}" stroke="#ece7dc" stroke-width="1.5" stroke-opacity="${(smooth(0.35, 0.55, mergeP) * (1 - btnP * 0.65)).toFixed(3)}"/>
+    ` : ""}
+    ${btnP > 0.02 ? `
+      <g opacity="${btnP.toFixed(3)}">
+        <rect x="430" y="186" width="420" height="164" rx="10" fill="#141310" stroke="rgba(236,231,220,0.28)" stroke-width="1.3"/>
+        <text x="454" y="220" fill="#8a8478" font-family="Monaspace Neon, monospace" font-size="11" letter-spacing="1.4">DELIVERY APP · DISPUTE DRAFT</text>
+        <text x="454" y="256" fill="#ece7dc" font-family="Mona Sans, sans-serif" font-size="26" font-weight="600">₹29.80</text>
+        <text x="580" y="254" fill="#8a8478" font-family="Monaspace Neon, monospace" font-size="11">16 RECEIPTS · TOLICHOWKI</text>
+        <rect x="454" y="${lerp(midY - 2, 282, btnP).toFixed(1)}" width="372" height="${lerp(4, 44, btnP).toFixed(1)}" rx="6" fill="#ece7dc"/>
+        <text x="640" y="${lerp(midY + 5, 309, btnP).toFixed(1)}" text-anchor="middle" fill="#0d0c0a" font-family="Mona Sans, sans-serif" font-size="15" font-weight="600" opacity="${smooth(0.45, 0.9, btnP).toFixed(3)}">Approve</text>
+      </g>
+    ` : ""}
+  `;
+}
+
+// ── THUMB TAP + SHUTTER ROLL-DOWN SVG (Shot 09) ──
+function renderTapAndShutterSvg(pressAmt, approved, shutterP) {
+  const tx = lerp(18, 0, pressAmt), ty = lerp(-36, 6, pressAmt), tr = lerp(-6, 1.0, pressAmt);
+  const shutterH = shutterP * 536;
+  return `
+    <g transform="translate(430, 186)">
+      <rect x="0" y="0" width="420" height="164" rx="10" fill="#141310" stroke="${approved ? '#8ef0a7' : 'rgba(236,231,220,0.26)'}" stroke-width="1.3"/>
+      <text x="24" y="34" fill="#8a8478" font-family="Monaspace Neon, monospace" font-size="11" letter-spacing="1.4">DELIVERY APP · DISPUTE DRAFT</text>
+      <text x="24" y="70" fill="#ece7dc" font-family="Mona Sans, sans-serif" font-size="26" font-weight="600">₹29.80</text>
+      <text x="150" y="68" fill="#8a8478" font-family="Monaspace Neon, monospace" font-size="11">16 RECEIPTS · TOLICHOWKI</text>
+      <rect x="24" y="96" width="372" height="44" rx="6" fill="${approved ? '#8ef0a7' : '#ece7dc'}"/>
+      <text x="210" y="123" text-anchor="middle" fill="#0d0c0a" font-family="Mona Sans, sans-serif" font-size="15" font-weight="600">${approved ? 'Approved' : 'Approve'}</text>
+    </g>
+    <g transform="translate(${(704 + tx).toFixed(1)}, ${(278 + ty).toFixed(1)}) rotate(${tr.toFixed(2)})">
+      <path d="M 620 -100 C 490 -82, 320 -52, 170 -24 C 92 -10, 30 6, 8 28 C -12 48, -6 78, 22 86 C 58 96, 128 84, 210 74 C 350 58, 510 88, 640 116 Z"
+            fill="#0d0c0a" stroke="#f2ae4b" stroke-opacity="0.52" stroke-width="1.5"/>
+    </g>
+    ${shutterH > 1 ? `
+      <g>
+        <rect x="0" y="0" width="1280" height="${shutterH.toFixed(1)}" fill="#0e0d0b"/>
+        ${Array.from({length: 14}, (_, i) => {
+          const y = shutterH - i * 36;
+          return y > 0 ? `<line x1="0" y1="${y.toFixed(1)}" x2="1280" y2="${y.toFixed(1)}" stroke="rgba(236,231,220,0.06)" stroke-width="1"/>` : "";
+        }).join("")}
+        <rect x="0" y="${(shutterH - 3).toFixed(1)}" width="1280" height="3" fill="#f2ae4b" opacity="0.65"/>
+      </g>
+    ` : ""}
+  `;
+}
+
+// ── OUTBOX DISPATCH SVG (Shot 10 — Claim LEAVES to outbox, NEVER money arriving!) ──
+function renderOutboxSvg(p) {
+  const slideX = lerp(240, 740, smooth(0.12, 0.84, p));
+  const cardOp = 1 - smooth(0.72, 0.96, p);
+  return `
+    <line x1="120" y1="268" x2="1160" y2="268" stroke="rgba(236,231,220,0.12)" stroke-width="1" stroke-dasharray="6 6"/>
+    <!-- Left origin: Approved draft -->
+    <g transform="translate(120, 212)">
+      <rect x="0" y="0" width="180" height="112" rx="8" fill="#141310" stroke="rgba(142,240,167,0.35)"/>
+      <text x="18" y="34" fill="#8ef0a7" font-family="Monaspace Neon, monospace" font-size="10" letter-spacing="1.2">OWNER APPROVED</text>
+      <text x="18" y="68" fill="#ece7dc" font-family="Mona Sans, sans-serif" font-size="22" font-weight="600">₹29.80</text>
+      <text x="18" y="92" fill="#8a8478" font-family="Monaspace Neon, monospace" font-size="10">TOLICHOWKI</text>
+    </g>
+    <!-- Right target: Simulated delivery-app outbox -->
+    <g transform="translate(960, 200)">
+      <rect x="0" y="0" width="210" height="136" rx="8" fill="#141310" stroke="${p > 0.65 ? '#8ef0a7' : 'rgba(236,231,220,0.22)'}" stroke-width="1.4"/>
+      <text x="20" y="34" fill="#8a8478" font-family="Monaspace Neon, monospace" font-size="10" letter-spacing="1.3">DELIVERY APP OUTBOX</text>
+      <text x="20" y="72" fill="${p > 0.65 ? '#8ef0a7' : '#ece7dc'}" font-family="Mona Sans, sans-serif" font-size="20" font-weight="600">${p > 0.65 ? 'Claim queued →' : 'Outbox ready'}</text>
+      <text x="20" y="102" fill="#8a8478" font-family="Monaspace Neon, monospace" font-size="10">SIMULATED OUTBOX</text>
+      <text x="20" y="118" fill="#57534a" font-family="Monaspace Neon, monospace" font-size="10">NO FAKE CREDITS</text>
+    </g>
+    <!-- Outbound claim packet moving left -> right -->
+    <g transform="translate(${slideX.toFixed(1)}, 222)" opacity="${cardOp.toFixed(3)}">
+      <rect x="0" y="0" width="220" height="92" rx="6" fill="#1b1a16" stroke="#f2ae4b" stroke-width="1.3"/>
+      <text x="16" y="28" fill="#f2ae4b" font-family="Monaspace Neon, monospace" font-size="10" letter-spacing="1.2">DISPUTE PACKET →</text>
+      <text x="16" y="56" fill="#ece7dc" font-family="Mona Sans, sans-serif" font-size="18" font-weight="600">₹29.80 · 16 receipts</text>
+      <text x="16" y="76" fill="#8a8478" font-family="Monaspace Neon, monospace" font-size="10">27% vs 22% CONTRACTED</text>
+    </g>
+  `;
+}
+
+function renderStoryPlaceholder(tileNum, heading, sub, rowsHtml, accentColor) {
+  return `
+    <div class="screen-placeholder">
+      <div class="sp-topbar">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <svg width="16" height="16" viewBox="0 0 24 24"><path d="${LOGO_B_PATH}" fill="none" stroke="#ece7dc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="3" cy="21" r="3" fill="#8ef0a7"/></svg>
+          <span style="font-size:12px;font-weight:600;color:var(--loam-8);">mycelium</span>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--loam-5);margin-left:6px;">STORY MODE · LIVE RECORDING SLOT</span>
+        </div>
+        <div class="pill" style="height:20px;font-size:10px;"><span class="dot" style="background:${accentColor};"></span>${heading}</div>
+      </div>
+      <div class="sp-body">
+        <div style="display:flex;flex-direction:column;gap:10px;opacity:0.55;">${rowsHtml}</div>
+        <div class="sp-stamp">
+          <div class="sp-stamp-title">SCREEN: story mode tile ${tileNum}</div>
+          <div class="sp-stamp-sub">${sub}</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;color:var(--loam-5);letter-spacing:0.06em;">
+          <span>DROP-IN SOURCE: ui/src/story/ · GATE 3 CAPTURE</span>
+          <span>EXAMPLE DATA · READ-ONLY VERIFIED</span>
+        </div>
+      </div>
+      <div class="crop-corner" style="top:8px;left:8px;border-top-width:1px;border-left-width:1px;"></div>
+      <div class="crop-corner" style="top:8px;right:8px;border-top-width:1px;border-right-width:1px;"></div>
+      <div class="crop-corner" style="bottom:8px;left:8px;border-bottom-width:1px;border-left-width:1px;"></div>
+      <div class="crop-corner" style="bottom:8px;right:8px;border-bottom-width:1px;border-right-width:1px;"></div>
+    </div>
+  `;
+}
+
+const stageSvg = document.getElementById("stage-svg");
+const overlay = document.getElementById("overlay");
+const captionEl = document.getElementById("caption");
+const actNoteEl = document.getElementById("act-note");
+const hideAll = () => { for (const k of Object.keys(worlds)) worlds[k].visible = false; };
+
+window.renderAt = function renderAt(t) {
+  const shot = SHOTS.find((s) => t >= s.t0 && t < s.t1) || SHOTS[SHOTS.length - 1];
+  const localT = t - shot.t0, dur = shot.t1 - shot.t0, p = clamp(localT / dur);
+
+  const dAttr = dustGeo.attributes.position;
+  for (let i = 0; i < DUST_N; i++) {
+    dAttr.array[i*3] = dustBase[i*3] + Math.sin(t * 0.18 + i) * 0.3;
+    dAttr.array[i*3+1] = dustBase[i*3+1] + ((t * 0.08 + (i % 13)*0.1) % 6) - 3;
+  }
+  dAttr.needsUpdate = true;
+
+  hideAll();
+  inkCtx.clearRect(0, 0, W, H);
+  inkCanvas.style.display = (shot.id === 2 || shot.id === 3) ? "block" : "none";
+  stageSvg.innerHTML = "";
+  overlay.innerHTML = "";
+  actNoteEl.textContent = `${shot.act} · SHOT ${String(shot.id).padStart(2, "0")}/16`;
+  captionEl.textContent = shot.caption;
+  scene.fog.density = 0.036;
+  dustMat.color.setHex(0xece7dc);
+  dustMat.opacity = 0.16;
+
+  // SHOT 01: Black & Silence · "It was only ₹29.80."
+  if (shot.id === 1) {
+    wVoid.visible = true; scene.fog.density = 0.05; dustMat.color.setHex(0xf2ae4b);
+    camera.position.set(lerp(-0.4, 0.1, p), 0.1, lerp(13.8, 12.2, p)); camera.lookAt(0, 0, 0);
+    voidBeam.material.uniforms.uOpacity.value = lerp(0.04, 0.16, smooth(0.05, 0.55, p));
+    overlay.innerHTML = `
+      <div class="title-block" style="left:110px;top:164px;opacity:${smooth(0.10, 0.34, p).toFixed(3)};">
+        <div class="mono-eyebrow">PENDING DISPUTE · 1 ORDER · TOLICHOWKI</div>
+        <div class="display-num" style="margin-top:12px;font-size:94px;">₹29.80</div>
+        <div class="display-hero" style="margin-top:22px;font-size:34px;font-weight:400;color:var(--loam-7);opacity:${smooth(0.42, 0.68, p).toFixed(3)};">It was only ₹29.80.</div>
+      </div>
+    `;
+  }
+
+  // SHOT 02: HERO SHOT — Receipts-City Pull-Back (7,584 orders. 14 wrong. 4 Hyderabad shops, 3 with errors)
+  else if (shot.id === 2) {
+    wCity.visible = true; scene.fog.density = 0.015; dustMat.opacity = 0.0;
+    const pull = Math.pow(smooth(0.0, 0.94, p), 1.46);
+    camera.position.set(lerp(HERO_POS.x + 0.1, 0.1, pull), lerp(1.6, 22.0, pull), lerp(HERO_POS.z + 2.2, 28.8, pull));
+    camera.lookAt(lerp(HERO_POS.x, 0.1, pull), lerp(0.02, -0.4, pull), lerp(HERO_POS.z - 0.2, -0.7, pull));
+    camera.updateMatrixWorld();
+
+    const proj = new THREE.Vector3();
+    let circled = 0;
+    for (let i = 0; i < CITY_ERRORS.length; i++) {
+      const dp = smooth(2.45 + i * 0.25, 2.45 + i * 0.25 + 0.24, localT);
+      if (dp > 0.01) {
+        if (dp > 0.4) circled++;
+        proj.copy(CITY_ERRORS[i].pos).project(camera);
+        drawHandCircle(inkCtx, (proj.x*0.5+0.5)*W, (-proj.y*0.5+0.5)*H, lerp(28, 17, pull), dp, CITY_ERRORS[i].seed);
+      }
+    }
+    const l1 = smooth(0.2, 0.8, localT) * (1 - smooth(2.2, 2.7, localT));
+    const l2 = smooth(3.0, 3.6, localT);
+    overlay.innerHTML = `
+      ${l1 > 0.01 ? `<div class="title-block" style="left:72px;top:52px;opacity:${l1.toFixed(3)};"><div class="display-hero" style="font-size:48px;">It's always only.</div></div>` : ""}
+      ${l2 > 0.01 ? `<div class="title-block" style="left:72px;top:42px;opacity:${l2.toFixed(3)};padding:10px 16px;background:rgba(9,8,7,0.72);border-radius:6px;">
+        <div class="display-hero" style="font-size:52px;">7,584 orders. <span style="color:var(--chanterelle);">14 wrong.</span></div>
+        <div class="mono-meta" style="margin-top:6px;font-size:11px;">${circled} / 14 CIRCLED · 3 OF 4 HYDERABAD SHOPS · KONDAPUR CLEAN</div>
+      </div>` : ""}
+    `;
+  }
+
+  // SHOT 03: Tally Locks Across 3 Affected Shops (₹4,007.28 · Kondapur clean)
+  else if (shot.id === 3) {
+    wCity.visible = true; scene.fog.density = 0.016; dustMat.opacity = 0.0;
+    camera.position.set(lerp(0.1, 2.2, p), lerp(22.0, 19.6, p), lerp(28.8, 25.4, p));
+    camera.lookAt(0.0, -0.4, -0.6); camera.updateMatrixWorld();
+    const proj = new THREE.Vector3();
+    CITY_ERRORS.forEach((e) => {
+      proj.copy(e.pos).project(camera);
+      drawHandCircle(inkCtx, (proj.x*0.5+0.5)*W, (-proj.y*0.5+0.5)*H, 17, 1.0, e.seed);
+    });
+    overlay.innerHTML = `
+      <div class="title-block" style="left:72px;top:44px;padding:12px 18px;background:rgba(9,8,7,0.78);border-radius:6px;">
+        <div class="mono-eyebrow" style="color:var(--chanterelle);">5,291 PAYOUT LINES · 5 DRAFTED CLAIMS</div>
+        <div class="display-num" style="margin-top:8px;font-size:60px;">₹4,007.28</div>
+        <div class="mono-meta" style="margin-top:8px;font-size:12px;">Tolichowki (6) · Gachibowli (6) · Banjara (2) · <span style="color:var(--loam-5);">Kondapur (0)</span></div>
+      </div>
+    `;
+  }
+
+  // SHOTS 04, 05, 06: Three Clocks Intro (0-9 s: 3 s each, locked positions, captions "Tonight." / "This week." / "This season.")
+  else if (shot.id === 4 || shot.id === 5 || shot.id === 6) {
+    wVoid.visible = true; voidBeam.material.uniforms.uOpacity.value = 0.05;
+    camera.position.set(0, 0, 14); camera.lookAt(0, 0, 0);
+    stageSvg.innerHTML = renderClocksSvg(shot.id - 4, t, 0);
+  }
+
+  // SHOT 07: Accelerating 3-Clock Cross-Cut (9-19 s: shrinking cuts, same order, NO captions)
+  else if (shot.id === 7) {
+    wVoid.visible = true; voidBeam.material.uniforms.uOpacity.value = 0.06;
+    camera.position.set(0, 0, 14); camera.lookAt(0, 0, 0);
+    const cut = CLOCK_CUTS.find((c) => t >= c.t0 && t < c.t1) || CLOCK_CUTS[CLOCK_CUTS.length - 1];
+    stageSvg.innerHTML = renderClocksSvg(cut.clk, t, 0);
+  }
+
+  // SHOT 08: Horizontal Alignment -> Approve Button (19-25 s of Clocks)
+  else if (shot.id === 8) {
+    wVoid.visible = true; voidBeam.material.uniforms.uOpacity.value = 0.08;
+    camera.position.set(0, 0, 14); camera.lookAt(0, 0, 0);
+    stageSvg.innerHTML = renderClocksSvg(3, t, p);
+  }
+
+  // SHOT 09: 1.6 s Silence -> Thumb Tap at 41.6 s -> Shutter Begins Rolling Down
+  else if (shot.id === 9) {
+    wVoid.visible = true; voidBeam.material.uniforms.uOpacity.value = 0.12;
+    camera.position.set(0, 0, lerp(14.0, 13.0, p)); camera.lookAt(0, 0, 0);
+    const tapped = t >= 41.60;
+    const press = tapped ? lerp(1.0, 0.85, clamp((t - 41.6) / 0.5)) : lerp(0.15, 0.96, clamp(localT / 1.6));
+    const shutterP = tapped ? smooth(42.0, 43.2, t) * 0.42 : 0;
+    stageSvg.innerHTML = renderTapAndShutterSvg(press, tapped, shutterP);
+    overlay.innerHTML = `
+      <div class="title-block" style="left:64px;top:38px;">
+        <span class="pill" style="border-color:${tapped ? 'rgba(142,240,167,0.5)' : 'rgba(242,174,75,0.4)'};color:${tapped ? 'var(--foxfire)' : 'var(--chanterelle)'};">
+          <span class="dot" style="background:${tapped ? 'var(--foxfire)' : 'var(--chanterelle)'};"></span>
+          ${tapped ? "APPROVED · SHUTTER CLOSING" : "SILENCE · OWNER DECIDES"}
+        </span>
+      </div>
+    `;
+  }
+
+  // SHOT 10: Drafted Claim LEAVES to Outbox (Never Money Arriving!)
+  else if (shot.id === 10) {
+    wVoid.visible = true; voidBeam.material.uniforms.uOpacity.value = 0.06;
+    camera.position.set(0, 0, 14); camera.lookAt(0, 0, 0);
+    stageSvg.innerHTML = renderOutboxSvg(p);
+    overlay.innerHTML = `
+      <div class="title-block" style="left:72px;top:44px;">
+        <div class="mono-eyebrow" style="color:var(--foxfire);">DISPATCHED TO OUTBOX · NOT FAKE PAYOUT</div>
+        <div class="display-hero" style="margin-top:8px;font-size:44px;">Claim leaves.</div>
+      </div>
+    `;
+  }
+
+  // SHOT 11: Finding-Triggered Threads Only (3 of 4 Hyderabad shops; Kondapur stays dark!)
+  else if (shot.id === 11) {
+    wFind.visible = true; scene.fog.density = 0.026; dustMat.color.setHex(0x8ef0a7); dustMat.opacity = 0.22;
+    camera.position.set(lerp(-3.5, 2.2, p), lerp(2.2, 3.0, p), lerp(16.5, 18.2, p));
+    camera.lookAt(0.2, 0.2, 0.0);
+
+    findThreads.forEach(({ line, total, startT, endT }) => {
+      line.geometry.setDrawRange(0, Math.floor(total * smooth(startT, endT, p)));
+    });
+    findNodes.forEach(({ s, winMat, cone }) => {
+      const lit = s.findings > 0 ? smooth(s.at, s.at + 0.14, p) : 0;
+      winMat.opacity = lerp(0.04, 0.94, lit);
+      cone.material.uniforms.uOpacity.value = 0.22 * lit;
+    });
+
+    overlay.innerHTML = `
+      <div class="title-block" style="left:72px;top:44px;">
+        <div class="mono-eyebrow" style="color:var(--foxfire);">THREADS LIGHT ONLY ON WORKER FINDINGS</div>
+        <div class="display-hero" style="margin-top:8px;font-size:46px;">14 findings. 3 of 4 kitchens.</div>
+      </div>
+      <div class="title-block" style="right:72px;top:52px;">
+        <span class="pill" style="color:var(--loam-6);"><span class="dot" style="background:var(--loam-5);"></span>KONDAPUR · 0 FINDINGS · QUIET</span>
+      </div>
+    `;
+  }
+
+  // SHOT 12: The Bargainer Splits (Music Enters Here!)
+  else if (shot.id === 12) {
+    wSplit.visible = true; dustMat.color.setHex(0x8ef0a7);
+    const sp = smooth(0.16, 0.72, p), sep = lerp(0, 4.6, sp);
+    camera.position.set(0, lerp(0.8, 0.2, p), lerp(11.2, 13.8, p)); camera.lookAt(0, 0, 0);
+    const pa = mitGeo.attributes.position.array, ca = mitGeo.attributes.color.array, tc = new THREE.Color();
+    for (let i = 0; i < MIT_N; i++) {
+      const m = mitMeta[i], st = 1 + Math.sin(sp*Math.PI)*0.55;
+      pa[i*3] = m.side*sep + m.lx*(1-0.15*sp)*st;
+      pa[i*3+1] = m.ly*(1-0.1*Math.sin(sp*Math.PI)) + Math.sin(t*0.7+m.phase)*0.08;
+      pa[i*3+2] = m.lz;
+      tc.copy(cParent).lerp(m.side < 0 ? cMeat : cStaples, sp);
+      ca[i*3]=tc.r; ca[i*3+1]=tc.g; ca[i*3+2]=tc.b;
+    }
+    mitGeo.attributes.position.needsUpdate = true; mitGeo.attributes.color.needsUpdate = true;
+    const bop = Math.max(0.18*sp, Math.sin(sp*Math.PI)*0.72);
+    splitBridges.forEach(({ line, yOff, zOff }) => {
+      const a = line.geometry.attributes.position.array;
+      a[0]=-sep*0.85; a[1]=yOff*(1-sp*0.5); a[2]=zOff; a[3]=sep*0.85; a[4]=yOff*(1-sp*0.5); a[5]=zOff;
+      line.geometry.attributes.position.needsUpdate = true; line.material.opacity = bop;
+    });
+    const lop = smooth(0.45, 0.78, p);
+    overlay.innerHTML = `
+      <div class="title-block" style="left:72px;top:44px;">
+        <div class="mono-eyebrow" style="color:var(--foxfire);">THE BARGAINER · SPLIT.V1 · MUSIC ENTERS</div>
+        <div class="display-hero" style="margin-top:8px;font-size:48px;">The Bargainer splits.</div>
+      </div>
+      <div class="title-block" style="left:210px;bottom:64px;opacity:${lop.toFixed(3)};text-align:center;">
+        <div class="display-hero" style="font-size:26px;color:var(--chanterelle);">Meat specialist</div>
+        <div class="mono-meta" style="margin-top:6px;">29 quotes · SUGGEST</div>
+      </div>
+      <div class="title-block" style="right:200px;bottom:64px;opacity:${lop.toFixed(3)};text-align:center;">
+        <div class="display-hero" style="font-size:26px;color:var(--foxfire);">Staples specialist</div>
+        <div class="mono-meta" style="margin-top:6px;">24 quotes · SUGGEST</div>
+      </div>
+    `;
+  }
+
+  // SHOTS 13, 14, 15: Story Mode Placeholders (Tiles 1, 2, 3)
+  else if (shot.id === 13) {
+    wVoid.visible = true; voidBeam.material.uniforms.uOpacity.value = 0.06; camera.position.set(0,0,14); camera.lookAt(0,0,0);
+    overlay.innerHTML = renderStoryPlaceholder(1, "LEDGER · OUTBOX & RECEIPTS",
+      "Real product capture: ₹29.80 delivery-app claim, 16 linked receipts, simulated outbox, Export why",
+      `<div class="sp-wire-row"><span>PAYOUT DISPUTE · TOLICHOWKI · DELIVERY APP</span><span style="color:var(--chanterelle);">PENDING · ₹29.80</span></div>
+       <div class="sp-wire-row"><span>PAYOUT DISPUTE · GACHIBOWLI · DELIVERY APP</span><span style="color:var(--chanterelle);">PENDING · ₹758.38</span></div>
+       <div class="sp-wire-row"><span>PAYOUT DISPUTE · TOLICHOWKI · DELIVERY APP</span><span style="color:var(--chanterelle);">PENDING · ₹811.70</span></div>
+       <div class="sp-wire-row"><span>EVIDENCE CHAIN · 16 MEMORY RECEIPTS · 30 CROSS-CELL READS</span><span style="color:var(--blewit);">EXPORT WHY</span></div>`,
+      "var(--chanterelle)");
+  }
+  else if (shot.id === 14) {
+    wVoid.visible = true; voidBeam.material.uniforms.uOpacity.value = 0.06; camera.position.set(0,0,14); camera.lookAt(0,0,0);
+    overlay.innerHTML = renderStoryPlaceholder(2, "ORG GRAPH · 10 CELLS",
+      "Real product capture: The Bargainer → Meat (29) + Staples (24), Revert, Dubai UAE boundary",
+      `<div class="sp-wire-row"><span>ORCHESTRATOR · GLOBAL</span><span style="color:var(--foxfire);">10 ACTIVE CELLS</span></div>
+       <div class="sp-wire-row"><span>THE BARGAINER → MEAT (29) · STAPLES (24)</span><span style="color:var(--foxfire);">SPLIT.V1 · REVERTIBLE</span></div>
+       <div class="sp-wire-row"><span>PREP FORECASTER · DUBAI KARAMA (UAE)</span><span style="color:var(--blewit);">FEDERATE.V1 PROPOSED</span></div>
+       <div class="sp-wire-row"><span>RESIDENCY POLICYGUARD · UAE DATA STAYS IN UAE</span><span style="color:var(--blewit);">2 DENIALS LOGGED</span></div>`,
+      "var(--foxfire)");
+  }
+  else if (shot.id === 15) {
+    wVoid.visible = true; voidBeam.material.uniforms.uOpacity.value = 0.06; camera.position.set(0,0,14); camera.lookAt(0,0,0);
+    overlay.innerHTML = renderStoryPlaceholder(3, "AUTONOMY DIALS · RED LINES",
+      "Real product capture: Suggest → Approve → Auto dials + 4 family-client red-line blocks",
+      `<div class="sp-wire-row"><span>payout.reconcile · 0 TOKENS</span><span style="color:var(--foxfire);">AUTO</span></div>
+       <div class="sp-wire-row"><span>payout.raise_dispute · EXTERNAL</span><span style="color:var(--chanterelle);">APPROVE</span></div>
+       <div class="sp-wire-row"><span>procurement.counter_offer · MEAT / STAPLES</span><span style="color:var(--loam-6);">SUGGEST</span></div>
+       <div class="sp-wire-row"><span>udhaar.send_reminder · FAMILY CLIENTS</span><span style="color:var(--agaric);">HUMAN ONLY · 4 BLOCKED</span></div>`,
+      "var(--agaric)");
+  }
+
+  // SHOT 16: End Hold — "It starts small." -> "It grows specialists when the work demands it." + Logo B
+  else if (shot.id === 16) {
+    wEnd.visible = true; scene.fog.density = 0.052; dustMat.color.setHex(0x8ef0a7);
+    camera.position.set(0, 0, lerp(12.8, 13.8, p)); camera.lookAt(0, 0, 0);
+    if (localT < 3.2) {
+      endSpore.visible = true; endHalo.material.uniforms.uOpacity.value = 0.11;
+      overlay.innerHTML = `<div class="title-block" style="left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;opacity:${smooth(0.08, 0.35, localT/3.2).toFixed(3)};"><div class="display-hero" style="font-size:66px;">It starts small.</div></div>`;
+    } else if (localT < 6.4) {
+      endSpore.visible = false; endHalo.material.uniforms.uOpacity.value = 0.07;
+      const sp = (localT - 3.2) / 3.2;
+      overlay.innerHTML = `<div class="title-block" style="left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:960px;opacity:${(smooth(0.06, 0.3, sp)*(1-smooth(0.84,1,sp))).toFixed(3)};"><div class="display-hero" style="font-size:52px;line-height:1.18;">It grows specialists<br>when the work demands it.</div></div>`;
+    } else {
+      endSpore.visible = false; endHalo.material.uniforms.uOpacity.value = 0.04;
+      const lp = clamp((localT - 6.4) / (dur - 6.4));
+      const dashOff = lerp(140, 0, smooth(0.0, 0.62, lp));
+      overlay.innerHTML = `
+        <div class="title-block" style="left:50%;top:49%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;">
+          <div style="display:flex;align-items:center;gap:24px;">
+            <svg width="74" height="74" viewBox="-1 -1 26 26"><path d="${LOGO_B_PATH}" fill="none" stroke="#ece7dc" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="140" stroke-dashoffset="${dashOff.toFixed(2)}"/><circle cx="3" cy="21" r="3" fill="#8ef0a7"/></svg>
+            <div class="display-hero" style="font-size:66px;font-weight:600;letter-spacing:-0.03em;opacity:${smooth(0.26, 0.62, lp).toFixed(3)};">mycelium</div>
+          </div>
+          <div class="mono-meta" style="margin-top:26px;font-size:13px;color:var(--loam-7);letter-spacing:0.06em;opacity:${smooth(0.48, 0.80, lp).toFixed(3)};">
+            IT STARTS SMALL. IT GROWS SPECIALISTS WHEN THE WORK DEMANDS IT.
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  renderer.render(scene, camera);
+  renderGrain(t);
+};
+
+window.renderAt(10.1);
+</script>
+</body>
+</html>
