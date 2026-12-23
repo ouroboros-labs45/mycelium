@@ -217,3 +217,39 @@ decision_id, status, max_rounds=2}`. The owner decides; the recommendation becom
 ## v0.1 additive notes (22 Dec, pending friend-a + Minhaj OK; nothing existing changed)
 - `Residency.SA` (Saudi), used by the second seed `co_umrah_demo` (partition `branch:makkah-ops`). SQLite and Meko visibility: SA → {SA, GLOBAL}.
 - `EventType.CELL_WOKEN = "cell.woken"`, emitted with a `wake.v1` EvolutionRecord when a hibernating seasonal cell gets its first matching task again. `hibernate_v1` implements the §8 retire.v1 rule: a seasonal cell auto-hibernates, a non-seasonal one gets a RETIRE proposal that needs the owner.
+
+---
+## v0.1 changelog: where the code differs from this spec (23 Dec)
+Additive notes only. The frozen sections above are not edited; where the code differs, the code is the current behaviour and this list is the record. Found while writing `docs/architecture.md`.
+
+**HTTP surface (§13 was a sketch):**
+- No `WS /api/events`. The UI polls `GET /api/events?since=<seq>&limit=500` every 3 s; replay uses the same endpoint from `since=0`.
+- `PATCH /api/cells/{id}/autonomy` is `POST /api/cells/{cell_id}/dial`.
+- `GET /api/decisions/{id}/trace` is `GET /api/decisions/{id}` (evidence trace inline) plus `GET /api/decisions/{id}/why` (markdown export, `?download=1`).
+- `POST /api/world/simulate` is `POST /api/whatif`. Calibration is `GET /api/world/calibration`, and `GET /api/forecast` serves the prep forecast.
+- Added routes:
+  - Evolution: `POST /api/evolution/{id}/approve|reject|revert`.
+  - Council: `GET|POST /api/council`.
+  - Router: `/api/router/{side-by-side,modes,backtest}`.
+  - Referee: `/api/referee/scoreboard`.
+  - Memory reads: `/api/memory-reads` (who read whose memory) and `GET /api/memory/{id}`.
+  - Status: `GET /api/costs/backends`, `GET /api/llm/status`, `GET /api/health`.
+  - Demo: `POST /api/demo/{story,seed-week,calibrate,procurement}`.
+  - Fission, flag-gated (404 unless `MYCELIUM_FISSION=1`): `/api/fission/{status,preview,propose,{id}}`.
+- `GET /api/org` always returns `company.synthetic: true` (the seed is synthetic). It does not yet read `config.synthetic`.
+
+**Evolution rules (§8):**
+- `split.v1` worker cap: the parent stays on as `dept_head` and two children are added, so the check is `active_cells + pending_cells + 2 <= max_cells` (spec says `active_cells + 1`). Pending (proposed, not yet approved) cells count against the cap. `federate.v1` uses the same cap with `+ n_new`.
+- `split.v1` does not use `referee_rel_error` yet (`evolution/metrics.py` leaves it `None`).
+- `merge.v1` and `delegate.v1` are not auto-fired. MERGE happens through an owner `revert` of a split (`OrgEvolution.apply()` raises `NotImplementedError` for a MERGE record), and dial increases are manual, owner only. No rule ever raises a dial.
+- `reclaim.v1` fires on 2 owner rejections with a reason, same cell and capability, within 7 days. It lowers the dial by 1, never below SUGGEST, and exempts splittable cells. It does not yet fire on PolicyGuard violations or Referee error over bound (see the v0.2 RECLAIM note).
+- `org.fission` (v0.2, flag-gated): memory-only split of one org into two, owner approval only. See `docs/fission.md`.
+
+**Hivemind (§5):** Meko is implemented behind `MYCELIUM_HIVEMIND=meko` (`store/meko.py` + `store/meko_local.py`), with a SQLite sidecar for TABLE rows, `link()`/`trace()` and the memory-read log, as §14.4 planned. `Residency.SA` is live (v0.1 note above).
+
+**Router / World (§9–10):**
+- `prep.quantity` forecasting (PrepForecaster, backtest, `/api/router`) uses `NaiveBaseline` as the LLM incumbent, a deterministic stand-in. The LLM chain (agy → Gemini → stub, with disk cache and `MYCELIUM_LLM=cached`) only writes text drafts and narrative.
+- PrepForecaster does not pass `safe_to_explore=True` and does not log live predictions to the Referee. The Referee is fed by backtests and the story.
+- The pricing decision type is `"price.change"` in code (`world/pricing.py`, council, whatif), not `"pricing.change"` as in the `contracts/world.py` comment. Code wins.
+
+**Ids:** Council records use the prefix `cou_`, not `cns_` from `common.py`.
