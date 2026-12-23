@@ -56,7 +56,7 @@ export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; m
 
       {route && (
         <div className="chips" title={d.route_rationale}>
-          <Chip tone={shadow ? "amber" : "auto"}>{shadow ? "Baseline" : "World Engine"} {d.approval_status === "denied" ? "picked, then blocked" : "acted"}{shadow && " (stub)"}</Chip>
+          <Chip tone={shadow ? "amber" : "green"}>{shadow ? "Baseline" : "World Engine"} {d.approval_status === "denied" ? "picked, then blocked" : "acted"}{shadow && " (stub)"}</Chip>
           {shadow && <span className="sub">World hasn't earned it yet: {earned(route)}. In shadow it would prep <b>{fmtNum(route.world_portions)}</b>.</span>}
         </div>
       )}

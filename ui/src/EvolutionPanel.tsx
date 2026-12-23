@@ -8,7 +8,7 @@ export const EVO_LABEL: Record<string, string> = {
   "control.federated": "FEDERATE", "control.reclaimed": "RECLAIM", "org.fission": "FISSION",
 };
 export const evoLabel = (kind: string) => EVO_LABEL[kind] ?? kind.replace(/^cell\./, "").toUpperCase();
-export const evoTone = (status: string, kind?: string) => (kind === "cell.hibernated" ? "hibernate" : status === "applied" ? "violet" : status === "proposed" ? "amber" : "neutral");
+export const evoTone = (status: string) => (status === "applied" ? "violet" : status === "proposed" ? "amber" : "neutral");
 
 const SUBJECT_NOTE: Record<string, string> = { "cell.split": "split", "cell.merged": "merged" };
 
@@ -75,7 +75,7 @@ export function EvolutionPanel({ rec, cells, decisions, busy, blocked, onClose, 
         {!rec ? <Empty>Record not found (it may have been reloaded).</Empty> : (
           <div className="panel-b">
             <div className="chips">
-              <Chip tone={evoTone(rec.status, rec.kind)}>{evoLabel(rec.kind)}</Chip>
+              <Chip tone={evoTone(rec.status)}>{evoLabel(rec.kind)}</Chip>
               <StatusChip status={rec.status} />
               {rec.requires_owner && <Chip tone="amber" title="This change needs the owner's yes">owner-gated</Chip>}
               {rec.approved_by && <Chip title="who decided">by {rec.approved_by}</Chip>}
@@ -84,7 +84,7 @@ export function EvolutionPanel({ rec, cells, decisions, busy, blocked, onClose, 
 
             {(rec.status === "proposed" || canRevert) && (
               <div className="panel-actions">
-                {rec.status === "proposed" && <button className="btn btn-approve" disabled={busy} onClick={() => onApprove(rec.id)}>Approve</button>}
+                {rec.status === "proposed" && <button className="btn btn-primary" disabled={busy} onClick={() => onApprove(rec.id)}>Approve</button>}
                 {rec.status === "proposed" && <button className="btn btn-danger" disabled={busy} onClick={() => onReject(rec.id)}>Reject</button>}
                 {canRevert && <button className="btn btn-danger" disabled={busy} onClick={() => onRevert(rec.id)}>Revert</button>}
               </div>

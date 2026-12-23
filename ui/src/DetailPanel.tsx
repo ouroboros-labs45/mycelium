@@ -114,7 +114,7 @@ export function DetailPanel({ id, lines, onClose, onApprove, onReject, refreshKe
             </div>
             {d.approval_status === "pending" && (
               <div className="panel-actions">
-                <button className="btn btn-approve" disabled={busy} onClick={() => onApprove(d.id)}>Approve</button>
+                <button className="btn btn-primary" disabled={busy} onClick={() => onApprove(d.id)}>Approve</button>
                 <button className="btn btn-danger" disabled={busy} onClick={() => onReject(d.id)}>Reject</button>
               </div>
             )}

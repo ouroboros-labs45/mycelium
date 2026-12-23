@@ -15,8 +15,7 @@ const out = path.join(repo, "out");
 const shots = path.join(out, "rec");
 mkdirSync(shots, { recursive: true });
 
-const cut = process.argv.includes("5min") ? "5min" : "3min";
-const NO_CAPTIONS = process.argv.includes("--no-captions"); // clean frames for re-edits: skip the burned-in caption
+const cut = process.argv[2] === "5min" ? "5min" : "3min";
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const BASE = arg("--base", "http://127.0.0.1:8767");
 const UMRAH = arg("--umrah", "http://127.0.0.1:8768");
@@ -26,7 +25,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PLAN = cut === "3min" ? [
   [0, "intro", "Mycelium: one AI cell that grows into the team a small business needs"],
   [20, "ledger", "Day one: payout reconciliation. Every decision links to the exact rows behind it"],
-  [50, "split", "It splits: rule split.v1 checked 8 of 8 conditions, then the reason is logged (revertable)"],
+  [50, "split", "It splits: rule split.v1 checked 7 conditions, then the reason is logged (revertable)"],
   [85, "forecast", "World Engine forecast + router: runs in shadow until it earns trust"],
   [115, "human", "Some lines stay human: udhaar family clients are never chased by the AI"],
   [145, "federate", "Dubai data stays in the UAE: the organism proposes a local cell, the owner approves"],
@@ -36,7 +35,7 @@ const PLAN = cut === "3min" ? [
   [0, "intro", "Mycelium: one AI cell that grows into the team a small business needs"],
   [20, "ledger", "Day one: payout reconciliation. Every decision links to the exact rows behind it"],
   [50, "council", "Council: finance, kitchen and procurement argue a price change. Dissent is kept"],
-  [95, "split", "It splits: rule split.v1 checked 8 of 8 conditions, then the reason is logged (revertable)"],
+  [95, "split", "It splits: rule split.v1 checked 7 conditions, then the reason is logged (revertable)"],
   [135, "forecast", "World Engine forecast + router: runs in shadow until it earns trust"],
   [155, "whatif", "What-if: simulate a change on the World Engine. Nothing is written"],
   [175, "referee", "Referee scoreboard: independent held-out outcomes, a tie with the naive baseline"],
@@ -60,7 +59,6 @@ const skipped = [];
 const safe = async (name, fn) => { try { await fn(); } catch (e) { skipped.push(`${name}: ${String(e.message).split("\n")[0]}`); log(`SKIP ${name}: ${String(e.message).split("\n")[0]}`); } };
 
 async function caption(text) {
-  if (NO_CAPTIONS) return;
   await page.evaluate((t) => {
     let d = document.getElementById("rec-caption");
     if (!d) {

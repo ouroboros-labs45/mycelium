@@ -70,7 +70,7 @@ export function Timeline({ events, cells, error, onOpenDecision, onOpenEvolution
               const i = evoInfo(e, cellName);
               return (
                 <button key={e.seq} className="evo-pill" disabled={!i.id} onClick={() => i.id && onOpenEvolution(i.id)} title={i.text}>
-                  <Chip tone={evoTone(i.status, String(evoRecord(e).kind ?? ""))}>{evoLabel(String(evoRecord(e).kind ?? e.type))}</Chip> {fmtClock(e.wall_time)} · {cellName(e.source_cell_id)}
+                  <Chip tone={evoTone(i.status)}>{evoLabel(String(evoRecord(e).kind ?? e.type))}</Chip> {fmtClock(e.wall_time)} · {cellName(e.source_cell_id)}
                 </button>
               );
             })}

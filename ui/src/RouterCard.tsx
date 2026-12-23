@@ -7,7 +7,7 @@ import { Card, Chip, Empty, Skeleton } from "./ui";
 const MODE: Record<string, { label: string; tone: string }> = {
   llm_only: { label: "baseline only", tone: "neutral" },
   shadow: { label: "shadow: World watches", tone: "amber" },
-  world_primary: { label: "World primary", tone: "auto" },
+  world_primary: { label: "World primary", tone: "green" },
 };
 const SRC: Record<string, string> = { llm: "Baseline (stub)", world: "World Engine" };
 
@@ -16,7 +16,7 @@ function Side({ title, p, picked }: { title: string; p: RouterPrediction; picked
   const p50 = o.portions_p50;
   return (
     <div className={`rt-side ${picked ? "picked" : ""}`}>
-      <div className="rt-h"><b>{title}</b>{picked && <Chip tone="auto">acting</Chip>}</div>
+      <div className="rt-h"><b>{title}</b>{picked && <Chip tone="green">acting</Chip>}</div>
       <div className="rt-p50"><span className="big">{p50 != null ? fmtNum(Math.round(p50)) : "—"}</span> <span className="dim">portions (p50)</span></div>
       {o.portions_p10 != null && o.portions_p90 != null
         ? <div className="sub">p10–p90: {fmtNum(Math.round(o.portions_p10))} – {fmtNum(Math.round(o.portions_p90))}</div>
