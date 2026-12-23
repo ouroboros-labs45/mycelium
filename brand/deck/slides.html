@@ -42,7 +42,7 @@
 <section class="slide" data-deck="d b">
   <div class="eb"><span class="n">01</span> The problem</div>
   <h2>Money leaks where nobody has time to look.</h2>
-  <p class="sub">A four-outlet kitchen runs on WhatsApp and a spreadsheet. Nobody reads every settlement line.</p>
+  <p class="sub">A five-outlet kitchen, four in Hyderabad and one in Dubai, runs on WhatsApp and a spreadsheet. Nobody reads every settlement line.</p>
   <div class="cols c5">
     <div class="item"><span class="k">01</span><p>Delivery payouts arrive short and nobody checks why.</p></div>
     <div class="item"><span class="k">02</span><p>Prep is guessed, and the leftovers go in the bin.</p></div>
@@ -56,7 +56,7 @@
 <section class="slide" data-deck="d b c">
   <div class="eb"><span class="n">02</span> The idea</div>
   <h2>Hire one cell. Let it grow <em>the team</em>.</h2>
-  <p class="sub">Same engine, different shapes. Every change shows up on a live org chart with its reason, and can be reverted.</p>
+  <p class="sub">Same engine, different shapes. Every change shows up on a live org chart with its reason, and a split can be reverted.</p>
   <div class="cols c3">
     <div class="item">
       <svg class="hy" viewBox="0 0 360 140" style="width:100%;height:140px;margin-bottom:24px"><path d="M60 70 C 140 70, 180 70, 220 70"/><path d="M220 70 C 260 70, 280 30, 320 30"/><path d="M220 70 C 260 70, 280 110, 320 110"/><circle class="a" cx="60" cy="70" r="10"/><circle cx="220" cy="70" r="6"/><circle cx="320" cy="30" r="9"/><circle cx="320" cy="110" r="9"/></svg>
@@ -97,10 +97,10 @@
   <div class="eb"><span class="n">04</span> Control</div>
   <div class="split" style="grid-template-columns:1fr 860px">
     <div>
-      <h2 style="font-size:84px">It earns trust one job at a time.</h2>
+      <h2 style="font-size:84px">You hand over trust one job at a time.</h2>
       <div class="cols" style="gap:36px">
         <div class="item"><h3 style="font-size:40px">A dial per job</h3><p>Suggest, approve or auto. Reconciling can run on auto while a dispute waits for the owner.</p></div>
-        <div class="item"><h3 style="font-size:40px">Say no twice and it steps back</h3><p>Two rejections with a reason and the job drops a level. New cells start at suggest.</p></div>
+        <div class="item"><h3 style="font-size:40px">Say no twice and it steps back</h3><p>Two rejections with a reason and the job drops a level. Only you turn a dial up.</p></div>
         <div class="item"><h3 style="font-size:40px">Red lines live in code</h3><p>It never chases a family client for money. No prompt can change that.</p></div>
       </div>
     </div>
@@ -109,7 +109,7 @@
         <div class="dr"><span class="c">payout.reconcile</span><span class="dial"><span>suggest</span><span>approve</span><span class="auto">auto</span></span></div>
         <div class="dr"><span class="c">payout.raise_dispute</span><span class="dial"><span>suggest</span><span class="human">approve</span><span>auto</span></span></div>
         <div class="dr"><span class="c">prep.set_quantities</span><span class="dial"><span class="human">suggest</span><span>approve</span><span>auto</span></span></div>
-        <div class="dr"><span class="c">credit.chase_family</span><span class="dial"><span class="red">red line</span></span></div>
+        <div class="dr"><span class="c">udhaar.send_reminder · family</span><span class="dial"><span class="red">red line</span></span></div>
       </div>
       <p class="small dim" style="margin-top:28px;font-size:22px">Dial states from the demo run. Lime = it acted alone · saffron = waits for you · red = never.</p>
     </div>
@@ -147,7 +147,7 @@
   <p class="sub">One shared memory, partitioned by country. When a decision would have crossed the border, the organism proposed its own Dubai cell. The owner approved it.</p>
   <div class="cols c3">
     <div class="item"><span class="k">IN · UAE · SA</span><h3>Partitioned memory</h3><p>Each fact carries its residency. A cell can only read what its region allows.</p></div>
-    <div class="item"><span class="k">FEDERATE</span><h3>A local cell</h3><p>Dubai gets its own prep forecaster and a compliance cell. Global totals still add up.</p></div>
+    <div class="item"><span class="k">FEDERATE</span><h3>A local cell</h3><p>Dubai gets its own prep forecaster, next to a compliance cell that was there from day one. Global totals still add up.</p></div>
     <div class="item"><span class="k">EXPORT WHY</span><h3>An audit on demand</h3><p>Any decision exports its evidence, rule and owner sign-off as one file.</p></div>
   </div>
 </section>
@@ -162,7 +162,7 @@
     <svg viewBox="0 0 160 30" style="width:160px;margin-bottom:120px"><path d="M0 15 H150 M138 5 L150 15 L138 25" fill="none" stroke="var(--my-text-3)" stroke-width="2"/></svg>
     <div><div class="big acc">139<small>/139</small></div><div class="cap">Shared memory</div></div>
   </div>
-  <p class="small dim" style="margin-top:48px;font-size:22px">Twelve synthetic weeks, same planted discrepancies. The ratings cell knew which orders were refunded; with shared memory the payout cell could read it. Token cost +0.17% (estimated).</p>
+  <p class="small dim" style="margin-top:48px;font-size:22px">Twelve synthetic weeks, same planted discrepancies, data built so that sharing matters. The ratings cell knew why orders were refunded; with shared memory the payout cell could read it. Demo week: token cost +0.17% (estimated).</p>
 </section>
 
 <!-- 9 · CONTEXTCON: WHO READ WHOSE MEMORY -->
@@ -171,7 +171,7 @@
   <div class="split" style="grid-template-columns:1fr 1fr">
     <div>
       <h2 style="font-size:84px">30 reads across cells. Each one on the record.</h2>
-      <p class="sub" style="font-size:30px">28 were the ratings cell's refund causes, read by the payout cell. 2 were the council citing the payout report. Every read is linked to the decision it changed.</p>
+      <p class="sub" style="font-size:30px">28 were the ratings cell's refund causes, read by the payout cell. 2 were the council citing the payout report. Every read is linked to the decision it informed.</p>
     </div>
     <div style="justify-content:center">
       <div class="vs" style="grid-template-columns:1.3fr 1fr 1fr;margin:0">
@@ -182,7 +182,7 @@
         <div class="l">Est. tokens, story</div><div class="them mono">52,064</div><div class="us mono">52,155</div>
         <div class="l">Reconciler LLM calls</div><div class="them mono">0</div><div class="us mono">0</div>
       </div>
-      <p class="small dim" style="font-size:20px;margin-top:28px">Same results on SQLite and on Meko. Token counts are estimates; we claim no saving.</p>
+      <p class="small dim" style="font-size:20px;margin-top:28px">Same results on SQLite and on Meko search plus our sidecar (136/139 without the sidecar top-up). Token counts are estimates; we claim no saving.</p>
     </div>
   </div>
 </section>
@@ -194,10 +194,10 @@
   <div class="cols" style="grid-template-columns:repeat(4,1fr);gap:28px">
     <div class="item"><span class="k">CELLS</span><p>Orchestrator, department heads and workers. They propose; they never act directly.</p></div>
     <div class="item"><span class="k">POLICYGUARD</span><p>Checks dials, red lines, residency and capability before anything runs.</p></div>
-    <div class="item"><span class="k">HIVEMIND</span><p>One memory, partitioned IN / UAE / GLOBAL, with evidence links. SQLite or Meko.</p></div>
+    <div class="item"><span class="k">HIVEMIND</span><p>One memory, partitioned IN / UAE / GLOBAL, with evidence links. SQLite, or Meko search plus our sidecar.</p></div>
     <div class="item"><span class="k">LEDGER</span><p>Every proposal, rationale, verdict, outcome and token cost. Replayable.</p></div>
     <div class="item"><span class="k">WORLD ENGINE</span><p>A simulator fed by real signals: weather, festivals, cricket.</p></div>
-    <div class="item"><span class="k">ROUTER</span><p>Picks LLM or World Engine per decision type, with hysteresis.</p></div>
+    <div class="item"><span class="k">ROUTER</span><p>Picks the baseline (a stub today, an LLM later) or the World Engine per decision type, with hysteresis.</p></div>
     <div class="item"><span class="k">REFEREE</span><p>Pre-registered predictions scored against held-out outcomes.</p></div>
     <div class="item"><span class="k">GLASS BOX</span><p>Org chart, dials, approvals, evidence, timeline, cost meter.</p></div>
   </div>
@@ -209,7 +209,7 @@
   <div class="split" style="grid-template-columns:1fr 760px">
     <div>
       <h2 style="font-size:84px">Our simulator isn't good enough yet. So it isn't in charge.</h2>
-      <p class="sub" style="font-size:30px">The World Engine beat the baseline on 56% of held-out days. The bar to take over is 60%. So it runs in shadow, and the Referee keeps score.</p>
+      <p class="sub" style="font-size:30px">The World Engine beat a simple seasonal baseline (not an AI model) on 56% of held-out outlet-days. The bar to take over is 60%. So it runs in shadow, and the Referee keeps score.</p>
     </div>
     <div style="justify-content:flex-end">
       <div class="big" style="font-size:260px">56<small>%</small></div>
@@ -217,8 +217,8 @@
         <div style="position:absolute;left:0;top:0;bottom:0;width:56%;background:var(--my-text-2);border-radius:7px"></div>
         <div style="position:absolute;left:60%;top:-14px;bottom:-14px;width:3px;background:var(--my-human)"></div>
       </div>
-      <div class="row mono" style="justify-content:space-between;font-size:20px;color:var(--my-text-3);margin-top:18px"><span>68 held-out days</span><span style="color:var(--my-human)">60% bar</span></div>
-      <p class="small dim" style="font-size:20px;margin-top:40px">Companies are synthetic. Weather, festivals and cricket are real. Mandi prices are assumed without a data.gov.in key. LLM costs are estimates.</p>
+      <div class="row mono" style="justify-content:space-between;font-size:20px;color:var(--my-text-3);margin-top:18px"><span>68 outlet-days · 14 days × 5 outlets</span><span style="color:var(--my-human)">60% bar</span></div>
+      <p class="small dim" style="font-size:20px;margin-top:40px">Companies are synthetic. Weather, festivals and cricket are real. Mandi prices are assumed without a data.gov.in key. AI text calls are stubbed, so costs are estimates. Disputes go to a simulated outbox.</p>
     </div>
   </div>
 </section>
@@ -230,8 +230,8 @@
   <p class="sub">Owners start with one cell on suggest and keep the ones that find money. Pricing per active cell is what we want our first pilots to test.</p>
   <div class="cols c3">
     <div class="item"><span class="k">WHO</span><h3>Multi-outlet operators</h3><p>Cloud kitchens and travel agencies across India and the Gulf, with too many statements and no analyst.</p></div>
-    <div class="item"><span class="k">WHY THEY STAY</span><h3>The ledger shows it</h3><p>Every rupee or dirham recovered sits in the decision ledger, with its evidence.</p></div>
-    <div class="item"><span class="k">WHY US</span><h3>It generalises</h3><p>The same engine runs a biryani brand and an Umrah tour operator. Only the seed data differs.</p></div>
+    <div class="item"><span class="k">WHY THEY STAY</span><h3>The ledger shows it</h3><p>Every claim it drafts sits in the decision ledger, with its evidence.</p></div>
+    <div class="item"><span class="k">WHY US</span><h3>It generalises</h3><p>The same core engine runs a biryani brand and an Umrah tour operator, with cells for each trade.</p></div>
   </div>
 </section>
 
@@ -242,7 +242,7 @@
     <div>
       <h2 style="font-size:84px">Next: one real business.</h2>
       <div class="cols" style="gap:30px">
-        <div class="item"><span class="k">NOW</span><p>Working prototype, two synthetic businesses, 244 tests.</p></div>
+        <div class="item"><span class="k">NOW</span><p>Working prototype, two synthetic businesses, 245 tests passing.</p></div>
         <div class="item"><span class="k">NEXT</span><p>Live model calls, so the cost meter shows real spend.</p></div>
         <div class="item"><span class="k">THEN</span><p>Replace one synthetic feed with a real owner's export, and let the Referee score live decisions.</p></div>
       </div>
