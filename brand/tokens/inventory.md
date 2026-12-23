@@ -25,7 +25,7 @@ Covers all 82 coloured rules.
 | Evolution (split, merge, federate) | accent | `.chip-violet`, `.edge-badge`, `.edge-badge:hover`, `.evo-strip`, `.evo-strip-l`, `.events li.evo-row`, `.replay.is-replay`, `.replay-ticks .tick-violet`, `.cell.hl` | hibernate uses text-3; needs its own class |
 | Memory, evidence, links | memory | `.link`, `.ev details summary`, `.evo-mem summary`, `details.more summary`, `.ev-id`, `.ev-id:hover`, `.mt-kind`, `.mt-edge-cross .mt-edge-line`, `.mt-dot-cross`, `.mt-stat.is-accent`, `.mt-stat.is-accent dd`, `.chip-blue`, `.chip-teal`, `.pos-neutral`, `.replay-ticks .tick-blue` |  |
 | Forecast bands and lines | text-2 lines, soil-600 band fill (light theme: line-strong) | `.range-band`, `.range-p50`, `.k-band`, `.k-p50` | neutral data, not status (decided) |
-| Score bars | memory | `.winbar-fill`, `.mini-f`, `.calib-f` | follows 'blue folds into memory' |
+| Score bars | text-2 on a soil-600 track (light theme: line-strong) | `.winbar-fill`, `.mini-f`, `.calib-f` | scores, not memory (decided) |
 | Chosen prep, confidence bar | text / text-2 | `.range-prep`, `.k-prep`, `.bar-f` | my call: the baseline may have set it |
 | Good / ok, no AI action implied | text-2 | `.tick.ok`, `.tbl-evo td.good b`, `.tbl-score td.good`, `.delta dd.good`, `.delta.big`, `.pos-green`, `.step.ok .mark`, `.toast-ok`, `.reco`, `.winbar .mark.promote, .winbar .lg.promote` |  |
 | Error, blocked, red line | redline | `.err`, `.chip-red`, `.toast-err`, `.tick.no`, `.tbl-checks tr.fail td`, `.tbl-evo td.bad b`, `.delta dd.bad`, `.pos-red`, `.step.bad .mark`, `.range-cap`, `.k-cap` |  |
