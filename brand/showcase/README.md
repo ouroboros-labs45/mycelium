@@ -2,7 +2,7 @@
 
 Everything the brand work produced, in one place. All numbers on these assets come from a **synthetic** business (Dum & Co. Biryani is invented). Nothing has been published.
 
-**Videos** are not in git. They're attached to the draft release [`brand-preview-2026-12-23`](../../../../releases) (private repo, draft only).
+**Videos** are not in git. They're attached to the draft release [`brand-preview-2026-12-23`](https://github.com/ouroboros-labs45/mycelium/releases/tag/untagged-e929f54e79a78db0c7ed) (private repo, draft only).
 
 ## Brand guide
 - [BRIEF.md](../BRIEF.md): tone ("Your new hire is a fungus."), voice, honesty rules, visual system, motion rules
