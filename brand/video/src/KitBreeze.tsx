@@ -37,8 +37,8 @@ const HAVE_VOICE = new Set<string>(assets.voice ?? []);
 const DUCK = Math.pow(10, -12 / 20);
 
 export const KB_FORMATS = {
-  "4x5": { w: 1080, h: 1350, capBottom: 220, topPad: 52 },
-  "9x16": { w: 1080, h: 1920, capBottom: 370, topPad: 110 },
+  "4x5": { w: 1080, h: 1350, capBottom: 220, topBand: 136, headerTop: 26, voiceTop: 82 },
+  "9x16": { w: 1080, h: 1920, capBottom: 370, topBand: 180, headerTop: 62, voiceTop: 120 },
 } as const;
 
 export const KB_DURATION = KB.duration;
@@ -68,6 +68,9 @@ export const KitBreeze: React.FC<{ format: keyof typeof KB_FORMATS }> = ({ forma
     return base * (1 - duck * (1 - DUCK));
   };
 
+  const curBeat = KB.beats.find((b) => t >= b.start && t < b.end);
+  const showVoiceTag = curBeat && curBeat.kind === "VOICE" && !HAVE_VOICE.has(curBeat.id);
+
   return (
     <AbsoluteFill style={{ background: COL.soil, overflow: "hidden" }}>
       <Html5Audio src={staticFile(`audio/${KB.bed}.wav`)} volume={volume} />
@@ -81,10 +84,17 @@ export const KitBreeze: React.FC<{ format: keyof typeof KB_FORMATS }> = ({ forma
         );
       })}
 
-      {/* persistent mini wordmark top-left */}
+      {/* reserved top band: solid soil #0A0B09 plate + soft 40px fade so header never collides with UI */}
+      <div style={{ position: "absolute", left: 0, top: 0, width: F.w, height: F.topBand, background: "#0A0B09", pointerEvents: "none" }} />
       <div style={{
-        position: "absolute", top: F.topPad - 4, left: 44, display: "flex", alignItems: "center",
-        background: "rgba(17,19,16,0.88)", border: "1px solid rgba(236,232,223,0.12)", borderRadius: 999,
+        position: "absolute", left: 0, top: F.topBand, width: F.w, height: 40,
+        background: "linear-gradient(to bottom, #0A0B09, rgba(10,11,9,0))", pointerEvents: "none",
+      }} />
+
+      {/* persistent mini wordmark top-left inside reserved top band */}
+      <div style={{
+        position: "absolute", top: F.headerTop, left: 44, display: "flex", alignItems: "center",
+        background: "rgba(17,19,16,0.92)", border: "1px solid rgba(236,232,223,0.12)", borderRadius: 999,
         padding: "7px 18px 8px",
       }}>
         <svg width={118} height={32} viewBox="-40 -760 3400 1060">
@@ -93,8 +103,20 @@ export const KitBreeze: React.FC<{ format: keyof typeof KB_FORMATS }> = ({ forma
         </svg>
       </div>
 
-      {/* synthetic data honesty badge top-right */}
-      <SyntheticChip top={F.topPad} right={48} size={15} opacity={t >= 7 ? 1 : 0.78} />
+      {/* synthetic data honesty badge top-right inside reserved top band */}
+      <SyntheticChip top={F.headerTop + 4} right={48} size={15} opacity={t >= 7 ? 1 : 0.82} />
+
+      {/* subtle draft voice-slot badge tucked cleanly inside the reserved top band */}
+      {showVoiceTag && curBeat && (
+        <div style={{
+          position: "absolute", top: F.voiceTop, left: 46,
+          fontFamily: MONO, fontSize: 14, letterSpacing: "0.12em", textTransform: "uppercase",
+          color: COL.saffron, background: "rgba(17,19,16,0.92)", border: `1px dashed ${COL.saffron}99`,
+          borderRadius: 10, padding: "5px 14px",
+        }}>
+          [VOICE] public/voice/{curBeat.id}.wav · {curBeat.end - curBeat.start}s
+        </div>
+      )}
     </AbsoluteFill>
   );
 };
@@ -107,6 +129,7 @@ const BeatScene: React.FC<{ beat: KBBeat; idx: number; len: number; format: keyo
   const hasFace = beat.kind === "FACE" && HAVE_FACE.has(beat.id);
   const hasVoice = beat.kind === "VOICE" && HAVE_VOICE.has(beat.id);
   const tall = format === "9x16";
+  const stageH = F.h - F.topBand;
 
   // active burned-in caption for this local timestamp
   const cap = beat.captions.find((c) => lt >= c.at && lt < c.to);
@@ -118,28 +141,18 @@ const BeatScene: React.FC<{ beat: KBBeat; idx: number; len: number; format: keyo
         hasFace ? (
           <OffthreadVideo src={staticFile(`face/${beat.id}.mp4`)} style={{ width: F.w, height: F.h, objectFit: "cover" }} />
         ) : (
-          <FacePlaceholder beat={beat} len={len} lt={lt} frame={f} w={F.w} h={F.h} topPad={F.topPad} capBottom={F.capBottom} tall={tall} />
+          <FacePlaceholder beat={beat} len={len} lt={lt} frame={f} w={F.w} h={F.h} topBand={F.topBand} capBottom={F.capBottom} tall={tall} />
         )
       ) : (
         <>
           {hasVoice && <Html5Audio src={staticFile(`voice/${beat.id}.wav`)} />}
+          {/* frame the screen recording + doodle callout cleanly below the reserved top band */}
           {beat.src && beat.camera && (
-            <>
-              <Screen src={beat.src} startFrom={Math.round((beat.srcFrom ?? 0) * FPS)} w={F.w} h={F.h} cam={camAt(beat.camera, k)} />
+            <div style={{ position: "absolute", left: 0, top: F.topBand, width: F.w, height: stageH, overflow: "hidden" }}>
+              <Screen src={beat.src} startFrom={Math.round((beat.srcFrom ?? 0) * FPS)} w={F.w} h={stageH} cam={camAt(beat.camera, k)} />
               {beat.callout && (
-                <DoodleCallout callout={beat.callout} cam={camAt(beat.camera, k)} w={F.w} h={F.h} frame={f} lt={lt} len={len} id={2100 + idx * 97} noteSize={42} />
+                <DoodleCallout callout={beat.callout} cam={camAt(beat.camera, k)} w={F.w} h={stageH} frame={f} lt={lt} len={len} id={2100 + idx * 97} noteSize={42} />
               )}
-            </>
-          )}
-          {/* subtle draft slot pill when voice wav is not yet dropped in */}
-          {!hasVoice && (
-            <div style={{
-              position: "absolute", top: F.topPad + 54, left: 48,
-              fontFamily: MONO, fontSize: 14, letterSpacing: "0.12em", textTransform: "uppercase",
-              color: COL.saffron, background: "rgba(17,19,16,0.88)", border: `1px dashed ${COL.saffron}99`,
-              borderRadius: 10, padding: "6px 14px",
-            }}>
-              [VOICE] public/voice/{beat.id}.wav · {len}s
             </div>
           )}
         </>
@@ -148,7 +161,7 @@ const BeatScene: React.FC<{ beat: KBBeat; idx: number; len: number; format: keyo
       {/* hook Kalam callout on beat 01 (first 3s grab) */}
       {beat.hook && (
         <div style={{
-          position: "absolute", left: 0, width: F.w, top: tall ? 245 : 142,
+          position: "absolute", left: 0, width: F.w, top: F.topBand + (tall ? 54 : 18),
           display: "flex", justifyContent: "center",
           opacity: easeGrow(prog(lt, 0.15, 0.55)) * (1 - easeGrow(prog(lt, len - 0.4, len))),
         }}>
@@ -194,10 +207,10 @@ const BeatScene: React.FC<{ beat: KBBeat; idx: number; len: number; format: keyo
 };
 
 const FacePlaceholder: React.FC<{
-  beat: KBBeat; len: number; lt: number; frame: number; w: number; h: number; topPad: number; capBottom: number; tall: boolean;
-}> = ({ beat, len, lt, frame, w, h, topPad, capBottom, tall }) => {
+  beat: KBBeat; len: number; lt: number; frame: number; w: number; h: number; topBand: number; capBottom: number; tall: boolean;
+}> = ({ beat, len, lt, frame, w, h, topBand, capBottom, tall }) => {
   const padX = 56;
-  const boxTop = topPad + (beat.hook ? (tall ? 265 : 192) : (tall ? 180 : 120));
+  const boxTop = topBand + (beat.hook ? (tall ? 175 : 112) : (tall ? 85 : 32));
   const boxBot = h - capBottom - (beat.cta ? 225 : 155);
   const boxH = Math.max(320, boxBot - boxTop);
   const boxW = w - padX * 2;

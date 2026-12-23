@@ -68,7 +68,7 @@
    },
    "callout": {
     "x": 0.81, "y": 0.59, "rx": 148, "ry": 56,
-    "nx": 0.78, "ny": 0.33,
+    "nx": 0.84, "ny": 0.42,
     "note": "mitosis,\nfor procurement",
     "color": "spore",
     "at": 1.4
