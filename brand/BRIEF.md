@@ -2,17 +2,36 @@
 
 Owner: creative lead (task 15). Everything here is binding for the landing page, decks and videos.
 
-## The idea in one line
-**One AI cell that grows into the team your business needs, shows its working, and gives control back when you say no.**
+## TONE: read this first (Minhaj's house tone, 23 Dec; overrides anything softer below)
+**Unhinged idea, polished execution.** Quirky, weird, humour-forward, memorable. Think Liquid Death, Duolingo or Mailchimp-era energy, not a bank ad.
+- **Humour is a feature, not a garnish.** Every piece has jokes, and every joke carries a true product fact. The joke is the delivery mechanism, never a replacement for the fact.
+- **The running bit:** the product is literally a fungus. We commit to it with a straight face: it "grows", "splits", "naps", "gossips", "respects borders", "takes the hint". Nature-documentary narrator meets an ops manual.
+- **Casual, direct copy.** Talk like a sharp friend who runs a kitchen. Short sentences. Zero AI slop and zero corporate or résumé-speak: no "revolutionary", "seamless", "unlock", "leverage", "empower", "cutting-edge", "game-changer", "in today's fast-paced world", "harness". No emoji walls.
+- **"Mature ad man" means craft, not bland:** tight scripts, perfect pacing, real typography, motion that lands on the beat, sound design. Each frame or slide has one idea and one punchline.
+- **Hand-drawn is the signature.** Sketchy, Excalidraw-style doodles: the organism, cells splitting, threads, arrows, circles and scribbled notes in the margin. No box-and-arrow corporate diagrams, no stock 3D blobs, no robots or brains.
+- **Honesty is part of the joke, not hidden from it.** Synthetic data gets a label every time (and we can be funny about it: "numbers from a pretend biryani empire, real code"). We never overclaim: the World Engine is "on probation".
+- **Cringe test (all four must pass):** (1) Would a tired kitchen owner smile, not wince? (2) Is there a real fact inside the joke? (3) Could a bank say it? If yes, rewrite. (4) Does it punch down at staff, customers or cultures? If yes, cut it.
 
-## Voice
-- Confident, plain, short. Ad-man restraint: one idea per frame, one number per slide.
-- Verbs over adjectives. No "revolutionary", "seamless", "unlock", "leverage", "cutting-edge", "game-changer", no emoji, no exclamation marks.
-- Concrete nouns from the demo: payouts, refunds, rider fault, biryani prep, a Dubai outlet, the owner.
-- **One wink per piece, never more.** The house wink is the fungus pun, delivered deadpan:
-  - Sign-off line: **"It grows on you."** (end cards, landing footer, deck last slide)
-  - Allowed alternates (pick one per piece): "Grown, not hired." · "Shows its working." · "No mushrooms were harmed." (credits only)
-  - The colour names are a private kitchen wink (saffron = a human decides, chili = a red line). Use the names in docs, not on screen.
+## The idea in one line
+**Your new hire is a fungus.** One AI cell joins your business, grows the team you actually need, shows its working, and backs off when you say no.
+
+## Voice: lines we own (use them, riff on them)
+| Fact | Line |
+|---|---|
+| Starts as one cell, grows a team | "Your new hire is a fungus." · "Hire one. Get a team." |
+| Split | "When one cell gets swamped, it does what any healthy organism does: it splits in two." |
+| Federate (Dubai data stays in the UAE) | "The fungus respects borders." |
+| Hibernate (Umrah sales after Eid) | "No layoffs. Just naps." |
+| Human-touch lines in code | "It will never chase your auntie for money. That's hard-coded." (udhaar family clients) |
+| Autonomy dial, two rejections reclaim | "Say no twice and it takes the hint." · "Only you turn the dial up." |
+| Shared memory 115 → 139 | "The ratings cell gossips with the payouts cell. Turns out gossip finds short payouts." |
+| Glass box / Export why | "It shows its working. Like a maths exam, but useful." |
+| World Engine honest limit | "Our crystal ball is on probation: it beats a dumb baseline 56% of the time and needs 60% to get the keys." |
+| Synthetic data | "Pretend biryani empire. Real code." |
+| Not one big bot | "Not one big bot. A very organised fungus." |
+- **Sign-off:** **"It grows on you."** (end cards, landing footer, deck last slide). Credits gag: "No mushrooms were harmed."
+- Concrete nouns from the demo: payouts, refunds, rider fault, biryani prep, a Dubai outlet, the owner, an auntie's tab.
+- The colour names are a kitchen joke (saffron = a human decides, chili = a red line, spore = the AI). Say them on screen when it's funny.
 
 ## Honesty (non-negotiable)
 - The demo data is **SYNTHETIC**. Wherever a number appears, say so nearby: "in our synthetic week", "synthetic data", or the SYNTHETIC badge.
@@ -38,10 +57,13 @@ Owner: creative lead (task 15). Everything here is binding for the landing page,
 - Status colours only for status: saffron #F2B544 = a human decides; chili #F0644B = red line / blocked; mist #8EC5D6 = memory, evidence, reads.
 - Type: **Instrument Serif** for display (headlines, big numbers, the wordmark; ≥24px), **Geist** for UI/body, **Geist Mono** for eyebrows, ids, numbers (tabular). Eyebrows: mono, 11–13px, uppercase, 0.14em tracking.
 - Logo: `brand/logo/`. The mark is an "m" drawn as one root line; its first foot is the spore cell (where it started), the other feet are cells it grew. Wordmark: lowercase serif "mycelium", the i's dot is the spore cell. Clear space = the height of the cell ×2. Never recolour the cell anything but spore (or the mono variants).
-- Illustration style: **hyphae diagrams**. Thin bone lines (1–2px) that branch with smooth cubic curves; cells are solid dots; the active cell is spore; human gates are saffron rings; red lines are chili dashes; memory reads are mist dotted lines. No gradients-as-decoration, no stock 3D, no robots, no brains, no glowing circuit boards, no mushrooms drawn literally.
-- Motion: things grow and settle (ease `cubic-bezier(.22,1,.36,1)`), never bounce. Lines draw on (stroke-dashoffset). Splits are symmetric (`cubic-bezier(.65,0,.35,1)`). Camera moves are slow push-ins (3–6% scale over 2–4 s) and soft parallax; one whip-pan per video at most.
+- Illustration style (**the signature**): **hand-drawn, Excalidraw-style**. Everything diagrammatic is drawn with `brand/sketch/` (rough.js, seeded, so it's the same wobble every render): wobbly hyphae threads, cells as scribbly circles with hachure fill, arrows that overshoot, circled numbers, scribbled underlines, margin notes in the hand font. In motion the lines **boil**: the seed changes every 3 frames (8 fps on 24 fps), the classic hand-animation shimmer. Pair the scruffy drawings with crisp serif type: the contrast is the craft.
+  - Colour in doodles: ink lines (bone on soil, ink on paper). Spore lime is a **highlighter swipe** (behind words, or filling the active cell). Saffron rings = human gates, chili scribbled-out lines = red lines, mist dotted threads = memory.
+  - Never: stock 3D blobs, gradients as decoration, robots, brains, circuit boards, literal mushroom clip-art (a hand-drawn mushroom as a gag in the margin is OK, once).
+- Hand font: **Kalam** (OFL) for margin notes, doodle labels and arrows' captions only, never body copy, never numbers that matter.
+- Motion: things grow and settle (ease `cubic-bezier(.22,1,.36,1)`). Doodles may pop with a tiny overshoot and boil; type never bounces. Lines draw on (stroke-dashoffset). Splits are symmetric (`cubic-bezier(.65,0,.35,1)`). Camera moves are slow push-ins (3–6% scale over 2–4 s) and soft parallax; one whip-pan per video at most.
 
-## Brand sting storyboard (20–30 s, 16:9 1920×1080, also 1:1 and 9:16)
+## Brand sting storyboard (v1; v2 redraws it hand-drawn with boiling lines and the new copy) (20–30 s, 16:9 1920×1080, also 1:1 and 9:16)
 1. 0.0–2.5 s: black soil. One spore dot fades up centre, breathing glow. Sound: low sub swell. Caption none.
 2. 2.5–6 s: serif line types on beside it: "Every business starts as one person doing everything." Dot pulses once.
 3. 6–11 s: the dot sends out hyphae (lines draw on, branch, new bone cells pop at the ends: Payouts, Prep, Suppliers, Credit, Ratings in mono labels). Soft tick per new cell. Slow push-in 4%.

@@ -29,6 +29,7 @@ export const tokens = {
   "font-display": "'Instrument Serif', 'Iowan Old Style', Georgia, serif",
   "font-sans": "'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
   "font-mono": "'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace",
+  "font-hand": "'Kalam', 'Comic Neue', cursive",
   "weight-regular": 400,
   "weight-medium": 500,
   "weight-semibold": 600,
