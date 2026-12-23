@@ -69,7 +69,7 @@ Mycelium joins a business as one generalist cell and grows into that company's o
 
 ## 4. What Already Works Today
 
-Our v0 interfaces are signed off and frozen (`docs/interfaces-v0.md`, typed Pydantic models and `Protocol` stubs in `backend/mycelium/contracts/`, tag `interfaces-v0`), and the backend passes **232 tests**.
+Our v0 interfaces are signed off and frozen (`docs/interfaces-v0.md`, typed Pydantic models and `Protocol` stubs in `backend/mycelium/contracts/`, tag `interfaces-v0`), and the backend passes **244 tests**.
 
 - **SYNTHETIC seed company:** **Dum & Co. Biryani** is explicitly labelled **SYNTHETIC** in config and UI (four Hyderabad outlets plus one Dubai Karama outlet).
 - **Payout Reconciler:** Audits a synthetic week of orders and Swiggy/Zomato payouts with five planted discrepancy types. Findings match the hidden answer key exactly; a test enforces that the cell never reads that key. Reconciliation runs `AUTO`, disputes pause at `PolicyGuard` (`refund_over_2k` plus dial), and approval executes to a simulated outbox with full memory traces.
