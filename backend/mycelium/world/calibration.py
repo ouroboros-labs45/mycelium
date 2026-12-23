@@ -33,6 +33,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 
 from mycelium.contracts import SimDecision, SimulationResult, StateSnapshot
+from mycelium.drivers.cache import location_of_outlet
 
 from . import params as P
 
@@ -40,6 +41,7 @@ Z80 = 1.2815515655446004  # standard normal 90th percentile: p10/p90 = p50 * exp
 DEFAULT_K_OUTLET = 20.0  # pseudo-observations pulling an outlet's bias toward the global bias
 DEFAULT_K_WEEKDAY = 20.0  # pseudo-observations pulling a weekday effect toward 0
 DEFAULT_K_SIGMA = 20.0  # pseudo-observations pulling an outlet's residual sd toward the pooled sd
+DEFAULT_K_LOCATION_WEEKDAY = P.K_LOCATION_WEEKDAY  # v0.2 only
 DEFAULT_CLIP = 0.5  # |ln(observed/forecast)| is clipped here before fitting (robust to wild days)
 MIN_SIGMA = 0.03  # floor: never claim a tighter interval than this, whatever the history says
 
@@ -70,10 +72,16 @@ class Calibration:
     k_outlet: float = DEFAULT_K_OUTLET
     k_weekday: float = DEFAULT_K_WEEKDAY
     notes: list[str] = field(default_factory=list)
+    # v0.2 additions (defaults reproduce v0.1 exactly, and old persisted dicts still load)
+    version: str = "v0.1"
+    location_weekday_effect: dict[str, tuple[float, ...]] = field(default_factory=dict)  # city -> Mon..Sun, ln-scale
+    k_location_weekday: float = DEFAULT_K_LOCATION_WEEKDAY
 
     # ---- use ----------------------------------------------------------------------------------------------
     def log_adjustment(self, outlet_id: str, day: date) -> float:
-        return self.outlet_bias.get(outlet_id, self.global_bias) + self.weekday_effect[day.weekday()]
+        adj = self.outlet_bias.get(outlet_id, self.global_bias) + self.weekday_effect[day.weekday()]
+        lw = self.location_weekday_effect.get(location_of_outlet(outlet_id))
+        return adj + (lw[day.weekday()] if lw else 0.0)
 
     def factor(self, outlet_id: str, day: date) -> float:
         """Multiplier for the engine's p50 on `day`."""
@@ -91,6 +99,7 @@ class Calibration:
         d["train_start"] = self.train_start.isoformat() if self.train_start else None
         d["train_end"] = self.train_end.isoformat()
         d["weekday_effect"] = list(self.weekday_effect)
+        d["location_weekday_effect"] = {k: list(v) for k, v in self.location_weekday_effect.items()}
         return d
 
     @classmethod
@@ -99,14 +108,17 @@ class Calibration:
         d["train_start"] = date.fromisoformat(d["train_start"]) if d.get("train_start") else None
         d["train_end"] = date.fromisoformat(d["train_end"])
         d["weekday_effect"] = tuple(d["weekday_effect"])
+        d["location_weekday_effect"] = {k: tuple(v) for k, v in d.get("location_weekday_effect", {}).items()}
         return cls(**d)
 
     def summary(self) -> str:
         w = " ".join(f"{x:+.3f}" for x in self.weekday_effect)
         b = ", ".join(f"{o} x{math.exp(v):.3f} (n={self.outlet_n.get(o, 0)}, sd {self.sigma(o):.3f})"
                       for o, v in sorted(self.outlet_bias.items()))
-        return (f"trained on {self.n_obs} observed outlet-days {self.train_start}..{self.train_end - timedelta(days=1)}; "
-                f"outlet factors: {b}; weekday effects (ln, Mon..Sun): {w}")
+        lw = "".join(f"; {c} extra weekday effects (ln, Mon..Sun): " + " ".join(f"{x:+.3f}" for x in v)
+                     for c, v in sorted(self.location_weekday_effect.items()))
+        return (f"[{self.version}] trained on {self.n_obs} observed outlet-days {self.train_start}..{self.train_end - timedelta(days=1)}; "
+                f"outlet factors: {b}; weekday effects (ln, Mon..Sun): {w}{lw}")
 
 
 # ======================================================================================================
@@ -119,12 +131,22 @@ def _usable(o: CalibrationObs) -> bool:
 
 def fit_calibration(observations: Iterable[CalibrationObs], train_end: date, *, k_outlet: float = DEFAULT_K_OUTLET,
                     k_weekday: float = DEFAULT_K_WEEKDAY, k_sigma: float = DEFAULT_K_SIGMA,
-                    clip: float = DEFAULT_CLIP, min_obs: int = 14) -> Calibration:
+                    clip: float = DEFAULT_CLIP, min_obs: int = 14, version: str | None = None,
+                    k_location_weekday: float = DEFAULT_K_LOCATION_WEEKDAY) -> Calibration:
     """Fit outlet bias + weekday effect (+ residual spread) from past observations.
+
+    `version` "v0.1" (default, `params.CALIBRATION_VERSION`) = outlet bias + weekday effect. "v0.2" additionally fits a
+    location x weekday effect (shrunk toward 0 with `k_location_weekday`) on what the first two leave over.
+
+    "v0.3" fits the same terms as v0.1 but is meant for an engine with `local_weekend=True` (observations must be collected
+    from that engine; `CalibratedWorld` refuses a mismatch). No location x weekday term: the engine owns the weekend now.
 
     `train_end` is EXCLUSIVE and must be the first day the calibration will be used on (or earlier). Any
     observation dated on/after it raises ValueError: that is lookahead, and we refuse to fit on it.
     """
+    version = version or P.CALIBRATION_VERSION
+    if version not in P.CALIBRATION_VERSIONS:
+        raise ValueError(f"unknown calibration version {version!r}; use one of {P.CALIBRATION_VERSIONS}")
     obs = list(observations)
     late = [o for o in obs if o.day >= train_end]
     if late:
@@ -144,9 +166,19 @@ def fit_calibration(observations: Iterable[CalibrationObs], train_end: date, *, 
     for w in range(7):
         r = [x - bias[o.outlet_id] for x, o in zip(e, use) if o.day.weekday() == w]
         wd.append(sum(r) / (len(r) + k_weekday))
+    lw: dict[str, tuple[float, ...]] = {}
+    if version == "v0.2":
+        for city in sorted({location_of_outlet(oid) for oid in outlets}):
+            cells = []
+            for w in range(7):
+                r = [x - bias[o.outlet_id] - wd[w] for x, o in zip(e, use)
+                     if o.day.weekday() == w and location_of_outlet(o.outlet_id) == city]
+                cells.append(sum(r) / (len(r) + k_location_weekday))
+            lw[city] = tuple(cells)
+    adj = lambda x, o: x - bias[o.outlet_id] - wd[o.day.weekday()] - (lw[location_of_outlet(o.outlet_id)][o.day.weekday()] if lw else 0.0)  # noqa: E731
     # residual spread after calibration; mean-zero by construction up to shrinkage, so sd = rms
-    resid = [x - bias[o.outlet_id] - wd[o.day.weekday()] for x, o in zip(e, use)]
-    dof = max(len(use) - len(outlets) - 7, 1)  # parameters spent on the fit: in-sample residuals run small
+    resid = [adj(x, o) for x, o in zip(e, use)]
+    dof = max(len(use) - len(outlets) - 7 - 7 * len(lw), 1)  # parameters spent on the fit: in-sample residuals run small
     pooled = max(math.sqrt(sum(r * r for r in resid) / dof), MIN_SIGMA)
     sig = {}
     for oid in outlets:
@@ -156,7 +188,8 @@ def fit_calibration(observations: Iterable[CalibrationObs], train_end: date, *, 
     return Calibration(train_start=min(o.day for o in use), train_end=train_end, n_obs=len(use), global_bias=g,
                        outlet_bias=bias, outlet_n=n_o, weekday_effect=tuple(wd), outlet_sigma=sig,
                        sigma_pooled=pooled, k_outlet=k_outlet, k_weekday=k_weekday,
-                       notes=[f"{len(obs) - len(use)} shocked/invalid observations excluded"])
+                       notes=[f"{len(obs) - len(use)} shocked/invalid observations excluded"],
+                       version=version, location_weekday_effect=lw, k_location_weekday=k_location_weekday)
 
 
 # ======================================================================================================
@@ -215,6 +248,8 @@ class CalibratedWorld:
     """
 
     def __init__(self, inner, calibration: Calibration):
+        if calibration.version == "v0.3" and not getattr(inner, "local_weekend", False):
+            raise ValueError("calibration v0.3 was fitted on an engine with a local weekend: wrap SegmentDemandWorld(local_weekend=True)")
         self.inner, self.calibration = inner, calibration
 
     def __getattr__(self, name):  # n_samples, seed, ... stay readable
@@ -254,7 +289,7 @@ class CalibratedWorld:
         conf = res.prediction.confidence * (max(1 - rel_cal, 0.0) / (1 - rel_raw) if rel_raw < 1 else 0.0)
         note = (f"CALIBRATED on observed sales {cal.train_start}..{cal.train_end - timedelta(days=1)} "
                 f"(n={cal.n_obs}): p50 x{f:.3f} (outlet bias x{math.exp(cal.outlet_bias.get(decision.outlet_id, cal.global_bias)):.3f} "
-                f"and weekday effect), interval from the outlet's residual spread (log-sd {sigma:.3f}), not the simulator's")
+                f"and weekday effect{' incl. location x weekday' if cal.location_weekday_effect else ''}; calibration {cal.version}), interval from the outlet's residual spread (log-sd {sigma:.3f}), not the simulator's")
         assumptions = list(res.prediction.assumptions) + [note]
         if cal.in_sample(day0):
             assumptions.append(f"IN-SAMPLE: {day0} is inside the calibration training window (ends before {cal.train_end}); "

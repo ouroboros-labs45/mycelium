@@ -135,7 +135,7 @@ def split_v1(*, cell: Cell, params: EvolutionParams, snap: MetricSnapshot, prev:
            if degrading else
            f"It used {tokens_per_day:,.0f} tokens/day against a budget of {cell.token_budget_daily:,}")
         + f". One generalist is no longer enough, so it splits into '{c1}' and '{c2}' specialists that start at "
-        f"SUGGEST and earn autonomy back. Estimated gain ~INR {gain:,.0f}/day (owner time and over-budget spend) vs ~INR {cost:,.0f}/day "
+        f"SUGGEST; the owner turns the dial up. Estimated gain ~INR {gain:,.0f}/day (owner time and over-budget spend) vs ~INR {cost:,.0f}/day "
         f"added cost (ratio {ratio:.1f}; assumed INR {OWNER_INR_PER_MINUTE:.0f}/min owner time, "
         f"{OWNER_MINUTES_PER_OVERRIDE:.0f} min/override, INR {CELL_OVERHEAD_INR_PER_DAY:.0f}/day per cell)."
     )

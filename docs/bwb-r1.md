@@ -20,10 +20,10 @@ Supplier procurement creates a third quiet leak. Buyers negotiate onions, basmat
 Mycelium joins a business as one generalist cell and grows into that company's operating shape.
 
 - **One cell to specialists:** When workload splits into distinct clusters over consecutive windows, a cell splits into specialist children (live today: procurement splits into meat + staples). Seasonal cells hibernate off-season and wake on demand; merging back is designed as owner-approved and not yet live; cooldowns and hysteresis stop one odd week from reshuffling the org.
-- **Per-capability autonomy dial:** Every capability runs at `SUGGEST` (cell drafts, human acts), `APPROVE` (cell acts after owner sign-off), or `AUTO` (cell acts and notifies). Fresh children start at `SUGGEST`, earn autonomy through clean history, and drop back immediately on any incident.
+- **Per-capability autonomy dial:** Every capability runs at `SUGGEST` (cell drafts, human acts), `APPROVE` (cell acts after owner sign-off), or `AUTO` (cell acts and notifies). Fresh children start at `SUGGEST`, and the owner turns the dial up. When the owner rejects a cell's work on the same capability twice within 7 days, with reasons, its dial drops one level, never below `SUGGEST`. Cell types built to split (procurement here, hotels in our Umrah demo) are exempt for now: their rejections count as evidence for a split instead. Raising the dial automatically after a clean history is designed, not yet live.
 - **Shared hivemind with residency partitions:** Cells share one memory partitioned into `GLOBAL`, `IN`, and `UAE`. Indian data stays in `IN`; Dubai data stays in `UAE`. Storage checks block cross-border reads, and only allowlisted numeric aggregates (revenue, order count, waste, rating) publish to `GLOBAL`.
 - **Human-touch lines in code:** High-risk boundaries live inside `PolicyGuard`, not prompts. Refunds of INR 2,000+ and supplier commitments of INR 50,000+ need owner approval. Pricing, staff, food safety, and UAE tax filings stay human-only; trusted `udhaar` clients cannot be auto-chased.
-- **World Engine and independent Referee:** Cells test consequential calls in a simulator fed real local signals (weather, Ramadan/festivals, cricket, mandi prices) rather than pure LLM role-play. An independent Referee pre-registers predictions and scores LLM versus simulator error against held-out outcomes.
+- **World Engine and independent Referee:** Cells test consequential calls in a simulator fed real local signals (weather, Ramadan/festivals, cricket) plus mandi prices that are assumed for now, rather than pure LLM role-play. An independent Referee pre-registers predictions and scores a seasonal-naive baseline (standing in for an LLM today) versus the simulator against held-out outcomes.
 
 ---
 
@@ -41,8 +41,8 @@ Mycelium joins a business as one generalist cell and grows into that company's o
                        |             |             |
          +-------------v---+   +-----v-----+   +---v---------------+
          |  Orchestrator   |   |  Router   |   |  Decision Ledger  |
-         | & Worker Cells  +---> (LLM vs   |   |  & Cost Ledger    |
-         +--------+--------+   |  World)   |   +---------+---------+
+         | & Worker Cells  +---> (Baseline |   |  & Cost Ledger    |
+         +--------+--------+   | vs World) |   +---------+---------+
                   |            +-----+-----+             |
                   | propose          |                   | score
          +--------v--------+   +-----v-----------+   +---v---------+
@@ -61,8 +61,8 @@ Mycelium joins a business as one generalist cell and grows into that company's o
 - **EventBus:** Persisted, sequence-numbered log (`sim_time` + `wall_time`) powering live updates and timeline replay.
 - **Decision ledger:** Immutable record linking each proposal to rationale, memory trace, policy verdict, predictions, outcome, and token cost.
 - **World Engine:** Segment Monte Carlo simulator driven by local signals, returning predicted outcomes, confidence, and driver provenance.
-- **Router:** Selects LLM vs World Engine per decision type (`llm_only`, `shadow`, `world_primary`) using hysteresis and bounded exploration.
-- **Referee:** Enforces pre-registration and scores LLM vs World Engine against isolated held-out outcomes.
+- **Router:** Selects the seasonal-naive baseline (standing in for an LLM) or World Engine per decision type (`llm_only`, `shadow`, `world_primary`) using hysteresis and bounded exploration.
+- **Referee:** Enforces pre-registration and scores the baseline vs World Engine against isolated held-out outcomes.
 - **Glass box:** Web UI showing org graph, editable dials, approve/reject queue, evidence traces, predictions, timeline, and cost meter.
 
 ---
@@ -99,8 +99,8 @@ Our v0 interfaces are signed off and frozen (`docs/interfaces-v0.md`, typed Pyda
 
 ## 6. Why It's Different
 
-- **Two independent axes (split vs control):** Most frameworks bundle specialisation with autonomy. Mycelium separates Axis 1 (differentiation: how many cells exist) from Axis 2 (control: who executes). New children start at `SUGGEST`, earn autonomy slowly, and lose it immediately after an incident. Federation shifts control without losing global aggregates.
-- **Glass box, not black box:** Every decision links to memory evidence, `PolicyGuard` checks, predictions, outcomes, and token cost. Every restructure logs its rule thresholds and can be reverted.
+- **Two independent axes (split vs control):** Most frameworks bundle specialisation with autonomy. Mycelium separates Axis 1 (differentiation: how many cells exist) from Axis 2 (control: who executes). New children start at `SUGGEST`, and gain autonomy only when the owner grants it. In cell types not built to split, repeated owner rejections take a level away. Federation shifts control without losing global aggregates.
+- **Glass box, not black box:** Every decision links to memory evidence, `PolicyGuard` checks, predictions, outcomes, and token cost. Every restructure logs its rule thresholds, and a split can be reverted.
 - **Honest simulation:** Pure LLM role-play drifts into circular guesses. Mycelium calibrates on real local signals, labels synthetic entities and assumed drivers openly, isolates held-out ground truth via import tests, and scores predictors through an independent Referee.
 
 ---
@@ -108,5 +108,5 @@ Our v0 interfaces are signed off and frozen (`docs/interfaces-v0.md`, typed Pyda
 ## 7. Team
 
 - **Minhaj** — [Full name, IIT Patna, 3rd-year CSE, email/GitHub] `[verify]` — Architecture, World Engine, Router, Referee.
-- **Teammate 2 (friend-a)** — [Full name, college/year, GitHub `aayan873`, email] `[verify]` — Agent layer, Hivemind, interface co-design.
+- **Aayan Tejani** — IIT Patna, 3rd-year CSE, GitHub `aayan873`, aayantejani1312@gmail.com — Agent layer, Hivemind, interface co-design.
 - **Teammate 3 (TBD)** — [Full name, college/year, role: Glass box UI, pitch, demo video] `[verify]`.

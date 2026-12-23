@@ -217,3 +217,150 @@ def test_calibration_module_does_not_touch_ground_truth():
     text = open(src).read()
     assert "import mycelium.groundtruth" not in text and "from mycelium.groundtruth" not in text
     assert "from ..groundtruth" not in text and "import groundtruth" not in text
+
+
+# ---- v0.2: location x weekday ----------------------------------------------------------------------------------
+def synth_cities(n_days=120, start=date(2026, 9, 1), dubai_wd=None, noise=0.06, seed=5):
+    """Two Hyderabad outlets with no weekday pattern; one Dubai outlet whose Fri/Sat are busier than the engine thinks."""
+    rng = random.Random(seed)
+    dubai_wd = dubai_wd or [1.0, 1.0, 1.0, 1.0, 1.25, 1.25, 1.0]
+    obs = []
+    for k in range(n_days):
+        d = start + timedelta(days=k)
+        for o in ("hyd-a", "hyd-b", "dubai-x"):
+            m = dubai_wd[d.weekday()] if o.startswith("dubai") else 1.0
+            obs.append(CalibrationObs(o, d, 400.0, 400.0 * m * math.exp(rng.gauss(0, noise))))
+    return obs, start + timedelta(days=n_days)
+
+
+def test_v01_is_the_default_and_has_no_location_term():
+    obs, end = synth_cities()
+    default, explicit = fit_calibration(obs, end), fit_calibration(obs, end, version="v0.1")
+    assert default.version == "v0.1" and default.location_weekday_effect == {}
+    assert default.to_dict() == explicit.to_dict()
+    fri = date(2027, 1, 1)
+    assert default.log_adjustment("dubai-x", fri) == default.outlet_bias["dubai-x"] + default.weekday_effect[fri.weekday()]
+
+
+def test_v02_recovers_a_city_specific_weekday_shape_that_v01_cannot():
+    obs, end = synth_cities()
+    # k=2 so the 17 observations per (city, weekday) cell dominate the prior; the default k=20 shrinks on purpose (next test)
+    v1, v2 = fit_calibration(obs, end), fit_calibration(obs, end, version="v0.2", k_location_weekday=2.0)
+    fri, wed = date(2027, 1, 1), date(2026, 12, 30)
+    ratio = lambda c, o: c.factor(o, fri) / c.factor(o, wed)  # noqa: E731
+    assert ratio(v2, "dubai-x") == pytest.approx(1.25, rel=0.07)  # the Dubai Friday bump is learned
+    assert ratio(v2, "hyd-a") == pytest.approx(1.0, abs=0.07)  # and does not leak into Hyderabad
+    assert ratio(v1, "dubai-x") < 1.12  # a single shared weekday shape smears it across every city
+    assert set(v2.location_weekday_effect) == {"dubai", "hyderabad"}
+    assert all(len(v) == 7 for v in v2.location_weekday_effect.values())
+    assert "location x weekday" in v2.summary() or "extra weekday" in v2.summary()
+
+
+def test_v02_shrinks_a_thin_history_and_ignores_pure_noise():
+    thin, end_t = synth_cities(n_days=21)
+    big, end_b = synth_cities(n_days=240)
+    f = lambda o, e: fit_calibration(o, e, version="v0.2", min_obs=10).location_weekday_effect["dubai"][4]  # noqa: E731
+    assert 0 < f(thin, end_t) < f(big, end_b)  # same direction, held back by shrinkage when data is thin
+    flat, end_f = synth_cities(dubai_wd=[1.0] * 7)
+    assert all(abs(x) < 0.05 for v in fit_calibration(flat, end_f, version="v0.2").location_weekday_effect.values() for x in v)
+
+
+def test_v02_keeps_the_no_lookahead_guarantee_and_is_order_independent():
+    obs, end = synth_cities()
+    with pytest.raises(ValueError, match="lookahead"):
+        fit_calibration(obs, end - timedelta(days=1), version="v0.2")
+    assert fit_calibration(obs, end, version="v0.2").to_dict() == fit_calibration(list(reversed(obs)), end, version="v0.2").to_dict()
+
+
+def test_unknown_calibration_version_is_refused():
+    obs, end = synth_cities()
+    with pytest.raises(ValueError, match="unknown calibration version"):
+        fit_calibration(obs, end, version="v9")
+
+
+def test_v02_roundtrip_and_old_v01_dicts_still_load():
+    obs, end = synth_cities()
+    cal = fit_calibration(obs, end, version="v0.2")
+    assert Calibration.from_dict(cal.to_dict()) == cal
+    old = fit_calibration(obs, end).to_dict()
+    for k in ("version", "location_weekday_effect", "k_location_weekday"):  # a dict persisted before v0.2 existed
+        old.pop(k)
+    loaded = Calibration.from_dict(old)
+    assert loaded.version == "v0.1" and loaded.location_weekday_effect == {}
+    assert loaded.factor("dubai-x", date(2027, 1, 1)) == fit_calibration(obs, end).factor("dubai-x", date(2027, 1, 1))
+
+
+def test_v02_world_labels_its_version_and_scales_p50_by_the_location_factor():
+    obs, end = synth_cities()
+    cal = fit_calibration(obs, end, version="v0.2")
+    st = build_state_snapshot(CO, date(2026, 12, 4), 1)  # a Friday
+    dec = SimDecision(decision_type=T, outlet_id="dubai-karama")
+    raw, res = RAW.simulate(dec, 1, st).prediction, CalibratedWorld(RAW, cal).simulate(dec, 1, st).prediction
+    assert res.outcomes["portions_p50"] == pytest.approx(raw.outcomes["portions_p50"] * cal.factor("dubai-karama", date(2026, 12, 4)), abs=0.06)
+    assert any("calibration v0.2" in a and "location x weekday" in a for a in res.assumptions)
+
+
+@pytest.fixture(scope="module")
+def real_cal_v02():
+    obs = collect_observations(RAW, CO, ledger, TRAIN_START, TRAIN_END)
+    return fit_calibration(obs, TRAIN_END, version="v0.2")
+
+
+def test_v02_beats_raw_and_does_not_lose_to_v01_on_held_out_days(real_cal, real_cal_v02):
+    """Same fit window (Aug 24..Nov 30), same Dec 1-14 backtest. Measured 2026-12-23: stub 57.15, raw 64.53, v0.1 55.61, v0.2 54.03.
+    This is a regression guard on the MAE edge, NOT a claim about the 60% promotion bar: v0.2 wins ~0.58 of paired days."""
+    start, days = date(2026, 12, 1), 14
+    run = lambda w: run_backtest_detailed(CO, Database(":memory:"), start, days, world=w).scoreboard.row(T)  # noqa: E731
+    raw, v1, v2 = run(RAW), run(CalibratedWorld(RAW, real_cal)), run(CalibratedWorld(RAW, real_cal_v02))
+    assert real_cal_v02.version == "v0.2" and real_cal_v02.train_end == TRAIN_END
+    assert raw.sample_count == v1.sample_count == v2.sample_count > 50 and raw.llm_mae == v2.llm_mae
+    assert v2.world_mae < raw.world_mae - 3.0
+    assert v2.world_mae <= v1.world_mae + 0.5  # the extra term must not hurt out of sample
+    assert v2.world_mae < v2.llm_mae  # beats the seasonal-naive stub on MAE (win rate is reported in docs, not asserted)
+
+
+# ---- v0.3: the engine knows the local weekend --------------------------------------------------------------
+def _p50(world, outlet, day):
+    return world.simulate(SimDecision(decision_type=T, outlet_id=outlet), 1, build_state_snapshot(CO, day, 1)).prediction.outcomes["portions_p50"]
+
+
+def test_v03_dubai_weekend_is_fri_sat_and_india_is_sat_sun():
+    from mycelium.world import params as P
+    assert P.weekend_days("dubai") == (4, 5) and P.weekend_days("hyderabad") == (5, 6)
+    assert P.weekend_days("nowhere") == (5, 6)  # unknown location: the old Sat/Sun
+    loc, RAW = SegmentDemandWorld(n_samples=200, seed=7, local_weekend=True), SegmentDemandWorld(n_samples=200, seed=7)  # same samples: only the flag differs
+    thu, fri, sat, sun, mon = (date(2026, 12, d) for d in (3, 4, 5, 6, 7))
+    # Dubai: Fri/Sat are weekend days (high), Sun is a working day (low)
+    assert _p50(loc, "dubai-karama", fri) > _p50(loc, "dubai-karama", sun) * 1.2
+    assert _p50(loc, "dubai-karama", sat) > _p50(loc, "dubai-karama", sun) * 1.2
+    # India: Sat/Sun weekend, Friday is an ordinary day
+    assert _p50(loc, "hyd-banjara", sun) > _p50(loc, "hyd-banjara", fri) * 1.2
+    assert _p50(loc, "hyd-banjara", sat) > _p50(loc, "hyd-banjara", fri) * 1.2
+    # the local weekend never changes India vs the default engine
+    for d in (thu, fri, sat, sun, mon):
+        assert _p50(loc, "hyd-banjara", d) == _p50(RAW, "hyd-banjara", d)
+    # and moves Dubai only on Fri (now weekend) and Sun (now not)
+    assert _p50(loc, "dubai-karama", mon) == _p50(RAW, "dubai-karama", mon)
+    assert _p50(loc, "dubai-karama", sat) == _p50(RAW, "dubai-karama", sat)
+    assert _p50(loc, "dubai-karama", fri) != _p50(RAW, "dubai-karama", fri)
+
+
+def test_v03_is_opt_in_and_v01_v02_are_unchanged():
+    from mycelium.world import params as P
+    assert RAW.local_weekend is False and P.CALIBRATION_VERSION == "v0.1"
+    day = date(2026, 12, 4)  # a Friday: default engine still treats Sat/Sun as the weekend everywhere
+    assert _p50(RAW, "dubai-karama", day) == _p50(SegmentDemandWorld(n_samples=500, seed=7, local_weekend=False), "dubai-karama", day)
+    obs, end = synth_cities()
+    v1, v2, v3 = (fit_calibration(obs, end, version=v) for v in ("v0.1", "v0.2", "v0.3"))
+    assert v1.location_weekday_effect == {} and v3.location_weekday_effect == {} and set(v2.location_weekday_effect) == {"dubai", "hyderabad"}
+    assert v1.outlet_bias == v3.outlet_bias and v1.weekday_effect == v3.weekday_effect  # v0.3 = v0.1's fit structure
+    assert v3.version == "v0.3" and fit_calibration(obs, end).version == "v0.1"
+    assert Calibration.from_dict(v3.to_dict()) == v3
+
+
+def test_v03_calibration_refuses_an_engine_without_the_local_weekend():
+    obs, end = synth_cities()
+    cal = fit_calibration(obs, end, version="v0.3")
+    with pytest.raises(ValueError, match="local weekend"):
+        CalibratedWorld(RAW, cal)
+    CalibratedWorld(SegmentDemandWorld(n_samples=200, seed=7, local_weekend=True), cal)  # fine

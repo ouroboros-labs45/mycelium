@@ -1,0 +1,13 @@
+{
+  "name": "mycelium-diagram-export",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Headless Excalidraw v2 to SVG exporter for Mycelium architecture diagrams (linux-arm64 safe, pure JS via roughjs).",
+  "scripts": {
+    "export": "node export.mjs"
+  },
+  "dependencies": {
+    "roughjs": "^4.6.6"
+  }
+}

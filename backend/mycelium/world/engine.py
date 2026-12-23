@@ -117,8 +117,9 @@ def moved_drivers(ctxs: list[DayCtx], base: float) -> list[str]:
 class SegmentDemandWorld:
     """WorldEngine implementation. Deterministic: same (seed, decision, state, horizon) -> same result."""
 
-    def __init__(self, n_samples: int = 500, seed: int = 7):
-        self.n_samples, self.seed = n_samples, seed
+    def __init__(self, n_samples: int = 500, seed: int = 7, local_weekend: bool = False):
+        # local_weekend (v0.3, opt-in): the weekend follows the location's country (UAE Fri/Sat, India Sat/Sun)
+        self.n_samples, self.seed, self.local_weekend = n_samples, seed, local_weekend
 
     # ---- context from the state snapshot -------------------------------------------------------------
     def _contexts(self, decision: SimDecision, horizon: int, state: StateSnapshot):
@@ -157,7 +158,7 @@ class SegmentDemandWorld:
             _, r6 = val("agmarknet.rice", 0.0)
             real = {"weather.tmax_c": r1, "weather.rain_mm": r2, "calendar": cal_real, "ramadan.day": r3,
                     "cricket.ind_match": r4, "agmarknet.onion": r5, "agmarknet.rice": r6}
-            ctxs.append(DayCtx(day=d, location=loc, tmax=tmax, rain=rain, weekend=d.weekday() >= 5,
+            ctxs.append(DayCtx(day=d, location=loc, tmax=tmax, rain=rain, weekend=(d.weekday() in P.weekend_days(loc)) if self.local_weekend else d.weekday() >= 5,
                                public_holiday=bool(flags["calendar.public_holiday"] or flags["calendar.holiday"]),
                                feast=bool(flags["calendar.feast"]), party=bool(flags["calendar.party"]),
                                ramadan=bool(ram), cricket_hour=cric, promo=bool(loc_state.get("competitor_promo")),

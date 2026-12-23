@@ -194,7 +194,7 @@ class PayoutReconciler(BaseCell):
                     external_facing=True, reversible=True, tags=["platform_dispute"],
                     draft=draft),
                 rationale=(f"{stmt['platform'].title()} owes {branch} INR {total:,.2f} across {len(findings)} "
-                           f"orders. Raising a dispute recovers it in the next settlement."),
+                           f"orders. Raising a dispute asks the platform to credit it in the next settlement."),
                 evidence_memory_ids=[*evidence, report_id],
                 reward_estimate={"cash": float(total / gross), "margin": float(total / gross)},
                 created_at=now))

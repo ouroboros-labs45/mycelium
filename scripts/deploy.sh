@@ -8,11 +8,13 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 usage() {
   cat <<'EOF'
-Usage: scripts/deploy.sh [local|fly|render] [biryani|umrah]
+Usage: scripts/deploy.sh [local|public|tunnel|fly|render] [biryani|umrah]
 
 Modes:
   local   (default) Build the Docker image and run it on 127.0.0.1:8765 with a named volume.
-  fly     Dry run only: print the exact flyctl commands using fly.toml and exit (no network calls).
+  public  Both demo companies in public-demo mode via docker compose (biryani 127.0.0.1:8765, umrah :8766).
+  tunnel  Dry run only: print the Cloudflare Tunnel steps for the Oracle VM (herd-vm runs them, with Minhaj's OK).
+  fly    Dry run only: print the exact flyctl commands using fly.toml and exit (no network calls).
   render  Dry run only: print the Render Blueprint steps using render.yaml and exit (no network calls).
 
 Seeds:
@@ -21,7 +23,8 @@ Seeds:
 
 Optional env vars (local mode):
   MYCELIUM_PORT     Host port to bind on 127.0.0.1 (default: 8765)
-  MYCELIUM_LLM      LLM backend mode inside container (default: stub)
+  MYCELIUM_LLM      LLM backend mode inside container (default: cached = shipped real-LLM cache, no key)
+  MYCELIUM_PUBLIC   1 = rate limits + POST /api/demo/reset (default: 0 locally)
   GEMINI_API_KEY    Passed through to the container if set (never printed)
 EOF
 }
@@ -55,7 +58,7 @@ case "$TARGET" in
     fi
 
     PORT="${MYCELIUM_PORT:-8765}"
-    LLM_MODE="${MYCELIUM_LLM:-stub}"
+    LLM_MODE="${MYCELIUM_LLM:-cached}"
     IMAGE="mycelium:local"
     CONTAINER="mycelium-${SEED}"
     VOLUME="mycelium-data-${SEED}"
@@ -77,6 +80,8 @@ case "$TARGET" in
       -v "${VOLUME}:/data"
       -e "MYCELIUM_SEED=${SEED}"
       -e "MYCELIUM_LLM=${LLM_MODE}"
+      -e "MYCELIUM_AUTO_STORY=${MYCELIUM_AUTO_STORY:-1}"
+      -e "MYCELIUM_PUBLIC=${MYCELIUM_PUBLIC:-0}"
     )
     if [[ "${MYCELIUM_DOCKER_HOST_NET:-0}" == "1" ]]; then
       RUN_ARGS+=(--network=host -e "MYCELIUM_HOST=127.0.0.1" -e "MYCELIUM_PORT=${PORT}")
@@ -101,10 +106,42 @@ case "$TARGET" in
     echo ""
     echo ""
     echo "Mycelium is running locally (localhost only): http://127.0.0.1:${PORT}"
-    echo "Run the demo story:  curl -X POST http://127.0.0.1:${PORT}/api/demo/story"
+    echo "The demo story runs by itself on first boot (~30 s). Check: curl http://127.0.0.1:${PORT}/api/decisions?limit=3"
     echo "View logs:           ${DOCKER[*]} logs -f ${CONTAINER}"
     echo "Stop & remove:       ${DOCKER[*]} rm -f ${CONTAINER}"
     echo "Delete volume data:  ${DOCKER[*]} volume rm ${VOLUME}"
+    ;;
+
+  public)
+    if docker info >/dev/null 2>&1; then DC=(docker compose); else DC=(sudo docker compose); fi
+    "${DC[@]}" -f "${ROOT}/docker-compose.yml" up -d --build
+    for p in 8765 8766; do
+      for _ in $(seq 1 60); do curl -fsS "http://127.0.0.1:${p}/api/health" >/dev/null 2>&1 && break; sleep 1; done
+      echo "127.0.0.1:${p} -> $(curl -fsS "http://127.0.0.1:${p}/api/health" || echo DOWN)"
+    done
+    echo "Both companies are up on localhost only. To publish them, see: scripts/deploy.sh tunnel"
+    ;;
+
+  tunnel)
+    cat <<'EOF'
+# DRY RUN ONLY. This repo never runs these: exposing the VM is herd-vm's job and needs Minhaj's OK.
+# First: scripts/deploy.sh public   (biryani on 127.0.0.1:8765, umrah on 127.0.0.1:8766)
+#
+# Option A1, named tunnel (stable hostname; needs a Cloudflare account and a domain on Cloudflare):
+#   1. Dashboard -> Zero Trust -> Networks -> Tunnels -> Create tunnel (cloudflared) -> copy the token.
+#   2. Keep the token in sops as CLOUDFLARE_TUNNEL_TOKEN (never in git); direnv loads it.
+#   3. Public hostnames: mycelium.<domain> -> http://mycelium-biryani:8765
+#                        umrah.<domain>    -> http://mycelium-umrah:8765
+#   4. docker compose --profile tunnel up -d     # starts the cloudflared service in docker-compose.yml
+#
+# Option A2, quick tunnel (no account; random *.trycloudflare.com URL that changes on every restart):
+#   docker run -d --name cf-biryani --network host cloudflare/cloudflared:latest \
+#     tunnel --no-autoupdate --url http://127.0.0.1:8765
+#   docker logs cf-biryani 2>&1 | grep trycloudflare.com
+#
+# Verify from outside:  curl -fsS https://<hostname>/api/health
+# Take it down:          docker compose --profile tunnel stop cloudflared   (or: docker rm -f cf-biryani)
+EOF
     ;;
 
   fly)
@@ -123,9 +160,10 @@ fly launch --no-deploy --copy-config --config fly.toml
 fly volumes create mycelium_data --size 1 --region bom
 
 # 4. Set runtime config / secrets via Fly's secret store (never bake keys into the image)
-fly secrets set MYCELIUM_SEED=${SEED} MYCELIUM_LLM=stub
-# Optional (to enable Gemini free tier instead of stub):
-# fly secrets set MYCELIUM_LLM=gemini GEMINI_API_KEY="<your-key>"
+# fly.toml already sets MYCELIUM_LLM=cached, MYCELIUM_AUTO_STORY=1, MYCELIUM_PUBLIC=1 (no keys needed).
+fly secrets set MYCELIUM_SEED=${SEED}
+# Second company: copy fly.toml to fly.umrah.toml, change the app name, set MYCELIUM_SEED=umrah,
+# then: fly deploy --config fly.umrah.toml --ha=false
 
 # 5. Deploy a single machine (--ha=false keeps it to 1 machine + 1 volume for free/hobby allowance)
 fly deploy --config fly.toml --ha=false
@@ -163,7 +201,7 @@ EOF
     ;;
 
   *)
-    echo "error: unknown target '$TARGET' (expected 'local', 'fly', or 'render')" >&2
+    echo "error: unknown target '$TARGET' (expected 'local', 'public', 'tunnel', 'fly', or 'render')" >&2
     usage >&2
     exit 1
     ;;

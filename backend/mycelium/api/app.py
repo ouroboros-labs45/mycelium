@@ -64,26 +64,53 @@ class SeedIn(BaseModel):
 
 
 def create_app(db_path: str | Path | None = None, *, organism: Organism | None = None) -> FastAPI:
+    from . import public
     state: dict = {}
+    story_lock = asyncio.Lock()
+    log = logging.getLogger("mycelium.api")
+
+    def db_file() -> Path:
+        return Path(db_path or os.environ.get("MYCELIUM_DB", DEFAULT_DB))
+
+    async def run_story_locked() -> list:
+        from ..demo.story import run_story
+        async with story_lock:
+            return await run_story(state["org"])
+
+    async def auto_story() -> None:
+        try:
+            if not state["org"].ledger.list(state["org"].config.id):
+                log.info("MYCELIUM_AUTO_STORY: empty ledger, running the demo story")
+                await run_story_locked()
+        except Exception:  # never take the server down for the demo seed
+            log.exception("auto story failed")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if organism is not None:
             state["org"] = organism
         else:
-            path = Path(db_path or os.environ.get("MYCELIUM_DB", DEFAULT_DB))
+            path = db_file()
             path.parent.mkdir(parents=True, exist_ok=True)
             state["org"] = bootstrap(load_company(), path)
+        if (old := public.guard_llm_mode()) is not None:
+            log.warning("MYCELIUM_PUBLIC: LLM mode %r downgraded to 'cached' (no live model spend)", old)
+        if public.seed_llm_cache():
+            log.info("seeded the LLM cache from %s", public.SEED_CACHE)
         from ..llm.chain import install_from_env
-        install_from_env()  # MYCELIUM_LLM=auto|agy|gemini|stub; never raises, falls back to the stub
+        install_from_env()  # MYCELIUM_LLM=auto|agy|gemini|stub|cached; never raises, falls back to the stub
         from ..demo.calibration import restore
         restore(state["org"])  # re-install a fitted World Engine calibration after restart
+        bg = asyncio.create_task(auto_story()) if public.flag("MYCELIUM_AUTO_STORY") else None
         yield
+        if bg is not None and not bg.done():
+            bg.cancel()
         if organism is None:
             state["org"].close()
 
     app = FastAPI(title="Mycelium glass box", version="0.1", lifespan=lifespan)
-    log = logging.getLogger("mycelium.api")
+    if public.public_mode():
+        public.install_rate_limits(app, public.RateLimiter())
 
     # Hardening: every error leaves as JSON {error, detail, path}; nothing leaks a stack trace to the UI.
     def _err(status: int, kind: str, detail: str, request: Request) -> JSONResponse:
@@ -110,8 +137,6 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         ref = new_id("err")
         log.exception("unhandled error %s on %s %s", ref, request.method, request.url.path)
         return _err(500, "internal", f"unexpected error (ref {ref}); see the server log", request)
-
-    story_lock = asyncio.Lock()
 
     app.add_middleware(CORSMiddleware, allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
                        allow_methods=["*"], allow_headers=["*"])
@@ -268,11 +293,24 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
     @app.post("/api/demo/story")
     async def demo_story():
         """One click: run every step of the demo narrative in order (idempotent, SYNTHETIC data)."""
-        from ..demo.story import run_story
         if story_lock.locked():
             raise HTTPException(409, "the story is already running; wait for it to finish")
+        return {"steps": await run_story_locked(), "synthetic": True}
+
+    @app.post("/api/demo/reset")
+    async def demo_reset():
+        """Public demo only: throw away every change and rebuild the organism from day 0, then re-run the story."""
+        if not public.public_mode() or organism is not None:
+            raise HTTPException(404, "reset is only available in public demo mode (MYCELIUM_PUBLIC=1)")
+        if story_lock.locked():
+            raise HTTPException(409, "the story is running; wait for it to finish")
         async with story_lock:
-            return {"steps": await run_story(org()), "synthetic": True}
+            state["org"].close()
+            public.wipe_db(db_file())
+            state["org"] = bootstrap(load_company(), db_file())
+            from ..demo.story import run_story
+            steps = await run_story(state["org"])
+        return {"reset": True, "steps": steps, "synthetic": True}
 
     @app.get("/api/world/calibration")
     def world_calibration():
@@ -295,8 +333,9 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
     from .routes_council import make_router as council_router
     from .routes_router import make_router as router_router
     from .routes_memory_reads import memory_reads_router
+    from .routes_fission import make_router as fission_router  # v0.2: each route 404s unless MYCELIUM_FISSION=1
     for make in (evolution_router, referee_router, whatif_router, council_router, router_router,
-                 memory_reads_router):
+                 memory_reads_router, fission_router):
         app.include_router(make(org))
 
     if UI_DIST.is_dir():
