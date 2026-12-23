@@ -138,6 +138,9 @@ def fit_calibration(observations: Iterable[CalibrationObs], train_end: date, *, 
     `version` "v0.1" (default, `params.CALIBRATION_VERSION`) = outlet bias + weekday effect. "v0.2" additionally fits a
     location x weekday effect (shrunk toward 0 with `k_location_weekday`) on what the first two leave over.
 
+    "v0.3" fits the same terms as v0.1 but is meant for an engine with `local_weekend=True` (observations must be collected
+    from that engine; `CalibratedWorld` refuses a mismatch). No location x weekday term: the engine owns the weekend now.
+
     `train_end` is EXCLUSIVE and must be the first day the calibration will be used on (or earlier). Any
     observation dated on/after it raises ValueError: that is lookahead, and we refuse to fit on it.
     """
@@ -245,6 +248,8 @@ class CalibratedWorld:
     """
 
     def __init__(self, inner, calibration: Calibration):
+        if calibration.version == "v0.3" and not getattr(inner, "local_weekend", False):
+            raise ValueError("calibration v0.3 was fitted on an engine with a local weekend: wrap SegmentDemandWorld(local_weekend=True)")
         self.inner, self.calibration = inner, calibration
 
     def __getattr__(self, name):  # n_samples, seed, ... stay readable

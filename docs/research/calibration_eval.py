@@ -125,6 +125,78 @@ def validation():
     return res
 
 
+def validation_v03():
+    """v0.3 sanity on Nov 1..30 (pre-December only): V1/V2 on the raw engine vs V3/V3L on the local-weekend engine, walk-forward weekly refit."""
+    from mycelium.referee.baseline import NaiveBaseline
+    from mycelium.world.calibration import Z80
+    val_start, val_end = date(2026, 11, 1), date(2026, 12, 1)
+    raw, loc = SegmentDemandWorld(n_samples=500, seed=7), SegmentDemandWorld(n_samples=500, seed=7, local_weekend=True)
+    obs_r = collect_observations(raw, co, ledger, TRAIN_START, val_end)
+    obs_l = collect_observations(loc, co, ledger, TRAIN_START, val_end)
+    assert all(o.day < val_end for o in obs_r + obs_l)
+    y = {(o.outlet_id, o.day): o.observed for o in obs_r}
+    nb = NaiveBaseline()
+    print(f"{'system':8s} {'MAE':>7s} {'stub':>7s} {'win':>6s} {'cov':>6s}  n   (Dubai MAE / Hyd MAE)")
+    res = {}
+    for label, obs, kw in (("raw", obs_r, None), ("raw-loc", obs_l, None), ("V1", obs_r, dict(version="v0.1")), ("V2", obs_r, dict(version="v0.2")),
+                           ("V3", obs_l, dict(version="v0.3")), ("V3L", obs_l, dict(version="v0.2"))):
+        e = s_ = w = hit = n = 0
+        by = {"dubai": [0.0, 0], "hyderabad": [0.0, 0]}
+        d0 = val_start
+        while d0 < val_end:
+            cal = fit_calibration([o for o in obs if o.day < d0], d0, **kw) if kw else None
+            for o in obs:
+                if not (d0 <= o.day < min(d0 + timedelta(days=7), val_end)) or o.shocked:
+                    continue
+                p, sg = (o.predicted * cal.factor(o.outlet_id, o.day), cal.sigma(o.outlet_id)) if cal else (o.predicted, 0.0)
+                hist = {o.day - timedelta(days=i): y[(o.outlet_id, o.day - timedelta(days=i))] for i in range(1, 29) if (o.outlet_id, o.day - timedelta(days=i)) in y}
+                st_ = nb.predict_prep(o.outlet_id, o.day, hist).outcomes["portions_p50"]
+                a, b = abs(p - o.observed), abs(st_ - o.observed)
+                e += a; s_ += b; w += a < b; n += 1
+                c = "dubai" if o.outlet_id.startswith("dubai") else "hyderabad"
+                by[c][0] += a; by[c][1] += 1
+                hit += (p * math.exp(-Z80 * sg) <= o.observed <= p * math.exp(Z80 * sg)) if cal else 0
+            d0 += timedelta(days=7)
+        print(f"{label:8s} {e / n:7.2f} {s_ / n:7.2f} {w / n:6.3f} {hit / n:6.3f}  {n}  ({by['dubai'][0] / by['dubai'][1]:.2f} / {by['hyderabad'][0] / by['hyderabad'][1]:.2f})")
+        res[label] = dict(mae=e / n, stub=s_ / n, win=w / n, coverage=hit / n, n=n, dubai_mae=by["dubai"][0] / by["dubai"][1], hyd_mae=by["hyderabad"][0] / by["hyderabad"][1])
+    return res
+
+
+def main_v03():
+    """v0.3 TEST: scored once with the frozen config. V3 = local-weekend engine + v0.3 cal; V3L = same engine + v0.2 cal (diagnostic)."""
+    raw, loc = SegmentDemandWorld(n_samples=500, seed=7), SegmentDemandWorld(n_samples=500, seed=7, local_weekend=True)
+    obs_r = collect_observations(raw, co, ledger, TRAIN_START, TRAIN_END)
+    obs_l = collect_observations(loc, co, ledger, TRAIN_START, TRAIN_END)
+    cals = {"V1": (CalibratedWorld(raw, fit_calibration(obs_r, TRAIN_END)), None),
+            "V2": (CalibratedWorld(raw, fit_calibration(obs_r, TRAIN_END, version="v0.2")), None),
+            "V3": (CalibratedWorld(loc, fit_calibration(obs_l, TRAIN_END, version="v0.3")), None),
+            "V3L": (CalibratedWorld(loc, fit_calibration(obs_l, TRAIN_END, version="v0.2")), None)}
+    worlds = {"raw": raw, "raw-loc": loc, **{k: v[0] for k, v in cals.items()}}
+    out = {"windows": {}}
+    for label, days in (("Dec 1-14", 14), ("Dec 1-21", 21)):
+        outlets = outlet_ids(co)
+        print(f"\n== {label}")
+        out["windows"][label] = {}
+        for name, w in worlds.items():
+            groups = {"ALL": None, "dubai": [o for o in outlets if o.startswith("dubai")], "hyderabad": [o for o in outlets if not o.startswith("dubai")]}
+            for g, ol in groups.items():
+                row = score(w, ol, TEST_START, days)[0].row(T)
+                cov = coverage_and_conf(w, ol or outlets, TEST_START, days)[0] if name.startswith("V") else None
+                print(f"  {name:8s} {g:10s} n={row.sample_count:3d} stub {row.llm_mae:6.2f} MAE {row.world_mae:6.2f} win {row.world_win_rate:.3f} cov {cov if cov is None else round(cov, 3)}")
+                out["windows"][label][f"{name}|{g}"] = dict(n=row.sample_count, stub=row.llm_mae, mae=row.world_mae, win=row.world_win_rate, coverage=cov)
+        for name in ("V1", "V2", "V3", "V3L"):
+            pp = per_sample(worlds[name], TEST_START, days)
+            rate, lo, hi = win_rate_bootstrap([1 if c[2] < c[1] else 0 for c in pp])
+            print(f"  {name} bootstrap paired win rate {rate:.3f} [{lo:.3f}, {hi:.3f}] n={len(pp)}")
+            out["windows"][label][f"winboot_{name}"] = dict(rate=rate, lo=lo, hi=hi, n=len(pp))
+        pv3, pv1, pv2 = (per_sample(worlds[n], TEST_START, days) for n in ("V3", "V1", "V2"))
+        for nm, a, b in (("V3 - stub", [c[2] - c[1] for c in pv3], None), ("V3 - V1", [x[2] - y[2] for x, y in zip(pv3, pv1)], None), ("V3 - V2", [x[2] - y[2] for x, y in zip(pv3, pv2)], None)):
+            m, lo, hi, pn = paired_bootstrap(a)
+            print(f"  paired MAE diff {nm}: {m:+.2f} [{lo:+.2f}, {hi:+.2f}]")
+            out["windows"][label][f"diff {nm}"] = dict(mean=m, lo=lo, hi=hi)
+    json.dump(out, open("../docs/research/calibration_results_v03.json", "w"), indent=1, default=str)
+
+
 def main():
     raw = SegmentDemandWorld(n_samples=500, seed=7)
     obs = collect_observations(raw, co, ledger, TRAIN_START, TRAIN_END)
@@ -181,7 +253,11 @@ def main():
 
 
 if __name__ == "__main__":
-    if "--validation" in sys.argv:
+    if "--validation-v03" in sys.argv:
+        validation_v03()
+    elif "--test-v03" in sys.argv:
+        main_v03()
+    elif "--validation" in sys.argv:
         validation()
     else:
         main()

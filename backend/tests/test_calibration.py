@@ -317,3 +317,50 @@ def test_v02_beats_raw_and_does_not_lose_to_v01_on_held_out_days(real_cal, real_
     assert v2.world_mae < raw.world_mae - 3.0
     assert v2.world_mae <= v1.world_mae + 0.5  # the extra term must not hurt out of sample
     assert v2.world_mae < v2.llm_mae  # beats the seasonal-naive stub on MAE (win rate is reported in docs, not asserted)
+
+
+# ---- v0.3: the engine knows the local weekend --------------------------------------------------------------
+def _p50(world, outlet, day):
+    return world.simulate(SimDecision(decision_type=T, outlet_id=outlet), 1, build_state_snapshot(CO, day, 1)).prediction.outcomes["portions_p50"]
+
+
+def test_v03_dubai_weekend_is_fri_sat_and_india_is_sat_sun():
+    from mycelium.world import params as P
+    assert P.weekend_days("dubai") == (4, 5) and P.weekend_days("hyderabad") == (5, 6)
+    assert P.weekend_days("nowhere") == (5, 6)  # unknown location: the old Sat/Sun
+    loc, RAW = SegmentDemandWorld(n_samples=200, seed=7, local_weekend=True), SegmentDemandWorld(n_samples=200, seed=7)  # same samples: only the flag differs
+    thu, fri, sat, sun, mon = (date(2026, 12, d) for d in (3, 4, 5, 6, 7))
+    # Dubai: Fri/Sat are weekend days (high), Sun is a working day (low)
+    assert _p50(loc, "dubai-karama", fri) > _p50(loc, "dubai-karama", sun) * 1.2
+    assert _p50(loc, "dubai-karama", sat) > _p50(loc, "dubai-karama", sun) * 1.2
+    # India: Sat/Sun weekend, Friday is an ordinary day
+    assert _p50(loc, "hyd-banjara", sun) > _p50(loc, "hyd-banjara", fri) * 1.2
+    assert _p50(loc, "hyd-banjara", sat) > _p50(loc, "hyd-banjara", fri) * 1.2
+    # the local weekend never changes India vs the default engine
+    for d in (thu, fri, sat, sun, mon):
+        assert _p50(loc, "hyd-banjara", d) == _p50(RAW, "hyd-banjara", d)
+    # and moves Dubai only on Fri (now weekend) and Sun (now not)
+    assert _p50(loc, "dubai-karama", mon) == _p50(RAW, "dubai-karama", mon)
+    assert _p50(loc, "dubai-karama", sat) == _p50(RAW, "dubai-karama", sat)
+    assert _p50(loc, "dubai-karama", fri) != _p50(RAW, "dubai-karama", fri)
+
+
+def test_v03_is_opt_in_and_v01_v02_are_unchanged():
+    from mycelium.world import params as P
+    assert RAW.local_weekend is False and P.CALIBRATION_VERSION == "v0.1"
+    day = date(2026, 12, 4)  # a Friday: default engine still treats Sat/Sun as the weekend everywhere
+    assert _p50(RAW, "dubai-karama", day) == _p50(SegmentDemandWorld(n_samples=500, seed=7, local_weekend=False), "dubai-karama", day)
+    obs, end = synth_cities()
+    v1, v2, v3 = (fit_calibration(obs, end, version=v) for v in ("v0.1", "v0.2", "v0.3"))
+    assert v1.location_weekday_effect == {} and v3.location_weekday_effect == {} and set(v2.location_weekday_effect) == {"dubai", "hyderabad"}
+    assert v1.outlet_bias == v3.outlet_bias and v1.weekday_effect == v3.weekday_effect  # v0.3 = v0.1's fit structure
+    assert v3.version == "v0.3" and fit_calibration(obs, end).version == "v0.1"
+    assert Calibration.from_dict(v3.to_dict()) == v3
+
+
+def test_v03_calibration_refuses_an_engine_without_the_local_weekend():
+    obs, end = synth_cities()
+    cal = fit_calibration(obs, end, version="v0.3")
+    with pytest.raises(ValueError, match="local weekend"):
+        CalibratedWorld(RAW, cal)
+    CalibratedWorld(SegmentDemandWorld(n_samples=200, seed=7, local_weekend=True), cal)  # fine

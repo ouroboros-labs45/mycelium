@@ -126,5 +126,16 @@ MAX_ABS_PRICE_DELTA_PCT = 30.0
 # weekly shapes: the engine's weekend flag is Sat/Sun everywhere). v0.1 stays the default so it is reproducible;
 # pass version="v0.2" to fit_calibration / use make_calibration to opt in.
 CALIBRATION_VERSION = "v0.1"
-CALIBRATION_VERSIONS = ("v0.1", "v0.2")
+CALIBRATION_VERSIONS = ("v0.1", "v0.2", "v0.3")
 K_LOCATION_WEEKDAY = 20.0  # pseudo-observations pulling a location x weekday effect toward 0 (min validation MAE of {5,10,20,40})
+
+# v0.3: the ENGINE's weekend is local. Derived from the location's country (drivers.cache.LOCATIONS, the same config the
+# seed's branch residency IN/UAE mirrors), not from outlet ids. Mon=0 .. Sun=6. UAE private sector / restaurants peak Fri+Sat.
+# Opt-in: SegmentDemandWorld(local_weekend=True); the default engine keeps Sat/Sun everywhere (v0.1/v0.2 reproducible).
+WEEKEND_DAYS_BY_COUNTRY = {"IN": (5, 6), "AE": (4, 5)}
+DEFAULT_WEEKEND_DAYS = (5, 6)
+
+
+def weekend_days(location: str) -> tuple[int, ...]:
+    from mycelium.drivers.cache import LOCATIONS  # late: params stays import-light
+    return WEEKEND_DAYS_BY_COUNTRY.get(LOCATIONS.get(location, {}).get("country", ""), DEFAULT_WEEKEND_DAYS)
