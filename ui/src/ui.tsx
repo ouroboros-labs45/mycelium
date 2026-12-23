@@ -5,8 +5,8 @@ export function Chip({ children, tone = "neutral", title }: { children: ReactNod
 }
 
 const STATUS_TONE: Record<string, string> = {
-  proposed: "blue", pending: "amber", approved: "green", auto: "teal", executed: "green",
-  rejected: "red", denied: "red", active: "green", hibernating: "amber", merged: "neutral", retired: "neutral",
+  proposed: "blue", pending: "amber", approved: "green", auto: "auto", executed: "green",
+  rejected: "red", denied: "red", active: "green", hibernating: "hibernate", merged: "neutral", retired: "neutral",
 };
 export const StatusChip = ({ status }: { status: string }) => <Chip tone={STATUS_TONE[status] ?? "neutral"}>{status}</Chip>;
 

@@ -13,6 +13,14 @@ Open-source libraries and data sources we use are listed here.
 | [HTTPX](https://github.com/encode/httpx) | BSD-3 | API tests |
 | [Meko](https://github.com/yugabyte/meko) | Apache-2.0 | context/memory engine behind the hivemind (ContextCon); used as a service over REST, no code copied |
 
+## Fonts
+| Font | Licence | Used for |
+|---|---|---|
+| [Geist and Geist Mono](https://github.com/vercel/geist-font) | OFL-1.1 | glass box UI and numbers (`ui/src/brand/fonts/`) |
+| [Instrument Serif](https://github.com/Instrument/instrument-serif) | OFL-1.1 | display type, 24px and up (`ui/src/brand/fonts/`) |
+
+Licence texts sit next to the font files (`OFL-*.txt`).
+
 ## Data sources
 (see also docs/research/data-sources.md)
 

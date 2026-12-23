@@ -45,7 +45,7 @@ export function Ledger({ decisions, error, cells, lines, selected, busyId, dimId
                   <td className="c-act" onClick={(e) => e.stopPropagation()}>
                     {d.approval_status === "pending" && (
                       <div className="actions">
-                        <button className="btn btn-sm btn-primary" disabled={busyId === d.id} onClick={() => onApprove(d.id)}>Approve</button>
+                        <button className="btn btn-sm btn-approve" disabled={busyId === d.id} onClick={() => onApprove(d.id)}>Approve</button>
                         <button className="btn btn-sm btn-danger" disabled={busyId === d.id} onClick={() => onReject(d.id)}>Reject</button>
                       </div>
                     )}
