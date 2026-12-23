@@ -76,3 +76,44 @@ def test_public_mode_hides_api_docs(monkeypatch, tmp_path):
     with TestClient(create_app()) as c:
         for p in ("/docs", "/redoc", "/openapi.json"):
             assert c.get(p).status_code == 404
+
+
+def _public_env(monkeypatch, tmp_path):
+    monkeypatch.setenv("MYCELIUM_PUBLIC", "1")
+    monkeypatch.setenv("MYCELIUM_LLM", "stub")
+    monkeypatch.setenv("MYCELIUM_LLM_CACHE", str(tmp_path / "cache.json"))
+    monkeypatch.setenv("MYCELIUM_DB", str(tmp_path / "m.db"))
+    monkeypatch.delenv("MYCELIUM_AUTO_STORY", raising=False)
+
+
+def test_public_body_and_text_limits(monkeypatch, tmp_path):
+    _public_env(monkeypatch, tmp_path)
+    with TestClient(create_app()) as c:
+        big = "x" * (public.MAX_BODY_BYTES + 10)
+        r = c.post("/api/decisions/nope/reject", content=json.dumps({"reason": big}), headers={"content-type": "application/json"})
+        assert r.status_code == 413
+        r = c.post("/api/decisions/nope/reject", json={"reason": "x" * (public.MAX_TEXT_CHARS + 1)})
+        assert r.status_code == 422
+
+
+def test_reset_swaps_in_a_fresh_story_and_keeps_reads_working(monkeypatch, tmp_path):
+    _public_env(monkeypatch, tmp_path)
+    with TestClient(create_app()) as c:
+        r = c.post("/api/demo/reset")
+        assert r.status_code == 200 and r.json()["reset"] is True
+        n = len(c.get("/api/decisions?limit=500").json())
+        assert n > 20
+        assert not (tmp_path / "m.db.next").exists()
+    with TestClient(create_app()) as c:  # survives a restart from the swapped-in file
+        assert len(c.get("/api/decisions?limit=500").json()) == n
+
+
+def test_rate_limiter_forgets_stale_visitors(monkeypatch):
+    monkeypatch.setattr(public, "MAX_TRACKED_CLIENTS", 3)
+    t = [0.0]
+    rl = public.RateLimiter(per_client=5, window_s=60, clock=lambda: t[0])
+    for i in range(5):
+        rl.check(f"ip{i}", "/api/tasks")
+    t[0] = 200
+    rl.check("new", "/api/tasks")
+    assert set(rl.hits) == {"new"}

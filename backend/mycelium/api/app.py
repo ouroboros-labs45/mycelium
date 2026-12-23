@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import time
 from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
@@ -18,7 +19,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..contracts import Autonomy, Task
 from ..contracts.common import new_id
@@ -51,11 +52,11 @@ class TaskIn(BaseModel):
 class DialIn(BaseModel):
     capability: str
     level: Autonomy | str
-    reason: str = ""
+    reason: str = Field("", max_length=500)
 
 
 class RejectIn(BaseModel):
-    reason: str = ""
+    reason: str = Field("", max_length=500)  # stored and quoted back later, so keep it short
 
 
 class SeedIn(BaseModel):
@@ -76,6 +77,48 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         from ..demo.story import run_story
         async with story_lock:
             return await run_story(state["org"])
+
+    async def rebuild_fresh() -> list:
+        """Public reset: build a fresh organism and run the story in a worker thread on a side DB, then swap it in.
+        Visitors keep reading the old organism meanwhile; the swap itself is a close + rename + reopen."""
+        from ..demo.story import run_story
+        main = db_file()
+        side = Path(str(main) + ".next")
+        public.wipe_db(side)
+
+        def build() -> list:
+            o = bootstrap(load_company(), side)
+            try:
+                return asyncio.run(run_story(o))
+            finally:
+                o.close()
+
+        steps = await asyncio.to_thread(build)
+        state["org"].close()
+        public.wipe_db(main)
+        os.replace(side, main)
+        public.wipe_db(side)  # leftover -wal/-shm of the side DB, if any
+        state["org"] = bootstrap(load_company(), main)
+        state["dirty_at"] = None
+        return steps
+
+    def mark_dirty(path: str) -> None:
+        if path != "/api/demo/reset":
+            state["dirty_at"] = time.monotonic()
+
+    async def idle_reset_loop(idle_s: float) -> None:
+        """Public demo: after idle_s with no visitor changes, quietly reset so the next judge sees a clean run."""
+        while True:
+            await asyncio.sleep(min(60.0, idle_s))
+            t = state.get("dirty_at")
+            if t is None or time.monotonic() - t < idle_s or story_lock.locked():
+                continue
+            try:
+                async with story_lock:
+                    log.info("MYCELIUM_PUBLIC: idle for %.0fs after visitor changes, resetting", idle_s)
+                    await rebuild_fresh()
+            except Exception:
+                log.exception("idle reset failed")
 
     async def auto_story() -> None:
         try:
@@ -101,10 +144,16 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         install_from_env()  # MYCELIUM_LLM=auto|agy|gemini|stub|cached; never raises, falls back to the stub
         from ..demo.calibration import restore
         restore(state["org"])  # re-install a fitted World Engine calibration after restart
-        bg = asyncio.create_task(auto_story()) if public.flag("MYCELIUM_AUTO_STORY") else None
+        bgs = []
+        if public.flag("MYCELIUM_AUTO_STORY"):
+            bgs.append(asyncio.create_task(auto_story()))
+        idle_s = float(os.environ.get("MYCELIUM_IDLE_RESET_S", "900"))
+        if public.public_mode() and organism is None and idle_s > 0:
+            bgs.append(asyncio.create_task(idle_reset_loop(idle_s)))
         yield
-        if bg is not None and not bg.done():
-            bg.cancel()
+        for bg in bgs:
+            if not bg.done():
+                bg.cancel()
         if organism is None:
             state["org"].close()
 
@@ -112,7 +161,7 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
     docs_kw = dict(docs_url=None, redoc_url=None, openapi_url=None) if public.public_mode() else {}
     app = FastAPI(title="Mycelium glass box", version="0.1", lifespan=lifespan, **docs_kw)
     if public.public_mode():
-        public.install_rate_limits(app, public.RateLimiter())
+        public.install_rate_limits(app, public.RateLimiter(), on_change=mark_dirty)
 
     # Hardening: every error leaves as JSON {error, detail, path}; nothing leaks a stack trace to the UI.
     def _err(status: int, kind: str, detail: str, request: Request) -> JSONResponse:
@@ -307,11 +356,7 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         if story_lock.locked():
             raise HTTPException(409, "the story is running; wait for it to finish")
         async with story_lock:
-            state["org"].close()
-            public.wipe_db(db_file())
-            state["org"] = bootstrap(load_company(), db_file())
-            from ..demo.story import run_story
-            steps = await run_story(state["org"])
+            steps = await rebuild_fresh()
         return {"reset": True, "steps": steps, "synthetic": True}
 
     @app.get("/api/world/calibration")

@@ -19,6 +19,10 @@ from fastapi.responses import JSONResponse
 SEED_CACHE = Path(__file__).resolve().parents[2] / "data" / "llm_cache.seed.json"
 SAFE_LLM_MODES = {"cached", "stub"}
 HEAVY_PATHS = {"/api/demo/story", "/api/demo/reset", "/api/demo/seed-week", "/api/demo/calibrate"}
+COSTLY_GETS = {"/api/referee/backtest"}  # reads that burn CPU: counted against the per-visitor budget
+MAX_BODY_BYTES = 64 * 1024
+MAX_TEXT_CHARS = 500  # free-text fields (reasons) are stored and quoted back to later visitors
+MAX_TRACKED_CLIENTS = 5000
 
 
 def flag(name: str, env=None) -> bool:
@@ -70,6 +74,9 @@ class RateLimiter:
 
     def check(self, ip: str, path: str) -> tuple[bool, str, float]:
         now = self.clock()
+        if len(self.hits) > MAX_TRACKED_CLIENTS:  # forget visitors whose window has passed
+            for k in [k for k, v in self.hits.items() if not v or now - v[-1] > self.window_s]:
+                del self.hits[k]
         q = self.hits[ip]
         while q and now - q[0] > self.window_s:
             q.popleft()
@@ -84,15 +91,30 @@ class RateLimiter:
         return True, "", 0.0
 
 
-def install_rate_limits(app, limiter: RateLimiter) -> None:
+def install_rate_limits(app, limiter: RateLimiter, on_change=None) -> None:
+    """on_change(path) is called after a visitor's mutating request succeeds (used by the idle auto-reset)."""
     @app.middleware("http")
     async def _limit(request: Request, call_next):
-        if request.method in {"POST", "PUT", "PATCH", "DELETE"} and request.url.path.startswith("/api/"):
-            ok, why, retry = limiter.check(client_ip(request), request.url.path)
+        path = request.url.path
+        mutating = request.method in {"POST", "PUT", "PATCH", "DELETE"} and path.startswith("/api/")
+        if mutating:
+            if request.headers.get("transfer-encoding", "").lower() == "chunked":
+                return JSONResponse({"error": "length_required", "detail": "send a Content-Length", "path": path}, status_code=411)
+            try:
+                size = int(request.headers.get("content-length") or 0)
+            except ValueError:
+                size = MAX_BODY_BYTES + 1
+            if size > MAX_BODY_BYTES:
+                return JSONResponse({"error": "too_large", "detail": f"request body over {MAX_BODY_BYTES} bytes", "path": path}, status_code=413)
+        if mutating or path in COSTLY_GETS:
+            ok, why, retry = limiter.check(client_ip(request), path)
             if not ok:
                 return JSONResponse({"error": "rate_limited", "detail": why, "path": request.url.path},
                                     status_code=429, headers={"Retry-After": str(max(1, int(retry)))})
-        return await call_next(request)
+        response = await call_next(request)
+        if mutating and on_change is not None and response.status_code < 400:
+            on_change(path)
+        return response
 
 
 def wipe_db(path: Path) -> None:
