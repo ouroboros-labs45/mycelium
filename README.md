@@ -2,14 +2,15 @@
 
 An AI organism that joins a business as one cell, splits into specialists (axis 1) and has owner-set autonomy
 dials per cell and capability (axis 2), with one shared hivemind memory partitioned for data residency
-(India / UAE / Saudi). Only the owner can raise a dial and can lower any dial at once. `reclaim.v1` lowers
-a dial one level with a floor of `SUGGEST` after two owner rejections with reasons on the same cell and capability
-within 7 days, skipping splittable cells (procurement and Umrah hotels). Automatic delegation is designed but not yet live.
-Decisions are tested in a World Engine fed real local signals and ASSUMED mandi prices and scored by an independent
+(India / UAE / Saudi). Decisions are tested in a World Engine fed real local signals and scored by an independent
 Referee. Everything is visible in a "glass box" UI.
 
+Only the owner raises a dial. Two owner rejections with reasons, on the same cell and capability within 7 days, lower
+it one level, never below `SUGGEST`; cell types built to split (procurement, Umrah hotels) are exempt for now.
+Raising a dial automatically is designed, not yet live.
+
 Demo company: **Dum & Co. Biryani** — a SYNTHETIC Hyderabad cloud-kitchen brand with one Dubai outlet,
-driven by real local signals (weather, iftar times, festivals, cricket) and ASSUMED mandi prices until a data.gov.in key is added.
+driven by real local signals (weather, iftar times, festivals, cricket). Mandi prices are ASSUMED until a data.gov.in key is added.
 Second seed on the same engine: **Noor Umrah Tours**, a SYNTHETIC Hyderabad ↔ Saudi Umrah operator.
 
 - Interfaces: [docs/interfaces-v0.md](docs/interfaces-v0.md) (code: `backend/mycelium/contracts/`)
