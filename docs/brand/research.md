@@ -15,6 +15,54 @@ Concrete, source-backed guidance for Mycelium’s brand system, pitch decks, lan
 
 Where sections 1–4 say "restraint", "minimal" or "one wink", read them as **restraint in layout and craft**, not in humour. Section 0.1 below covers what makes humour-led brands work and how to apply it. The binding version is `brand/BRIEF.md`.
 
+### 0.1 Humour-forward brands and hand-drawn visuals: what works
+
+#### Consumer Humour Playbooks: Mechanics and Failure Modes
+Top humour-led brands commit deadpan to one absurd premise, use weird specificity, and let every gag carry a real benefit:
+
+- **Liquid Death** ([liquiddeath.com](https://liquiddeath.com/)) — *Commit to the bit + deadpan contrast:* canned mountain water in heavy-metal tallboys ("Murder Your Thirst", "Death to Plastic") sells a real social benefit (holding a cool can sober) plus aluminum recycling. **Failure mode:** escalating stunts breed gimmick fatigue, "anti-corporate" swagger rings hollow at big-box scale, and US shock-metal fell flat in UK retail ([MMR Research](https://mmr-research.com/insights/what-liquid-death-teaches-us-about-marketing-failures)).
+- **Duolingo** ([Inc.](https://www.inc.com/robin-landa/duolingos-ai-first-backlash-a-lesson-in-trust-for-marketers/91228672)) — *Self-aware lore wired to product loops:* embraced the "evil stalker owl" meme and tied stunts (faking Duo's death) directly to in-app XP streaks. **Failure mode:** its April 2025 "AI-first" memo phasing out human contractors broke community trust overnight, forcing a social wipe ([Museum of Failure](https://www.museumoffailure.com/exhibits/duolingo-ai-first)). Irony never covers a trust breach.
+- **Mailchimp** ([Droga5](https://droga5.com/work/mailchimp/), [Style Guide](https://styleguide.mailchimp.com/voice-and-tone/)) — *Wry over farcical + absurd specificity:* turned *Serial* mispronunciations into real fake brands (*FailChips*, *MaleCrimp*, *WhaleSynth*) in "Did You Mean Mailchimp?", while its Freddie-era guide paired dry wit with plainspoken help and calm empathy on errors. **Failure mode:** imitators soured quirky microcopy into "twee" wallpaper, and Mailchimp's 2018 systemized rebrand felt formulaic to longtime fans.
+- **Cards Against Humanity** ([Marketing Dive](https://www.marketingdive.com/news/cards-against-humanity-doesnt-think-highly-of-black-friday/344798/), [Business Insider](https://www.businessinsider.com/cards-against-humanity-writers-battle-algorithm-for-jobs-2019-11)) — *Anti-marketing candour:* hiked Black Friday prices, sold 30,000 boxes of cow manure, and dug a pointless hole for massive earned media. **Failure mode:** shipping physical waste invited hypocrisy charges, and its 2019 "AI firing human writers" stunt landed as tone-deaf cruelty.
+- **Oatly** ([Raconteur](https://www.raconteur.net/marketing-sales/fck-oatly-marketing-oat-milk)) — *Deadpan self-awareness:* mocked its own billboards and archived every boycott (including the Blackstone backlash) on `fckoatly.com`. **Failure mode:** sharp copy couldn't save loose math—the UK ASA banned Oatly ads in Jan 2022 for overstating a 73% CO2e comparison across its whole range ([ASA ruling](https://www.asa.org.uk/rulings/oatly-uk-ltd-g21-1096286-oatly-uk-ltd.html)).
+- **Innocent Drinks** ([ASA ruling](https://www.asa.org.uk/rulings/innocent-ltd-g21-1111827-innocent-ltd.html)) — *Conversational "wackaging":* matey carton jokes broke supermarket sterility while signalling simple fruit ingredients. **Failure mode:** under Coca-Cola ownership, cosy copy drew "matewashing" fatigue, and the UK ASA banned its 2021 eco-song ad for implying plastic smoothie bottles healed the planet.
+
+#### B2B & Dev-Tool Craft: Humour Plus Sketchy Visuals
+Dev and B2B tools pair dry peer-level wit with handmade craft to signal "built by sharp humans," never "committee SaaS":
+
+- **Excalidraw** ([excalidraw.com](https://excalidraw.com/), built on [Rough.js](https://roughjs.com/)) and **tldraw** ([tldraw.dev](https://tldraw.dev/)): turned sketchy lines into a functional ethos—imperfect strokes lower friction and invite live thinking over stiff corporate charts.
+- **PostHog** ([rebrand postmortem](https://posthog.com/founders/postmortem-rebrand)): dropped dark-purple space art after designer Lottie's hand-drawn hedgehogs took off, pairing quirky editorial doodles and blunt copy with serious analytics.
+- **Fly.io** ([fly.io/blog](https://fly.io/blog/)): matches hardcore systems writing with Annie Ruygt's whimsical storybook art (trench-coat birds, scowling quantum boxes; [Sprites 2.0](https://fly.io/blog/sprites-2/)), making cloud infra cult reading.
+- **Charm.sh** ([charm.sh](https://charm.sh/)): brands Go CLI tools (*Bubble Tea*, *Lip Gloss*, *Gum*) around "making the command line glamorous," proving absurd charm elevates technical tooling.
+- **Linear** ([changelog](https://linear.app/changelog)), **Basecamp/37signals** ([basecamp.com](https://basecamp.com/)), and **Stripe Press** ([stripe.press](https://stripe.press/)): Linear pairs sub-50ms precision with dry changelog wit; Basecamp matches plainspoken anti-bloat copy with warm spot art; Stripe Press shows tactile paper, classical serifs, and bespoke illustration confer intellectual weight.
+
+**What makes sketchy look intentional and premium (not amateur):**
+- **Consistent stroke and seed:** one pen weight, uniform hachure, and deterministic wobble (`rough.js` seeded) read as a design system, not clip-art.
+- **Limited palette:** ink on soil/paper ground, one `spore` lime highlighter accent, and semantic status colours (`saffron`, `chili`, `mist`)—never rainbow doodles.
+- **Crisp type beside scruffy art:** pairing tight `Instrument Serif` + tabular `Geist Mono` against loose drawings creates the craft contrast.
+- **Motion "boil":** cycling 2–4 stroke seeds at ~8 fps (every 3 frames on 24 fps; [DooDraw](https://doodraw.com/blog/line-boil-generator/)) gives diagrams organic life while type stays rock-steady.
+
+#### Humour in Pitch Decks, Judged Competitions, and LinkedIn
+Pitch research proves humour is a **multiplier, not a crutch**: a University of Missouri study ([MOspace](https://mospace.umsystem.edu/items/9afa9d73-c983-4771-a4f2-b7c984d2de4f)) shows humour boosts persuasion when arguments are strong and judges are growth-minded, but **hurts credibility** when data is weak or judges are prevention-focused. Yale SOM ([Yale Insights](https://insights.som.yale.edu/insights/passionate-startup-pitch-is-powerful-but-can-be-misleading)) warns charm outrunning substance erodes trust. On social feeds, however, [Kantar](https://www.kantar.com/inspiration/advertising-media/how-to-get-humour-right-in-advertising), Oracle's *Happiness Report* ([Oracle](https://www.oracle.com/a/ocom/docs/humor-happiness-cx.pdf): 91% want funny brands; 95% of leaders fear trying), and LinkedIn's [B2B Effectiveness Code](https://business.linkedin.com/content/dam/lem/business/en/advertise/resources/b2b-institute/the-b2b-effectiveness-code-27-october.pdf) confirm dry, culturally fluent humour outperforms safe B2B copy on attention and recall.
+
+- **Dubai government-adjacent panel (*Create AI Agents*, Business):** prevention- and sovereignty-minded. Aim for a **knowing smile, never slapstick**. Anchor deadpan lines to hard controls (*"The fungus respects borders"* → UAE PDPL / DIFC Reg 10; *"It shows its working"* → Export Why). Keep benchmark, residency, and ROI slides sober.
+- **Dev hackathons (*BuildWithBold*, *ContextCon*):** peer builders reward technical specificity and candour. Turn honest limits into punchlines (*"Crystal ball on probation: 56% vs 60% bar"*, *"Pretend biryani empire. Real code."*). Skip meme templates; tie every laugh to a real trace or number.
+- **LinkedIn (*KitBreeze*, 90s muted autoplay):** open frame 1 deadpan (*"Your new hire is a fungus"*), burn punchlines into captions, and pace one visual gag + one UI proof every 10–15 s.
+
+#### 12 Concrete Do/Don't Rules for Mycelium
+1. **Do** commit straight-faced to the fungus bit (*splits*, *naps*, *gossips*, *respects borders*, *takes the hint*). **Don't** wink or call it "just a metaphor."
+2. **Do** pack a real product fact into every joke (*"Ratings gossips with payouts → 139/139 short payouts caught"*). **Don't** write generic AI quips.
+3. **Do** fold honesty into the joke (*"Pretend biryani empire. Real code."* + `SYNTHETIC` badge on every figure). **Don't** hide disclaimers or pull an Oatly/Innocent overclaim.
+4. **Do** joke candidly about the World Engine being *"on probation (56% vs 60% bar)"* and +0.17% stubbed tokens. **Don't** imply it beats baseline or saves tokens.
+5. **Do** use kitchen-real specificity (*auntie's udhaar tab*, *rider-fault biryani refunds*, *Umrah cells napping after Eid*). **Don't** use corporate slop (*"seamless"*, *"leverage"*, *"empower"*, *"revolutionary"*).
+6. **Do** drop jokes on errors, billing, and compliance—follow Mailchimp's tone shift on red lines and UAE residency audits. **Don't** get cute about money or law.
+7. **Do** pair seeded `rough.js` doodles and 8 fps line boil with crisp `Instrument Serif` and tabular `Geist Mono`. **Don't** bounce type or use `Kalam` for body copy or numbers.
+8. **Do** limit doodle colour to ink + one `spore` lime swipe + semantic rings (`saffron`, `chili`, `mist`). **Don't** use gradients, 3D blobs, brains, robots, or rainbow sketches.
+9. **Do** tune humour volume per room: wry/sparse for Dubai Business judges, sharper/nerdier for BuildWithBold/ContextCon, punchy/captioned for LinkedIn. **Don't** ship one script everywhere.
+10. **Do** make the fungus—never people—the butt of every joke (*"Never chases your auntie for money. Hard-coded."*). **Don't** punch down at staff, riders, or cultures.
+11. **Do** keep human control sacred (*"Say no twice and it takes the hint"*, *"No layoffs. Just naps."*). **Don't** joke about AI replacing humans (avoid Duolingo/CAH backlash).
+12. **Do** end on one clean beat (*"It grows on you."*) with silence or one low hit. **Don't** pile taglines, emoji walls, or corporate CTAs on the punchline.
+
 ## 1. Winning Pitch Decks
 
 ### Structures, Slide Counts, and Viewing Metrics
