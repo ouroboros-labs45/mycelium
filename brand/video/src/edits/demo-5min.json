@@ -1,0 +1,204 @@
+{
+ "src": "src/demo-5min.mp4",
+ "title": "Mycelium · 5 minute demo",
+ "beats": [
+  {
+   "from": 0,
+   "to": 20,
+   "chapter": "meet the fungus",
+   "caption": "Mycelium: one AI cell that grows into the team a small business needs. (Synthetic biryani brand, real code.)",
+   "camera": {
+    "type": "push",
+    "from": { "x": 0.5, "y": 0.5, "scale": 1.0 },
+    "to": { "x": 0.5, "y": 0.4, "scale": 1.052 }
+   },
+   "callout": {
+    "x": 0.14, "y": 0.13, "rx": 145, "ry": 56,
+    "nx": 0.32, "ny": 0.30,
+    "note": "pretend biryani,\nreal code",
+    "color": "spore",
+    "at": 1.8
+   }
+  },
+  {
+   "from": 20,
+   "to": 50,
+   "chapter": "day one: payouts",
+   "caption": "First job: check delivery payouts. Every decision links to the exact rows behind it.",
+   "camera": {
+    "type": "push",
+    "from": { "x": 0.5, "y": 0.5, "scale": 1.0 },
+    "to": { "x": 0.654, "y": 0.45, "scale": 1.097 }
+   },
+   "callout": {
+    "x": 0.565, "y": 0.172, "rx": 64, "ry": 26,
+    "nx": 0.32, "ny": 0.25,
+    "note": "exact rows\nbehind ₹29.80",
+    "color": "spore",
+    "at": 3.0
+   }
+  },
+  {
+   "from": 50,
+   "to": 95,
+   "chapter": "the committee",
+   "caption": "Council: finance, kitchen and procurement argue a price change. Dissent is kept on record.",
+   "camera": {
+    "type": "push",
+    "from": { "x": 0.5, "y": 0.5, "scale": 1.0 },
+    "to": { "x": 0.43, "y": 0.4, "scale": 1.097 }
+   },
+   "callout": {
+    "x": 0.48, "y": 0.52, "rx": 150, "ry": 60,
+    "nx": 0.77, "ny": 0.44,
+    "note": "3 cells debate,\ndissent kept",
+    "color": "saffron",
+    "at": 3.2
+   }
+  },
+  {
+   "from": 95,
+   "to": 135,
+   "chapter": "swamped → split",
+   "caption": "The buyer got overruled on meat too often, so rule split.v1 checked its conditions and split it in two. Reason logged; it can be reverted.",
+   "camera": {
+    "type": "push",
+    "from": { "x": 0.5, "y": 0.5, "scale": 1.0 },
+    "to": { "x": 0.64, "y": 0.45, "scale": 1.097 }
+   },
+   "callout": {
+    "x": 0.81, "y": 0.60, "rx": 165, "ry": 64,
+    "nx": 0.52, "ny": 0.44,
+    "note": "mitosis,\nfor procurement",
+    "color": "spore",
+    "at": 3.0
+   }
+  },
+  {
+   "from": 135,
+   "to": 155,
+   "chapter": "crystal ball, on probation",
+   "caption": "The World Engine forecasts prep, but runs in shadow until it beats the baseline. It doesn't yet.",
+   "camera": {
+    "type": "pan",
+    "from": { "x": 0.36, "y": 0.45, "scale": 1.078 },
+    "to": { "x": 0.605, "y": 0.45, "scale": 1.078 }
+   },
+   "callout": {
+    "x": 0.52, "y": 0.33, "rx": 145, "ry": 74,
+    "nx": 0.78, "ny": 0.32,
+    "note": "runs in shadow\n(56% vs 60% bar)",
+    "color": "saffron",
+    "at": 2.6
+   }
+  },
+  {
+   "from": 155,
+   "to": 175,
+   "chapter": "what if…",
+   "caption": "What-if runs a change on the World Engine. Nothing is written.",
+   "camera": {
+    "type": "push",
+    "from": { "x": 0.5, "y": 0.5, "scale": 1.0 },
+    "to": { "x": 0.43, "y": 0.5, "scale": 1.097 }
+   },
+   "callout": {
+    "x": 0.53, "y": 0.25, "rx": 115, "ry": 34,
+    "nx": 0.77, "ny": 0.36,
+    "note": "writes nothing\n(sandbox only)",
+    "color": "mist",
+    "at": 2.4
+   }
+  },
+  {
+   "from": 175,
+   "to": 205,
+   "chapter": "the referee",
+   "caption": "An independent referee scores held-out days. Right now: a tie with the naive baseline.",
+   "camera": {
+    "type": "push",
+    "from": { "x": 0.5, "y": 0.5, "scale": 1.0 },
+    "to": { "x": 0.5, "y": 0.4, "scale": 1.097 }
+   },
+   "callout": {
+    "x": 0.45, "y": 0.29, "rx": 120, "ry": 44,
+    "nx": 0.75, "ny": 0.35,
+    "note": "held-out days:\ntie so far",
+    "color": "saffron",
+    "at": 3.0
+   }
+  },
+  {
+   "from": 205,
+   "to": 230,
+   "chapter": "hard-coded no",
+   "caption": "Some lines stay human: it never chases family clients for udhaar.",
+   "camera": {
+    "type": "push",
+    "from": { "x": 0.5, "y": 0.5, "scale": 1.0 },
+    "to": { "x": 0.465, "y": 0.5, "scale": 1.097 }
+   },
+   "callout": {
+    "x": 0.795, "y": 0.39, "rx": 105, "ry": 34,
+    "nx": 0.52, "ny": 0.34,
+    "note": "never chases\nyour auntie",
+    "color": "chili",
+    "at": 2.8
+   }
+  },
+  {
+   "from": 230,
+   "to": 255,
+   "chapter": "respects borders",
+   "caption": "Dubai data stays in the UAE. The organism proposes a local cell; the owner approves.",
+   "camera": {
+    "type": "push",
+    "from": { "x": 0.5, "y": 0.5, "scale": 1.0 },
+    "to": { "x": 0.57, "y": 0.4, "scale": 1.097 }
+   },
+   "callout": {
+    "x": 0.40, "y": 0.36, "rx": 245, "ry": 26,
+    "nx": 0.45, "ny": 0.62,
+    "note": "Dubai data stays\nin the UAE",
+    "color": "mist",
+    "at": 2.8
+   }
+  },
+  {
+   "from": 255,
+   "to": 290,
+   "chapter": "new host",
+   "caption": "Second seed: Noor Umrah Tours. Same core engine, its own cells: split, hibernate, wake.",
+   "camera": {
+    "type": "push",
+    "from": { "x": 0.5, "y": 0.5, "scale": 1.0 },
+    "to": { "x": 0.5, "y": 0.45, "scale": 1.097 }
+   },
+   "callout": {
+    "x": 0.14, "y": 0.13, "rx": 145, "ry": 56,
+    "nx": 0.33, "ny": 0.30,
+    "note": "same engine,\nnew company",
+    "color": "spore",
+    "at": 3.0
+   }
+  },
+  {
+   "from": 290,
+   "to": 300,
+   "chapter": "itemised bill",
+   "caption": "Every call is metered (estimates; AI calls are stubbed in the demo).",
+   "camera": {
+    "type": "hold",
+    "from": { "x": 0.5, "y": 0.5, "scale": 1.0 },
+    "to": { "x": 0.5, "y": 0.5, "scale": 1.0 }
+   },
+   "callout": {
+    "x": 0.365, "y": 0.132, "rx": 150, "ry": 62,
+    "nx": 0.58, "ny": 0.29,
+    "note": "metered\n(stub estimates)",
+    "color": "spore",
+    "at": 1.4
+   }
+  }
+ ]
+}

@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Mycelium · deck</title>
+<link rel="stylesheet" href="../tokens/fonts.css">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../sketch/sketch.css">
+<link rel="stylesheet" href="deck.css">
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.has("still")) document.documentElement.classList.add("still");
+  document.documentElement.classList.add("deck-" + (q.get("deck") || "d"));
+</script>
+</head>
+<body>
+<!--
+  One source, three decks. data-deck lists which decks a slide belongs to: d = Dubai (12), b = BuildWithBold (10), c = ContextCon (8).
+  Open slides.html?deck=d|b|c[&still]. brand/deck/render.mjs writes PDFs + PNGs.
+  Words are from brand/COPY.md §2. Numbers are from docs/contextcon-evidence.md, docs/demo-script.md and the split log, SYNTHETIC data.
+  .joke = Kalam margin joke; hidden in the Dubai deck (humour kept wry and sparse; never inside a number, compliance line or price).
+-->
+
+<!-- 1 · TITLE -->
+<section class="slide title" data-deck="d b c">
+  <svg class="art doodle" viewBox="0 0 800 640" data-boil aria-hidden="true">
+    <path data-rough data-draw="0" stroke="var(--my-text)" data-sw="2.2" d="M180 360 C 260 320, 330 250, 410 210"/>
+    <path data-rough data-draw="150" stroke="var(--my-text)" data-sw="2.2" d="M180 360 C 270 372, 360 372, 440 350"/>
+    <path data-rough data-draw="300" stroke="var(--my-text)" data-sw="2.2" d="M180 360 C 230 440, 290 500, 370 520"/>
+    <path data-rough data-draw="450" stroke="var(--my-text)" data-sw="2" d="M440 350 C 520 320, 590 300, 660 290"/>
+    <path data-rough data-draw="450" stroke="var(--my-text)" data-sw="2" d="M440 350 C 520 390, 590 420, 660 430"/>
+    <path data-rough data-draw="600" stroke="var(--my-text)" data-sw="2" d="M410 210 C 480 170, 560 150, 640 140"/>
+    <path data-rough data-draw="900" stroke="var(--my-memory)" data-sw="2" data-dash="3,8" d="M640 140 C 750 200, 750 380, 660 430"/>
+    <circle data-rough cx="180" cy="360" r="34" stroke="var(--my-text)" data-fill="var(--my-spore-400)" data-fs="hachure" data-gap="4.5"/>
+    <circle data-rough cx="410" cy="210" r="16" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+    <circle data-rough cx="440" cy="350" r="16" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+    <circle data-rough cx="370" cy="520" r="16" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+    <circle data-rough cx="660" cy="290" r="13" stroke="var(--my-text)" data-fill="var(--my-spore-400)" data-fs="solid"/>
+    <circle data-rough cx="660" cy="430" r="13" stroke="var(--my-text)" data-fill="var(--my-spore-400)" data-fs="solid"/>
+    <circle data-rough cx="640" cy="140" r="16" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+    <circle data-rough cx="410" cy="210" r="34" stroke="var(--my-human)" data-sw="2.4" data-r="1.8"/>
+    <g class="joke"><path data-rough stroke="var(--my-text-2)" data-sw="1.8" d="M120 300 C 100 270, 80 250, 66 236 M64 252 L66 236 L82 240"/></g>
+  </svg>
+  <img class="lock" src="../logo/lockup-light.svg" alt="mycelium" height="48" style="width:auto;margin-bottom:80px;align-self:flex-start">
+  <div>
+    <h1>Your new hire<br>is a <span class="hl">fungus</span>.</h1>
+    <p class="sub">Mycelium, the AI team that grows inside your business.</p>
+    <span class="note joke" style="margin-top:20px;transform:rotate(-2deg)">(a very organised one)</span>
+  </div>
+  <div class="spacer"></div>
+  <div class="row" style="align-items:center;gap:28px">
+    <span class="badge">Synthetic data</span>
+    <span class="small" data-event></span>
+  </div>
+</section>
+
+<!-- 2 · PROBLEM -->
+<section class="slide" data-deck="d b">
+  <p class="eb">The problem</p>
+  <h2>Small businesses lose money in five boring ways.</h2>
+  <div class="leaks">
+    <div class="leak">
+      <svg class="doodle" viewBox="0 0 72 72" aria-hidden="true"><path data-rough stroke="var(--my-text)" data-sw="1.5" d="M16 8 H56 V62 L50 57 L44 62 L38 57 L32 62 L26 57 L20 62 L16 58 Z"/><path data-rough stroke="var(--my-text-2)" data-sw="1.2" d="M24 20 H48 M24 30 H48 M24 40 H40"/><ellipse data-rough cx="38" cy="40" rx="22" ry="8" stroke="var(--my-redline)" data-sw="1.6"/></svg>
+      <p>Delivery apps pay out short, and nobody checks the refund line.</p>
+    </div>
+    <div class="leak">
+      <svg class="doodle" viewBox="0 0 72 72" aria-hidden="true"><path data-rough stroke="var(--my-text)" data-sw="1.5" d="M10 36 L34 10 H58 V34 L34 60 Z"/><circle data-rough cx="48" cy="20" r="3.5" stroke="var(--my-text)" data-sw="1.3"/><text x="28" y="42" font-size="22" class="hand">?</text></svg>
+      <p>Suppliers quote a different price every Tuesday.</p>
+    </div>
+    <div class="leak">
+      <svg class="doodle" viewBox="0 0 72 72" aria-hidden="true"><path data-rough stroke="var(--my-text)" data-sw="1.5" d="M14 36 H58 V54 C58 60 52 62 46 62 H26 C20 62 14 60 14 54 Z M10 36 H62 M14 42 H8 M58 42 H64"/><path data-rough stroke="var(--my-text-2)" data-sw="1.3" d="M28 28 C 22 22, 34 18, 28 10 M44 28 C 38 22, 50 18, 44 10"/></svg>
+      <p>Prep is guessed, so you either waste biryani or run out by 9&nbsp;pm.</p>
+    </div>
+    <div class="leak">
+      <svg class="doodle" viewBox="0 0 72 72" aria-hidden="true"><rect data-rough x="18" y="8" width="38" height="54" stroke="var(--my-text)" data-sw="1.5"/><path data-rough stroke="var(--my-text)" data-sw="1.4" d="M12 18 H22 M12 28 H22 M12 38 H22 M12 48 H22 M12 58 H22"/><path data-rough stroke="var(--my-text-2)" data-sw="1.2" d="M28 22 H48 M28 32 H48 M28 42 H40"/></svg>
+      <p>Credit (udhaar) lives in a notebook and someone's memory.</p>
+    </div>
+    <div class="leak">
+      <svg class="doodle" viewBox="0 0 72 72" aria-hidden="true"><path data-rough stroke="var(--my-text)" data-sw="1.5" data-fill="var(--my-spore-400)" data-fs="hachure" data-gap="4" d="M36 8 L43 28 L64 28 L47 40 L54 60 L36 48 L18 60 L25 40 L8 28 L29 28 Z"/></svg>
+      <p>A one-star review hides the actual reason a refund happened.</p>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <p class="small">A five-outlet kitchen, four in Hyderabad and one in Dubai. Synthetic, but painfully familiar.</p>
+</section>
+
+<!-- 3 · IDEA -->
+<section class="slide" data-deck="d b c">
+  <p class="eb">The idea</p>
+  <h2>Hire one AI. <span class="hl">It grows the team.</span></h2>
+  <div class="shapes3">
+    <div>
+      <svg class="doodle" viewBox="0 0 400 190" data-boil aria-hidden="true">
+        <path data-rough stroke="var(--my-text)" data-sw="2" d="M96 95 C 150 95, 190 95, 230 95 M230 95 C 270 95, 285 45, 330 45 M230 95 C 270 95, 285 145, 330 145"/>
+        <circle data-rough cx="62" cy="95" r="32" stroke="var(--my-text)" data-fill="var(--my-spore-400)" data-fs="hachure" data-gap="4"/>
+        <circle data-rough cx="230" cy="95" r="12" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+        <circle data-rough cx="340" cy="45" r="19" stroke="var(--my-text)" data-fill="var(--my-spore-400)" data-fs="solid"/>
+        <circle data-rough cx="340" cy="145" r="19" stroke="var(--my-text)" data-fill="var(--my-spore-400)" data-fs="solid"/>
+      </svg>
+      <h3>Split</h3>
+      <p>One cell gets swamped, so it splits in two.</p>
+      <span class="note joke red sm" style="transform:rotate(-2deg)">mitosis, but for procurement</span>
+    </div>
+    <div>
+      <svg class="doodle" viewBox="0 0 400 190" data-boil aria-hidden="true">
+        <path data-rough stroke="var(--my-text)" data-sw="2" d="M96 98 C 150 98, 190 98, 220 98"/>
+        <path data-rough stroke="var(--my-text)" data-sw="2" data-dash="5,9" d="M244 98 C 270 98, 285 100, 306 100"/>
+        <path data-rough stroke="var(--my-redline)" data-sw="2.6" data-dash="1,11" d="M232 24 C 224 70, 240 130, 230 176"/>
+        <circle data-rough cx="62" cy="98" r="32" stroke="var(--my-text)" data-fill="var(--my-spore-400)" data-fs="hachure" data-gap="4"/>
+        <circle data-rough cx="336" cy="100" r="18" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+        <circle data-rough cx="336" cy="100" r="32" stroke="var(--my-human)" data-sw="2.4" data-r="1.8"/>
+        <text x="30" y="160" class="m">IN</text><text x="312" y="160" class="m">UAE</text>
+      </svg>
+      <h3>Federate</h3>
+      <p>Data stays in its home partition.</p>
+      <span class="note joke red sm" style="transform:rotate(-2deg)">the fungus respects borders</span>
+    </div>
+    <div>
+      <svg class="doodle" viewBox="0 0 400 190" data-boil aria-hidden="true">
+        <path data-rough stroke="var(--my-text)" data-sw="2" d="M96 98 C 150 98, 220 96, 270 98"/>
+        <circle data-rough cx="62" cy="98" r="32" stroke="var(--my-text)" data-fill="var(--my-spore-400)" data-fs="hachure" data-gap="4"/>
+        <circle data-rough cx="304" cy="98" r="30" stroke="var(--my-text-3)" data-sw="2" data-dash="6,8"/>
+        <path data-rough stroke="var(--my-text-3)" data-sw="1.8" d="M338 56 H358 L338 76 H362 M368 24 H384 L368 40 H388"/>
+      </svg>
+      <h3>Hibernate</h3>
+      <p>Off-season cells go dormant, then wake with the season.</p>
+      <span class="note joke red sm" style="transform:rotate(-2deg)">no layoffs, just naps</span>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <p class="small">Every change shows on a live org chart with its reason. A split can be reverted.</p>
+</section>
+
+<!-- 4 · GLASS BOX -->
+<section class="slide" data-deck="d b c">
+  <p class="eb">Glass box</p>
+  <div class="split">
+    <div class="txt">
+      <h2 style="font-size:116px">It shows its working.</h2>
+      <div class="row" style="align-items:flex-end;gap:40px;margin-top:40px">
+        <p class="big">16</p>
+        <p class="bigcap">evidence items behind one ₹29.80 dispute (synthetic)</p>
+      </div>
+      <span class="note" style="margin-top:34px;transform:rotate(-2deg)">like a maths exam, but useful</span>
+    </div>
+    <div class="shotwrap" style="width:560px;height:629px">
+      <div class="shot" style="width:560px;height:629px"><img src="img/3min-03-evidence-trace.png" alt="Evidence trace for one payout dispute" style="width:204.8%;left:-104.8%"></div>
+      <svg class="over doodle" viewBox="0 0 560 629" aria-hidden="true">
+        <ellipse data-rough data-draw="0" cx="96" cy="126" rx="108" ry="76" stroke="var(--my-redline)" data-sw="3" data-r="2"/>
+        <rect data-rough x="4" y="372" width="552" height="222" stroke="var(--my-memory)" data-sw="3" data-r="2"/>
+        <path data-rough stroke="var(--my-redline)" data-sw="2.6" d="M-120 150 C -80 150, -40 140, -14 132 M-30 120 L -12 132 L -32 146"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · CONTROL -->
+<section class="slide" data-deck="d b">
+  <p class="eb">Control</p>
+  <h2>You hand over trust one job at a time.</h2>
+  <div class="split" style="align-items:flex-start;margin-top:30px">
+    <div class="dials" id="dials"></div>
+    <div class="txt" style="padding-top:34px">
+      <span class="note red joke-keep" style="font-size:46px;transform:rotate(-3deg)">never chases your auntie.<br>hard-coded.</span>
+    </div>
+  </div>
+  <p class="small">Say no twice and the dial drops a level. Only you turn it up.</p>
+</section>
+
+<!-- 6 · SPLIT PROOF -->
+<section class="slide" data-deck="d b">
+  <p class="eb">Split proof</p>
+  <div class="split">
+    <div class="txt">
+      <h2 style="font-size:116px">Swamped?<br><span class="hl">Split.</span></h2>
+      <div class="nums" style="margin-top:30px"><span class="n from">38%</span>
+        <svg class="doodle" viewBox="0 0 200 100" aria-hidden="true" data-boil><path data-rough data-draw="200" stroke="var(--my-text)" data-sw="3" data-r="1.5" d="M10 62 C 50 20, 120 20, 176 50 M150 30 L180 52 L148 68"/></svg>
+        <span class="n">0</span></div>
+      <p class="bigcap" style="max-width:720px">owner overrides on meat offers, before → after the split (synthetic)</p>
+    </div>
+    <div class="shotwrap" style="width:600px;height:643px">
+      <div class="shot" style="width:600px;height:643px"><img src="img/3min-08-split-reason.png" alt="Why the procurement cell split" style="width:192.7%;left:-92.8%"></div>
+      <svg class="over doodle" viewBox="0 0 600 643" aria-hidden="true">
+        <rect data-rough x="6" y="199" width="588" height="135" stroke="var(--my-redline)" data-sw="3" data-r="2"/>
+        <path data-rough stroke="var(--my-redline)" data-sw="2.6" d="M-130 470 C -90 440, -40 360, -10 300 M-8 316 L -8 298 L -26 304"/>
+      </svg>
+    </div>
+  </div>
+  <p class="small">Rule split.v1 checked its conditions first. Gain-to-cost 2.5.</p>
+</section>
+
+<!-- 7 · RESIDENCY (Dubai only) -->
+<section class="slide" data-deck="d">
+  <p class="eb">Residency</p>
+  <h2>The fungus respects borders.</h2>
+  <div class="split">
+    <svg class="doodle" viewBox="0 0 1000 520" style="width:1000px;flex:none" data-boil aria-hidden="true">
+      <ellipse data-rough cx="210" cy="300" rx="190" ry="190" stroke="var(--my-text)" data-sw="2.4" data-r="2" data-fill="var(--my-spore-400)" data-fs="hachure" data-gap="9"/>
+      <ellipse data-rough cx="660" cy="320" rx="150" ry="150" stroke="var(--my-text)" data-sw="2.4" data-r="2" data-fill="var(--my-spore-400)" data-fs="hachure" data-gap="9"/>
+      <ellipse data-rough cx="440" cy="50" rx="330" ry="34" stroke="var(--my-memory)" data-sw="2.2" data-dash="5,9"/>
+      <path data-rough stroke="var(--my-redline)" data-sw="3" data-dash="2,12" d="M425 110 C 438 200, 412 380, 430 500"/>
+      <circle data-rough cx="150" cy="260" r="12" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+      <circle data-rough cx="260" cy="330" r="12" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+      <circle data-rough cx="640" cy="300" r="12" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+      <circle data-rough cx="700" cy="370" r="12" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+      <circle data-rough cx="640" cy="300" r="28" stroke="var(--my-human)" data-sw="2.6" data-r="1.8"/>
+      <text x="210" y="160" text-anchor="middle" font-size="26" class="m">INDIA</text><text x="660" y="210" text-anchor="middle" font-size="26" class="m">UAE</text><text x="790" y="58" font-size="22" class="m mem">GLOBAL</text><text x="425" y="525" text-anchor="middle" font-size="22" class="m red">THE BORDER</text>
+    </svg>
+    <div class="txt">
+      <p class="sub" style="margin-top:0">Dubai gets its own prep forecaster; the compliance cell was there from day one.</p>
+      <p class="small" style="margin-top:50px">Designed for data-residency rules like the UAE PDPL; we don't claim certification.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · SHARED MEMORY -->
+<section class="slide" data-deck="d b c">
+  <p class="eb">Shared memory</p>
+  <h2>Gossip finds <span class="hl">short payouts</span>.</h2>
+  <div class="nums" style="margin-top:50px">
+    <span class="n from">115<span class="of">/139</span></span>
+    <svg class="doodle" viewBox="0 0 200 100" aria-hidden="true" data-boil><path data-rough data-draw="200" stroke="var(--my-text)" data-sw="3" data-r="1.5" d="M10 62 C 50 20, 120 20, 176 50 M150 30 L180 52 L148 68"/></svg>
+    <span class="n">139<span class="of">/139</span></span>
+  </div>
+  <p class="sub" style="margin-top:34px">12 synthetic weeks, data built so sharing matters.</p>
+  <div class="spacer"></div>
+  <p class="small">Demo week: +0.17% estimated tokens to share memory.</p>
+</section>
+
+<!-- 9 · WHO READ WHOSE MEMORY (ContextCon only) -->
+<section class="slide" data-deck="c">
+  <p class="eb">Shared memory, audited</p>
+  <h2>Every read is a receipt.</h2>
+  <div class="row" style="margin-top:60px;gap:110px;align-items:flex-end">
+    <div><p class="big" style="font-size:240px">30</p><p class="bigcap" style="max-width:420px">cross-cell reads, each logged</p></div>
+    <div><p class="big" style="font-size:200px"><span style="color:var(--my-text-3)">10</span>→14<span style="font-size:80px;color:var(--my-text-3)">/14</span></p><p class="bigcap" style="max-width:520px">payout reconciler recall</p></div>
+    <div><p class="big" style="font-size:96px;line-height:1">52,064 → 52,155</p><p class="bigcap" style="max-width:620px">tokens, estimated</p></div>
+  </div>
+  <div class="spacer"></div>
+  <p class="small">Same results on SQLite and on Meko search plus our sidecar. 28 ratings refund causes read by the payout cell, 2 council citations of the payout report.</p>
+</section>
+
+<!-- 10 · ARCHITECTURE -->
+<section class="slide" data-deck="d b c">
+  <p class="eb">Architecture</p>
+  <h2 style="font-size:88px">One organism, many cells.</h2>
+  <svg class="doodle arch" viewBox="0 0 1660 640" aria-hidden="true">
+    <!-- bus + orchestrator -->
+    <rect data-rough x="10" y="250" width="150" height="90" stroke="var(--my-text)" data-sw="2"/>
+    <text x="85" y="302" text-anchor="middle" font-size="22">EventBus</text>
+    <rect data-rough x="250" y="240" width="190" height="110" stroke="var(--my-text)" data-sw="2.4" data-fill="var(--my-spore-400)" data-fs="hachure" data-gap="7"/>
+    <text x="345" y="302" text-anchor="middle" font-size="24" style="fill:var(--my-text)">Orchestrator</text>
+    <path data-rough stroke="var(--my-text)" data-sw="2" d="M162 295 L246 295 M232 284 L247 295 L232 306"/>
+    <text x="92" y="236" font-size="26" class="h hand" transform="rotate(-3 92 236)">events</text>
+    <!-- cells -->
+    <g>
+      <circle data-rough cx="640" cy="80" r="26" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+      <circle data-rough cx="640" cy="170" r="26" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+      <circle data-rough cx="640" cy="260" r="26" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+      <circle data-rough cx="640" cy="350" r="26" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+      <circle data-rough cx="640" cy="440" r="26" stroke="var(--my-text)" data-fill="var(--my-spore-400)" data-fs="solid"/>
+    </g>
+    <text x="684" y="88" font-size="22">Payout Reconciler</text><text x="684" y="178" font-size="22">Procurement</text><text x="684" y="268" font-size="22">Prep</text><text x="684" y="358" font-size="22">Ratings Sleuth</text><text x="684" y="448" font-size="22">Compliance</text>
+    <path data-rough stroke="var(--my-text)" data-sw="1.8" d="M442 270 C 510 230, 560 130, 610 90 M442 290 C 520 250, 560 190, 610 170 M442 295 L 608 262 M442 320 C 520 330, 560 345, 610 350 M442 335 C 510 380, 560 420, 612 438"/>
+    <text x="236" y="410" font-size="26" class="h hand" transform="rotate(-3 236 410)">grows, splits, naps</text>
+    <!-- PolicyGuard -->
+    <path data-rough stroke="var(--my-redline)" data-sw="4" d="M1000 40 L1000 500"/>
+    <text x="1000" y="548" text-anchor="middle" font-size="24" class="red">PolicyGuard</text>
+    <path data-rough stroke="var(--my-text)" data-sw="1.8" d="M946 80 L 992 80 M980 71 L993 80 L980 89"/><path data-rough stroke="var(--my-text)" data-sw="1.8" d="M946 170 L 992 170 M980 161 L993 170 L980 179"/><path data-rough stroke="var(--my-text)" data-sw="1.8" d="M946 260 L 992 260 M980 251 L993 260 L980 269"/><path data-rough stroke="var(--my-text)" data-sw="1.8" d="M946 350 L 992 350 M980 341 L993 350 L980 359"/><path data-rough stroke="var(--my-text)" data-sw="1.8" d="M946 440 L 992 440 M980 431 L993 440 L980 449"/><text x="850" y="500" font-size="26" class="h hand" transform="rotate(-3 850 500)">propose</text>
+    <!-- ledger + owner -->
+    <rect data-rough x="1100" y="130" width="230" height="100" stroke="var(--my-text)" data-sw="2"/>
+    <text x="1215" y="188" text-anchor="middle" font-size="22">Decision ledger</text>
+    <path data-rough stroke="var(--my-text)" data-sw="1.8" d="M1004 170 L1092 170 M1080 160 L1093 170 L1080 180"/>
+    <text x="1020" y="154" font-size="26" class="h hand human" transform="rotate(-3 1020 154)">allow</text>
+    <rect data-rough x="1100" y="310" width="230" height="100" stroke="var(--my-human)" data-sw="2.4" data-fill="var(--my-saffron-400)" data-fs="hachure" data-gap="8"/>
+    <text x="1215" y="368" text-anchor="middle" font-size="22" style="fill:var(--my-text)">Owner approves</text>
+    <path data-rough stroke="var(--my-human)" data-sw="1.8" d="M1004 360 L1092 360 M1080 350 L1093 360 L1080 370"/>
+    <text x="1024" y="338" font-size="26" class="h hand human" transform="rotate(-3 1024 338)">hold</text>
+    <!-- hivemind -->
+    <rect data-rough x="560" y="570" width="700" height="62" stroke="var(--my-memory)" data-sw="2.4"/>
+    <path data-rough stroke="var(--my-memory)" data-sw="1.8" d="M793 572 L793 630 M1027 572 L1027 630"/>
+    <text x="676" y="610" text-anchor="middle" font-size="22" class="mem">IN</text><text x="910" y="610" text-anchor="middle" font-size="22" class="mem">UAE</text><text x="1144" y="610" text-anchor="middle" font-size="22" class="mem">GLOBAL</text>
+    <text x="410" y="610" font-size="22" class="mem">Hivemind</text>
+    <path data-rough stroke="var(--my-memory)" data-sw="2" data-dash="3,8" d="M640 566 C 646 540, 636 500, 640 474"/><text x="664" y="530" font-size="26" class="h hand mem" transform="rotate(-3 664 530)">gossip</text>
+    <!-- bench -->
+    <rect data-rough x="1420" y="60" width="230" height="88" stroke="var(--my-text-3)" data-sw="2" data-dash="6,8"/>
+    <text x="1535" y="98" text-anchor="middle" font-size="22">World Engine</text><text x="1535" y="126" text-anchor="middle" font-size="18" class="m">SHADOW MODE</text>
+    <rect data-rough x="1420" y="250" width="230" height="88" stroke="var(--my-text)" data-sw="2"/>
+    <text x="1535" y="288" text-anchor="middle" font-size="22">Router</text><text x="1535" y="318" text-anchor="middle" font-size="26" class="h hand">picks the model</text>
+    <rect data-rough x="1420" y="440" width="230" height="88" stroke="var(--my-text-3)" data-sw="2" data-dash="6,8"/>
+    <text x="1535" y="478" text-anchor="middle" font-size="22">Referee</text><text x="1535" y="506" text-anchor="middle" font-size="16" class="m" style="font-size:16px;letter-spacing:.04em">NOT IN THE LOOP YET</text>
+    <path data-rough stroke="var(--my-text-3)" data-sw="1.8" data-dash="3,8" d="M1418 100 C 1390 100, 1360 120, 1334 150 M1348 138 L1332 152 L1352 156"/><text x="1380" y="40" font-size="26" class="h hand" transform="rotate(-2 1380 40)">forecasts, quietly</text>
+    
+  </svg>
+</section>
+
+<!-- 11 · HONEST LIMITS -->
+<section class="slide" data-deck="d c">
+  <p class="eb">Honest limits</p>
+  <h2>Our crystal ball is on <span class="hl">probation</span>.</h2>
+  <div class="split">
+    <svg class="doodle" viewBox="0 0 900 340" style="width:900px;flex:none" data-boil role="img" aria-label="56% against a 60% bar">
+      <path data-rough stroke="var(--my-text)" data-sw="2.4" d="M30 200 L860 200"/>
+      <path data-rough stroke="var(--my-text)" data-sw="2" data-fill="var(--my-spore-400)" data-fs="hachure" data-gap="7" d="M30 166 L590 166 L590 234 L30 234 Z"/>
+      <path data-rough stroke="var(--my-redline)" data-sw="4" d="M640 130 L640 270"/>
+      <text x="30" y="90" font-size="110" style="font-family:var(--my-font-display);fill:var(--my-text)">56%</text>
+      <text x="540" y="116" font-size="24" class="red">60% TO GET THE KEYS</text>
+      <text x="540" y="300" font-size="22" class="m">56% TODAY</text>
+    </svg>
+    <div class="txt">
+      <p class="sub" style="margin-top:0">68 held-out outlet-days (14 days × 5 outlets), against a simple seasonal baseline, not an AI model.</p>
+      <p class="small" style="margin-top:44px">AI text calls are stubbed, disputes go to a simulated outbox, mandi prices are assumed.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 12 · BUSINESS (Dubai only) -->
+<section class="slide" data-deck="d">
+  <p class="eb">Business</p>
+  <h2>Pay for the cells you use.</h2>
+  <div class="split">
+    <svg class="doodle" viewBox="0 0 900 300" style="width:900px;flex:none" data-boil aria-hidden="true">
+      <path data-rough stroke="var(--my-text)" data-sw="2" d="M130 150 H770"/>
+      <circle data-rough cx="90" cy="150" r="40" stroke="var(--my-text)" data-fill="var(--my-spore-400)" data-fs="hachure" data-gap="6"/>
+      <circle data-rough cx="290" cy="150" r="26" stroke="var(--my-text)" data-fill="var(--my-spore-400)" data-fs="solid"/>
+      <circle data-rough cx="470" cy="150" r="26" stroke="var(--my-text)" data-fill="var(--my-spore-400)" data-fs="solid"/>
+      <circle data-rough cx="650" cy="150" r="26" stroke="var(--my-text-3)" data-sw="2" data-dash="6,8"/>
+      <circle data-rough cx="820" cy="150" r="26" stroke="var(--my-text-3)" data-sw="2" data-dash="6,8"/>
+      <text x="250" y="230" class="m">ACTIVE</text><text x="610" y="230" class="m">HIBERNATING</text>
+    </svg>
+    <div class="txt">
+      <p class="sub" style="margin-top:0">Each cell is a line item. A hibernating cell costs nothing. Pricing is to be tested in pilots.</p>
+      <span class="note joke" style="margin-top:36px;transform:rotate(-2deg)">naps are free</span>
+    </div>
+  </div>
+</section>
+
+<!-- 13 · NEXT + TEAM (BuildWithBold only) -->
+<section class="slide" data-deck="b">
+  <p class="eb">What's next</p>
+  <h2>What grows next.</h2>
+  <div class="split">
+    <ul class="list">
+      <li><i>01</i>Live model calls</li>
+      <li><i>02</i>The Referee in the loop</li>
+      <li><i>03</i>One real business's export</li>
+    </ul>
+    <div class="slot">[TEAM] photo + names go here</div>
+  </div>
+  <p class="small">Working prototype, two synthetic businesses, 245 tests passing.</p>
+</section>
+
+<!-- 14 · CLOSE -->
+<section class="slide close" data-deck="d b c">
+  <img class="wm" src="../logo/wordmark-light.svg" alt="mycelium">
+  <p class="sub" style="margin-top:50px">It doesn't replace your staff with one big bot. It grows the team your business needs, shows its working, and gives control back when you say no.</p>
+  <p class="endline"><span class="hl">It grows on you.</span></p>
+  <div class="spacer"></div>
+  <span class="badge" style="align-self:flex-start">Synthetic data</span>
+</section>
+
+<script src="../sketch/rough.js"></script>
+<script src="../sketch/sketch.js" data-manual></script>
+<script>
+const EVENTS = { d: "Create AI Agents · Dubai · Business category", b: "BuildWithBold · Round 1", c: "ContextCon · shared memory" };
+const deck = q.get("deck") || "d";
+const slides = [...document.querySelectorAll(".slide")];
+for (const s of slides) if (!s.dataset.deck.split(" ").includes(deck)) s.hidden = true;
+const shown = slides.filter((s) => !s.hidden);
+shown.forEach((s, i) => {
+  if (i > 0 && i < shown.length - 1) {
+    const f = document.createElement("div");
+    f.className = "foot";
+    f.innerHTML = `<img src="../logo/lockup-light.svg" alt="mycelium"><span>Synthetic data · ${String(i + 1).padStart(2, "0")} / ${shown.length}</span>`;
+    s.appendChild(f);
+  }
+});
+document.querySelectorAll("[data-event]").forEach((e) => (e.textContent = EVENTS[deck]));
+
+// Hand-drawn autonomy sliders (code truth: seeded dials in backend/mycelium/seed/company.json)
+const DIALS = [["payout.reconcile", 2, "auto"], ["payout.raise_dispute", 1, "human"], ["prep.set_quantities", 0, "human"], ["procurement.counter_offer", 0, "human"], ["udhaar.send_reminder · family", -1, "red"]];
+const X = [48, 180, 312], NAMES = ["suggest", "approve", "auto"];
+document.getElementById("dials").innerHTML = DIALS.map(([cap, lvl, kind]) => {
+  const colour = kind === "auto" ? "var(--my-spore-400)" : "var(--my-saffron-400)";
+  const body = lvl < 0 ? `
+    <path data-rough stroke="var(--my-redline)" data-sw="1.8" data-dash="6,7" d="M24 26 C 120 22, 240 30, 336 25"/>
+    <circle data-rough cx="48" cy="26" r="12" stroke="var(--my-redline)" data-sw="1.8" data-fill="var(--my-redline)" data-fs="hachure" data-gap="3"/>
+    <path data-rough stroke="var(--my-redline)" data-sw="2.6" data-r="2.2" d="M296 12 L328 42 M328 12 L296 42"/>
+    <text x="180" y="62" text-anchor="middle" class="m red on">human only</text>` : `
+    <path data-rough stroke="var(--my-text)" data-sw="1.7" d="M24 26 C 120 22, 240 30, 336 25"/>
+    ${X.map((x) => `<path data-rough stroke="var(--my-text-2)" data-sw="1.3" d="M${x} 16 L${x} 36"/>`).join("")}
+    <circle data-rough cx="${X[lvl]}" cy="26" r="12" stroke="var(--my-text)" data-sw="1.8" data-fill="${colour}" data-fs="${kind === "auto" ? "solid" : "hachure"}" data-gap="3"/>
+    ${NAMES.map((n, i) => `<text x="${X[i]}" y="62" text-anchor="middle" class="m ${i === lvl ? "on" : ""}" ${i === lvl ? 'style="fill:var(--my-text);font-weight:600"' : ""}>${n}</text>`).join("")}`;
+  return `<div class="dial-row"><span class="cap">${cap}</span><svg class="doodle" viewBox="0 0 360 70" aria-hidden="true" style="font-size:12px">${body}</svg></div>`;
+}).join("");
+
+document.fonts.ready.then(() => { sketchify(); document.documentElement.classList.add("ready"); });
+</script>
+</body>
+</html>

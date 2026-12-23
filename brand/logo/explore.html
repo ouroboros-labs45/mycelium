@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="../tokens/fonts.css"><link rel="stylesheet" href="../tokens/tokens.css">
+<style>
+body{margin:0;background:var(--my-bg);color:var(--my-text);font-family:var(--my-font-sans);padding:48px;display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+.c{border:1px solid var(--my-line);border-radius:16px;padding:32px;display:flex;flex-direction:column;align-items:center;gap:24px}
+.c.l{background:var(--my-bone-50);color:#151713}
+svg{width:200px;height:200px}
+.s svg{width:40px;height:40px}
+.lab{font-family:var(--my-font-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.6}
+.wm{font-family:var(--my-font-display);font-size:64px;letter-spacing:-.02em;display:flex;align-items:center;gap:14px}
+</style></head><body>
+<!-- A: first split -->
+<div class="c"><div class="lab">A · first split</div>
+<svg viewBox="0 0 48 48"><path d="M17 30 C 22 20, 28 18, 33 15" stroke="var(--my-text)" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="16" cy="31" r="8" fill="var(--my-accent)"/><circle cx="34" cy="14.5" r="4.5" fill="var(--my-text)"/></svg>
+<div class="s"><svg viewBox="0 0 48 48"><path d="M17 30 C 22 20, 28 18, 33 15" stroke="var(--my-text)" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="16" cy="31" r="9" fill="var(--my-accent)"/><circle cx="34" cy="14.5" r="5.5" fill="var(--my-text)"/></svg></div>
+</div>
+<!-- B: hyphae network -->
+<div class="c"><div class="lab">B · hyphae</div>
+<svg viewBox="0 0 48 48" fill="none" stroke="var(--my-text)" stroke-width="2" stroke-linecap="round">
+<path d="M15 33 C 20 24, 27 17, 36 12"/><path d="M15 33 C 24 33, 32 35, 39 38"/><path d="M24 22.5 C 22 17, 21 13, 20 9"/>
+<circle cx="36.5" cy="11.5" r="3.4" fill="var(--my-text)" stroke="none"/><circle cx="39.5" cy="38.5" r="2.8" fill="var(--my-text)" stroke="none"/><circle cx="20" cy="8.5" r="2.2" fill="var(--my-text)" stroke="none"/>
+<circle cx="14" cy="34" r="7" fill="var(--my-accent)" stroke="none"/></svg>
+<div class="s"><svg viewBox="0 0 48 48" fill="none" stroke="var(--my-text)" stroke-width="3" stroke-linecap="round"><path d="M15 33 C 20 24, 27 17, 36 12"/><path d="M15 33 C 24 33, 32 35, 39 38"/><circle cx="36.5" cy="11.5" r="4.5" fill="var(--my-text)" stroke="none"/><circle cx="39.5" cy="38.5" r="4" fill="var(--my-text)" stroke="none"/><circle cx="14" cy="34" r="9" fill="var(--my-accent)" stroke="none"/></svg></div>
+</div>
+<!-- C: m of roots -->
+<div class="c"><div class="lab">C · the m that roots</div>
+<svg viewBox="0 0 48 48" fill="none" stroke="var(--my-text)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M9 36 V 22 C 9 15, 23 15, 23 22 V 36 M23 22 C 23 15, 37 15, 37 22 V 36"/>
+<circle cx="9" cy="37" r="3" fill="var(--my-text)" stroke="none"/><circle cx="23" cy="37" r="3" fill="var(--my-text)" stroke="none"/><circle cx="37" cy="37" r="4.6" fill="var(--my-accent)" stroke="none"/></svg>
+<div class="s"><svg viewBox="0 0 48 48" fill="none" stroke="var(--my-text)" stroke-width="4" stroke-linecap="round"><path d="M9 36 V 22 C 9 14, 23 14, 23 22 V 36 M23 22 C 23 14, 37 14, 37 22 V 36"/><circle cx="37" cy="37" r="6" fill="var(--my-accent)" stroke="none"/></svg></div>
+</div>
+<div class="c" style="grid-column:span 3"><div class="lab">wordmark · the tittle is the cell</div>
+<div class="wm">mycel<span style="position:relative">ı<span style="position:absolute;left:50%;top:.17em;width:.16em;height:.16em;margin-left:-.08em;border-radius:50%;background:var(--my-accent);box-shadow:0 0 18px var(--my-spore-glow)"></span></span>um</div>
+</div>
+<div class="c l" style="grid-column:span 3;--my-text:#151713;--my-accent:#7FA61C"><div class="wm" style="color:#151713">mycel<span style="position:relative">ı<span style="position:absolute;left:50%;top:.17em;width:.16em;height:.16em;margin-left:-.08em;border-radius:50%;background:var(--my-accent)"></span></span>um</div></div>
+</body></html>
