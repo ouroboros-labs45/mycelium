@@ -249,11 +249,12 @@ export function Timeline({
 
           <details className="tl-details">
             <summary className="tl-summary">
-              <span>All events · {rows.length}</span>
-              <div onClick={(e) => e.stopPropagation()}>
-                <Tabs items={GROUP_ITEMS} value={group} onChange={setGroup} label="Filter event list" />
-              </div>
+              <span>All events · {events.length}</span>
+              <span className="sub">Expand event log</span>
             </summary>
+            <div className="tl-list-bar">
+              <Tabs items={GROUP_ITEMS} value={group} onChange={setGroup} label="Filter event list" />
+            </div>
             <div className="tl-list-wrap">
               {rows.length === 0 ? (
                 <Empty>No {group} events.</Empty>

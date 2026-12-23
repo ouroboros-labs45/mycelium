@@ -2,20 +2,64 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import type { OrgData, WhatIfResult } from "./types";
 import { fmtDelta, fmtInr, fmtNum, fmtPct, humanize } from "./format";
-import { Card, Chip, Empty } from "./ui";
+import { Card, Empty, Tag } from "./ui";
 import { DriverChips } from "./ForecastCard";
 
 export const WHATIF_DAY = "2026-12-23";
 const ITEMS = ["chicken_dum", "mutton_dum", "veg_biryani", "double_ka_meetha", "mirchi_ka_salan"] as const;
 type DecisionType = "price.change" | "prep.quantity";
 
-/** A before → after tile with a coloured delta (green = good for the business, red = bad). */
-function Delta({ label, delta, unit = "", money = false, sub, big }: { label: string; delta: number | undefined; unit?: string; money?: boolean; sub?: string; big?: boolean }) {
+function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <div className="seg" role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          className={`seg-opt ${value === o.value ? "on" : ""}`}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Delta({
+  label,
+  delta,
+  unit = "",
+  money = false,
+  sub,
+}: {
+  label: string;
+  delta: number | undefined;
+  unit?: string;
+  money?: boolean;
+  sub?: string;
+}) {
   const tone = delta == null || Math.abs(delta) < 0.005 ? "" : delta > 0 ? "good" : "bad";
   return (
-    <div className={`delta ${big ? "big" : ""}`}>
+    <div className="delta">
       <dt>{label}</dt>
-      <dd className={tone}>{money ? `${delta != null && delta < 0 ? "−" : delta != null && delta > 0 ? "+" : ""}${fmtInr(delta == null ? null : Math.abs(delta))}` : `${fmtDelta(delta, 1)}${unit}`}</dd>
+      <dd className={tone}>
+        {money
+          ? `${delta != null && delta < 0 ? "−" : delta != null && delta > 0 ? "+" : ""}${fmtInr(delta == null ? null : Math.abs(delta))}`
+          : `${fmtDelta(delta, 1)}${unit}`}
+      </dd>
       {sub && <div className="sub">{sub}</div>}
     </div>
   );
@@ -25,15 +69,41 @@ function PriceResult({ o }: { o: Record<string, number> }) {
   return (
     <>
       <div className="whatif-prices">
-        <span>{fmtInr(o.baseline_price_inr)}</span><i className="arrow">→</i><b>{fmtInr(o.price_inr)}</b>
-        <span className="dim">{fmtDelta(o.price_delta_pct, 0)}%</span>
+        <span>{fmtInr(o.baseline_price_inr)}</span>
+        <i className="arrow">→</i>
+        <b>{fmtInr(o.price_inr)}</b>
+        <span className="dim mono-sm">{fmtDelta(o.price_delta_pct, 0)}%</span>
       </div>
       <dl className="deltas">
-        <Delta label="Portions (p50)" delta={o.portions_delta_p50} sub={`${fmtNum(o.baseline_portions_p50)} → ${fmtNum(o.portions_p50)} · p10–p90 ${Math.round(o.portions_p10)}–${Math.round(o.portions_p90)}`} />
-        <Delta label="Revenue" delta={o.revenue_delta_inr_p50} money sub={`${fmtInr(o.baseline_revenue_inr_p50)} → ${fmtInr(o.revenue_inr_p50)}`} />
-        <Delta label="Margin, this item" delta={o.gross_margin_delta_inr_p50} money sub={`${fmtInr(o.baseline_margin_per_portion_inr)} → ${fmtInr(o.margin_per_portion_inr)} per portion`} />
-        <Delta label="Margin, other biryanis" delta={o.other_items_margin_delta_inr_p50} money sub={`${fmtDelta(o.other_items_portions_delta_p50, 1)} portions (cannibalisation)`} />
-        <Delta label="Net gross margin" delta={o.net_gross_margin_delta_inr_p50} money big sub="this item + others, per day" />
+        <Delta
+          label="Portions (p50)"
+          delta={o.portions_delta_p50}
+          sub={`${fmtNum(o.baseline_portions_p50)} → ${fmtNum(o.portions_p50)} · p10–p90 ${Math.round(o.portions_p10)}–${Math.round(o.portions_p90)}`}
+        />
+        <Delta
+          label="Revenue"
+          delta={o.revenue_delta_inr_p50}
+          money
+          sub={`${fmtInr(o.baseline_revenue_inr_p50)} → ${fmtInr(o.revenue_inr_p50)}`}
+        />
+        <Delta
+          label="Margin, this item"
+          delta={o.gross_margin_delta_inr_p50}
+          money
+          sub={`${fmtInr(o.baseline_margin_per_portion_inr)} → ${fmtInr(o.margin_per_portion_inr)} per portion`}
+        />
+        <Delta
+          label="Margin, other biryanis"
+          delta={o.other_items_margin_delta_inr_p50}
+          money
+          sub={`${fmtDelta(o.other_items_portions_delta_p50, 1)} portions (cannibalisation)`}
+        />
+        <Delta
+          label="Net gross margin"
+          delta={o.net_gross_margin_delta_inr_p50}
+          money
+          sub="this item + others, per day"
+        />
       </dl>
     </>
   );
@@ -47,6 +117,7 @@ function PrepResult({ o }: { o: Record<string, number> }) {
     <>
       <div className="range">
         <div className="range-track">
+          <div className="range-rail" />
           <div className="range-band" style={{ left: at(o.portions_p10), width: `calc(${at(o.portions_p90)} - ${at(o.portions_p10)})` }} />
           <div className="range-p50" style={{ left: at(o.portions_p50) }} />
           {prep != null && <div className="range-prep" style={{ left: at(prep) }} />}
@@ -69,7 +140,6 @@ function PrepResult({ o }: { o: Record<string, number> }) {
 }
 
 export function WhatIfCard({ org }: { org?: OrgData }) {
-  // Hyderabad outlets only: the World Engine's price elasticities and drivers are modelled for Hyderabad.
   const outlets = useMemo(
     () => (org?.partitions ?? []).filter((p) => p.kind === "branch" && p.id.startsWith("branch:hyd-")).map((p) => p.id.slice("branch:".length)),
     [org],
@@ -100,7 +170,6 @@ export function WhatIfCard({ org }: { org?: OrgData }) {
     finally { if (my === seq.current) setBusy(false); }
   }, [used, dtype, item, delta, promo, prepPortions]);
 
-  // simulate on first load and re-simulate (debounced) whenever a knob moves: the engine answers in ~20ms
   useEffect(() => {
     if (!used) return;
     const t = setTimeout(() => void run(), 250);
@@ -110,44 +179,70 @@ export function WhatIfCard({ org }: { org?: OrgData }) {
   const o = res?.prediction.outcomes;
   const pct = res ? Math.round(Math.max(0, Math.min(1, res.prediction.confidence)) * 100) : 0;
   const stale = res && (res.prediction.outcomes.price_delta_pct != null) !== (dtype === "price.change");
+
   return (
-    <Card title="What-if" className="whatif"
-      right={<Chip tone="teal" title="POST /api/whatif runs the World Engine only. No ledger row, memory, event or cost is written.">simulation · writes nothing</Chip>}>
-      <p className="sub whatif-lead">Try a change on the World Engine and see the modelled result for <b>{WHATIF_DAY}</b>. Nothing is saved, proposed or sent.</p>
+    <Card
+      title="What-if"
+      sub={`World Engine simulation for ${WHATIF_DAY}`}
+      className="whatif"
+      right={<Tag title="POST /api/whatif runs the World Engine only. No ledger row, memory, event or cost is written.">SIMULATION · WRITES NOTHING</Tag>}
+    >
+      <p className="sub whatif-lead">Try a change on the World Engine and see the modelled result. Nothing is saved, proposed or sent.</p>
 
       <div className="form">
-        <label className="field"><span className="lbl">Outlet</span>
+        <label className="field">
+          <span className="lbl">Outlet</span>
           <select value={used} onChange={(e) => setOutlet(e.target.value)} disabled={outlets.length === 0}>
             {outlets.length === 0 && <option value="">loading…</option>}
             {outlets.map((id) => <option key={id} value={id}>{id}</option>)}
           </select>
         </label>
-        <div className="field"><span className="lbl">Decision</span>
-          <div className="filters" role="radiogroup">
-            {(["price.change", "prep.quantity"] as const).map((d) => (
-              <button key={d} role="radio" aria-checked={dtype === d} className={`pill ${dtype === d ? "on" : ""}`} onClick={() => setDtype(d)}>{humanize(d)}</button>
-            ))}
-          </div>
+        <div className="field">
+          <span className="lbl">Decision</span>
+          <Segmented
+            label="Decision type"
+            value={dtype}
+            onChange={setDtype}
+            options={[
+              { value: "price.change", label: "Price change" },
+              { value: "prep.quantity", label: "Prep quantity" },
+            ]}
+          />
         </div>
         {dtype === "price.change" ? (
-          <>
-            <label className="field"><span className="lbl">Item</span>
-              <select value={item} onChange={(e) => setItem(e.target.value as (typeof ITEMS)[number])}>
-                {ITEMS.map((i) => <option key={i} value={i}>{humanize(i)}</option>)}
-              </select>
-            </label>
-            <label className="field wide"><span className="lbl">Price change <b className="slider-v">{delta > 0 ? "+" : delta < 0 ? "−" : ""}{Math.abs(delta)}%</b></span>
-              <input type="range" min={-30} max={30} step={1} value={delta} onChange={(e) => setDelta(Number(e.target.value))} aria-label="Price change percent" />
-              <span className="slider-ticks"><span>−30%</span><span>0</span><span>+30%</span></span>
-            </label>
-          </>
+          <label className="field">
+            <span className="lbl">Item</span>
+            <select value={item} onChange={(e) => setItem(e.target.value as (typeof ITEMS)[number])}>
+              {ITEMS.map((i) => <option key={i} value={i}>{humanize(i)}</option>)}
+            </select>
+          </label>
         ) : (
-          <label className="field"><span className="lbl">Prep portions <span className="dim">(optional)</span></span>
+          <label className="field">
+            <span className="lbl">Prep portions <span className="dim">(optional)</span></span>
             <input type="number" inputMode="numeric" min={0} placeholder="engine's choice" value={prepPortions} onChange={(e) => setPrepPortions(e.target.value)} />
           </label>
         )}
-        <label className="toggle"><input type="checkbox" checked={promo} onChange={(e) => setPromo(e.target.checked)} />
-          <span className="sw" aria-hidden /> <span>Competitor promo running</span></label>
+        <div className="field">
+          <span className="lbl">Competitor promo</span>
+          <Segmented
+            label="Competitor promo running"
+            value={promo ? "on" : "off"}
+            onChange={(v) => setPromo(v === "on")}
+            options={[
+              { value: "off", label: "Off" },
+              { value: "on", label: "On" },
+            ]}
+          />
+        </div>
+        {dtype === "price.change" && (
+          <label className="field wide">
+            <span className="lbl">
+              Price change <span className="slider-v">{delta > 0 ? "+" : delta < 0 ? "−" : ""}{Math.abs(delta)}%</span>
+            </span>
+            <input type="range" min={-30} max={30} step={1} value={delta} onChange={(e) => setDelta(Number(e.target.value))} aria-label="Price change percent" />
+            <span className="slider-ticks"><span>−30%</span><span>0</span><span>+30%</span></span>
+          </label>
+        )}
       </div>
 
       <div className={`whatif-out ${busy ? "busy" : ""}`} aria-live="polite">
@@ -161,11 +256,13 @@ export function WhatIfCard({ org }: { org?: OrgData }) {
             <DriverChips drivers={res.drivers} />
             {res.prediction.assumptions.length > 0 && (
               <>
-                <h3>Assumptions <span className="dim">· {res.prediction.assumptions.length}</span></h3>
+                <h3>Assumptions · {res.prediction.assumptions.length}</h3>
                 <ul className="reasons small">{res.prediction.assumptions.slice(0, 4).map((a, i) => <li key={i}>{a}</li>)}</ul>
                 {res.prediction.assumptions.length > 4 && (
-                  <details className="more"><summary>{res.prediction.assumptions.length - 4} more assumptions</summary>
-                    <ul className="reasons small">{res.prediction.assumptions.slice(4).map((a, i) => <li key={i}>{a}</li>)}</ul></details>
+                  <details className="more">
+                    <summary>{res.prediction.assumptions.length - 4} more assumptions</summary>
+                    <ul className="reasons small">{res.prediction.assumptions.slice(4).map((a, i) => <li key={i}>{a}</li>)}</ul>
+                  </details>
                 )}
               </>
             )}

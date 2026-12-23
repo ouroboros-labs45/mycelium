@@ -33,7 +33,7 @@ function subjectOf(d: DecisionRecord): string {
   if (typeof p.client === "string") return p.client;
   if (typeof p.outlet_id === "string") return p.outlet_id;
   if (typeof p.item === "string") return p.item;
-  return d.partition_id;
+  return d.partition_id.replace(/^branch:/, "");
 }
 
 export function Ledger({

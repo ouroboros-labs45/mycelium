@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "./api";
 import type { Cell, DecisionRecord, MemoryCard, MemoryReadEdge, MemoryReads, SharedClaim } from "./types";
-import { fmtInr, fmtNum, fmtPct, fmtTime, humanize, short } from "./format";
-import { Card, Chip, Empty, Skeleton } from "./ui";
+import { fmtClock, fmtInr, fmtNum, fmtPct, humanize, short } from "./format";
+import { Card, Chip, Dot, Empty, Skeleton } from "./ui";
 import { Evidence } from "./DetailPanel";
 
 interface GraphEdge {
@@ -26,7 +26,6 @@ interface GraphNode {
   crossReads: number;
 }
 
-/** Modal to inspect a cited memory item via /api/memory/{id}. */
 function MemoryModal({ id, partition, onClose }: { id: string; partition: string; onClose: () => void }) {
   const [m, setM] = useState<MemoryCard | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -45,9 +44,9 @@ function MemoryModal({ id, partition, onClose }: { id: string; partition: string
   return (
     <div className="modal-bg" onClick={onClose}>
       <div className="modal modal-wide" role="dialog" aria-modal="true" aria-label="Memory evidence" onClick={(e) => e.stopPropagation()}>
-        <div className="panel-h">
-          <h3>Evidence <code className="dim">{id}</code></h3>
-          <button className="btn btn-sm" onClick={onClose} aria-label="Close">✕</button>
+        <div className="kv-inline" style={{ justifyContent: "space-between" }}>
+          <h3 className="modal-title">Evidence <span className="mono-sm dim">{id}</span></h3>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>Close</button>
         </div>
         {err ? <p className="err">{err}</p> : !m ? <Skeleton lines={4} /> : <ul className="evlist"><Evidence m={m} asPartition={partition} /></ul>}
       </div>
@@ -55,16 +54,14 @@ function MemoryModal({ id, partition, onClose }: { id: string; partition: string
   );
 }
 
-const W = 388;
-const PAD_X = 4;
-const NODE_W = 144;
-const NODE_H = 22;
-const ROW_GAP = 8;
-const TOP_Y = 22;
-const BOT_PAD = 8;
+const W = 680;
+const PAD_X = 12;
+const LABEL_W = 168;
+const ROW_H = 30;
+const TOP_Y = 26;
+const BOT_PAD = 12;
 
-/** Keep split suffixes ("… · meat", "… · staples") visible when truncating node labels. */
-function shortNodeLabel(label: string, max = 21): string {
+function shortNodeLabel(label: string, max = 22): string {
   if (label.length <= max) return label;
   const sep = label.lastIndexOf(" · ");
   if (sep > 0 && label.length - sep <= max - 4) {
@@ -77,7 +74,7 @@ function shortNodeLabel(label: string, max = 21): string {
 function BipartiteGraph({ edges }: { edges: MemoryReadEdge[] }) {
   const [activeKey, setActiveKey] = useState<string | null>(null);
 
-  const { leftNodes, rightNodes, aggEdges, maxReads } = useMemo(() => {
+  const { leftNodes, rightNodes, aggEdges } = useMemo(() => {
     const byPair = new Map<string, GraphEdge>();
     for (const e of edges) {
       const isIngest = e.author === "ingest";
@@ -130,24 +127,21 @@ function BipartiteGraph({ edges }: { edges: MemoryReadEdge[] }) {
     const right = [...rightMap.values()].sort(
       (a, b) => b.crossReads - a.crossReads || b.reads - a.reads || a.label.localeCompare(b.label),
     );
-    const maxR = Math.max(1, ...list.map((e) => e.reads));
-    // Draw muted edges underneath cross-cell edges so cross-cell reuse stands out cleanly.
     list.sort((a, b) => Number(a.cross_cell) - Number(b.cross_cell) || a.reads - b.reads);
-    return { leftNodes: left, rightNodes: right, aggEdges: list, maxReads: maxR };
+    return { leftNodes: left, rightNodes: right, aggEdges: list };
   }, [edges]);
 
   const rows = Math.max(leftNodes.length, rightNodes.length, 1);
-  const contentH = rows * NODE_H + (rows - 1) * ROW_GAP;
+  const contentH = rows * ROW_H;
   const H = TOP_Y + contentH + BOT_PAD;
 
-  const leftStartY = TOP_Y + (contentH - (leftNodes.length * NODE_H + Math.max(0, leftNodes.length - 1) * ROW_GAP)) / 2;
-  const rightStartY = TOP_Y + (contentH - (rightNodes.length * NODE_H + Math.max(0, rightNodes.length - 1) * ROW_GAP)) / 2;
+  const leftStartY = TOP_Y + (contentH - leftNodes.length * ROW_H) / 2;
+  const rightStartY = TOP_Y + (contentH - rightNodes.length * ROW_H) / 2;
+  const leftPos = new Map(leftNodes.map((n, i) => [n.key, leftStartY + i * ROW_H + ROW_H / 2]));
+  const rightPos = new Map(rightNodes.map((n, i) => [n.key, rightStartY + i * ROW_H + ROW_H / 2]));
 
-  const leftPos = new Map(leftNodes.map((n, i) => [n.key, leftStartY + i * (NODE_H + ROW_GAP)]));
-  const rightPos = new Map(rightNodes.map((n, i) => [n.key, rightStartY + i * (NODE_H + ROW_GAP)]));
-
-  const x1 = PAD_X + NODE_W;
-  const x2 = W - PAD_X - NODE_W;
+  const x1 = PAD_X + LABEL_W;
+  const x2 = W - PAD_X - LABEL_W;
   const cx = (x1 + x2) / 2;
 
   const activeEdge = activeKey ? aggEdges.find((e) => e.key === activeKey) ?? null : null;
@@ -156,18 +150,17 @@ function BipartiteGraph({ edges }: { edges: MemoryReadEdge[] }) {
   return (
     <div className="mt-graph">
       <div className="mt-legend">
-        <span><i className="mt-dot mt-dot-cross" />cross-cell</span>
-        <span><i className="mt-dot mt-dot-ingest" />ingest</span>
+        <span className="legend-item"><Dot tone="memory" />cross-cell</span>
+        <span className="legend-item"><Dot tone="idle" />ingest</span>
       </div>
       <svg className="mt-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Memory reads bipartite graph from authors to readers">
-        <text x={PAD_X + 2} y={13} className="mt-col-h">AUTHORS</text>
-        <text x={W - PAD_X - 2} y={13} textAnchor="end" className="mt-col-h">READERS</text>
+        <text x={PAD_X} y={14} className="mt-col-h">AUTHORS</text>
+        <text x={W - PAD_X} y={14} textAnchor="end" className="mt-col-h">READERS</text>
 
         {orderedEdges.map((e) => {
-          const y1 = (leftPos.get(e.authorKey) ?? TOP_Y) + NODE_H / 2;
-          const y2 = (rightPos.get(e.readerKey) ?? TOP_Y) + NODE_H / 2;
+          const y1 = leftPos.get(e.authorKey) ?? TOP_Y;
+          const y2 = rightPos.get(e.readerKey) ?? TOP_Y;
           const d = `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`;
-          const sw = 1.6 + (Math.log1p(e.reads) / Math.log1p(maxReads)) * 5.2;
           const isActive = activeEdge?.key === e.key;
           const dimmed = activeEdge !== null && !isActive;
           const kindsText = e.kinds.length > 0 ? e.kinds.map(humanize).join(", ") : "—";
@@ -187,8 +180,8 @@ function BipartiteGraph({ edges }: { edges: MemoryReadEdge[] }) {
               onClick={() => setActiveKey((k) => (k === e.key ? null : e.key))}
             >
               <title>{tip}</title>
-              <path d={d} className="mt-edge-hit" strokeWidth={Math.max(12, sw + 6)} />
-              <path d={d} className="mt-edge-line" strokeWidth={sw} />
+              <path d={d} className="mt-edge-hit" strokeWidth={14} />
+              <path d={d} className="mt-edge-line" vectorEffect="non-scaling-stroke" />
             </g>
           );
         })}
@@ -199,8 +192,8 @@ function BipartiteGraph({ edges }: { edges: MemoryReadEdge[] }) {
           return (
             <g key={n.key} className={`mt-node ${n.isIngest ? "mt-node-ingest" : "mt-node-cell"}${hl ? " is-hl" : ""}`}>
               <title>{`${n.label} (${fmtNum(n.reads)} read${n.reads === 1 ? "" : "s"})`}</title>
-              <rect x={PAD_X} y={y} width={NODE_W} height={NODE_H} rx={6} />
-              <text x={PAD_X + 7} y={y + NODE_H / 2 + 3.5}>{shortNodeLabel(n.label)}</text>
+              <circle cx={x1} cy={y} r={3} className="mt-node-dot" />
+              <text x={x1 - 10} y={y + 4} textAnchor="end">{shortNodeLabel(n.label)}</text>
             </g>
           );
         })}
@@ -211,8 +204,8 @@ function BipartiteGraph({ edges }: { edges: MemoryReadEdge[] }) {
           return (
             <g key={n.key} className={`mt-node mt-node-cell${hl ? " is-hl" : ""}`}>
               <title>{`${n.label} (${fmtNum(n.reads)} read${n.reads === 1 ? "" : "s"})`}</title>
-              <rect x={x2} y={y} width={NODE_W} height={NODE_H} rx={6} />
-              <text x={x2 + 7} y={y + NODE_H / 2 + 3.5}>{shortNodeLabel(n.label)}</text>
+              <circle cx={x2} cy={y} r={3} className="mt-node-dot" />
+              <text x={x2 + 10} y={y + 4}>{shortNodeLabel(n.label)}</text>
             </g>
           );
         })}
@@ -222,26 +215,34 @@ function BipartiteGraph({ edges }: { edges: MemoryReadEdge[] }) {
         {activeEdge ? (
           <>
             <div className="mt-tip-h">
-              <b>{activeEdge.author}</b> <span className="dim">→</span> <b>{activeEdge.reader}</b>
-              <Chip tone={activeEdge.cross_cell ? "green" : "neutral"}>
+              <span className="cell-name">{activeEdge.author}</span>
+              <span className="dim">→</span>
+              <span className="cell-name">{activeEdge.reader}</span>
+              <Chip tone={activeEdge.cross_cell ? "violet" : "neutral"}>
                 {activeEdge.cross_cell ? "cross-cell" : activeEdge.isIngest ? "ingest" : "self"}
               </Chip>
             </div>
-            <div className="sub">
-              <b>{fmtNum(activeEdge.reads)}</b> read{activeEdge.reads === 1 ? "" : "s"} ·{" "}
-              <b>{fmtNum(activeEdge.distinct_items)}</b> distinct item{activeEdge.distinct_items === 1 ? "" : "s"} ·{" "}
+            <div>
+              {fmtNum(activeEdge.reads)} read{activeEdge.reads === 1 ? "" : "s"} ·{" "}
+              {fmtNum(activeEdge.distinct_items)} distinct item{activeEdge.distinct_items === 1 ? "" : "s"} ·{" "}
               kinds: {activeEdge.kinds.length > 0 ? activeEdge.kinds.map(humanize).join(", ") : "—"}
             </div>
           </>
         ) : (
-          <span className="sub">Hover or tap an edge to inspect reads, distinct items and kinds.</span>
+          <span>Hover or tap an edge to inspect reads, distinct items and kinds.</span>
         )}
       </div>
     </div>
   );
 }
 
-export function MemoryTraces({ data, error, cells, decisions, onOpenDecision }: {
+export function MemoryTraces({
+  data,
+  error,
+  cells,
+  decisions,
+  onOpenDecision,
+}: {
   decisions?: DecisionRecord[];
   onOpenDecision: (id: string) => void;
   data?: MemoryReads;
@@ -266,7 +267,6 @@ export function MemoryTraces({ data, error, cells, decisions, onOpenDecision }: 
     setMemView({ id: memoryId, partition });
   };
 
-  // one line per order, so a repeated reconciliation can't count the same money twice
   const learned = new Map<string, { inr: number; decision: string }>();
   for (const d of decisions ?? []) {
     for (const s of (d.proposed_action.params.from_shared_memory ?? []) as SharedClaim[]) {
@@ -276,85 +276,112 @@ export function MemoryTraces({ data, error, cells, decisions, onOpenDecision }: 
   const learnedInr = [...learned.values()].reduce((a, v) => a + v.inr, 0);
 
   const totals = data?.totals;
-  const recent = (data?.recent_cross_cell ?? []).slice(0, 10);
+  const recent = (data?.recent_cross_cell ?? []).slice(0, 12);
   const shareDigits = totals && totals.cross_cell_share > 0 && totals.cross_cell_share < 0.1 ? 1 : 0;
 
   return (
-    <Card
-      title="Who read whose memory"
-      className="mem-traces"
-      right={totals && (
-        totals.cross_cell_reads > 0
-          ? <Chip tone="green">{fmtPct(totals.cross_cell_share, shareDigits)} cross-cell</Chip>
-          : <Chip>ingest only</Chip>
-      )}
-    >
-      {!data ? (
-        error ? <Empty>Can't load memory reads: {error}</Empty> : <Skeleton lines={4} />
-      ) : (
-        <>
-          <dl className="mt-stats">
-            <div className="mt-stat">
-              <dt>Total reads</dt>
-              <dd>{fmtNum(data.totals.reads)}</dd>
-              <span className="sub">{fmtNum(data.totals.ingest_reads)} ingest</span>
-            </div>
-            <div className={`mt-stat ${data.totals.cross_cell_reads > 0 ? "is-accent" : ""}`}>
-              <dt>Cross-cell reads</dt>
-              <dd>{fmtNum(data.totals.cross_cell_reads)}</dd>
-              <span className="sub">another cell's memory</span>
-            </div>
-            <div className="mt-stat">
-              <dt>Share</dt>
-              <dd>{fmtPct(data.totals.cross_cell_share, shareDigits)}</dd>
-              <span className="sub">cross-cell / total</span>
-            </div>
-          </dl>
-
-          {learned.size > 0 && (
-            <p className="mt-learned">
-              <b>{fmtInr(learnedInr)}</b> in {learned.size} claim{learned.size === 1 ? "" : "s"} found only because one cell
-              read what another wrote.{" "}
-              <button type="button" className="link" onClick={() => onOpenDecision([...learned.values()][0].decision)}>Show one</button>
-            </p>
+    <div className="grid">
+      <div className="col-main">
+        <Card
+          title="Memory graph"
+          sub="who read whose memory"
+          flush
+          right={
+            totals &&
+            (totals.cross_cell_reads > 0 ? (
+              <Chip tone="violet">{fmtPct(totals.cross_cell_share, shareDigits)} cross-cell</Chip>
+            ) : (
+              <Chip tone="neutral">Ingest only</Chip>
+            ))
+          }
+        >
+          {!data ? (
+            error ? <Empty>Can't load memory reads: {error}</Empty> : <Skeleton lines={5} />
+          ) : data.edges.length === 0 ? (
+            <Empty>No memory read edges recorded yet.</Empty>
+          ) : (
+            <BipartiteGraph edges={data.edges} />
           )}
+        </Card>
+      </div>
 
-          {data.totals.cross_cell_reads === 0 && (
-            <p className="mt-empty">No cell has reused another cell's memory yet. Cells only read raw ingest.</p>
-          )}
-
-          {data.edges.length > 0 && <BipartiteGraph edges={data.edges} />}
-
-          {recent.length > 0 && (
+      <div className="col-side">
+        <Card title="Memory activity" sub="cross-cell reuse" flush>
+          {!data ? (
+            error ? <Empty>{error}</Empty> : <Skeleton lines={4} />
+          ) : (
             <>
-              <h3>Recent cross-cell reads <span className="dim">· last {recent.length}</span></h3>
-              <ul className="mt-recent">
-                {recent.map((r, i) => (
-                  <li key={`${r.memory_id}-${r.reader_cell_id}-${r.sim_time}-${i}`}>
-                    <div className="mt-recent-line">
-                      <b>{nameOf(r.reader_cell_id)}</b>{" "}
-                      <span className="dim">read</span>{" "}
-                      <span className="mt-kind">{humanize(r.kind)}</span>{" "}
-                      <span className="dim">by</span>{" "}
-                      <b>{nameOf(r.author_cell_id)}</b>{" "}
-                      <span className="dim">· {fmtTime(r.sim_time)}</span>
-                    </div>
-                    <button
-                      type="button"
-                      className="ev-id"
-                      title={`Open memory ${r.memory_id}`}
-                      onClick={() => openMemory(r.memory_id, r.reader_cell_id)}
-                    >
-                      {r.memory_id.replace(/^mem_/, "").slice(0, 8)}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <dl className="mt-stats">
+                <div className="mt-stat">
+                  <dt>Total reads</dt>
+                  <dd>{fmtNum(data.totals.reads)}</dd>
+                  <span className="sub">{fmtNum(data.totals.ingest_reads)} ingest</span>
+                </div>
+                <div className="mt-stat">
+                  <dt>Cross-cell</dt>
+                  <dd>
+                    {data.totals.cross_cell_reads > 0 && <Dot tone="accent" />}
+                    {fmtNum(data.totals.cross_cell_reads)}
+                  </dd>
+                  <span className="sub">shared memory</span>
+                </div>
+                <div className="mt-stat">
+                  <dt>Share</dt>
+                  <dd>{fmtPct(data.totals.cross_cell_share, shareDigits)}</dd>
+                  <span className="sub">of all reads</span>
+                </div>
+              </dl>
+
+              {learned.size > 0 && (
+                <p className="mt-learned">
+                  <span className="cell-name">{fmtInr(learnedInr)}</span> in {learned.size} claim{learned.size === 1 ? "" : "s"} found
+                  only because one cell read what another wrote.{" "}
+                  <button type="button" className="link" onClick={() => onOpenDecision([...learned.values()][0].decision)}>
+                    Show one
+                  </button>
+                </p>
+              )}
+
+              {data.totals.cross_cell_reads === 0 && (
+                <p className="mt-empty">No cell has reused another cell's memory yet. Cells only read raw ingest.</p>
+              )}
+
+              {recent.length > 0 && (
+                <div className="table-wrap">
+                  <table className="tbl tbl-sm">
+                    <thead>
+                      <tr>
+                        <th>Time</th>
+                        <th>Reader → Author</th>
+                        <th>Kind</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recent.map((r, i) => (
+                        <tr
+                          key={`${r.memory_id}-${r.reader_cell_id}-${r.sim_time}-${i}`}
+                          className="row"
+                          onClick={() => openMemory(r.memory_id, r.reader_cell_id)}
+                        >
+                          <td className="mono-sm dim nowrap">{fmtClock(r.sim_time).slice(0, 5)}</td>
+                          <td>
+                            <span className="cell-name">{nameOf(r.reader_cell_id)}</span>
+                            <span className="dim"> → </span>
+                            <span>{nameOf(r.author_cell_id)}</span>
+                          </td>
+                          <td className="mono-sm t-memory nowrap">{humanize(r.kind)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </>
           )}
-        </>
-      )}
+        </Card>
+      </div>
+
       {memView && <MemoryModal id={memView.id} partition={memView.partition} onClose={() => setMemView(null)} />}
-    </Card>
+    </div>
   );
 }

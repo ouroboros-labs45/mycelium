@@ -3,17 +3,17 @@ import { api, ApiError, MOCK_FORECAST } from "./api";
 import type { BusEvent, Cell, CostSummary, DialName, Partition } from "./types";
 import { usePoll } from "./usePoll";
 import { fmtNum, fmtUsd } from "./format";
-import { Card, Chip, Dot, Empty, ReasonDialog, Tabs, Tag, Toasts, type TabItem, type Toast } from "./ui";
+import { Card, Chip, Dial, Dot, Empty, ReasonDialog, Tabs, Tag, Toasts, type TabItem, type Toast } from "./ui";
 import { Mark } from "./Mark";
 import { KpiStrip } from "./KpiStrip";
 import { OrgGraph } from "./OrgGraph";
 import { MemoryTraces } from "./MemoryTraces";
 import { Ledger, type LedgerFilter } from "./Ledger";
-import { AutonomyPanel } from "./AutonomyPanel";
+import { AutonomyPanel, findLockLine } from "./AutonomyPanel";
 import { DetailPanel } from "./DetailPanel";
 import { ForecastCard } from "./ForecastCard";
 import { Timeline } from "./Timeline";
-import { EvolutionPanel } from "./EvolutionPanel";
+import { EvolutionBody, EvolutionPanel, evoLabel } from "./EvolutionPanel";
 import { FissionGate } from "./FissionPanel";
 import { ScoreboardCard } from "./Scoreboard";
 import { WhatIfCard } from "./WhatIf";
@@ -231,6 +231,8 @@ export default function App() {
   const [dialAsk, setDialAsk] = useState<{ cell: Cell; cap: string; level: DialName } | null>(null);
   const [rejectAsk, setRejectAsk] = useState<string | null>(null);
   const [evoSel, setEvoSel] = useState<string | null>(null);
+  const [orgEvoId, setOrgEvoId] = useState<string | null>(null);
+  const [orgCellId, setOrgCellId] = useState<string | null>(null);
   const [revertAsk, setRevertAsk] = useState<string | null>(null);
   const [evoBusy, setEvoBusy] = useState(false);
   const [evoRejectAsk, setEvoRejectAsk] = useState<string | null>(null);
@@ -468,6 +470,8 @@ export default function App() {
           speed={speed}
           setSpeed={setSpeed}
           name={nameOf}
+          open={replayOpen}
+          onClose={() => setReplayOpen(false)}
         />
       )}
 
@@ -525,24 +529,108 @@ export default function App() {
           </>
         )}
 
-        {tab === "org" && (
-          <div className="grid">
-            <div className="col-main">
-              <OrgGraph
-                hl={hl}
-                replayLabel={replaying ? `as of #${replaySeq}` : undefined}
-                org={viewOrg}
-                error={org.error}
-                onDial={(cell, cap, level) => setDialAsk({ cell, cap, level })}
-                evolution={evolution.data}
-                onOpenEvolution={setEvoSel}
-              />
+        {tab === "org" && (() => {
+          const evoList = evolution.data ?? [];
+          const activeEvo = evoList.find((r) => r.id === orgEvoId) ?? evoList[0];
+          const selCell = orgCellId ? viewCells.find((c) => c.id === orgCellId) : undefined;
+          return (
+            <div className="grid">
+              <div className="col-main">
+                <OrgGraph
+                  hl={hl}
+                  replayLabel={replaying ? `REPLAY #${replaySeq}` : undefined}
+                  org={viewOrg}
+                  error={org.error}
+                  decisions={decisions.data}
+                  evolution={evolution.data}
+                  memoryReads={memoryReads.data}
+                  selectedEvo={activeEvo}
+                  selectedCellId={orgCellId}
+                  onSelectCell={(cid) => setOrgCellId((cur) => (cur === cid ? null : cid))}
+                  onOpenEvolution={(id) => { setOrgCellId(null); setOrgEvoId(id); }}
+                />
+                {evoList.length > 0 && (
+                  <Card title="Evolution" sub={`${evoList.length} record${evoList.length === 1 ? "" : "s"}`} flush>
+                    <ul className="evo-list">
+                      {evoList.map((r) => (
+                        <li key={r.id}>
+                          <button
+                            type="button"
+                            className={`evo-list-row ${activeEvo?.id === r.id && !selCell ? "sel" : ""}`}
+                            onClick={() => { setOrgCellId(null); setOrgEvoId(r.id); }}
+                          >
+                            <span className="evo-list-l">
+                              <Dot tone={r.status === "proposed" ? "wait" : r.status === "applied" ? "memory" : "idle"} />
+                              <span className="cell-name">{evoLabel(r.kind)}</span>
+                              <span className="mono-sm dim">{r.rule_id}</span>
+                              <span className="sub">
+                                {r.subject_cell_ids.map(nameOf).join(", ")} → {r.result_cell_ids.map(nameOf).join(", ") || "—"}
+                              </span>
+                            </span>
+                            <span className="mono-sm dim">{r.status}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </Card>
+                )}
+              </div>
+              <div className="col-side">
+                {selCell ? (
+                  <Card
+                    title={selCell.name}
+                    sub={<span className="mono-sm">{selCell.partition_id}</span>}
+                    flush
+                    right={
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOrgCellId(null)}>
+                        Back
+                      </button>
+                    }
+                  >
+                    <ul className="auto-list">
+                      {selCell.capabilities.map((cap) => {
+                        const lock = findLockLine(cap, lines);
+                        return (
+                          <li key={cap} className="auto-row">
+                            <div className="auto-info">
+                              <span className="auto-cap">{cap}</span>
+                              <span className="auto-meta">
+                                {selCell.role.replace("_", " ")}
+                                {lock && <> · <span className="t-redline">human only</span></>}
+                              </span>
+                            </div>
+                            <Dial
+                              level={selCell.autonomy[cap] ?? 0}
+                              locked={Boolean(lock)}
+                              lockReason={lock?.description}
+                              onPick={(l) => setDialAsk({ cell: selCell, cap, level: l })}
+                            />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </Card>
+                ) : activeEvo ? (
+                  <EvolutionBody
+                    inline
+                    rec={activeEvo}
+                    cells={cells}
+                    decisions={decisions.data}
+                    busy={evoBusy}
+                    onApprove={(id) => void onApproveEvo(id)}
+                    onReject={setEvoRejectAsk}
+                    onRevert={setRevertAsk}
+                    onOpenDecision={setSelected}
+                  />
+                ) : (
+                  <Card title="Org structure" sub="select a cell to adjust its dials">
+                    <Empty>No evolution records yet. Click any cell in the graph to inspect its dials.</Empty>
+                  </Card>
+                )}
+              </div>
             </div>
-            <div className="col-side">
-              <FissionGate />
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         {tab === "memory" && (
           <div className="stack">
@@ -613,6 +701,8 @@ export default function App() {
       {selected && (
         <DetailPanel
           id={selected}
+          org={viewOrg}
+          cells={cells}
           lines={lines}
           nameOf={nameOf}
           refreshKey={detailKey}
