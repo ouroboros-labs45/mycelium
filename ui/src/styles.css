@@ -1094,7 +1094,7 @@ h3 {
 /* ---------- Org Graph ---------- */
 .org-canvas-wrap {
   overflow-x: auto;
-  padding: var(--space-6) var(--space-4) var(--space-4);
+  padding: var(--space-4) var(--space-2) var(--space-4);
 }
 .org-canvas {
   position: relative;
@@ -1466,8 +1466,8 @@ h3 {
 .chips.faded { margin-top: var(--space-2); opacity: .5; }
 
 /* Router */
-.rt-pickers { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-.rt-pickers select, .rt-pickers input { height: var(--h-control-sm); padding: 0 var(--space-2); font: var(--text-caption); }
+.rt-pickers { display: flex; gap: var(--space-2); flex-wrap: nowrap; align-items: center; }
+.rt-pickers select, .rt-pickers input { width: auto; height: var(--h-control-sm); padding: 0 var(--space-2); font: var(--text-caption); }
 .rt-busy { opacity: .6; transition: opacity var(--dur-fast) var(--ease); }
 .rt-grid {
   display: grid;

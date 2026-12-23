@@ -4,11 +4,11 @@ import { fmtNum, humanize } from "./format";
 import { Card, Dot, Empty, Skeleton, Tag, type DotTone } from "./ui";
 import { evoLabel } from "./EvolutionPanel";
 
-const NODE_W = 116;
-const NODE_H = 74;
-const COL_GAP = 14;
+const NODE_W = 106;
+const NODE_H = 82;
+const COL_GAP = 10;
 const ROW_GAP = 64;
-const PAD_X = 16;
+const PAD_X = 12;
 const PAD_TOP = 16;
 
 interface NodePos {
@@ -179,10 +179,10 @@ export function OrgGraph({
     const y1 = a.y + NODE_H;
     const x2 = b.x + NODE_W / 2;
     const y2 = b.y + NODE_H;
-    const dropY = Math.max(y1, y2) + 28;
+    const dropY = Math.max(y1, y2) + 22;
     const d = `M ${x1} ${y1} V ${dropY - 6} Q ${x1} ${dropY} ${x1 + (x2 > x1 ? 6 : -6)} ${dropY} H ${x2 + (x2 > x1 ? -6 : 6)} Q ${x2} ${dropY} ${x2} ${dropY - 6} V ${y2}`;
     const kind = edge.kinds[0] ? humanize(edge.kinds[0]) : "shared";
-    return { d, lx: (x1 + x2) / 2, ly: dropY + 14, label: `memory read · ${kind}` };
+    return { d, lx: (x1 + x2) / 2, ly: dropY + 13, label: `memory read · ${kind}` };
   }, [memoryReads, posById]);
 
   const partitionCount = org ? new Set(org.cells.map((c) => c.partition_id)).size : 0;
@@ -296,7 +296,7 @@ export function OrgGraph({
                       <button
                         type="button"
                         className={`org-node-edgebtn ${edgeRec.status === "reverted" ? "dead" : edgeRec.status === "proposed" ? "prop" : ""}`}
-                        style={{ left: n.x + NODE_W / 2 - 22, top: n.y - 20 }}
+                        style={{ left: n.x + NODE_W / 2 - 18, top: n.y - 18 }}
                         onClick={() => onOpenEvolution(edgeRec.id)}
                         title={`${evoLabel(edgeRec.kind)} (${edgeRec.status}) · ${edgeRec.rule_id}`}
                       >
