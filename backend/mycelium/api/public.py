@@ -7,19 +7,33 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
 import os
+import re
 import shutil
 import time
 from collections import defaultdict, deque
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
+from uuid import uuid4
+
+import anyio
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+if TYPE_CHECKING:
+    from ..runtime import Organism
+
 SEED_CACHE = Path(__file__).resolve().parents[2] / "data" / "llm_cache.seed.json"
 SAFE_LLM_MODES = {"cached", "stub"}
 HEAVY_PATHS = {"/api/demo/story", "/api/demo/reset", "/api/demo/seed-week", "/api/demo/calibrate"}
-COSTLY_GETS = {"/api/referee/backtest"}  # reads that burn CPU: counted against the per-visitor budget
+COSTLY_GETS = {"/api/router/side-by-side"}
+RETIRE_DELAY_S = 30.0
 MAX_BODY_BYTES = 64 * 1024
 MAX_TEXT_CHARS = 500  # free-text fields (reasons) are stored and quoted back to later visitors
 MAX_TRACKED_CLIENTS = 5000
@@ -67,58 +81,226 @@ def client_ip(request: Request) -> str:
 class RateLimiter:
     """Sliding-window limits. Clock is injectable for tests."""
 
-    def __init__(self, per_client: int = 30, window_s: float = 60.0, heavy_cooldown_s: float = 120.0, clock=time.monotonic):
+    def __init__(self, per_client: int = 30, window_s: float = 60.0, heavy_cooldown_s: float = 120.0,
+                 clock=time.monotonic, costly_per_client: int = 60):
         self.per_client, self.window_s, self.heavy_cooldown_s, self.clock = per_client, window_s, heavy_cooldown_s, clock
+        self.costly_per_client = costly_per_client
         self.hits: dict[str, deque] = defaultdict(deque)
+        self.costly_hits: dict[str, deque] = defaultdict(deque)
         self.last_heavy: float | None = None
+        self.heavy_started: float | None = None
 
-    def check(self, ip: str, path: str) -> tuple[bool, str, float]:
+    def check(self, ip: str, path: str, *, costly: bool | None = None) -> tuple[bool, str, float]:
         now = self.clock()
-        if len(self.hits) > MAX_TRACKED_CLIENTS:  # forget visitors whose window has passed
-            for k in [k for k, v in self.hits.items() if not v or now - v[-1] > self.window_s]:
-                del self.hits[k]
-        q = self.hits[ip]
+        costly = path in COSTLY_GETS if costly is None else costly
+        hits = self.costly_hits if costly else self.hits
+        limit = self.costly_per_client if costly else self.per_client
+        if len(hits) > MAX_TRACKED_CLIENTS:
+            for k in [k for k, v in hits.items() if not v or now - v[-1] > self.window_s]:
+                del hits[k]
+        q = hits[ip]
         while q and now - q[0] > self.window_s:
             q.popleft()
-        if len(q) >= self.per_client:
-            return False, f"rate limit: {self.per_client} changes per {self.window_s:.0f}s per visitor", self.window_s - (now - q[0])
-        if path in HEAVY_PATHS and self.last_heavy is not None and now - self.last_heavy < self.heavy_cooldown_s:
-            wait = self.heavy_cooldown_s - (now - self.last_heavy)
-            return False, f"demo actions are shared by all visitors; try again in {wait:.0f}s", wait
-        q.append(now)
+        if len(q) >= limit:
+            action = "router previews" if costly else "changes"
+            return False, f"rate limit: {limit} {action} per {self.window_s:.0f}s per visitor", self.window_s - (now - q[0])
         if path in HEAVY_PATHS:
-            self.last_heavy = now
+            wait = self.heavy_cooldown_s - (now - self.last_heavy) if self.last_heavy is not None else 0.0
+            if self.heavy_started is not None or wait > 0:
+                wait = max(1.0, wait)
+                return False, f"demo actions are shared by all visitors; try again in {wait:.0f}s", wait
+            self.heavy_started = now
+        q.append(now)
         return True, "", 0.0
 
+    def finish(self, path: str, status: int) -> None:
+        if path in HEAVY_PATHS:
+            if not 400 <= status < 500:
+                self.last_heavy = self.heavy_started
+            self.heavy_started = None
 
-def install_rate_limits(app, limiter: RateLimiter, on_change=None) -> None:
-    """on_change(path) is called after a visitor's mutating request succeeds (used by the idle auto-reset)."""
-    @app.middleware("http")
-    async def _limit(request: Request, call_next):
+
+class PublicRateLimits:
+    def __init__(self, app, limiter: RateLimiter, request_scope):
+        self.app, self.limiter, self.request_scope = app, limiter, request_scope
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        request = Request(scope)
         path = request.url.path
         mutating = request.method in {"POST", "PUT", "PATCH", "DELETE"} and path.startswith("/api/")
+        costly = request.method == "GET" and path in COSTLY_GETS
         if mutating:
             if request.headers.get("transfer-encoding", "").lower() == "chunked":
-                return JSONResponse({"error": "length_required", "detail": "send a Content-Length", "path": path}, status_code=411)
+                response = JSONResponse({"error": "length_required", "detail": "send a Content-Length", "path": path}, status_code=411)
+                await response(scope, receive, send)
+                return
             try:
                 size = int(request.headers.get("content-length") or 0)
             except ValueError:
                 size = MAX_BODY_BYTES + 1
             if size > MAX_BODY_BYTES:
-                return JSONResponse({"error": "too_large", "detail": f"request body over {MAX_BODY_BYTES} bytes", "path": path}, status_code=413)
-        if mutating or path in COSTLY_GETS:
-            ok, why, retry = limiter.check(client_ip(request), path)
+                response = JSONResponse({"error": "too_large", "detail": f"request body over {MAX_BODY_BYTES} bytes", "path": path}, status_code=413)
+                await response(scope, receive, send)
+                return
+        if mutating or costly:
+            ok, why, retry = self.limiter.check(client_ip(request), path, costly=costly)
             if not ok:
-                return JSONResponse({"error": "rate_limited", "detail": why, "path": request.url.path},
-                                    status_code=429, headers={"Retry-After": str(max(1, int(retry)))})
-        response = await call_next(request)
-        if mutating and on_change is not None and response.status_code < 400:
-            on_change(path)
-        return response
+                response = JSONResponse({"error": "rate_limited", "detail": why, "path": path},
+                                        status_code=429, headers={"Retry-After": str(max(1, int(retry)))})
+                await response(scope, receive, send)
+                return
+        status = 500
+
+        async def track_status(message):
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+            await send(message)
+
+        try:
+            with self.request_scope((mutating or costly) and path != "/api/demo/reset"):
+                await self.app(scope, receive, track_status)
+        finally:
+            if mutating or costly:
+                self.limiter.finish(path, status)
 
 
 def wipe_db(path: Path) -> None:
     for suffix in ("", "-wal", "-shm"):
-        p = Path(str(path) + suffix)
-        if p.exists():
-            p.unlink()
+        Path(str(path) + suffix).unlink(missing_ok=True)
+
+
+@dataclass
+class Generation:
+    path: Path
+    org: Organism
+    users: int = 0
+    unused: asyncio.Event = field(default_factory=asyncio.Event)
+
+
+class DemoDatabases:
+    """A request pins its database generation until the response finishes."""
+
+    def __init__(self, main: Path, state: dict):
+        self.main = main.absolute()
+        self.pointer = self.main.with_name(self.main.name + ".current")
+        self.state = state
+        self.pinned = ContextVar("demo_generation", default=None)
+        self.retired: dict[Path, tuple[Generation, asyncio.Task]] = {}
+        self.log = logging.getLogger("mycelium.api")
+
+    def selected_path(self) -> Path:
+        try:
+            path = (self.main.parent / self.pointer.read_text().rstrip("\r\n")).resolve()
+            if path.parent == self.main.parent.resolve() and path.is_file():
+                return path
+        except (OSError, ValueError, RuntimeError):
+            pass
+        return self.main
+
+    def start(self, open_org) -> None:
+        path = self.selected_path()
+        self.current = Generation(path, open_org(path))
+        self.state["org"] = self.current.org
+        pattern = re.compile(re.escape(self.main.name) + r"\.rebuild-[0-9a-f]{32}(?:-wal|-shm)?")
+        for file in self.main.parent.iterdir():
+            if pattern.fullmatch(file.name):
+                base = file.with_name(file.name.removesuffix("-wal").removesuffix("-shm"))
+                self.remove(base)
+
+    def remove(self, path: Path) -> None:
+        try:
+            protected = {self.current.path, self.selected_path()}
+            protected_files = {Path(str(p) + suffix).resolve() for p in protected for suffix in ("", "-wal", "-shm")}
+            if any(Path(str(path) + suffix).resolve() in protected_files for suffix in ("", "-wal", "-shm")):
+                return
+            wipe_db(path)
+        except (OSError, RuntimeError):
+            self.log.exception("could not remove retired demo database %s", path)
+
+    def publish(self, path: Path) -> None:
+        temp = self.pointer.with_name(self.pointer.name + "." + uuid4().hex)
+        try:
+            temp.write_text(path.name + "\n")
+            os.replace(temp, self.pointer)
+        except BaseException:
+            temp.unlink(missing_ok=True)
+            raise
+
+    @contextmanager
+    def request(self):
+        generation = self.current
+        generation.users += 1
+        generation.unused.clear()
+        token = self.pinned.set(generation)
+        try:
+            yield generation.org
+        finally:
+            self.pinned.reset(token)
+            generation.users -= 1
+            if not generation.users:
+                generation.unused.set()
+
+    def org(self):
+        generation = self.pinned.get() or self.current
+        return generation.org
+
+    async def retire(self, generation: Generation) -> None:
+        await asyncio.sleep(RETIRE_DELAY_S)
+        if generation.users:
+            await generation.unused.wait()
+        generation.org.close()
+        self.remove(generation.path)
+        self.retired.pop(generation.path)
+
+    async def rebuild(self, build, open_org, should_swap) -> list | None:
+        path = self.main.with_name(self.main.name + ".rebuild-" + uuid4().hex)
+        candidate = None
+        worker = asyncio.create_task(asyncio.to_thread(build, path))
+        try:
+            try:
+                steps = await asyncio.shield(worker)
+            except asyncio.CancelledError:
+                # Cancelling the await cannot stop a running thread. Keep the story lock until it exits.
+                with anyio.CancelScope(shield=True):
+                    while not worker.done():
+                        try:
+                            await asyncio.shield(worker)
+                        except asyncio.CancelledError:
+                            continue
+                        except Exception:
+                            break
+                if not worker.cancelled():
+                    worker.exception()
+                raise
+            if not should_swap():
+                return None
+            candidate = open_org(path)
+            replacement = Generation(path, candidate)
+            old = self.current
+            self.publish(path)
+            self.current = replacement
+            self.state["org"] = candidate
+            candidate = None
+            self.retired[old.path] = (old, asyncio.create_task(self.retire(old)))
+            return steps
+        finally:
+            try:
+                if candidate is not None:
+                    candidate.close()
+            finally:
+                self.remove(path)
+
+    async def close(self) -> None:
+        tasks = [task for _, task in self.retired.values()]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        for generation, _ in self.retired.values():
+            generation.org.close()
+            self.remove(generation.path)
+        self.retired.clear()
+        self.current.org.close()

@@ -11,7 +11,7 @@ import asyncio
 import logging
 import os
 import time
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager, nullcontext
 from datetime import date
 from pathlib import Path
 
@@ -78,48 +78,69 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         async with story_lock:
             return await run_story(state["org"])
 
-    async def rebuild_fresh() -> list:
-        """Public reset: build a fresh organism and run the story in a worker thread on a side DB, then swap it in.
-        Visitors keep reading the old organism meanwhile; the swap itself is a close + rename + reopen."""
-        from ..demo.story import run_story
-        main = db_file()
-        side = Path(str(main) + ".next")
-        public.wipe_db(side)
+    databases = public.DemoDatabases(db_file(), state) if public.public_mode() and organism is None else None
+    mutation_generation = 0
+    active_mutations = 0
 
-        def build() -> list:
-            o = bootstrap(load_company(), side)
+    @contextmanager
+    def request_scope(mutating: bool):
+        nonlocal mutation_generation, active_mutations
+        with databases.request() if databases else nullcontext(state["org"]) as pinned:
+            if mutating:
+                mutation_generation += 1
+                active_mutations += 1
+                state["dirty_at"] = time.monotonic()
             try:
-                return asyncio.run(run_story(o))
+                yield
+            finally:
+                if mutating:
+                    active_mutations -= 1
+                    if pinned is state["org"]:
+                        state["dirty_at"] = time.monotonic()
+
+    async def rebuild_fresh(*, idle: bool = False) -> list | None:
+        from ..demo.story import run_story
+        from ..demo.calibration import restore
+        started = mutation_generation
+
+        def build(path: Path) -> list:
+            o = bootstrap(load_company(), path)
+            try:
+                steps = asyncio.run(run_story(o))
+                if not all(step["ok"] for step in steps):
+                    raise RuntimeError("demo story step failed")
+                return steps
             finally:
                 o.close()
 
-        steps = await asyncio.to_thread(build)
-        state["org"].close()
-        public.wipe_db(main)
-        os.replace(side, main)
-        public.wipe_db(side)  # leftover -wal/-shm of the side DB, if any
-        state["org"] = bootstrap(load_company(), main)
-        from ..demo.calibration import restore
-        restore(state["org"])  # the fitted World Engine calibration lives in the DB; reload it like lifespan does
-        state["dirty_at"] = None
-        return steps
+        def open_candidate(path: Path) -> Organism:
+            o = bootstrap(load_company(), path)
+            try:
+                restore(o)
+            except BaseException:
+                o.close()
+                raise
+            return o
 
-    def mark_dirty(path: str) -> None:
-        if path != "/api/demo/reset":
-            state["dirty_at"] = time.monotonic()
+        steps = await databases.rebuild(build, open_candidate,
+                                        lambda: not idle or (started == mutation_generation and not active_mutations))
+        if steps is not None:
+            state["dirty_at"] = None
+        return steps
 
     async def idle_reset_loop(idle_s: float) -> None:
         """Public demo: after idle_s with no visitor changes, quietly reset so the next judge sees a clean run."""
         while True:
             await asyncio.sleep(min(60.0, idle_s))
             t = state.get("dirty_at")
-            if t is None or time.monotonic() - t < idle_s or story_lock.locked():
+            if t is None or time.monotonic() - t < idle_s or story_lock.locked() or active_mutations:
                 continue
             try:
                 async with story_lock:
                     log.info("MYCELIUM_PUBLIC: idle for %.0fs after visitor changes, resetting", idle_s)
-                    await rebuild_fresh()
+                    await rebuild_fresh(idle=True)
             except Exception:
+                state["dirty_at"] = time.monotonic()
                 log.exception("idle reset failed")
 
     async def auto_story() -> None:
@@ -137,7 +158,10 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         else:
             path = db_file()
             path.parent.mkdir(parents=True, exist_ok=True)
-            state["org"] = bootstrap(load_company(), path)
+            if databases:
+                databases.start(lambda selected: bootstrap(load_company(), selected))
+            else:
+                state["org"] = bootstrap(load_company(), path)
         if (old := public.guard_llm_mode()) is not None:
             log.warning("MYCELIUM_PUBLIC: LLM mode %r downgraded to 'cached' (no live model spend)", old)
         if public.seed_llm_cache():
@@ -152,18 +176,23 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         idle_s = float(os.environ.get("MYCELIUM_IDLE_RESET_S", "900"))
         if public.public_mode() and organism is None and idle_s > 0:
             bgs.append(asyncio.create_task(idle_reset_loop(idle_s)))
-        yield
-        for bg in bgs:
-            if not bg.done():
+        try:
+            yield
+        finally:
+            for bg in bgs:
                 bg.cancel()
-        if organism is None:
-            state["org"].close()
+            await asyncio.gather(*bgs, return_exceptions=True)
+            if databases:
+                async with story_lock:
+                    await databases.close()
+            elif organism is None:
+                state["org"].close()
 
     # Public demo: no interactive API docs or schema on the judge link.
     docs_kw = dict(docs_url=None, redoc_url=None, openapi_url=None) if public.public_mode() else {}
     app = FastAPI(title="Mycelium glass box", version="0.1", lifespan=lifespan, **docs_kw)
     if public.public_mode():
-        public.install_rate_limits(app, public.RateLimiter(), on_change=mark_dirty)
+        app.add_middleware(public.PublicRateLimits, limiter=public.RateLimiter(), request_scope=request_scope)
 
     # Hardening: every error leaves as JSON {error, detail, path}; nothing leaks a stack trace to the UI.
     def _err(status: int, kind: str, detail: str, request: Request) -> JSONResponse:
@@ -195,7 +224,7 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
                        allow_methods=["*"], allow_headers=["*"])
 
     def org() -> Organism:
-        return state["org"]
+        return databases.org() if databases else state["org"]
 
     def get_decision(decision_id: str):
         try:
@@ -351,14 +380,18 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         return {"steps": await run_story_locked(), "synthetic": True}
 
     @app.post("/api/demo/reset")
-    async def demo_reset():
-        """Public demo only: throw away every change and rebuild the organism from day 0, then re-run the story."""
+    async def demo_reset(request: Request):
+        """Public demo only: rebuild from day 0, deliberately discarding changes even during the rebuild."""
         if not public.public_mode() or organism is not None:
             raise HTTPException(404, "reset is only available in public demo mode (MYCELIUM_PUBLIC=1)")
         if story_lock.locked():
             raise HTTPException(409, "the story is running; wait for it to finish")
-        async with story_lock:
-            steps = await rebuild_fresh()
+        try:
+            async with story_lock:
+                steps = await rebuild_fresh()
+        except Exception:
+            log.exception("manual demo reset failed")
+            return _err(500, "internal", "demo reset failed; see the server log", request)
         return {"reset": True, "steps": steps, "synthetic": True}
 
     @app.get("/api/world/calibration")
