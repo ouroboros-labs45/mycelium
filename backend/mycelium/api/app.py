@@ -108,7 +108,9 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         if organism is None:
             state["org"].close()
 
-    app = FastAPI(title="Mycelium glass box", version="0.1", lifespan=lifespan)
+    # Public demo: no interactive API docs or schema on the judge link.
+    docs_kw = dict(docs_url=None, redoc_url=None, openapi_url=None) if public.public_mode() else {}
+    app = FastAPI(title="Mycelium glass box", version="0.1", lifespan=lifespan, **docs_kw)
     if public.public_mode():
         public.install_rate_limits(app, public.RateLimiter())
 

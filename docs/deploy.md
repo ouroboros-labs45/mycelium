@@ -103,3 +103,43 @@ Do not publish a public URL until every item below is checked:
 - The image ships `backend/data/llm_cache.seed.json` (350 real agy outputs) and copies it to `MYCELIUM_LLM_CACHE` on first boot.
 - Ready targets: `scripts/deploy.sh public` (docker compose, both companies, localhost ports), `scripts/deploy.sh tunnel` (prints Cloudflare Tunnel steps for the Oracle VM), `scripts/deploy.sh fly` (prints flyctl steps; `fly.toml` is set to public mode with `min_machines_running = 1`).
 - Not verified in Docker on this VM: my user can't reach the Docker socket. The same boot was smoke-tested natively (public + auto story: 100 decisions in 16 s, second story call → 429, agy downgraded to cached).
+
+## Running the judge link on the Oracle VM (native, no Docker; set up 24 Dec)
+
+The VM also runs bramble, so the demo runs as capped systemd **user** units and dies before bramble feels it.
+The URL is never written into git: it lives in `out/public-url.txt` (gitignored), and only the PM gets it.
+
+Start (from `backend/`):
+```bash
+mkdir -p var/public
+systemd-run --user --unit=mycelium-public-biryani -p MemoryMax=1G -p MemorySwapMax=0 -p CPUQuota=100% \
+  --working-directory="$PWD" -E MYCELIUM_PUBLIC=1 -E MYCELIUM_AUTO_STORY=1 -E MYCELIUM_LLM=cached \
+  -E MYCELIUM_SEED=biryani -E MYCELIUM_DB="$PWD/var/public/biryani.db" \
+  -E MYCELIUM_LLM_CACHE="$PWD/var/public/llm_cache.json" -E MYCELIUM_HOST=127.0.0.1 -E MYCELIUM_PORT=8780 \
+  "$PWD/../.venv/bin/python" -m mycelium.api.run
+systemd-run --user --unit=mycelium-tunnel -p MemoryMax=256M -p CPUQuota=50% \
+  ~/.local/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8780
+journalctl --user -u mycelium-tunnel | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1
+```
+A new quick-tunnel name can take **2–5 minutes** to resolve in DNS (NXDOMAIN until then). That's normal, so wait before restarting.
+`cloudflared` is the official arm64 release binary in `~/.local/bin` (no root).
+
+Stop (one line):
+```bash
+systemctl --user stop mycelium-tunnel mycelium-public-biryani
+```
+Stopping only the tunnel takes the public URL down; the app stays on 127.0.0.1:8780.
+
+Status / health: `systemctl --user status mycelium-public-biryani mycelium-tunnel`, `curl -s 127.0.0.1:8780/api/health`.
+
+What is reachable: the glass-box UI and the demo API. In public mode `/docs`, `/redoc` and `/openapi.json` are off. Mutating calls (approve/reject/dial/tasks/demo) are rate-limited per visitor IP. Story, reset, seed-week and calibrate share a 120 s cooldown. The LLM mode is forced to `cached` (`/api/llm/status` shows `"mode":"cached","backends":[]`). There are no keys anywhere in the process environment.
+
+Swap to a real domain later (named tunnel, stable URL):
+1. Minhaj buys the domain and adds it to a Cloudflare account. Zero Trust → Networks → Tunnels → Create → copy the token into sops as `CLOUDFLARE_TUNNEL_TOKEN`.
+2. Add a public hostname in the dashboard: `mycelium.<domain>` → `http://127.0.0.1:8780`.
+3. `systemctl --user stop mycelium-tunnel` then
+   `systemd-run --user --unit=mycelium-tunnel -p MemoryMax=256M -p CPUQuota=50% ~/.local/bin/cloudflared tunnel --no-autoupdate run --token "$CLOUDFLARE_TUNNEL_TOKEN"`
+   (the token comes from direnv/sops, never from the command history or git).
+4. Update the link in the Devpost and README drafts. The old trycloudflare URL dies on its own.
+
+Umrah (second company): the same pair of units with `MYCELIUM_SEED=umrah`, port 8781, DB `var/public/umrah.db`, and a second tunnel unit `mycelium-tunnel-umrah`.

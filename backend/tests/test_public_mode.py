@@ -65,3 +65,14 @@ def test_reset_is_404_outside_public_mode(tmp_path, monkeypatch):
     monkeypatch.setenv("MYCELIUM_DB", str(tmp_path / "m.db"))
     with TestClient(create_app()) as c:
         assert c.post("/api/demo/reset").status_code == 404
+
+
+def test_public_mode_hides_api_docs(monkeypatch, tmp_path):
+    monkeypatch.setenv("MYCELIUM_PUBLIC", "1")
+    monkeypatch.setenv("MYCELIUM_LLM", "stub")
+    monkeypatch.setenv("MYCELIUM_DB", str(tmp_path / "d.db"))
+    from fastapi.testclient import TestClient
+    from mycelium.api.app import create_app
+    with TestClient(create_app()) as c:
+        for p in ("/docs", "/redoc", "/openapi.json"):
+            assert c.get(p).status_code == 404
