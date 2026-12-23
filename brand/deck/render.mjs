@@ -8,8 +8,8 @@ const b = await chromium.launch();
 for (const [k, name] of Object.entries(DECKS)) {
   if (only && only !== k) continue;
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
-  await p.goto(pathToFileURL(path.resolve("deck/slides.html")).href + "?deck=" + k, { waitUntil: "load" });
-  await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400);
+  await p.goto(pathToFileURL(path.resolve("deck/slides.html")).href + "?still&deck=" + k, { waitUntil: "load" });
+  await p.evaluate(() => document.fonts.ready); await p.waitForSelector("html.ready"); await p.waitForTimeout(400);
   await p.pdf({ path: `${outDir}/mycelium-${name}.pdf`, width: "1920px", height: "1080px", printBackground: true, preferCSSPageSize: true });
   const slides = await p.$$(".slide:not([hidden])");
   fs.mkdirSync(`${outDir}/${name}`, { recursive: true });
