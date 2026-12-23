@@ -63,6 +63,13 @@ export const RCircle: React.FC<Common & { cx: number; cy: number; r: number; sol
   return <Draw ps={pieces(`c${q(cx)},${q(cy)},${q(r)}`, () => gen.circle(cx, cy, r * 2, base(o)), o)} p={p} opacity={opacity} />;
 };
 
+export const REllipse: React.FC<Common & { cx: number; cy: number; rx: number; ry: number; solid?: boolean }> = ({ cx, cy, rx, ry, solid, frame, id, color, sw, p, opacity, roughness }) => {
+  if (rx <= 0.05 || ry <= 0.05) return null;
+  const o = { seed: boil(frame, id), color, sw, roughness, fill: solid };
+  const q = (n: number) => Math.round(n * 2) / 2;
+  return <Draw ps={pieces(`e${q(cx)},${q(cy)},${q(rx)},${q(ry)}`, () => gen.ellipse(cx, cy, rx * 2, ry * 2, base(o)), o)} p={p} opacity={opacity} />;
+};
+
 /** Hand-drawn arrow whose tip overshoots the target and settles back. p: 0..1 time. */
 export const RArrow: React.FC<Common & { x1: number; y1: number; x2: number; y2: number; bend?: number; head?: number }> = ({ x1, y1, x2, y2, bend = 0.18, head = 16, frame, id, color, sw, p = 1, opacity, roughness }) => {
   if (p <= 0.002) return null;
@@ -88,38 +95,39 @@ export const RArrow: React.FC<Common & { x1: number; y1: number; x2: number; y2:
   );
 };
 
-/** Kalam margin note with a tiny rise and tilt. */
-export const Note: React.FC<{ x: number; y: number; lines: string[]; color: string; size: number; opacity: number; anchor?: "start" | "middle" | "end"; rot?: number; weight?: number }> = ({ x, y, lines, color, size, opacity, anchor = "middle", rot = -2.5, weight = 400 }) => {
+/** Kalam margin note with a tiny rise and tilt. Optional dark halo keeps it legible over UI screenshots. */
+export const Note: React.FC<{ x: number; y: number; lines: string[]; color: string; size: number; opacity: number; anchor?: "start" | "middle" | "end"; rot?: number; weight?: number; halo?: string }> = ({ x, y, lines, color, size, opacity, anchor = "middle", rot = -2.5, weight = 400, halo }) => {
   if (opacity <= 0.002) return null;
   const rise = (1 - opacity) * 10;
   return (
     <text x={x} y={y + rise} textAnchor={anchor} fill={color} opacity={opacity} transform={`rotate(${rot} ${x} ${y})`}
+      stroke={halo ?? "none"} strokeWidth={halo ? Math.max(8, size * 0.28) : 0} strokeLinejoin="round" paintOrder="stroke"
       style={{ fontFamily: KALAM, fontSize: size, fontWeight: weight }}>
       {lines.map((ln, i) => <tspan key={i} x={x} dy={i === 0 ? 0 : size * 1.18}>{ln}</tspan>)}
     </text>
   );
 };
 
-/** Lime highlighter swipe, sized to its parent inline-block (use behind a word).
- *  Draws a rough, slightly crooked chisel-tipped marker swipe that wipes left->right cleanly. */
+/** Lime highlighter swipe, sized to its parent inline-block (sits low & strictly behind the word).
+ *  Draws a rough, slightly crooked chisel-tipped marker swipe (~55% cap height) that wipes left->right. */
 export const Swipe: React.FC<{ frame: number; p: number; color: string; id?: number }> = ({ frame, p, color, id = 901 }) => {
   if (p <= 0.002) return null;
   const k = easeGrow(p);
   const seed = boil(frame, id);
-  const o = { seed, color, sw: 2.5, roughness: 1.9, fill: true };
-  // slightly tilted, chisel-ended highlighter bar (matches sketch.css .hl tilt)
-  const pts: [number, number][] = [[10, 12], [198, 5], [190, 52], [2, 57]];
-  const ps = pieces("swipePoly", () => gen.polygon(pts, { ...base(o), fillStyle: "solid", bowing: 1.4 }), o);
+  const o = { seed, color, sw: 2.2, roughness: 1.8, fill: true };
+  // slightly tilted, chisel-ended highlighter bar sitting low behind the word
+  const pts: [number, number][] = [[8, 14], [196, 6], [192, 50], [3, 56]];
+  const ps = pieces("swipeLow", () => gen.polygon(pts, { ...base(o), fillStyle: "solid", bowing: 1.3 }), o);
   const clipId = `swipe-clip-${id}`;
   return (
     <svg viewBox="0 0 200 60" preserveAspectRatio="none"
-      style={{ position: "absolute", left: "-0.08em", top: "0.14em", width: "calc(100% + 0.16em)", height: "1.04em", zIndex: -1, overflow: "visible", pointerEvents: "none" }}>
+      style={{ position: "absolute", left: "-0.08em", top: "0.48em", width: "calc(100% + 0.16em)", height: "0.42em", zIndex: 0, overflow: "visible", pointerEvents: "none" }}>
       <defs>
         <clipPath id={clipId}>
           <rect x={-20} y={-20} width={240 * k} height={100} />
         </clipPath>
       </defs>
-      <g clipPath={`url(#${clipId})`} opacity={0.96}>
+      <g clipPath={`url(#${clipId})`} opacity={0.62}>
         {ps.map((q, i) => (
           <path key={i} d={q.d} fill={q.fill} stroke={q.stroke} strokeWidth={q.sw} strokeLinecap="round" strokeLinejoin="round" />
         ))}

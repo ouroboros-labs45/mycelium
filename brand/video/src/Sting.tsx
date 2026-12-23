@@ -383,14 +383,14 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
             <Label x={N.S[0]} y={N.S[1]} lbl={L.labels.S} text={["SUPPLIERS"]} fill={C.boneDim} size={labelSize}
               opacity={nameOpacity(T.pops.S) * (1 - easeGrow(prog(t, T.split[0] - 0.5, T.split[0] - 0.1)))} />
             {(() => {
-              const o = easeGrow(prog(t, T.split[0] + 0.3, T.split[0] + 0.75)) * (1 - easeGrow(prog(t, T.procOut[0], T.procOut[1]))) * extrasOut;
+              const o = easeGrow(prog(t, T.split[0] - 0.25, T.split[0] + 0.1)) * (1 - easeGrow(prog(t, T.procOut[0], T.procOut[1]))) * extrasOut;
               const nx = N.S[0] + (L.proc.dx), ny = N.S[1] + L.proc.dy;
               const ax1 = portrait ? nx - 20 * u : nx + 80 * u;
               const ay1 = ny - 48 * u - (portrait ? 30 * u : 0);
               return <>
                 <Note x={nx} y={ny} lines={portrait ? ["swamped →", "splits in two"] : ["swamped → splits in two"]} color={C.bone} size={ns} opacity={o} />
                 <RArrow x1={ax1} y1={ay1} x2={N.S[0] - (portrait ? -12 : 10) * u} y2={N.S[1] + 20 * u} frame={frame} id={470}
-                  color={C.bone} sw={2.4 * u} p={prog(t, T.split[0] + 0.35, T.split[0] + 1.15)} opacity={o} head={15 * u} />
+                  color={C.bone} sw={2.4 * u} p={prog(t, T.split[0] - 0.1, T.split[0] + 0.6)} opacity={o} head={15 * u} />
               </>;
             })()}
             <Label x={N.M[0]} y={N.M[1]} lbl={L.labels.M} text={["MEAT"]} fill={C.boneDim} size={labelSize}
@@ -461,12 +461,7 @@ export const Sting: React.FC<{ layout: keyof typeof LAYOUTS; audio?: boolean }> 
             <div key={i}>{segs.map((sg, j) => sg === "fungus"
               ? <span key={j} style={{ position: "relative", display: "inline-block", isolation: "isolate", padding: "0 0.08em" }}>
                   <Swipe frame={frame} p={swipeP} color={C.spore} />
-                  <span style={{ color: C.bone }}>{sg}</span>
-                  {swipeP > 0.002 && (
-                    <span aria-hidden style={{ position: "absolute", inset: 0, padding: "0 0.08em", color: C.bg, clipPath: `inset(0 ${(1 - easeGrow(swipeP)) * 100}% 0 0)` }}>
-                      {sg}
-                    </span>
-                  )}
+                  <span style={{ position: "relative", zIndex: 2, color: C.bone, textShadow: "0 2px 10px rgba(17,19,16,0.85), 0 0 2px rgba(17,19,16,0.9)" }}>{sg}</span>
                 </span>
               : <span key={j}>{sg}</span>)}</div>
           ))}
