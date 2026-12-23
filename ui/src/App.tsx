@@ -21,23 +21,63 @@ import { CouncilCard } from "./Council";
 import { RouterCard } from "./RouterCard";
 import { ReplayBar, StoryModal, type StoryState } from "./Replay";
 import { cellsAt, evoRecord, isEvoEvent, proposedSeq } from "./replay";
+import { StoryView } from "./story/StoryView";
 
 const POLL_MS = 3000;
 const USE_MOCK = new URLSearchParams(location.search).has("mock");
 
+type ViewMode = "story" | "hood";
 type TabId = "decisions" | "org" | "memory" | "forecast" | "council";
 const TABS: readonly TabItem<TabId>[] = [
-  { value: "decisions", label: "Decisions" },
-  { value: "org", label: "Org" },
-  { value: "memory", label: "Memory" },
-  { value: "forecast", label: "Forecast" },
-  { value: "council", label: "Council" },
+  { value: "decisions", label: <>Decisions <span className="tab-term">(ledger)</span></> },
+  { value: "org", label: <>Team <span className="tab-term">(org)</span></> },
+  { value: "memory", label: <>Shared notes <span className="tab-term">(memory)</span></> },
+  { value: "forecast", label: <>Predictions <span className="tab-term">(forecast)</span></> },
+  { value: "council", label: <>Group calls <span className="tab-term">(council)</span></> },
 ];
 const TAB_SET = new Set<string>(TABS.map((t) => t.value));
+
+const TAB_GUIDE: Record<TabId, { title: string; term: string; what: string }> = {
+  decisions: {
+    title: "Decisions",
+    term: "ledger",
+    what: "Every action the team took or drafted, who asked for it, and what is waiting for your yes.",
+  },
+  org: {
+    title: "Team",
+    term: "org",
+    what: "Who is on the roster, how much freedom each role has, and when a busy role split into specialists.",
+  },
+  memory: {
+    title: "Shared notes",
+    term: "memory",
+    what: "Which helpers read notes written by another helper, so nobody misses what a teammate already caught.",
+  },
+  forecast: {
+    title: "Predictions",
+    term: "forecast",
+    what: "How many portions the kitchen planner expects tomorrow, and whether its score beats the baseline rule.",
+  },
+  council: {
+    title: "Group calls",
+    term: "council",
+    what: "Big calls like menu price changes where several helpers weigh in before sending a draft to you.",
+  },
+};
 
 function readInitialTab(): TabId {
   const raw = (new URLSearchParams(location.search).get("tab") ?? "").toLowerCase();
   return TAB_SET.has(raw) ? (raw as TabId) : "decisions";
+}
+
+function readInitialView(): ViewMode {
+  const params = new URLSearchParams(location.search);
+  const v = (params.get("view") ?? "").toLowerCase();
+  if (v === "story") return "story";
+  if (v === "hood") return "hood";
+  const rawTab = (params.get("tab") ?? "").toLowerCase();
+  if (TAB_SET.has(rawTab) || params.has("replay")) return "hood";
+  return "story";
 }
 
 function fmtSimHeader(iso: string | undefined | null): string {
@@ -146,10 +186,24 @@ function CostMeter({ costs, cells, backends }: { costs?: CostSummary; cells: Cel
 }
 
 export default function App() {
+  const [view, setViewState] = useState<ViewMode>(readInitialView);
   const [tab, setTabState] = useState<TabId>(readInitialTab);
+
+  const setView = useCallback((next: ViewMode) => {
+    setViewState(next);
+    const params = new URLSearchParams(location.search);
+    params.set("view", next);
+    if (next === "story") params.delete("tab");
+    const qs = params.toString();
+    history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
+    window.scrollTo({ top: 0 });
+  }, []);
+
   const setTab = useCallback((next: TabId) => {
     setTabState(next);
+    setViewState("hood");
     const params = new URLSearchParams(location.search);
+    params.set("view", "hood");
     if (next === "decisions") params.delete("tab");
     else params.set("tab", next);
     const qs = params.toString();
@@ -256,6 +310,11 @@ export default function App() {
   };
 
   const onApprove = async (id: string) => { setBusyId(id); await run("Approved", async () => { await api.approve(id); }); setBusyId(null); };
+  const onRejectWithReason = async (id: string, reason: string) => {
+    setBusyId(id);
+    await run("Held off", async () => { await api.reject(id, reason); });
+    setBusyId(null);
+  };
   const doReject = async (reason: string) => {
     const id = rejectAsk!;
     setRejectAsk(null); setBusyId(id);
@@ -397,6 +456,29 @@ export default function App() {
     </>
   );
 
+  if (view === "story") {
+    return (
+      <>
+        <StoryView
+          org={org.data}
+          orgError={org.error}
+          decisions={decisions.data}
+          evolution={evolution.data}
+          memoryReads={memoryReads.data}
+          scoreboard={scoreboard.data}
+          busyId={busyId}
+          onApprove={onApprove}
+          onReject={onRejectWithReason}
+          onOpenHood={() => setView("hood")}
+          onRetry={refreshAll}
+        />
+        <Toasts toasts={toasts} dismiss={dismiss} />
+      </>
+    );
+  }
+
+  const tabGuide = TAB_GUIDE[tab];
+
   return (
     <div className="app">
       <header className="top">
@@ -410,6 +492,13 @@ export default function App() {
           </div>
           <span className="top-spacer" />
           <div className="top-right">
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm back-story-btn"
+              onClick={() => setView("story")}
+            >
+              ← Story
+            </button>
             <span className="simtime" title="Simulated company clock">
               sim {fmtSimHeader(org.data?.sim_time)}
             </span>
@@ -476,6 +565,12 @@ export default function App() {
       )}
 
       <main className="page">
+        <div className="hood-intro">
+          <h1 className="hood-intro-title">
+            {tabGuide.title} <span className="hood-intro-term">({tabGuide.term})</span>
+          </h1>
+          <p className="hood-intro-sub">{tabGuide.what}</p>
+        </div>
         {tab === "decisions" && (
           <>
             <KpiStrip

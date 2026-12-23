@@ -302,6 +302,42 @@ button:disabled { cursor: not-allowed; opacity: .4; }
   font-variant-numeric: tabular-nums;
 }
 
+.tab-term {
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.back-story-btn {
+  border: var(--border-w) solid var(--color-border);
+  white-space: nowrap;
+}
+
+.hood-intro {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-w) solid var(--color-border-subtle);
+}
+
+.hood-intro-title {
+  font: var(--text-heading);
+  letter-spacing: var(--tracking-heading);
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.hood-intro-term {
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.hood-intro-sub {
+  font: var(--text-small);
+  color: var(--color-text-secondary);
+}
+
 .tabbar-actions {
   display: flex;
   align-items: center;
