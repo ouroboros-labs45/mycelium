@@ -4,6 +4,17 @@ Concrete, source-backed guidance for Mycelium’s brand system, pitch decks, lan
 
 ---
 
+## 0. House tone (read first; set by Minhaj, 23 Dec; overrides softer guidance below)
+
+**Unhinged idea, polished execution.** Mycelium is quirky, weird, humour-forward and memorable: Liquid Death / Duolingo / Mailchimp-era energy, not a bank ad.
+- **Humour is a feature.** Every piece carries jokes, and every joke carries a true product fact. The running bit is that the product really is a fungus: it grows, splits, naps, gossips, respects borders and takes the hint.
+- **Casual, direct copy.** Zero AI slop and zero corporate or résumé-speak.
+- **Hand-drawn is the signature.** Sketchy, Excalidraw-style doodles (rough.js, boiling lines, the Kalam hand font) of the organism, cells splitting, threads and margin notes. No box-and-arrow corporate diagrams, no stock 3D.
+- **"Mature ad man" = craft.** Tight scripts, pacing, typography, motion and sound. Not blandness.
+- **Honesty rules stay.** Synthetic data is labelled every time (the joke version: "pretend biryani empire, real code"). We never overclaim: the World Engine is "on probation".
+
+Where sections 1–4 say "restraint", "minimal" or "one wink", read them as **restraint in layout and craft**, not in humour. Section 0.1 below covers what makes humour-led brands work and how to apply it. The binding version is `brand/BRIEF.md`.
+
 ## 1. Winning Pitch Decks
 
 ### Structures, Slide Counts, and Viewing Metrics
