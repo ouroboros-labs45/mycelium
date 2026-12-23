@@ -117,3 +117,14 @@ SIGMA_ELASTICITY = 0.25  # sd of the per-run multiplier on elasticities: nobody 
 ASSUMED_ELASTICITY_CONFIDENCE = 0.80  # confidence x0.8: elasticities are assumed, not fitted
 EXTRAPOLATION_PENALTY = 0.50  # confidence x (1 - 0.5 * (|delta|/30)^1.5): bigger moves leave what we can judge
 MAX_ABS_PRICE_DELTA_PCT = 30.0
+
+
+# ======================================================================================================
+# calibration (see world/calibration.py, docs/research/calibration.md)
+# ======================================================================================================
+# "v0.1" = outlet bias + weekday effect. "v0.2" adds a location x weekday effect (Dubai and Hyderabad run different
+# weekly shapes: the engine's weekend flag is Sat/Sun everywhere). v0.1 stays the default so it is reproducible;
+# pass version="v0.2" to fit_calibration / use make_calibration to opt in.
+CALIBRATION_VERSION = "v0.1"
+CALIBRATION_VERSIONS = ("v0.1", "v0.2")
+K_LOCATION_WEEKDAY = 20.0  # pseudo-observations pulling a location x weekday effect toward 0 (min validation MAE of {5,10,20,40})
