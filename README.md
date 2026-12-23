@@ -1,12 +1,16 @@
 # Mycelium
 
-An AI organism that joins a business as one cell, splits into specialists (axis 1) and delegates or
-reclaims control per capability (axis 2), with one shared hivemind memory partitioned for data residency
+An AI organism that joins a business as one cell, splits into specialists (axis 1) and has owner-set autonomy
+dials per cell and capability (axis 2), with one shared hivemind memory partitioned for data residency
 (India / UAE / Saudi). Decisions are tested in a World Engine fed real local signals and scored by an independent
 Referee. Everything is visible in a "glass box" UI.
 
+Split children start at `SUGGEST`; only the owner turns a dial up. Two owner rejections with reasons, on the same cell and capability within 7 days, lower
+it one level, never below `SUGGEST`; cell types built to split (procurement, Umrah hotels) are exempt for now.
+Raising a dial automatically is designed, not yet live.
+
 Demo company: **Dum & Co. Biryani** — a SYNTHETIC Hyderabad cloud-kitchen brand with one Dubai outlet,
-driven by real local signals (mandi prices, weather, iftar times, festivals, cricket).
+driven by real local signals (weather, iftar times, festivals, cricket). Mandi prices are ASSUMED until a data.gov.in key is added.
 Second seed on the same engine: **Noor Umrah Tours**, a SYNTHETIC Hyderabad ↔ Saudi Umrah operator.
 
 - Interfaces: [docs/interfaces-v0.md](docs/interfaces-v0.md) (code: `backend/mycelium/contracts/`)
@@ -19,7 +23,7 @@ cd backend && ../.venv/bin/python -m pytest -q
 ```
 
 ## Quickstart (both seeds)
-Needs Python 3.12 and Node 22. All data is SYNTHETIC; the real local signals come from a cached driver snapshot.
+Needs Python 3.12 and Node 22. Company data is SYNTHETIC; the real local signals come from a cached driver snapshot.
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e 'backend[dev]'
 (cd ui && npm ci && npm run build)                       # FastAPI serves ui/dist at /
@@ -45,6 +49,6 @@ cd backend && MYCELIUM_SEED=umrah MYCELIUM_DB=var/umrah.db MYCELIUM_PORT=8766 ..
 - `store/`: SQLite Hivemind (residency partitions), event log, decision + cost ledgers
 - `runtime/`, `cells/`: Organism, PolicyGuard gate, Orchestrator, Payout Reconciler, Prep Forecaster
 - `synth/`: SYNTHETIC orders + Swiggy/Zomato payouts with a hidden answer key (the reconciler never reads it)
-- `drivers/`, `world/`: real local signals + the segment-demand World Engine v0
+- `drivers/`, `world/`: real local signals, ASSUMED mandi prices + the segment-demand World Engine v0
 - `groundtruth/`: held-out outcome generator for the Referee (must not import `world`, enforced by a test)
 - `api/`: FastAPI; `ui/`: Vite + React glass box
