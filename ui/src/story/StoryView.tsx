@@ -25,14 +25,14 @@ import {
   extractBoundaries,
   extractSharedNote,
   extractShop,
-  extractTeam,
   extractTeamGrowth,
+  extractTeamRoster,
   loadOrderMismatch,
   pickFeaturedDispute,
   type OrderMismatch,
 } from "./storyData";
 
-const HONESTY_COPY = "Example shop. The orders are made up; the software is really running.";
+const HONESTY_COPY = "Example shop with made-up orders. The software is real and running live.";
 
 export interface StoryViewProps {
   org?: OrgData;
@@ -62,7 +62,7 @@ export function StoryView({
   onRetry,
 }: StoryViewProps) {
   const shop = useMemo(() => extractShop(org), [org]);
-  const team = useMemo(() => extractTeam(org), [org]);
+  const roster = useMemo(() => extractTeamRoster(org, evolution), [org, evolution]);
   const featuredDispute = useMemo(() => pickFeaturedDispute(decisions), [decisions]);
 
   const [mismatch, setMismatch] = useState<OrderMismatch | null>(null);
@@ -152,13 +152,32 @@ export function StoryView({
     await onReject(activeBoss.id, reason);
   };
 
+  // Scale context line for Tile 5 (truthful, live from the API)
+  const bossScaleLine = useMemo(() => {
+    if (!activeBoss || !activeBoss.isPending || bossQueue.pending.length <= 1) return null;
+    if (activeBoss.decisionType === "payout.dispute" && bossQueue.disputePendingCount > 1) {
+      const disputeIdx =
+        bossQueue.pending
+          .filter((d) => d.decisionType === "payout.dispute")
+          .findIndex((d) => d.id === activeBoss.id) + 1;
+      const claimsPart = `${disputeIdx} of ${bossQueue.disputePendingCount} delivery-app claims this week (${fmtInr(bossQueue.disputeTotalInr)} in all)`;
+      if (bossQueue.pending.length > bossQueue.disputePendingCount) {
+        return `${claimsPart} — ${bossQueue.pending.length} items waiting across the shop`;
+      }
+      return claimsPart;
+    }
+    return `1 of ${bossQueue.pending.length} waiting items this week`;
+  }, [activeBoss, bossQueue]);
+
   return (
     <div className="st-shell">
       <header className="st-top">
         <div className="st-top-in">
           <div className="st-brand">
-            <Mark size={20} />
-            <span className="wordmark">mycelium</span>
+            <div className="st-brand-primary">
+              <Mark size={20} />
+              <span className="wordmark">mycelium</span>
+            </div>
             <span className="top-sep" aria-hidden="true" />
             <span className="st-shop-name">{shop.name}</span>
           </div>
@@ -167,15 +186,24 @@ export function StoryView({
             className="btn btn-ghost st-hood-btn"
             onClick={onOpenHood}
           >
-            Look under the hood
+            <span className="st-hood-main">Look under the hood</span>
+            <span className="st-hood-sub">the technical view</span>
           </button>
         </div>
       </header>
 
-      <div className="st-honesty-bar" role="note">
-        <div className="st-honesty-in">
-          <Dot tone={offline ? "redline" : "accent"} />
-          <span>{HONESTY_COPY}</span>
+      <div className="st-intro-bar">
+        <div className="st-intro-in">
+          <p className="st-intro-line">
+            A team of AI helpers for a restaurant&apos;s back office.{" "}
+            <span className="st-intro-wink">
+              Named after the fungus network that quietly feeds a forest.
+            </span>
+          </p>
+          <div className="st-honesty-inline" role="note">
+            <Dot tone={offline ? "redline" : "accent"} />
+            <span>{HONESTY_COPY}</span>
+          </div>
         </div>
       </div>
 
@@ -184,7 +212,7 @@ export function StoryView({
           <div className="banner-in">
             <span className="banner-msg">
               <Dot tone="redline" />
-              <span>Can't reach the shop server right now. Retrying…</span>
+              <span>Can&apos;t reach the shop server right now. Retrying…</span>
             </span>
             <button type="button" className="btn btn-ghost btn-sm" onClick={onRetry}>
               Retry
@@ -197,7 +225,7 @@ export function StoryView({
         {/* ==================== TILE 1: MEET THE SHOP ==================== */}
         <section className="st-tile" data-tile="1" aria-labelledby="tile-1-title">
           <div className="st-tile-head">
-            <span className="eyebrow">01 · Meet the shop</span>
+            <span className="st-eyebrow">01 · Meet the shop</span>
             <h1 id="tile-1-title" className="st-tile-title">
               {shop.outletCount > 0
                 ? `${shop.outletCount} outlets, ${shop.cityCount} cities, one tired owner`
@@ -224,13 +252,9 @@ export function StoryView({
                     <span className="st-city-name">{group.city}</span>
                     <span className="st-city-count num">{group.branches.length}</span>
                   </div>
-                  <ul className="st-branch-list">
-                    {group.branches.map((b) => (
-                      <li key={b.id} className="st-branch-item">
-                        {b.area}
-                      </li>
-                    ))}
-                  </ul>
+                  <p className="st-branch-plain">
+                    {group.branches.map((b) => b.area).join(" · ")}
+                  </p>
                 </div>
               ))}
             </div>
@@ -240,27 +264,79 @@ export function StoryView({
         {/* ==================== TILE 2: MEET THE TEAM ==================== */}
         <section className="st-tile" data-tile="2" aria-labelledby="tile-2-title">
           <div className="st-tile-head">
-            <span className="eyebrow">02 · Meet the team</span>
+            <span className="st-eyebrow">02 · Meet the team</span>
             <h2 id="tile-2-title" className="st-tile-title">
-              {team.length > 0 ? `${team.length} helpers share the paperwork` : "Meet the helpers"}
+              {roster.activeWorkerCount > 0
+                ? `${roster.activeWorkerCount} active helpers share the paperwork`
+                : "Meet the helpers"}
             </h2>
             <p className="st-tile-lead">
-              Each digital worker has one plain job, so nothing falls through the cracks during the dinner rush.
+              Each AI helper has one plain job, so nothing falls through the cracks during the dinner rush.
+              {roster.splitGroups.length > 0
+                ? " One busy buyer has already split into two specialists."
+                : ""}
             </p>
           </div>
 
-          {team.length > 0 ? (
-            <ul className="st-team-grid">
-              {team.map((member) => (
-                <li key={member.id} className="st-worker">
-                  <WorkerAvatar kind={member.avatar} size={48} />
+          {roster.totalRoleCount > 0 ? (
+            <div className="st-roster">
+              {roster.manager && (
+                <div className="st-worker st-worker-manager">
+                  <WorkerAvatar kind={roster.manager.avatar} size={48} />
                   <div className="st-worker-text">
-                    <span className="st-worker-title">{member.title}</span>
-                    <span className="st-worker-job">{member.job}</span>
+                    <span className="st-worker-title">{roster.manager.title}</span>
+                    <span className="st-worker-job">{roster.manager.job}</span>
                   </div>
-                </li>
+                </div>
+              )}
+
+              {roster.standalone.length > 0 && (
+                <ul className="st-team-grid">
+                  {roster.standalone.map((member) => (
+                    <li key={member.id} className="st-worker">
+                      <WorkerAvatar kind={member.avatar} size={48} />
+                      <div className="st-worker-text">
+                        <span className="st-worker-title">{member.title}</span>
+                        <span className="st-worker-job">{member.job}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {roster.splitGroups.map((group) => (
+                <div key={group.head.id} className="st-split-group">
+                  <div className="st-split-group-head">
+                    <WorkerAvatar kind={group.head.avatar} size={44} />
+                    <div className="st-worker-text">
+                      <div className="st-split-group-title-row">
+                        <span className="st-worker-title">{group.head.title}</span>
+                        <span className="st-split-group-note">
+                          {group.head.isPassiveHead ? "Now oversees two specialists" : "Two specialists"}
+                          {group.splitDate ? ` · split in two on ${group.splitDate}, see below` : ", see below"}
+                        </span>
+                      </div>
+                      <span className="st-worker-job">
+                        {group.head.isPassiveHead
+                          ? "No longer handles quotes directly — hands meat and staples quotes to its two buyers."
+                          : group.head.job}
+                      </span>
+                    </div>
+                  </div>
+                  <ul className="st-specialist-grid">
+                    {group.specialists.map((spec) => (
+                      <li key={spec.id} className="st-worker st-worker-spec">
+                        <WorkerAvatar kind={spec.avatar} size={44} />
+                        <div className="st-worker-text">
+                          <span className="st-worker-title">{spec.title}</span>
+                          <span className="st-worker-job">{spec.job}</span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
           ) : (
             <p className="st-muted">Loading the shop roster…</p>
           )}
@@ -269,12 +345,12 @@ export function StoryView({
         {/* ==================== TILE 3: SOMETHING'S OFF ==================== */}
         <section className="st-tile" data-tile="3" aria-labelledby="tile-3-title">
           <div className="st-tile-head">
-            <span className="eyebrow">03 · Something's off</span>
+            <span className="st-eyebrow">03 · Something&apos;s off</span>
             <h2 id="tile-3-title" className="st-tile-title">
               The delivery app paid too little
             </h2>
             <p className="st-tile-lead">
-              The Accountant checked this week's payout against our kitchen slips and spotted an order that came up short.
+              The Payout Checker checked this week&apos;s payout against our kitchen slips and spotted an order that came up short.
             </p>
           </div>
 
@@ -328,12 +404,12 @@ export function StoryView({
           </div>
         </section>
 
-        {/* ==================== TILE 4: SHARED MEMORY ==================== */}
+        {/* ==================== TILE 4: SHARED NOTES ==================== */}
         <section className="st-tile" data-tile="4" aria-labelledby="tile-4-title">
           <div className="st-tile-head">
-            <span className="eyebrow">04 · Shared notes</span>
+            <span className="st-eyebrow">04 · Shared notes</span>
             <h2 id="tile-4-title" className="st-tile-title">
-              One worker remembered what another saw
+              One helper remembered what another saw
             </h2>
             <p className="st-tile-lead">
               {sharedNote && sharedNote.claimInr > 0
@@ -354,26 +430,22 @@ export function StoryView({
               <div className="st-note-slip">
                 <div className="st-note-head">
                   <Dot tone="memory" />
-                  <span className="eyebrow">
+                  <span className="st-eyebrow">
                     Note passed · {sharedNote.outlet}
                     {sharedNote.dateLabel ? ` · ${sharedNote.dateLabel}` : ""}
                   </span>
                 </div>
-                <p className="st-note-quote">"{sharedNote.causePlain}"</p>
+                <p className="st-note-quote">&ldquo;{sharedNote.causePlain}&rdquo;</p>
                 {sharedNote.claimInr > 0 && (
                   <p className="st-note-result">
-                    {sharedNote.readerTitle} read this note for {sharedNote.orderNumber} and flagged{" "}
+                    {sharedNote.readerTitle} read this note for {sharedNote.orderNumber} and caught{" "}
                     <strong className="num">{fmtInr(sharedNote.claimInr)}</strong> that the delivery app wrongly took out of our payout.
                   </p>
                 )}
                 {sharedNote.pairReads != null && (
                   <p className="st-note-foot num">
                     {sharedNote.pairReads} complaint notes passed from {sharedNote.authorTitle} to{" "}
-                    {sharedNote.readerTitle} this week
-                    {sharedNote.totalSharedReads != null &&
-                      sharedNote.totalSharedReads > sharedNote.pairReads &&
-                      ` (${sharedNote.totalSharedReads} shared notes across the whole team)`}
-                    .
+                    {sharedNote.readerTitle} this week.
                   </p>
                 )}
               </div>
@@ -386,12 +458,12 @@ export function StoryView({
         {/* ==================== TILE 5: YOU'RE THE BOSS ==================== */}
         <section className="st-tile st-tile-boss" data-tile="5" aria-labelledby="tile-5-title">
           <div className="st-tile-head">
-            <span className="eyebrow">05 · You're the boss</span>
+            <span className="st-eyebrow">05 · You&apos;re the boss</span>
             <h2 id="tile-5-title" className="st-tile-title">
-              Nothing leaves the shop until you say yes
+              Anything that costs or claims money waits for you
             </h2>
             <p className="st-tile-lead">
-              Your team prepares the paperwork, explains why, and waits for your word.
+              Helpers check sheets and draft notes on their own, but sending a claim, reply, or offer waits for your yes.
             </p>
           </div>
 
@@ -400,19 +472,24 @@ export function StoryView({
               <div className="st-boss-top">
                 <div className="st-boss-summary">
                   <div className="st-boss-status">
-                    <Dot tone={activeBoss.isPending ? "wait" : "accent"} />
-                    <span className={activeBoss.isPending ? "t-wait" : "t-accent"}>
-                      {activeBoss.statusText}
+                    <span className="st-boss-status-main">
+                      <Dot tone={activeBoss.isPending ? "wait" : "accent"} />
+                      <span className={activeBoss.isPending ? "t-wait" : "t-accent"}>
+                        {activeBoss.statusText}
+                      </span>
                     </span>
                     {bossQueue.pending.length > 1 && activeBoss.isPending && (
-                      <span className="mono-sm dim">
-                        · {queueIdx + 1} of {bossQueue.pending.length} waiting
+                      <span className="st-boss-count num">
+                        Item {queueIdx + 1} of {bossQueue.pending.length}
                       </span>
                     )}
                   </div>
 
                   {activeBoss.amountText && (
                     <div className="st-boss-amount num">{activeBoss.amountText}</div>
+                  )}
+                  {bossScaleLine && (
+                    <p className="st-boss-scale num">{bossScaleLine}</p>
                   )}
                   {activeBoss.orderLine && (
                     <div className="st-boss-order">{activeBoss.orderLine}</div>
@@ -427,11 +504,11 @@ export function StoryView({
 
               <div className="st-boss-explain">
                 <div className="st-explain-row">
-                  <span className="eyebrow">Here's why</span>
+                  <span className="st-eyebrow">Here&apos;s why</span>
                   <p>{activeBoss.whyText}</p>
                 </div>
                 <div className="st-explain-row">
-                  <span className="eyebrow">What happens next</span>
+                  <span className="st-eyebrow">What happens next</span>
                   <p>{activeBoss.nextText}</p>
                 </div>
               </div>
@@ -519,14 +596,14 @@ export function StoryView({
         {/* ==================== TILE 6: THE TEAM GROWS ==================== */}
         <section className="st-tile" data-tile="6" aria-labelledby="tile-6-title">
           <div className="st-tile-head">
-            <span className="eyebrow">06 · The team grows</span>
+            <span className="st-eyebrow">06 · The team grows</span>
             <h2 id="tile-6-title" className="st-tile-title">
               One busy buyer becomes two specialists
             </h2>
             <p className="st-tile-lead">
               {growth && growth.clusters.length >= 2
-                ? `When ${growth.parentTitle} had to juggle ${growth.tasksPerWeek ?? "too many"} supplier quotes in one week, it split into ${growth.clusters[0].title} and ${growth.clusters[1].title}.`
-                : "When one role gets overloaded, the team splits it into focused specialists."}
+                ? `When ${growth.parentTitle} had to juggle ${growth.tasksPerWeek ?? "too many"} supplier quotes in one week, it split into ${growth.clusters[0].title} and ${growth.clusters[1].title}. One helper with one job makes fewer mistakes than one juggling two.`
+                : "One helper with one job makes fewer mistakes than one juggling two."}
             </p>
           </div>
 
@@ -543,23 +620,30 @@ export function StoryView({
 
               <div className="st-before-after">
                 <div className="st-ba-col">
-                  <span className="eyebrow">Before · 1 generalist</span>
+                  <span className="st-eyebrow">Before · one buyer</span>
                   <p className="st-ba-stat num">
-                    {growth.tasksPerWeek ?? "—"} quotes / week
+                    {growth.tasksPerWeek ?? "—"} supplier quotes a week
                     {growth.taskThreshold != null && (
-                      <span className="dim"> (above the {growth.taskThreshold}-quote mark)</span>
+                      <span className="dim">
+                        {" "}
+                        (more than the {growth.taskThreshold} a week one helper is set to handle)
+                      </span>
                     )}
                   </p>
                   {growth.worstFixBeforePct != null && (
                     <p className="st-ba-note t-wait num">
-                      {growth.worstFixBeforePct}% of meat offers had to be fixed by the owner
+                      {growth.worstFixBeforePct}% of{" "}
+                      {growth.worstClusterCount != null
+                        ? `${growth.worstClusterCount} meat quotes`
+                        : "meat quotes"}{" "}
+                      had to be corrected by the owner
                     </p>
                   )}
                 </div>
 
                 <div className="st-ba-col">
-                  <span className="eyebrow">
-                    After · 2 specialists{growth.appliedDate ? ` · since ${growth.appliedDate}` : ""}
+                  <span className="st-eyebrow">
+                    After · two specialists{growth.appliedDate ? ` · since ${growth.appliedDate}` : ""}
                   </span>
                   <p className="st-ba-stat num">
                     {growth.clusters[0].count} meat ({growth.clusters[0].sharePct}%) +{" "}
@@ -567,7 +651,15 @@ export function StoryView({
                   </p>
                   {growth.clusters[0].afterFixesPct != null && (
                     <p className="st-ba-note t-accent num">
-                      {growth.clusters[0].afterFixesPct}% owner fixes needed since the split
+                      {growth.clusters[0].afterFixesPct}% owner fixes since the split
+                      {growth.totalAfterTasks != null && (
+                        <span className="dim">
+                          {" "}
+                          (across {growth.totalAfterTasks} quotes:{" "}
+                          {growth.clusters[0].afterTasks ?? growth.clusters[0].count} meat,{" "}
+                          {growth.clusters[1].afterTasks ?? growth.clusters[1].count} staples)
+                        </span>
+                      )}
                     </p>
                   )}
                 </div>
@@ -581,12 +673,12 @@ export function StoryView({
         {/* ==================== TILE 7: WHAT IT CAN'T DO ==================== */}
         <section className="st-tile" data-tile="7" aria-labelledby="tile-7-title">
           <div className="st-tile-head">
-            <span className="eyebrow">07 · What it can't do</span>
+            <span className="st-eyebrow">07 · What it can&apos;t do</span>
             <h2 id="tile-7-title" className="st-tile-title">
               Hard limits, and honest training
             </h2>
             <p className="st-tile-lead">
-              It never touches the owner's money rules on its own, and any helper still learning only watches and suggests.
+              Even if you later let helpers handle small routine jobs on their own, these fixed rules never give way — and any helper still learning only watches and suggests.
             </p>
           </div>
 
@@ -596,8 +688,8 @@ export function StoryView({
               <div className="st-limit-head">
                 <LockIllustration />
                 <div>
-                  <h3 className="st-limit-title">Owner-only money rules</h3>
-                  <p className="st-limit-sub">Locked in code — never changed automatically.</p>
+                  <h3 className="st-limit-title">Owner money rules</h3>
+                  <p className="st-limit-sub">Fixed rules. The helpers can&apos;t change them.</p>
                 </div>
               </div>
 
@@ -608,7 +700,7 @@ export function StoryView({
                       <Dot tone={rule.isLocked ? "redline" : "wait"} />
                       <span className="st-rule-name">{rule.title}</span>
                       <span className={rule.isLocked ? "st-rule-tag t-redline" : "st-rule-tag t-wait"}>
-                        {rule.isLocked ? "Owner only" : "Owner yes"}
+                        {rule.isLocked ? "Only you" : "Needs your yes"}
                       </span>
                     </div>
                     <p className="st-rule-desc">{rule.detail}</p>
@@ -623,14 +715,16 @@ export function StoryView({
                 <WorkerAvatar kind="kitchen" size={44} />
                 <div>
                   <h3 className="st-limit-title">The Kitchen Planner is still in training</h3>
-                  <p className="st-limit-sub">Watches and suggests — never sets prep on its own yet.</p>
+                  <p className="st-limit-sub">
+                    Watches and suggests — never decides daily cooking amounts on its own yet.
+                  </p>
                 </div>
               </div>
 
               <div className="st-train-body">
                 <div className="st-train-numbers">
                   <div>
-                    <span className="eyebrow">Score so far</span>
+                    <span className="st-eyebrow">Score so far</span>
                     <div className="st-train-big num">
                       {boundaries.training.winRatePct != null
                         ? `${boundaries.training.winRatePct}%`
@@ -638,7 +732,7 @@ export function StoryView({
                     </div>
                   </div>
                   <div className="st-train-vs">
-                    <span className="eyebrow">Must reach</span>
+                    <span className="st-eyebrow">Pass mark</span>
                     <div className="st-train-target num">
                       {boundaries.training.targetPct != null
                         ? `${boundaries.training.targetPct}%`
@@ -648,7 +742,7 @@ export function StoryView({
                 </div>
 
                 {boundaries.training.winRatePct != null && (
-                  <div className="st-meter" aria-label="Kitchen Planner training score bar">
+                  <div className="st-meter" aria-label="Kitchen Planner training score meter">
                     <div className="st-meter-track">
                       <div
                         className="st-meter-fill"
@@ -665,27 +759,30 @@ export function StoryView({
                         />
                       )}
                     </div>
-                    <div className="st-meter-labels mono-sm">
-                      <span>0%</span>
+                    <div className="st-meter-labels">
+                      <span className="num">0%</span>
                       {boundaries.training.targetPct != null && (
                         <span
-                          className="st-meter-target-lbl"
+                          className="st-meter-target-lbl num"
                           style={{
                             left: `${Math.min(100, Math.max(0, boundaries.training.targetPct))}%`,
                           }}
                         >
-                          {boundaries.training.targetPct}% bar
+                          Pass mark {boundaries.training.targetPct}%
                         </span>
                       )}
-                      <span>100%</span>
+                      <span className="num">100%</span>
                     </div>
                   </div>
                 )}
 
                 <p className="st-train-copy">
                   {boundaries.training.winRatePct != null && boundaries.training.targetPct != null
-                    ? `Across ${boundaries.training.sampleCount ?? "—"} test days, it beat the everyday cooking rule ${boundaries.training.winRatePct}% of the time — short of the ${boundaries.training.targetPct}% bar it must clear before taking charge.`
-                    : "Still measuring its track record against the everyday cooking rule."}
+                    ? `Across ${boundaries.training.sampleCount ?? "—"} test days, it beat the shop's usual guess (the last 4 weeks' average for that day of the week) ${boundaries.training.winRatePct}% of the time — short of the ${boundaries.training.targetPct}% pass mark.`
+                    : "Still measuring its track record against the last 4 weeks' average for each day of the week."}
+                </p>
+                <p className="st-train-why">
+                  Why {boundaries.training.targetPct ?? 60}%? It has to beat the shop&apos;s usual guess more often than not, by a clear margin, before it is trusted to lead suggestions — and even then, you still approve each day&apos;s cooking plan.
                 </p>
               </div>
             </div>
@@ -698,8 +795,9 @@ export function StoryView({
             It starts small. It grows specialists when the work demands it.
           </p>
           <div className="st-closing-actions">
-            <button type="button" className="btn btn-primary st-btn-big" onClick={onOpenHood}>
-              Look under the hood →
+            <button type="button" className="btn btn-primary st-btn-hood-foot" onClick={onOpenHood}>
+              <span>Look under the hood →</span>
+              <span className="st-hood-foot-sub">the technical view</span>
             </button>
           </div>
           <div className="st-honesty-foot" role="note">

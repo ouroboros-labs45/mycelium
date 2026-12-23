@@ -55,7 +55,22 @@ export interface TeamMember {
   title: string;
   job: string;
   isSpecialist: boolean;
+  isPassiveHead: boolean;
   parentId: string | null;
+}
+
+export interface SplitGroup {
+  head: TeamMember;
+  specialists: TeamMember[];
+  splitDate: string;
+}
+
+export interface TeamRoster {
+  manager: TeamMember | null;
+  standalone: TeamMember[];
+  splitGroups: SplitGroup[];
+  activeWorkerCount: number;
+  totalRoleCount: number;
 }
 
 export interface OrderMismatch {
@@ -84,11 +99,11 @@ export interface SharedNoteStory {
   claimInr: number;
   causePlain: string;
   pairReads: number | null;
-  totalSharedReads: number | null;
 }
 
 export interface BossDecisionItem {
   id: string;
+  decisionType: string;
   isPending: boolean;
   statusText: string;
   dateLabel: string;
@@ -97,9 +112,19 @@ export interface BossDecisionItem {
   outlet: string;
   actorTitle: string;
   amountText: string | null;
+  amountInr: number | null;
   whyText: string;
   nextText: string;
   orderCount: number;
+}
+
+export interface BossQueueSummary {
+  pending: BossDecisionItem[];
+  lastDecided: BossDecisionItem | null;
+  disputePendingCount: number;
+  disputeTotalInr: number;
+  totalPendingInr: number;
+  pendingInrCount: number;
 }
 
 export interface GrowthCluster {
@@ -108,16 +133,21 @@ export interface GrowthCluster {
   avatar: AvatarKind;
   count: number;
   sharePct: number;
+  afterTasks: number | null;
   afterFixesPct: number | null;
 }
 
 export interface TeamGrowthStory {
+  parentId: string | null;
   parentTitle: string;
   appliedDate: string;
   tasksPerWeek: number | null;
   taskThreshold: number | null;
+  worstClusterKey: string | null;
+  worstClusterCount: number | null;
   worstFixBeforePct: number | null;
   overallFixBeforePct: number | null;
+  totalAfterTasks: number | null;
   clusters: GrowthCluster[];
 }
 
@@ -258,6 +288,7 @@ export function mapWorkerRole(c: Pick<Cell, "id" | "name" | "role" | "kind" | "p
   const id = c.id;
   const nameLower = c.name.toLowerCase();
   const kind = (c.kind ?? "").toLowerCase();
+  const isPassiveHead = c.role === "dept_head" || kind === "dept_head";
 
   // Specialist child created by a split, e.g. "Procurement Haggler · meat"
   const dotIdx = c.name.indexOf("·");
@@ -270,6 +301,7 @@ export function mapWorkerRole(c: Pick<Cell, "id" | "name" | "role" | "kind" | "p
         title: "The Meat Buyer",
         job: "Handles mutton and chicken quotes",
         isSpecialist: true,
+        isPassiveHead: false,
         parentId: c.parent_id,
       };
     }
@@ -280,6 +312,7 @@ export function mapWorkerRole(c: Pick<Cell, "id" | "name" | "role" | "kind" | "p
         title: "The Staples Buyer",
         job: "Handles rice, oil, and spice quotes",
         isSpecialist: true,
+        isPassiveHead: false,
         parentId: c.parent_id,
       };
     }
@@ -289,6 +322,7 @@ export function mapWorkerRole(c: Pick<Cell, "id" | "name" | "role" | "kind" | "p
       title: `The ${capWord(focus)} Specialist`,
       job: `Focuses on ${focus} orders and rates`,
       isSpecialist: true,
+      isPassiveHead: false,
       parentId: c.parent_id,
     };
   }
@@ -297,9 +331,10 @@ export function mapWorkerRole(c: Pick<Cell, "id" | "name" | "role" | "kind" | "p
     return {
       id,
       avatar: "accountant",
-      title: "The Accountant",
+      title: "The Payout Checker",
       job: "Checks every delivery app payout",
       isSpecialist: false,
+      isPassiveHead,
       parentId: c.parent_id,
     };
   }
@@ -310,6 +345,7 @@ export function mapWorkerRole(c: Pick<Cell, "id" | "name" | "role" | "kind" | "p
       title: "The Kitchen Planner",
       job: "Estimates how much to cook each day",
       isSpecialist: false,
+      isPassiveHead,
       parentId: c.parent_id,
     };
   }
@@ -318,8 +354,11 @@ export function mapWorkerRole(c: Pick<Cell, "id" | "name" | "role" | "kind" | "p
       id,
       avatar: "bargainer",
       title: "The Bargainer",
-      job: "Negotiates fair rates with suppliers",
+      job: isPassiveHead
+        ? "Now oversees its two specialist buyers"
+        : "Negotiates fair rates with suppliers",
       isSpecialist: false,
+      isPassiveHead,
       parentId: c.parent_id,
     };
   }
@@ -330,6 +369,7 @@ export function mapWorkerRole(c: Pick<Cell, "id" | "name" | "role" | "kind" | "p
       title: "The Complaint Detective",
       job: "Reads complaints to find the cause",
       isSpecialist: false,
+      isPassiveHead,
       parentId: c.parent_id,
     };
   }
@@ -340,6 +380,7 @@ export function mapWorkerRole(c: Pick<Cell, "id" | "name" | "role" | "kind" | "p
       title: "The Credit Keeper",
       job: "Tracks catering tabs, leaves family to you",
       isSpecialist: false,
+      isPassiveHead,
       parentId: c.parent_id,
     };
   }
@@ -350,6 +391,7 @@ export function mapWorkerRole(c: Pick<Cell, "id" | "name" | "role" | "kind" | "p
       title: "The Dubai Tax Clerk",
       job: "Keeps the Dubai shop's tax books ready",
       isSpecialist: false,
+      isPassiveHead,
       parentId: c.parent_id,
     };
   }
@@ -357,9 +399,10 @@ export function mapWorkerRole(c: Pick<Cell, "id" | "name" | "role" | "kind" | "p
     return {
       id,
       avatar: "pricing",
-      title: "The Pricing Table",
-      job: "Weighs big menu changes together",
+      title: "The Pricing Committee",
+      job: "Talks big menu changes through before you decide",
       isSpecialist: false,
+      isPassiveHead,
       parentId: c.parent_id,
     };
   }
@@ -367,9 +410,10 @@ export function mapWorkerRole(c: Pick<Cell, "id" | "name" | "role" | "kind" | "p
     return {
       id,
       avatar: "manager",
-      title: "The Floor Manager",
-      job: "Routes each job to the right helper",
+      title: "The Manager",
+      job: "Hands each job to the right helper",
       isSpecialist: false,
+      isPassiveHead: false,
       parentId: c.parent_id,
     };
   }
@@ -380,37 +424,109 @@ export function mapWorkerRole(c: Pick<Cell, "id" | "name" | "role" | "kind" | "p
     title: sanitizeStoryText(c.name),
     job: "Helps keep the kitchens running smoothly",
     isSpecialist: false,
+    isPassiveHead,
     parentId: c.parent_id,
   };
 }
 
-export function extractTeam(org?: OrgData): TeamMember[] {
+export function extractTeamRoster(
+  org?: OrgData,
+  evolution?: EvolutionRecord[],
+): TeamRoster {
   const active = (org?.cells ?? []).filter((c) => c.status === "active");
+  const mapped = active.map(mapWorkerRole);
+
   const priority: Record<AvatarKind, number> = {
     accountant: 1,
     kitchen: 2,
-    bargainer: 3,
-    detective: 4,
-    credit: 5,
-    tax: 6,
-    pricing: 7,
+    detective: 3,
+    credit: 4,
+    tax: 5,
+    pricing: 6,
+    bargainer: 7,
     meat: 8,
     staples: 9,
     manager: 10,
     helper: 11,
   };
-  return active
-    .map(mapWorkerRole)
+
+  const manager = mapped.find((m) => m.avatar === "manager") ?? null;
+
+  // Find applied split dates by subject id
+  const splitDateByHead = new Map<string, string>();
+  for (const e of evolution ?? []) {
+    if (e.kind === "cell.split" && e.status === "applied") {
+      const dateStr = formatShortDate(e.applied_at ?? e.created_at);
+      for (const sid of e.subject_cell_ids) {
+        if (dateStr) splitDateByHead.set(sid, dateStr);
+      }
+    }
+  }
+
+  // Group specialist children under their parent head (excluding the top Manager)
+  const childrenByParent = new Map<string, TeamMember[]>();
+  for (const m of mapped) {
+    if (m.parentId && (!manager || m.parentId !== manager.id)) {
+      const list = childrenByParent.get(m.parentId) ?? [];
+      list.push(m);
+      childrenByParent.set(m.parentId, list);
+    }
+  }
+
+  const groupedIds = new Set<string>();
+  const splitGroups: SplitGroup[] = [];
+  for (const [headId, kids] of childrenByParent.entries()) {
+    const head = mapped.find((m) => m.id === headId);
+    if (!head || kids.length === 0) continue;
+    groupedIds.add(head.id);
+    for (const k of kids) groupedIds.add(k.id);
+    kids.sort((a, b) => (priority[a.avatar] ?? 99) - (priority[b.avatar] ?? 99));
+    splitGroups.push({
+      head,
+      specialists: kids,
+      splitDate: splitDateByHead.get(head.id) ?? "",
+    });
+  }
+
+  const standalone = mapped
+    .filter((m) => (!manager || m.id !== manager.id) && !groupedIds.has(m.id))
     .sort((a, b) => (priority[a.avatar] ?? 99) - (priority[b.avatar] ?? 99));
+
+  const passiveHeadCount = splitGroups.filter((g) => g.head.isPassiveHead).length;
+  const activeWorkerCount = mapped.length - passiveHeadCount;
+
+  return {
+    manager,
+    standalone,
+    splitGroups,
+    activeWorkerCount,
+    totalRoleCount: mapped.length,
+  };
 }
 
 export function workerById(org: OrgData | undefined, id: string | null | undefined): TeamMember {
   if (!id) {
-    return { id: "", avatar: "helper", title: "A helper", job: "", isSpecialist: false, parentId: null };
+    return {
+      id: "",
+      avatar: "helper",
+      title: "A helper",
+      job: "",
+      isSpecialist: false,
+      isPassiveHead: false,
+      parentId: null,
+    };
   }
   const found = org?.cells.find((c) => c.id === id);
   if (found) return mapWorkerRole(found);
-  return { id, avatar: "helper", title: "A helper", job: "", isSpecialist: false, parentId: null };
+  return {
+    id,
+    avatar: "helper",
+    title: "A helper",
+    job: "",
+    isSpecialist: false,
+    isPassiveHead: false,
+    parentId: null,
+  };
 }
 
 /** Pick a crisp live payout dispute for Tile 3 (prefers pending single-order commission mismatch, else any pending/drafted dispute). */
@@ -527,7 +643,6 @@ export async function loadOrderMismatch(decision: DecisionRecord): Promise<Order
       for (const batch of batches) {
         const preview = batch.content ?? batch.content_preview ?? "";
         if (preview && !batch.content_truncated && !preview.includes(targetOrderId)) continue;
-        // Match by date prefix if available in preview
         const mDate = /-(\d{2})(\d{2})(\d{2})-/.exec(targetOrderId);
         const expectedDate = mDate ? `20${mDate[1]}-${mDate[2]}-${mDate[3]}` : null;
         if (expectedDate && preview && !preview.includes(expectedDate)) continue;
@@ -648,7 +763,6 @@ export function extractSharedNote(
         claimInr: Number(claim.claim_inr),
         causePlain: describeRefundCause(claim.reason),
         pairReads: edge?.reads ?? null,
-        totalSharedReads: memoryReads?.totals.cross_cell_reads ?? null,
       };
     }
   }
@@ -670,7 +784,6 @@ export function extractSharedNote(
     claimInr: 0,
     causePlain: `${author.title} saved a note that ${reader.title} used before making a call.`,
     pairReads: edge.reads,
-    totalSharedReads: memoryReads?.totals.cross_cell_reads ?? null,
   };
 }
 
@@ -681,7 +794,12 @@ function buildBossItem(
 ): BossDecisionItem {
   const actor = workerById(org, d.cell_id);
   const outlet = formatAreaFromSlug(d.partition_id);
-  const amountText = d.proposed_action.amount ? fmtMoney(d.proposed_action.amount) : null;
+  const rawAmt = d.proposed_action.amount;
+  const amountText = rawAmt ? fmtMoney(rawAmt) : null;
+  const amountInr =
+    rawAmt && rawAmt.currency === "INR" && !Number.isNaN(Number(rawAmt.amount))
+      ? Number(rawAmt.amount)
+      : null;
   const isPending = d.approval_status === "pending";
   const orderIds = Array.isArray(d.proposed_action.params?.order_ids)
     ? (d.proposed_action.params.order_ids as string[])
@@ -693,7 +811,9 @@ function buildBossItem(
   let nextText = "If you approve, the team carries this out. If you tap Not now, nothing changes.";
 
   if (d.decision_type === "payout.dispute") {
-    title = "Send a short-payout claim to the delivery app";
+    title = amountText
+      ? `Ask the delivery app for the missing ${amountText}`
+      : "Ask the delivery app for the missing payout";
     if (mismatch && mismatch.decisionId === d.id) {
       if (mismatch.itemsSummary) {
         orderLine = `${mismatch.orderNumber} · ${mismatch.itemsSummary}`;
@@ -718,6 +838,9 @@ function buildBossItem(
   } else if (d.decision_type.startsWith("ratings.")) {
     title = "Reply to a customer review";
     nextText = "If you approve, the drafted reply is posted. If you tap Not now, no reply is sent.";
+  } else if (d.decision_type === "prep.quantity") {
+    title = "Daily kitchen cooking suggestion";
+    nextText = "If you approve, the kitchen uses this suggested cooking quantity. If you tap Not now, your usual plan stays.";
   }
 
   const resolvedDate = formatShortDate(d.resolved_at ?? d.created_at);
@@ -734,6 +857,7 @@ function buildBossItem(
 
   return {
     id: d.id,
+    decisionType: d.decision_type,
     isPending,
     statusText,
     dateLabel: formatShortDate(d.created_at),
@@ -742,6 +866,7 @@ function buildBossItem(
     outlet,
     actorTitle: actor.title,
     amountText,
+    amountInr,
     whyText,
     nextText,
     orderCount: orderIds.length,
@@ -753,13 +878,19 @@ export function extractBossQueue(
   org?: OrgData,
   featuredDispute?: DecisionRecord | null,
   mismatch?: OrderMismatch | null,
-): { pending: BossDecisionItem[]; lastDecided: BossDecisionItem | null } {
+): BossQueueSummary {
   if (!decisions || decisions.length === 0) {
-    return { pending: [], lastDecided: null };
+    return {
+      pending: [],
+      lastDecided: null,
+      disputePendingCount: 0,
+      disputeTotalInr: 0,
+      totalPendingInr: 0,
+      pendingInrCount: 0,
+    };
   }
 
   const rawPending = decisions.filter((d) => d.approval_status === "pending");
-  // Prioritize featured dispute first, then other payout disputes, then other pending requests
   const ordered = [...rawPending].sort((a, b) => {
     if (featuredDispute && a.id === featuredDispute.id) return -1;
     if (featuredDispute && b.id === featuredDispute.id) return 1;
@@ -770,12 +901,36 @@ export function extractBossQueue(
 
   const pending = ordered.map((d) => buildBossItem(d, org, mismatch ?? null));
 
+  let disputePendingCount = 0;
+  let disputeTotalInr = 0;
+  let totalPendingInr = 0;
+  let pendingInrCount = 0;
+  for (const item of pending) {
+    if (item.amountInr != null && item.amountInr > 0) {
+      totalPendingInr += item.amountInr;
+      pendingInrCount += 1;
+    }
+    if (item.decisionType === "payout.dispute") {
+      disputePendingCount += 1;
+      if (item.amountInr != null && item.amountInr > 0) {
+        disputeTotalInr += item.amountInr;
+      }
+    }
+  }
+
   const decided = decisions
     .filter((d) => d.approval_status === "approved" || d.approval_status === "rejected" || d.approval_status === "executed")
     .sort((a, b) => (b.resolved_at ?? b.created_at).localeCompare(a.resolved_at ?? a.created_at));
 
   const lastDecided = decided[0] ? buildBossItem(decided[0], org, mismatch ?? null) : null;
-  return { pending, lastDecided };
+  return {
+    pending,
+    lastDecided,
+    disputePendingCount,
+    disputeTotalInr: Number(disputeTotalInr.toFixed(2)),
+    totalPendingInr: Number(totalPendingInr.toFixed(2)),
+    pendingInrCount,
+  };
 }
 
 export function extractTeamGrowth(
@@ -787,7 +942,7 @@ export function extractTeamGrowth(
   const rec = splits.find((e) => e.status === "applied") ?? splits[0];
   if (!rec) return null;
 
-  const subjectId = rec.subject_cell_ids[0];
+  const subjectId = rec.subject_cell_ids[0] ?? null;
   const parent = workerById(org, subjectId);
   const beforeCell = subjectId ? rec.metrics_before?.cells?.[subjectId] : undefined;
   const tasksCheck = rec.checks.find((c) => c.name === "tasks_in_window");
@@ -802,6 +957,9 @@ export function extractTeamGrowth(
   const beforeClusters = beforeCell?.task_clusters ?? {};
   const totalClusterTasks = Object.values(beforeClusters).reduce((a, b) => a + b, 0);
 
+  let totalAfterTasks = 0;
+  let hasAfterTasks = false;
+
   const clusters: GrowthCluster[] = rec.result_cell_ids.map((cid) => {
     const member = workerById(org, cid);
     const rawName = org?.cells.find((c) => c.id === cid)?.name ?? "";
@@ -809,6 +967,11 @@ export function extractTeamGrowth(
     const afterMetrics = rec.metrics_after?.cells?.[cid];
     const count = beforeClusters[focusKey] ?? afterMetrics?.tasks ?? 0;
     const sharePct = totalClusterTasks > 0 ? Math.round((count / totalClusterTasks) * 100) : 50;
+    const afterTasks = afterMetrics?.tasks != null ? afterMetrics.tasks : null;
+    if (afterTasks != null) {
+      totalAfterTasks += afterTasks;
+      hasAfterTasks = true;
+    }
     const afterFixesPct =
       afterMetrics?.override_rate != null ? Math.round(afterMetrics.override_rate * 100) : null;
 
@@ -818,17 +981,24 @@ export function extractTeamGrowth(
       avatar: member.avatar,
       count,
       sharePct,
+      afterTasks,
       afterFixesPct,
     };
   });
 
+  const worstCluster = clusters[0] ?? null;
+
   return {
+    parentId: subjectId,
     parentTitle: parent.title,
     appliedDate: formatShortDate(rec.applied_at ?? rec.created_at),
     tasksPerWeek,
     taskThreshold,
+    worstClusterKey: worstCluster?.key ?? null,
+    worstClusterCount: worstCluster?.count ?? null,
     worstFixBeforePct,
     overallFixBeforePct,
+    totalAfterTasks: hasAfterTasks ? totalAfterTasks : null,
     clusters,
   };
 }
@@ -841,7 +1011,7 @@ function mapBoundaryLine(line: HumanTouchLine): BoundaryRule {
     return {
       id: line.id,
       title: "Menu prices",
-      detail: "Helpers can draft a price change, but only the owner can change the menu.",
+      detail: "Helpers can draft a price change, but only you can update the menu.",
       isLocked: true,
     };
   }
@@ -849,7 +1019,7 @@ function mapBoundaryLine(line: HumanTouchLine): BoundaryRule {
     return {
       id: line.id,
       title: "Credit reminders to family",
-      detail: "Never chases catering regulars tagged 'family' — the owner calls them personally.",
+      detail: "Never sends payment reminders to catering regulars on family trust — you call them personally.",
       isLocked: true,
     };
   }
@@ -857,7 +1027,7 @@ function mapBoundaryLine(line: HumanTouchLine): BoundaryRule {
     return {
       id: line.id,
       title: "Dubai tax filings",
-      detail: "Prepares the tax records, while your human accountant reviews and submits them.",
+      detail: "Prepares the tax books, while your human accountant reviews and files them.",
       isLocked: true,
     };
   }
@@ -866,8 +1036,8 @@ function mapBoundaryLine(line: HumanTouchLine): BoundaryRule {
       id: line.id,
       title: minAmt ? `Refunds of ${minAmt} or more` : "Large refunds",
       detail: minAmt
-        ? `Any refund or write-off of ${minAmt} or more waits for the owner's yes.`
-        : "Large refunds always wait for the owner's yes.",
+        ? `Even if small claims are set to run automatically later, any refund or write-off of ${minAmt} or more still needs your yes.`
+        : "Large refunds always need your yes, even if small claims are automated later.",
       isLocked: false,
     };
   }
@@ -876,8 +1046,8 @@ function mapBoundaryLine(line: HumanTouchLine): BoundaryRule {
       id: line.id,
       title: minAmt ? `Supplier orders of ${minAmt}+` : "Large supplier orders",
       detail: minAmt
-        ? `Any supplier commitment of ${minAmt} or more waits for the owner's yes.`
-        : "Large supplier commitments always wait for the owner's yes.",
+        ? `Even if routine orders are automated later, any supplier order of ${minAmt} or more still needs your yes.`
+        : "Large supplier orders always need your yes, even if smaller orders are automated later.",
       isLocked: false,
     };
   }
@@ -896,7 +1066,6 @@ export function extractBoundaries(
   router?: RouterSideBySide | null,
 ): { rules: BoundaryRule[]; training: TrainingStatus } {
   const rules = (org?.human_touch_lines ?? []).map(mapBoundaryLine);
-  // Put strictly locked (human-only / forbid) rules first so menu prices & family credit lead clearly
   rules.sort((a, b) => Number(b.isLocked) - Number(a.isLocked));
 
   const scoreRow = router?.scoreboard_row ?? scoreboard?.scoreboard.rows["prep.quantity"] ?? null;
