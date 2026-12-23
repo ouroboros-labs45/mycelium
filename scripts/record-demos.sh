@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 (cd ui && npm run build >/dev/null)
 start() {  # seed port db
   rm -f "backend/var/$3"*
-  ( cd backend && exec env MYCELIUM_LLM=stub MYCELIUM_SEED="$1" MYCELIUM_PORT="$2" MYCELIUM_DB="var/$3" \
+  ( cd backend && exec env MYCELIUM_LLM=cached MYCELIUM_SEED="$1" MYCELIUM_PORT="$2" MYCELIUM_DB="var/$3" \
       ../.venv/bin/python -m mycelium.api.run ) >/dev/null 2>&1 &
   echo $! > "backend/var/$3.pid"
   for _ in $(seq 40); do curl -sf "127.0.0.1:$2/api/health" >/dev/null && return; sleep 0.5; done; echo "backend $1 did not start" >&2; exit 1

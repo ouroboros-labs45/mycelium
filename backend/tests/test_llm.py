@@ -249,3 +249,15 @@ def test_agy_rejects_plan_chatter_and_prefixes_prompt():
         AgyBackend(run=fake_run("I've written the plan in implementation_plan.md. Approve the plan?")).complete("p")
     AgyBackend(run=fake_run(calls=calls)).complete("write hi")
     assert calls[0][0][2].endswith("write hi") and "ONLY" in calls[0][0][2]
+
+
+def test_cached_mode_replays_hits_and_never_calls_a_backend(tmp_path):
+    from mycelium.llm.chain import cache_key, DEFAULT_MODEL
+    path = tmp_path / "c.json"
+    DiskCache(path).put(cache_key(DEFAULT_MODEL, "p", "hello"), {"text": "real agy text", "backend": "agy:default"})
+    llm = build_from_env({"MYCELIUM_LLM": "cached"}, cache_path=path)
+    assert llm.backends == [] and llm.mode == "cached"
+    hit = llm.complete(purpose="p", prompt="hello")
+    assert hit.text == "real agy text" and hit.model == "cache:agy:default"
+    miss = llm.complete(purpose="p", prompt="other", fallback="fb")
+    assert miss.stub

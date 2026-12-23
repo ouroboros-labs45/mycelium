@@ -53,7 +53,7 @@ docker run -d --name mycelium \
 | `MYCELIUM_DB` | `/data/mycelium.db` | SQLite path; mount a persistent volume at `/data`. |
 | `MYCELIUM_DRIVER_CACHE` | `/app/backend/data/drivers` | Bundled real-driver cache baked into the image. |
 | `MYCELIUM_SEED` | `biryani` | `biryani` or `umrah`. |
-| `MYCELIUM_LLM` | `stub` | `stub` by default (`agy` CLI is not installed in the container). Set to `gemini` (or `auto`) with `GEMINI_API_KEY` if desired. |
+| `MYCELIUM_LLM` | `stub` | `stub` by default (`agy` CLI is not installed in the container). Set to `gemini` (or `auto`) with `GEMINI_API_KEY` if desired. `cached` replays real agy text from `MYCELIUM_LLM_CACHE` (copy `backend/var/llm_cache.json` onto the volume) and uses the stub on a miss; it never calls a backend. |
 | `GEMINI_API_KEY` | *(unset)* | Optional. Inject via host secret store, never in the image or git. |
 
 ---

@@ -237,6 +237,8 @@ def build_from_env(env=None, *, cache_path=None) -> LLMClient:
     mode = (env.get("MYCELIUM_LLM") or "auto").lower()
     if mode == "stub":
         return ChainLLM([], cache=None, mode="stub")
+    if mode == "cached":  # replay: cache hits only, misses go to the stub; never calls a backend (demos, recordings)
+        return ChainLLM([], cache=DiskCache(cache_path), mode="cached")
     agy = AgyBackend(env.get("MYCELIUM_AGY_MODEL") or None)
     gem = GeminiBackend(env.get("MYCELIUM_GEMINI_MODEL") or None, api_key=env.get("GEMINI_API_KEY", ""))
     if mode == "agy":
