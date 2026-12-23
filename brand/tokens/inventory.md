@@ -24,14 +24,15 @@ Covers all 82 coloured rules.
 | Brand mark | accent | `.logo` |  |
 | Evolution (split, merge, federate) | accent | `.chip-violet`, `.edge-badge`, `.edge-badge:hover`, `.evo-strip`, `.evo-strip-l`, `.events li.evo-row`, `.replay.is-replay`, `.replay-ticks .tick-violet`, `.cell.hl` | hibernate uses text-3; needs its own class |
 | Memory, evidence, links | memory | `.link`, `.ev details summary`, `.evo-mem summary`, `details.more summary`, `.ev-id`, `.ev-id:hover`, `.mt-kind`, `.mt-edge-cross .mt-edge-line`, `.mt-dot-cross`, `.mt-stat.is-accent`, `.mt-stat.is-accent dd`, `.chip-blue`, `.chip-teal`, `.pos-neutral`, `.replay-ticks .tick-blue` |  |
-| Forecast and score charts (were blue / teal) | memory | `.range-band`, `.range-p50`, `.k-band`, `.k-p50`, `.winbar-fill`, `.mini-f`, `.calib-f` | follows 'blue folds into memory', but these are not memory: please check |
+| Forecast bands and lines | text-2 lines, soil-600 band fill (light theme: line-strong) | `.range-band`, `.range-p50`, `.k-band`, `.k-p50` | neutral data, not status (decided) |
+| Score bars | memory | `.winbar-fill`, `.mini-f`, `.calib-f` | follows 'blue folds into memory' |
 | Chosen prep, confidence bar | text / text-2 | `.range-prep`, `.k-prep`, `.bar-f` | my call: the baseline may have set it |
 | Good / ok, no AI action implied | text-2 | `.tick.ok`, `.tbl-evo td.good b`, `.tbl-score td.good`, `.delta dd.good`, `.delta.big`, `.pos-green`, `.step.ok .mark`, `.toast-ok`, `.reco`, `.winbar .mark.promote, .winbar .lg.promote` |  |
 | Error, blocked, red line | redline | `.err`, `.chip-red`, `.toast-err`, `.tick.no`, `.tbl-checks tr.fail td`, `.tbl-evo td.bad b`, `.delta dd.bad`, `.pos-red`, `.step.bad .mark`, `.range-cap`, `.k-cap` |  |
 | Disagreement and demotion line | text-2 | `.dissent`, `.winbar .mark.demote, .winbar .lg.demote` | my call: neither is an error |
 
 **Component changes the re-skin needs:** `.btn-primary` is used for Approve and for other actions such as
-reconciliation, so Approve needs its own class. The green chip and hibernation need the same kind of split.
+reconciliation, so Approve needs its own class: `.btn-approve` -> `human`. The green chip and hibernation need the same kind of split.
 
 ## Colours
 
