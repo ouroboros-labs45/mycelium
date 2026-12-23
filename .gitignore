@@ -15,3 +15,4 @@ backend/var/
 ui/node_modules/
 ui/dist/
 out/
+.venv-brand/

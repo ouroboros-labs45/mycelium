@@ -1,0 +1,49 @@
+/* Mycelium tokens v1 (hand-written bootstrap; will be regenerated from tokens.json by build.mjs). */
+@font-face { font-family: "Instrument Serif"; src: url("../fonts/InstrumentSerif-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Instrument Serif"; src: url("../fonts/InstrumentSerif-Italic.ttf") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Geist"; src: url("../fonts/Geist-Variable.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("../fonts/GeistMono-Variable.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --my-soil-950: #0A0B09; --my-soil-900: #111310; --my-soil-850: #161914; --my-soil-800: #1C2019;
+  --my-soil-700: #272C23; --my-soil-600: #3A4034; --my-soil-400: #6F7667; --my-soil-300: #9CA293;
+  --my-bone-50: #F5F2EA; --my-bone-100: #ECE7DC; --my-bone-200: #DCD5C6; --my-bone-300: #BDB5A3; --my-bone-500: #7D7668; --my-bone-900: #ECE8DF;
+  --my-spore-300: #DDFA8E; --my-spore-400: #C6F25E; --my-spore-500: #A6D13A; --my-spore-700: #4E6B12; --my-spore-glow: rgba(198,242,94,0.28);
+  --my-saffron-400: #F2B544; --my-saffron-700: #8A5A06;
+  --my-chili-400: #F0644B; --my-chili-700: #A3301C;
+  --my-mist-400: #8EC5D6; --my-mist-700: #2C6576;
+
+  --my-bg: var(--my-soil-900); --my-bg-deep: var(--my-soil-950); --my-surface: var(--my-soil-850); --my-card: var(--my-soil-800);
+  --my-line: var(--my-soil-700); --my-line-strong: var(--my-soil-600);
+  --my-text: var(--my-bone-900); --my-text-2: var(--my-soil-300); --my-text-3: var(--my-soil-400);
+  --my-accent: var(--my-spore-400); --my-auto: var(--my-spore-400); --my-human: var(--my-saffron-400);
+  --my-redline: var(--my-chili-400); --my-memory: var(--my-mist-400); --my-synthetic: var(--my-saffron-400);
+
+  --my-font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --my-font-sans: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --my-font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --my-fs-2xs: 11px; --my-fs-xs: 12px; --my-fs-sm: 13px; --my-fs-md: 15px; --my-fs-lg: 18px; --my-fs-xl: 24px;
+  --my-fs-2xl: 32px; --my-fs-3xl: 48px; --my-fs-4xl: 72px; --my-fs-5xl: 112px; --my-fs-6xl: 168px;
+  --my-lh-tight: 0.95; --my-lh-snug: 1.15; --my-lh-body: 1.5;
+  --my-track-display: -0.02em; --my-track-body: -0.005em; --my-track-eyebrow: 0.14em;
+  --my-num: "tnum" 1, "zero" 1;
+
+  --my-space-1: 4px; --my-space-2: 8px; --my-space-3: 12px; --my-space-4: 16px; --my-space-5: 24px;
+  --my-space-6: 32px; --my-space-7: 48px; --my-space-8: 64px; --my-space-9: 96px; --my-space-10: 160px;
+  --my-radius-xs: 3px; --my-radius-sm: 6px; --my-radius-md: 10px; --my-radius-lg: 16px; --my-radius-pill: 999px;
+  --my-shadow-card: 0 1px 0 rgba(255,255,255,0.03) inset, 0 12px 32px -16px rgba(0,0,0,0.6);
+  --my-shadow-glow: 0 0 0 1px rgba(198,242,94,0.35), 0 0 24px rgba(198,242,94,0.28);
+
+  --my-dur-instant: 120ms; --my-dur-quick: 220ms; --my-dur-base: 420ms; --my-dur-slow: 800ms; --my-dur-grow: 1400ms;
+  --my-ease-grow: cubic-bezier(0.22, 1, 0.36, 1); --my-ease-split: cubic-bezier(0.65, 0, 0.35, 1); --my-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --my-stagger: 60ms;
+  --my-content-max: 1200px; --my-prose-max: 62ch; --my-gutter: 24px;
+}
+
+[data-theme="light"] {
+  --my-bg: var(--my-bone-50); --my-bg-deep: var(--my-bone-100); --my-surface: #FBF9F4; --my-card: #FFFFFF;
+  --my-line: var(--my-bone-200); --my-line-strong: var(--my-bone-300);
+  --my-text: #151713; --my-text-2: #4A4F44; --my-text-3: var(--my-bone-500);
+  --my-accent: var(--my-spore-700); --my-auto: var(--my-spore-700); --my-human: var(--my-saffron-700);
+  --my-redline: var(--my-chili-700); --my-memory: var(--my-mist-700); --my-synthetic: var(--my-saffron-700);
+}
