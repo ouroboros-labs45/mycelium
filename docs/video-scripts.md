@@ -27,8 +27,8 @@ Casual, hook first, Minhaj talking to the camera. Vertical 9:16 or square. Burn 
 
 | Time | Shot | Say |
 |---|---|---|
-| 0:00–0:07 | [FACE] | "Swiggy and Zomato quietly charge restaurants for refunds that were the rider's fault. Most owners never notice." |
-| 0:07–0:20 | [FACE] | "I run the numbers for a Hyderabad biryani brand. It's synthetic, but built on how these payouts really work. Four outlets, one in Dubai. Nobody there has time to check every statement." |
+| 0:00–0:07 | [FACE] | "A delivery payout can deduct a refund that was the rider's fault. Who checks every line?" |
+| 0:07–0:20 | [FACE] | "We built a synthetic Hyderabad biryani brand to test this: four outlets, one in Dubai. Picture nobody there having time to check every statement." |
 | 0:20–0:40 | [HAVE] ledger, then [REC] dispute with "Learned from another cell" · [VOICE] | "So we built Mycelium. It joins the business as one AI cell. Here it reconciles a week of payouts, finds the bad deductions, and drafts the dispute. Each claim links to the exact orders and the clause it relies on." |
 | 0:40–0:58 | [HAVE] split · [VOICE] | "When a job gets too big, it splits. The buyer became a meat specialist and a staples specialist, and it logged why." |
 | 0:58–1:12 | [HAVE] human · [VOICE] | "Some things stay human. It never chases a family client for money. That's in code, not in a prompt. Say no twice and it hands control back to you." |
@@ -49,7 +49,7 @@ Theme: what shared memory changes, shown with evidence. Three parts: Meko usage,
 |---|---|---|
 | 0:00–0:20 | [FACE] or [SLIDE] title | "Most agent teams give each agent its own memory. We asked what one shared memory actually changes, and measured it." |
 | 0:20–0:50 | [HAVE] intro (org graph) · [VOICE] | "Mycelium is an AI organism for a business: cells that split and hand over control, sharing one memory. The memory is partitioned by country, India and UAE. The seed is a synthetic Hyderabad biryani brand." |
-| 0:50–1:30 | [SLIDE] architecture: cells → Hivemind interface → Meko, with our sidecar · [VOICE] | "The memory runs on Meko. Every cell writes there, and searches go through Meko's semantic search. The platform terms are a Meko knowledge base, and disputes quote the clause they rely on: Meko picked the right clause 10 times out of 10. Where Meko has no 'newest N of a kind' call, our sidecar fills in, and we report exactly how much it filled." |
+| 0:50–1:30 | [SLIDE] architecture: cells → Hivemind interface → Meko, with our sidecar · [VOICE] | "The memory runs on Meko. Every cell writes there, and text searches go to Meko's semantic search. The platform terms are a Meko knowledge base, and disputes quote the clause they rely on: Meko picked the right clause 10 times out of 10. Where Meko has no 'newest N of a kind' call, our sidecar fills in, and we report exactly how much it filled." |
 | 1:30–2:30 | [SLIDE] evidence table (from contextcon-evidence.md) · [VOICE] | "The test: same inputs, run once with each cell's memory private and once shared, on SQLite and on Meko, 12 synthetic weeks. Private memory: 115 of 139 planted discrepancies caught. Shared: 139 of 139, on both backends. On the demo week that's 4 more claims, INR 2,641, and it costs 0.17% more tokens, not less. We don't claim a saving." |
 | 2:30–4:30 | [REC] the 2-minute trace: "Who read whose memory" → Show one → open the dispute → "Learned from another cell" → evidence list → "Terms relied on" → Export why · [VOICE] | "One decision, explained from its trace. This Zomato dispute claims INR 686 back for order 0256. The order rows don't say why it was refunded. The Ratings Sleuth read the support tickets and wrote down the cause: rider issue. The Reconciler read that memory (here's its id and author) and claimed the money back. The clause it relies on came from the Meko knowledge base. Export why turns the whole trace into one page a person can read. With private memory, this claim is never made." |
 | 4:30–4:55 | [FACE] or [SLIDE] | "Honest limits: the data is synthetic, the gap is built in by design to test the reuse path, and token costs are estimates. Code and evidence are in the repo." |
@@ -67,7 +67,7 @@ Framing: a business owner's problem, measurable money, data protection (the rule
 | Time | Shot | Say |
 |---|---|---|
 | 0:00–0:20 | [FACE] | "Small food brands across India and the Gulf lose money in payouts, waste and supplier prices, and can't afford a team to catch it. Mycelium is an AI team that grows inside the business." |
-| 0:20–0:50 | [HAVE] ledger + [REC] dispute with "Learned from another cell" · [VOICE] | "It starts as one cell. Week one: it reconciles Swiggy and Zomato payouts against orders and catches every planted error, including refunds that were the rider's fault. External actions wait for the owner." |
+| 0:20–0:50 | [HAVE] ledger + [REC] dispute with "Learned from another cell" · [VOICE] | "It starts as one cell. Week one: it reconciles Swiggy and Zomato payouts against orders and catches every planted error in our synthetic week, including refunds that were the rider's fault. External actions wait for the owner." |
 | 0:50–1:15 | [HAVE] split · [VOICE] | "When a job outgrows one cell, it splits, and the reason is logged and can be undone." |
 | 1:15–1:40 | [HAVE] human + [REC] reclaim (the dial steps back down) · [VOICE] | "The owner stays in charge. Each job has a dial: suggest, approve, auto. Some lines are never automated. And if the owner rejects twice with a reason, the AI gives that control back by itself." |
 | 1:40–2:10 | [HAVE] federate · [VOICE] | "The Dubai outlet's data stays in the UAE. When a decision would have crossed borders, the organism proposed its own Dubai cell with a UAE memory partition. The owner approved it." |
