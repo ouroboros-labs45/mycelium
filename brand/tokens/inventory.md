@@ -5,58 +5,81 @@ their inline styles are positions and widths only, so `styles.css` is the whole 
 
 `X @ n%` means `color-mix(in srgb, var(--my-X) n%, transparent)`; an 8-digit hex keeps its own alpha.
 
-## Decide first
+## Role -> token (decided 23 Dec)
 
-1. **Green means two things today:** 'the AI did it' and plain 'good / selected / primary'. The brand says lime = AI acted
-   on its own. So: owner's Approve button -> `human`; cross-cell reads -> `memory`; dial AUTO -> `auto`; focus, selected row -> `accent`.
-2. **Violet (evolution) has no token.** It is the demo's split moment. Suggest `accent` (growth), or add a `growth` token.
-3. **Blue, teal, orange have no token.** Suggestions are in the table; with one accent these become neutral or memory.
+Use this to re-skin: the role decides the token, not the old hue. Notes marked 'my call' are not decisions yet.
+
+Covers all 82 coloured rules.
+
+| role | token | rules | note |
+|---|---|---|---|
+| Owner approves / waits for the owner | human | `.btn-primary`, `.btn-primary:hover:not(:disabled)`, `.dial-opt.on-1`, `.edge-badge.prop`, `.replay-ticks .tick`, `.chip-amber`, `.chip-orange`, `.calib-f.warn` |  |
+| Dial: suggest | human | `.dial-opt.on-0` | outline only, so it differs from approve (filled) |
+| Dial: auto (the AI acted) | auto | `.dial-opt.on-2` |  |
+| Green chip | auto or text-2 | `.chip-green` | needs a component change: auto only when the AI did it |
+| Reject button | text, outline line-strong | `.btn-danger`, `.btn-danger:hover:not(:disabled)` | not an error |
+| Other primary action | bg on text (bone button) | `.btn-story` | my call: Run the story is not the AI acting |
+| Selected / active | text on line-strong | `.pill.on`, `.row.sel`, `.rt-side.picked`, `.mt-node.is-hl rect` | never lime |
+| Focus ring and form controls | text | `:focus-visible`, `.toggle input:focus-visible + .sw`, `.toggle input:checked + .sw`, `input[type="range"]`, `.replay-track input[type=range]`, `.spin` | my call |
+| Brand mark | accent | `.logo` |  |
+| Evolution (split, merge, federate) | accent | `.chip-violet`, `.edge-badge`, `.edge-badge:hover`, `.evo-strip`, `.evo-strip-l`, `.events li.evo-row`, `.replay.is-replay`, `.replay-ticks .tick-violet`, `.cell.hl` | hibernate uses text-3; needs its own class |
+| Memory, evidence, links | memory | `.link`, `.ev details summary`, `.evo-mem summary`, `details.more summary`, `.ev-id`, `.ev-id:hover`, `.mt-kind`, `.mt-edge-cross .mt-edge-line`, `.mt-dot-cross`, `.mt-stat.is-accent`, `.mt-stat.is-accent dd`, `.chip-blue`, `.chip-teal`, `.pos-neutral`, `.replay-ticks .tick-blue` |  |
+| Forecast and score charts (were blue / teal) | memory | `.range-band`, `.range-p50`, `.k-band`, `.k-p50`, `.winbar-fill`, `.mini-f`, `.calib-f` | follows 'blue folds into memory', but these are not memory: please check |
+| Chosen prep, confidence bar | text / text-2 | `.range-prep`, `.k-prep`, `.bar-f` | my call: the baseline may have set it |
+| Good / ok, no AI action implied | text-2 | `.tick.ok`, `.tbl-evo td.good b`, `.tbl-score td.good`, `.delta dd.good`, `.delta.big`, `.pos-green`, `.step.ok .mark`, `.toast-ok`, `.reco`, `.winbar .mark.promote, .winbar .lg.promote` |  |
+| Error, blocked, red line | redline | `.err`, `.chip-red`, `.toast-err`, `.tick.no`, `.tbl-checks tr.fail td`, `.tbl-evo td.bad b`, `.delta dd.bad`, `.pos-red`, `.step.bad .mark`, `.range-cap`, `.k-cap` |  |
+| Disagreement and demotion line | text-2 | `.dissent`, `.winbar .mark.demote, .winbar .lg.demote` | my call: neither is an error |
+
+**Component changes the re-skin needs:** `.btn-primary` is used for Approve and for other actions such as
+reconciliation, so Approve needs its own class. The green chip and hibernation need the same kind of split.
 
 ## Colours
 
+The token column here is the nearest by hue; where the role table disagrees, the role table wins.
+
 | now | uses | token | note | where |
 |---|---|---|---|---|
-| `var(--blue)` | 14 | NEEDS DECISION (blue) | links -> memory; dial 'suggest' -> human; forecast bands -> text-2 | `.chip-blue`, `.link`, `.dial-opt.on-0`, `.ev details summary` +10 |
-| `#6aa8ff` | 1 | NEEDS DECISION (blue) | links -> memory; dial 'suggest' -> human; forecast bands -> text-2 | `:root` |
-| `#6aa8ff55` | 1 | NEEDS DECISION (blue) | links -> memory; dial 'suggest' -> human; forecast bands -> text-2 | `.chip-blue` |
-| `#6aa8ff12` | 1 | NEEDS DECISION (blue) | links -> memory; dial 'suggest' -> human; forecast bands -> text-2 | `.chip-blue` |
-| `#6aa8ff44` | 1 | NEEDS DECISION (blue) | links -> memory; dial 'suggest' -> human; forecast bands -> text-2 | `.range-band` |
-| `#6aa8ff88` | 1 | NEEDS DECISION (blue) | links -> memory; dial 'suggest' -> human; forecast bands -> text-2 | `.range-band` |
-| `#6aa8ff66` | 1 | NEEDS DECISION (blue) | links -> memory; dial 'suggest' -> human; forecast bands -> text-2 | `.k-band` |
-| `#f09a5a` | 1 | NEEDS DECISION (orange) | one chip tone: suggest human | `:root` |
-| `var(--orange)` | 1 | NEEDS DECISION (orange) | one chip tone: suggest human | `.chip-orange` |
-| `#f09a5a55` | 1 | NEEDS DECISION (orange) | one chip tone: suggest human | `.chip-orange` |
-| `#f09a5a12` | 1 | NEEDS DECISION (orange) | one chip tone: suggest human | `.chip-orange` |
-| `var(--teal)` | 2 | NEEDS DECISION (teal) | deterministic / calibration: suggest memory or text-2 | `.chip-teal`, `.calib-f` |
-| `#4cc9d8` | 1 | NEEDS DECISION (teal) | deterministic / calibration: suggest memory or text-2 | `:root` |
-| `#4cc9d855` | 1 | NEEDS DECISION (teal) | deterministic / calibration: suggest memory or text-2 | `.chip-teal` |
-| `#4cc9d812` | 1 | NEEDS DECISION (teal) | deterministic / calibration: suggest memory or text-2 | `.chip-teal` |
-| `var(--violet)` | 7 | NEEDS DECISION (violet) | evolution (split, federate, reclaim): no semantic token yet | `.chip-violet`, `.edge-badge`, `.evo-strip-l`, `.events li.evo-row` +3 |
-| `#b69cff0d` | 2 | NEEDS DECISION (violet) | evolution (split, federate, reclaim): no semantic token yet | `.evo-strip`, `.events li.evo-row` |
-| `#b69cff` | 1 | NEEDS DECISION (violet) | evolution (split, federate, reclaim): no semantic token yet | `:root` |
-| `#b69cff55` | 1 | NEEDS DECISION (violet) | evolution (split, federate, reclaim): no semantic token yet | `.chip-violet` |
-| `#b69cff12` | 1 | NEEDS DECISION (violet) | evolution (split, federate, reclaim): no semantic token yet | `.chip-violet` |
-| `#2a2145` | 1 | NEEDS DECISION (violet) | evolution (split, federate, reclaim): no semantic token yet | `.edge-badge` |
-| `#b69cff88` | 1 | NEEDS DECISION (violet) | evolution (split, federate, reclaim): no semantic token yet | `.edge-badge` |
-| `#3a2d63` | 1 | NEEDS DECISION (violet) | evolution (split, federate, reclaim): no semantic token yet | `.edge-badge:hover` |
-| `#b69cff33` | 1 | NEEDS DECISION (violet) | evolution (split, federate, reclaim): no semantic token yet | `.evo-strip` |
-| `#b69cff44` | 1 | NEEDS DECISION (violet) | evolution (split, federate, reclaim): no semantic token yet | `.cell.hl` |
+| `var(--blue)` | 14 | memory | see role table | `.chip-blue`, `.link`, `.dial-opt.on-0`, `.ev details summary` +10 |
+| `#6aa8ff` | 1 | memory | see role table | `:root` |
+| `#6aa8ff55` | 1 | memory | see role table | `.chip-blue` |
+| `#6aa8ff12` | 1 | memory | see role table | `.chip-blue` |
+| `#6aa8ff44` | 1 | memory | see role table | `.range-band` |
+| `#6aa8ff88` | 1 | memory | see role table | `.range-band` |
+| `#6aa8ff66` | 1 | memory | see role table | `.k-band` |
+| `#f09a5a` | 1 | human |  | `:root` |
+| `var(--orange)` | 1 | human |  | `.chip-orange` |
+| `#f09a5a55` | 1 | human |  | `.chip-orange` |
+| `#f09a5a12` | 1 | human |  | `.chip-orange` |
+| `var(--teal)` | 2 | memory |  | `.chip-teal`, `.calib-f` |
+| `#4cc9d8` | 1 | memory |  | `:root` |
+| `#4cc9d855` | 1 | memory |  | `.chip-teal` |
+| `#4cc9d812` | 1 | memory |  | `.chip-teal` |
+| `var(--violet)` | 7 | accent | evolution | `.chip-violet`, `.edge-badge`, `.evo-strip-l`, `.events li.evo-row` +3 |
+| `#b69cff0d` | 2 | accent | evolution | `.evo-strip`, `.events li.evo-row` |
+| `#b69cff` | 1 | accent | evolution | `:root` |
+| `#b69cff55` | 1 | accent | evolution | `.chip-violet` |
+| `#b69cff12` | 1 | accent | evolution | `.chip-violet` |
+| `#2a2145` | 1 | accent | evolution | `.edge-badge` |
+| `#b69cff88` | 1 | accent | evolution | `.edge-badge` |
+| `#3a2d63` | 1 | accent | evolution | `.edge-badge:hover` |
+| `#b69cff33` | 1 | accent | evolution | `.evo-strip` |
+| `#b69cff44` | 1 | accent | evolution | `.cell.hl` |
 | `var(--accent-d)` | 6 | accent @ 30-40% | filled primary buttons and toggles | `.btn-primary`, `.toast-ok`, `.toggle input:checked + .sw`, `.delta.big` +2 |
 | `#1e6b4d` | 2 | accent @ 30-40% | filled primary buttons and toggles | `:root`, `.btn-story` |
 | `#26825d` | 1 | accent @ 30-40% | filled primary buttons and toggles | `.btn-primary:hover:not(:disabled)` |
 | `#2a8a64` | 1 | accent @ 30-40% | filled primary buttons and toggles | `.btn-story` |
-| `var(--accent)` | 19 | auto (= accent) | green. SPLIT BY MEANING, see notes | `:focus-visible`, `.logo`, `.btn-primary`, `.pill.on` +15 |
-| `var(--green)` | 10 | auto (= accent) | green. SPLIT BY MEANING, see notes | `.chip-green`, `.dial-opt.on-2`, `.tick.ok`, `.tbl-evo td.good b` +5 |
-| `#58d6a00d` | 3 | auto (= accent) | green. SPLIT BY MEANING, see notes | `.delta.big`, `.reco`, `.mt-stat.is-accent` |
-| `#58d6a0` | 2 | auto (= accent) | green. SPLIT BY MEANING, see notes | `:root` |
-| `#58d6a012` | 2 | auto (= accent) | green. SPLIT BY MEANING, see notes | `.chip-green`, `.row.sel` |
-| `#58d6a066` | 2 | auto (= accent) | green. SPLIT BY MEANING, see notes | `.btn-story`, `0%` |
-| `#58d6a000` | 2 | auto (= accent) | green. SPLIT BY MEANING, see notes | `70%`, `100%` |
-| `#58d6a055` | 1 | auto (= accent) | green. SPLIT BY MEANING, see notes | `.chip-green` |
-| `#58d6a01a` | 1 | auto (= accent) | green. SPLIT BY MEANING, see notes | `.pill.on` |
-| `#58d6a026` | 1 | auto (= accent) | green. SPLIT BY MEANING, see notes | `.step.ok .mark` |
-| `#58d6a033` | 1 | auto (= accent) | green. SPLIT BY MEANING, see notes | `.rt-side.picked` |
-| `#58d6a014` | 1 | auto (= accent) | green. SPLIT BY MEANING, see notes | `.mt-node.is-hl rect` |
+| `var(--accent)` | 19 | auto (= accent) | see role table | `:focus-visible`, `.logo`, `.btn-primary`, `.pill.on` +15 |
+| `var(--green)` | 10 | auto (= accent) | see role table | `.chip-green`, `.dial-opt.on-2`, `.tick.ok`, `.tbl-evo td.good b` +5 |
+| `#58d6a00d` | 3 | auto (= accent) | see role table | `.delta.big`, `.reco`, `.mt-stat.is-accent` |
+| `#58d6a0` | 2 | auto (= accent) | see role table | `:root` |
+| `#58d6a012` | 2 | auto (= accent) | see role table | `.chip-green`, `.row.sel` |
+| `#58d6a066` | 2 | auto (= accent) | see role table | `.btn-story`, `0%` |
+| `#58d6a000` | 2 | auto (= accent) | see role table | `70%`, `100%` |
+| `#58d6a055` | 1 | auto (= accent) | see role table | `.chip-green` |
+| `#58d6a01a` | 1 | auto (= accent) | see role table | `.pill.on` |
+| `#58d6a026` | 1 | auto (= accent) | see role table | `.step.ok .mark` |
+| `#58d6a033` | 1 | auto (= accent) | see role table | `.rt-side.picked` |
+| `#58d6a014` | 1 | auto (= accent) | see role table | `.mt-node.is-hl rect` |
 | `#0b0f14` | 1 | bg | page | `:root` |
 | `#08110d` | 1 | bg | text on a filled accent | `.dial-opt.on` |
 | `#0a0e13` | 3 | bg-deep | wells: drafts, previews, inputs | `.draft, .preview`, `textarea`, `select, input[type="number"]` |
