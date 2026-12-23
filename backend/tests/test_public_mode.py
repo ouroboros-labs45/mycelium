@@ -104,6 +104,7 @@ def test_reset_swaps_in_a_fresh_story_and_keeps_reads_working(monkeypatch, tmp_p
         n = len(c.get("/api/decisions?limit=500").json())
         assert n > 20
         assert not (tmp_path / "m.db.next").exists()
+        assert c.get("/api/world/calibration").json()["calibrated"] is True  # restore() ran on the swapped-in org
     with TestClient(create_app()) as c:  # survives a restart from the swapped-in file
         assert len(c.get("/api/decisions?limit=500").json()) == n
 

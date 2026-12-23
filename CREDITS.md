@@ -27,6 +27,7 @@ Cached under `backend/data/drivers/`; refresh with `python -m mycelium.drivers.f
 ## Brand, pitch decks and videos
 Full list in [brand/CREDITS-brand.md](brand/CREDITS-brand.md). In short:
 - **Fonts** (SIL OFL 1.1, vendored in `brand/fonts/`): Instrument Serif, Geist, Geist Mono, Kalam. The wordmark is drawn from Instrument Serif outlines.
+- **UI fonts** (SIL OFL 1.1, vendored in `ui/public/fonts/` with their licence files): Mona Sans (github/mona-sans) and Monaspace Neon (githubnext/monaspace).
 - **Logo, doodles, illustrations**: original, made for this project.
 - **[rough.js](https://github.com/rough-stuff/rough)** (MIT): hand-drawn doodles on the site, decks and videos.
 - **[Remotion](https://www.remotion.dev/)** (Remotion licence; free for individuals and teams of up to 3): headless video rendering.

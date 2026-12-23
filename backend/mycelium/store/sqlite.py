@@ -69,6 +69,11 @@ class Database:
         with self.lock:
             self.conn.executescript(SCHEMA)
 
+    def fetchall(self, sql: str, params: tuple = ()) -> list:
+        """execute + fetchall under the lock (a bare cursor read can race other threads on the shared connection)."""
+        with self.lock:
+            return self.conn.execute(sql, params).fetchall()
+
     def execute(self, sql: str, params: tuple = ()) -> sqlite3.Cursor:
         with self.lock:
             return self.conn.execute(sql, params)

@@ -1,10 +1,23 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
-import type { DecisionDetail, Finding, HumanTouchLine, MemoryCard, SharedClaim } from "./types";
+import type { Cell, DecisionDetail, Finding, HumanTouchLine, MemoryCard, OrgData, SharedClaim } from "./types";
 import { fmtInr, fmtMoney, fmtNum, fmtTime, humanize, short } from "./format";
-import { Chip, Empty, ResidencyChip, Skeleton, StatusChip, VerdictChip } from "./ui";
+import { Chip, Dial, Dot, Empty, ResidencyChip, Skeleton, Tag, VerdictChip, type DotTone } from "./ui";
+import { findLockLine } from "./AutonomyPanel";
 
 const isMoneyKey = (k: string) => /_inr$|^claim|^amount/.test(k);
+
+function sentenceCase(s: string): string {
+  const c = humanize(s);
+  return c ? c[0].toUpperCase() + c.slice(1) : c;
+}
+
+function statusDot(status: string, humanOnly: boolean): DotTone {
+  if (humanOnly || status === "rejected" || status === "denied") return "redline";
+  if (status === "pending" || status === "proposed") return "wait";
+  if (status === "approved" || status === "executed" || status === "auto") return "accent";
+  return "idle";
+}
 
 function parseReport(m: MemoryCard): { findings: Finding[]; total?: string } | null {
   if (m.kind !== "reconciliation_report" || !m.content) return null;
@@ -22,13 +35,20 @@ function Findings({ findings, total }: { findings: Finding[]; total?: string }) 
         <tbody>
           {findings.map((f, i) => (
             <tr key={`${f.order_id}-${i}`} title={f.note}>
-              <td><code>{f.order_id}</code></td>
-              <td>{humanize(f.kind)}{f.note && <div className="sub">{f.note}</div>}</td>
-              <td className="num nowrap">{fmtInr(f.claim_inr)}</td>
+              <td className="mono-sm">{f.order_id}</td>
+              <td>{sentenceCase(f.kind)}{f.note && <div className="sub">{f.note}</div>}</td>
+              <td className="mono-sm num nowrap">{fmtInr(f.claim_inr)}</td>
             </tr>
           ))}
         </tbody>
-        {total != null && <tfoot><tr><td colSpan={2}>Total claim</td><td className="num nowrap">{fmtInr(total)}</td></tr></tfoot>}
+        {total != null && (
+          <tfoot>
+            <tr>
+              <td colSpan={2}>Total claim</td>
+              <td className="mono-sm num nowrap">{fmtInr(total)}</td>
+            </tr>
+          </tfoot>
+        )}
       </table>
     </div>
   );
@@ -39,49 +59,101 @@ export function Evidence({ m, asPartition }: { m: MemoryCard; asPartition: strin
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const card = full ?? m;
-  // reports are small and structured: fetch the full item when the list view truncated it
+
   useEffect(() => {
     if (m.kind === "reconciliation_report" && m.content_truncated) void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.id]);
+
   async function load() {
     setLoading(true); setErr(null);
     try { setFull(await api.memory(m.id, asPartition)); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setLoading(false); }
   }
+
   const report = parseReport(card);
   const text = card.content ?? card.content_preview ?? "";
+
   return (
     <li className="ev">
       <div className="ev-top">
-        <Chip tone="blue">{humanize(card.kind)}</Chip>
-        <code title="partition">{card.partition_id}</code>
-        <ResidencyChip r={card.residency} />
-        {card.synthetic && <Chip tone="synthetic">SYNTHETIC</Chip>}
+        <Dot tone="memory" />
+        <span className="ev-title">{sentenceCase(card.kind)}</span>
+        {card.synthetic && <Tag>SYNTHETIC</Tag>}
       </div>
-      {card.source_ref && <div className="sub mono">{card.source_ref}</div>}
-      {report ? <Findings findings={report.findings} total={report.total} /> : (
-        <>
-          <pre className="preview">{short(text, 320) || "(empty)"}</pre>
-          {card.content_truncated && !full && <button className="link" onClick={() => void load()} disabled={loading}>{loading ? "loading…" : "load full content"}</button>}
-          {full && text.length > 320 && <details><summary>full content ({fmtNum(text.length)} chars)</summary><pre className="preview full">{text}</pre></details>}
-        </>
-      )}
-      {err && <div className="err">{err}</div>}
+      <div className="ev-src">
+        {card.partition_id} · <ResidencyChip r={card.residency} />
+        {card.source_ref && <> · {card.source_ref}</>}
+      </div>
+      <div className="ev-body">
+        {report ? (
+          <Findings findings={report.findings} total={report.total} />
+        ) : (
+          <>
+            <pre className="preview">{short(text, 320) || "(empty)"}</pre>
+            {card.content_truncated && !full && (
+              <button type="button" className="link" onClick={() => void load()} disabled={loading}>
+                {loading ? "Working…" : "Load full content"}
+              </button>
+            )}
+            {full && text.length > 320 && (
+              <details>
+                <summary>Full content ({fmtNum(text.length)} chars)</summary>
+                <pre className="preview full">{text}</pre>
+              </details>
+            )}
+          </>
+        )}
+        {err && <div className="err">{err}</div>}
+      </div>
     </li>
   );
 }
 
-export function DetailPanel({ id, lines, onClose, onApprove, onReject, refreshKey, busy, nameOf }: {
-  nameOf: (id: string) => string; id: string; lines: HumanTouchLine[]; onClose: () => void; busy: boolean;
-  onApprove: (id: string) => void; onReject: (id: string) => void; refreshKey: number;
+function subjectSummary(d: DecisionDetail["decision"]): string {
+  const p = d.proposed_action.params ?? {};
+  const parts: string[] = [];
+  if (typeof p.platform === "string") parts.push(p.platform);
+  if (typeof p.order_id === "string") parts.push(`order ${p.order_id}`);
+  else if (typeof p.outlet_id === "string") parts.push(p.outlet_id);
+  else if (typeof p.client === "string") parts.push(p.client);
+  else parts.push(d.partition_id.replace(/^branch:/, ""));
+  return parts.join(" · ");
+}
+
+export function DetailPanel({
+  id,
+  org,
+  cells,
+  lines,
+  onClose,
+  onApprove,
+  onReject,
+  refreshKey,
+  busy,
+  nameOf,
+}: {
+  nameOf: (id: string) => string;
+  id: string;
+  org?: OrgData;
+  cells?: Cell[];
+  lines: HumanTouchLine[];
+  onClose: () => void;
+  busy: boolean;
+  onApprove: (id: string) => void;
+  onReject: (id: string) => void;
+  refreshKey: number;
 }) {
   const [detail, setDetail] = useState<DecisionDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+
   useEffect(() => {
     let live = true;
-    api.decision(id).then((d) => { if (live) { setDetail(d); setError(null); } }).catch((e) => { if (live) setError(String(e.message ?? e)); });
+    api.decision(id)
+      .then((d) => { if (live) { setDetail(d); setError(null); } })
+      .catch((e) => { if (live) setError(String(e.message ?? e)); });
     return () => { live = false; };
   }, [id, refreshKey]);
+
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", h);
@@ -90,101 +162,237 @@ export function DetailPanel({ id, lines, onClose, onApprove, onReject, refreshKe
 
   const d = detail?.decision;
   const shared = (d?.proposed_action.params.from_shared_memory ?? []) as SharedClaim[];
+  const cell = d ? (org?.cells ?? cells ?? []).find((c) => c.id === d.cell_id) : undefined;
+  const hasDial = Boolean(d && cell && Object.prototype.hasOwnProperty.call(cell.autonomy, d.capability));
+  const lockLine = d ? findLockLine(d.capability, lines) : undefined;
+  const isHumanOnly = Boolean(
+    d && ((d.policy?.verdict === "deny" && d.policy.matched_line_ids.length > 0) || (d.approval_status === "denied" && lockLine)),
+  );
+  const residency = d ? (org?.partitions.find((p) => p.id === d.partition_id)?.residency ?? "GLOBAL") : "GLOBAL";
+  const scalarParams = d ? Object.entries(d.proposed_action.params).filter(([, v]) => v != null && typeof v !== "object") : [];
+
   return (
     <>
       <div className="scrim" onClick={onClose} />
       <aside className="panel" aria-label="Decision detail">
         <header className="panel-h">
-          <div>
-            <h2>{d ? humanize(d.decision_type) : "Decision"}</h2>
-            <code className="dim">{id}</code>
+          <div className="panel-h-title">
+            {d && <Dot tone={statusDot(d.approval_status, isHumanOnly)} />}
+            <h2>{d ? sentenceCase(d.decision_type) : "Decision"}</h2>
+            {d && <span className="mono-sm dim">{d.capability}</span>}
           </div>
-          <button className="btn btn-sm" onClick={onClose} aria-label="Close">✕</button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>Close</button>
         </header>
-        {error ? <Empty>{error}</Empty> : !d || !detail ? <Skeleton lines={6} /> : (
-          <div className="panel-b">
-            <div className="chips">
-              <StatusChip status={d.approval_status} />
-              {d.policy && <VerdictChip verdict={d.policy.verdict} />}
-              <Chip>{d.partition_id}</Chip>
-              <Chip title="routed to">{d.routed_to === "none" ? "deterministic" : d.routed_to}</Chip>
-              <span className="amt">{fmtMoney(d.proposed_action.amount)}</span>
-              <a className="btn btn-sm" href={`api/decisions/${encodeURIComponent(d.id)}/why?download=1`}
-                 title="Download everything behind this decision as Markdown">Export why</a>
-            </div>
-            {d.approval_status === "pending" && (
-              <div className="panel-actions">
-                <button className="btn btn-primary" disabled={busy} onClick={() => onApprove(d.id)}>Approve</button>
-                <button className="btn btn-danger" disabled={busy} onClick={() => onReject(d.id)}>Reject</button>
+
+        {error ? (
+          <div className="panel-b"><Empty>{error}</Empty></div>
+        ) : !d || !detail ? (
+          <div className="panel-b"><Skeleton lines={6} /></div>
+        ) : (
+          <>
+            <div className="panel-b">
+              <div className="detail-headline">
+                {d.proposed_action.amount ? (
+                  <>
+                    <span className="detail-amt">{fmtMoney(d.proposed_action.amount)}</span>
+                    <span className="detail-sub">{humanize(d.proposed_action.kind)} · {subjectSummary(d)}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="detail-title">{sentenceCase(d.proposed_action.kind)}</span>
+                    <span className="detail-sub">{subjectSummary(d)}</span>
+                  </>
+                )}
               </div>
-            )}
 
-            {Object.keys(d.proposed_action.params).length > 0 && (
-              <>
-                <h3>Proposed action <span className="dim">· {d.proposed_action.kind}</span></h3>
-                <dl className="kv">
-                  {Object.entries(d.proposed_action.params).filter(([, v]) => typeof v !== "object").map(([k, v]) => (
-                    <div key={k}><dt>{humanize(k)}</dt><dd className="wrap">{typeof v === "number" ? fmtNum(v) : String(v)}</dd></div>
-                  ))}
-                </dl>
-              </>
-            )}
+              <p className="detail-rationale">
+                {d.rationale || <span className="dim">No rationale recorded.</span>}
+              </p>
+              {d.route_rationale && <p className="sub">Router: {d.route_rationale}</p>}
 
-            {shared.length > 0 && (
-              <>
-                <h3>Learned from another cell <Chip tone="green">{fmtInr(shared.reduce((a, s) => a + Number(s.claim_inr), 0))}</Chip></h3>
-                <p>{shared.length === 1 ? "1 of these claims exists" : `${shared.length} of these claims exist`} only because another cell wrote down why the refund happened. The order rows don't say.</p>
-                <ul className="reasons">
-                  {shared.map((s) => (
-                    <li key={s.order_id}>
-                      <code>{s.order_id}</code> · {fmtInr(Number(s.claim_inr))} · {humanize(s.reason)} · from <b>{nameOf(s.author_cell_id)}</b>
+              <dl className="kv">
+                <div>
+                  <dt>Cell</dt>
+                  <dd>{nameOf(d.cell_id)} <span className="mono-sm dim">· {d.partition_id}</span></dd>
+                </div>
+                <div>
+                  <dt>Dial</dt>
+                  <dd>
+                    {hasDial ? (
+                      <Dial
+                        level={cell!.autonomy[d.capability] ?? 0}
+                        locked={isHumanOnly || Boolean(lockLine)}
+                        lockReason={lockLine?.description}
+                        readOnly
+                      />
+                    ) : (
+                      <span className="mono-sm faint">—</span>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Policy</dt>
+                  <dd>
+                    <div className="kv-inline">
+                      {d.policy ? <VerdictChip verdict={d.policy.verdict} humanOnly={isHumanOnly} /> : <span className="faint">—</span>}
+                      {d.proposed_action.external_facing && <span className="dim">· external-facing</span>}
+                      {d.proposed_action.reversible && <span className="dim">· reversible</span>}
+                    </div>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Routed to</dt>
+                  <dd><Tag>{d.routed_to === "none" ? "deterministic" : d.routed_to}</Tag></dd>
+                </div>
+                <div>
+                  <dt>Residency</dt>
+                  <dd><ResidencyChip r={residency} /></dd>
+                </div>
+                {shared.length > 0 && (
+                  <div>
+                    <dt>Without sharing</dt>
+                    <dd>With private memory, this claim is never made.</dd>
+                  </div>
+                )}
+              </dl>
+
+              {scalarParams.length > 0 && (
+                <>
+                  <div className="eyebrow">Parameters</div>
+                  <dl className="kv">
+                    {scalarParams.map(([k, v]) => (
+                      <div key={k}>
+                        <dt>{sentenceCase(k)}</dt>
+                        <dd className="wrap">{typeof v === "number" ? fmtNum(v) : String(v)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </>
+              )}
+
+              {d.proposed_action.draft && (
+                <>
+                  <div className="kv-inline">
+                    <span className="eyebrow">Draft</span>
+                    <Chip tone="amber">Draft{d.proposed_action.external_facing ? " · external-facing" : ""}</Chip>
+                  </div>
+                  <pre className="draft">{d.proposed_action.draft}</pre>
+                </>
+              )}
+
+              {d.actual_outcome && (
+                <>
+                  <div className="eyebrow">Outcome · {d.actual_outcome.source}</div>
+                  <dl className="kv">
+                    {Object.entries(d.actual_outcome.values).map(([k, v]) => (
+                      <div key={k}>
+                        <dt>{sentenceCase(k)}</dt>
+                        <dd className="mono-sm">{isMoneyKey(k) ? fmtInr(v) : fmtNum(v)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {d.actual_outcome.note && <p className="sub">{d.actual_outcome.note}</p>}
+                </>
+              )}
+
+              {d.policy && (d.policy.reasons.length > 0 || d.policy.matched_line_ids.length > 0) && (
+                <>
+                  <div className="eyebrow">Policy details</div>
+                  {d.policy.reasons.length > 0 && (
+                    <ul className="reasons">{d.policy.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
+                  )}
+                  {d.policy.matched_line_ids.length > 0 && (
+                    <ul className="lines">
+                      {d.policy.matched_line_ids.map((lid) => {
+                        const l = lines.find((x) => x.id === lid);
+                        return (
+                          <li key={lid} className="kv-inline">
+                            <Tag>{lid}</Tag>
+                            <span className="body-text">{l?.description}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  <p className="sub">
+                    executor: {d.policy.executor} · effective autonomy: {["suggest", "approve", "auto"][d.policy.effective_autonomy] ?? d.policy.effective_autonomy}
+                    {d.approved_by && <> · by {d.approved_by}</>}
+                  </p>
+                </>
+              )}
+
+              <div className="eyebrow">Evidence · {detail.evidence.length + (shared.length > 0 ? 1 : 0)}</div>
+              {detail.evidence.length === 0 && shared.length === 0 ? (
+                <Empty>No evidence linked.</Empty>
+              ) : (
+                <ul className="evlist">
+                  {shared.length > 0 && (
+                    <li className="ev">
+                      <div className="ev-top">
+                        <Dot tone="memory" />
+                        <span className="ev-title">Learned from another cell</span>
+                        <span className="mono-sm dim">{fmtInr(shared.reduce((a, s) => a + Number(s.claim_inr), 0))}</span>
+                      </div>
+                      <div className="ev-src">
+                        {[...new Set(shared.map((s) => nameOf(s.author_cell_id)))].join(", ")} · shared memory
+                      </div>
+                      <div className="ev-body">
+                        <ul className="reasons">
+                          {shared.map((s) => (
+                            <li key={s.order_id}>
+                              <span className="mono-sm">{s.order_id}</span> · {fmtInr(Number(s.claim_inr))} · {humanize(s.reason)} · from {nameOf(s.author_cell_id)}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     </li>
+                  )}
+                  {detail.evidence.map((m) => (
+                    <Evidence key={m.id} m={m} asPartition={d.partition_id} />
                   ))}
                 </ul>
-              </>
-            )}
+              )}
 
-            <h3>Rationale</h3>
-            <p>{d.rationale || <span className="dim">none recorded</span>}</p>
-            {d.route_rationale && <p className="sub">Router: {d.route_rationale}</p>}
+              <p className="sub mono-sm">
+                {d.id} · created {fmtTime(d.created_at)}
+                {d.resolved_at && <> · resolved {fmtTime(d.resolved_at)}</>}
+              </p>
+            </div>
 
-            {d.proposed_action.draft && (<><h3>Draft dispute text{d.proposed_action.external_facing && <Chip tone="amber"> external-facing</Chip>}</h3><pre className="draft">{d.proposed_action.draft}</pre></>)}
-
-            {d.actual_outcome && (
-              <>
-                <h3>Outcome <span className="dim">· {d.actual_outcome.source}</span></h3>
-                <dl className="kv">
-                  {Object.entries(d.actual_outcome.values).map(([k, v]) => (
-                    <div key={k}><dt>{humanize(k)}</dt><dd>{isMoneyKey(k) ? fmtInr(v) : fmtNum(v)}</dd></div>
-                  ))}
-                </dl>
-                {d.actual_outcome.note && <p className="sub">{d.actual_outcome.note}</p>}
-              </>
-            )}
-
-            <h3>Policy</h3>
-            {d.policy ? (
-              <>
-                <ul className="reasons">{d.policy.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
-                {d.policy.matched_line_ids.length === 0 ? <p className="sub">No human-touch lines matched.</p> : (
-                  <ul className="lines">
-                    {d.policy.matched_line_ids.map((lid) => {
-                      const l = lines.find((x) => x.id === lid);
-                      return <li key={lid}><Chip tone="violet">{lid}</Chip> {l?.description}</li>;
-                    })}
-                  </ul>
+            <footer className="panel-f">
+              <div className="panel-f-l">
+                {d.approval_status === "pending" && (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      disabled={busy}
+                      onClick={() => onApprove(d.id)}
+                    >
+                      {busy ? "Working…" : "Approve and send"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      disabled={busy}
+                      onClick={() => onReject(d.id)}
+                    >
+                      Reject
+                    </button>
+                  </>
                 )}
-                <p className="sub">executor: {d.policy.executor} · effective autonomy: {["suggest", "approve", "auto"][d.policy.effective_autonomy] ?? d.policy.effective_autonomy}
-                  {d.approved_by && <> · by {d.approved_by}</>}</p>
-              </>
-            ) : <p className="dim">No policy verdict yet.</p>}
-
-            <h3>Evidence trace <span className="dim">· {detail.evidence.length} memory items</span></h3>
-            {detail.evidence.length === 0 ? <Empty>No evidence linked.</Empty> : (
-              <ul className="evlist">{detail.evidence.map((m) => <Evidence key={m.id} m={m} asPartition={d.partition_id} />)}</ul>
-            )}
-            <p className="sub">created {fmtTime(d.created_at)}{d.resolved_at && <> · resolved {fmtTime(d.resolved_at)}</>}</p>
-          </div>
+              </div>
+              <div className="panel-f-r">
+                <a
+                  className="btn btn-ghost"
+                  href={`api/decisions/${encodeURIComponent(d.id)}/why?download=1`}
+                  title="Download everything behind this decision as Markdown"
+                >
+                  Export why
+                </a>
+              </div>
+            </footer>
+          </>
         )}
       </aside>
     </>

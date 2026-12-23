@@ -16,21 +16,21 @@ def memory_reads_router(get_org: Callable) -> APIRouter:
         # Raw data enters through the orchestrator (ingest). Reading it is not one cell reusing another's work,
         # so it is counted apart: "cross_cell" means a worker read memory another worker cell wrote.
         ingest = {cid for cid, c in org.cells.items() if c.role.value in ("orchestrator",)} | {None}
-        rows = org.db.execute(
+        rows = org.db.fetchall(
             "SELECT reader_cell_id r, author_cell_id a, COUNT(*) n, COUNT(DISTINCT memory_id) items, "
             "GROUP_CONCAT(DISTINCT kind) kinds FROM memory_reads WHERE company_id=? GROUP BY r, a ORDER BY n DESC",
-            (org.config.id,)).fetchall()
+            (org.config.id,))
         edges = [{"reader_cell_id": x["r"], "reader": names.get(x["r"], x["r"]),
                   "author_cell_id": x["a"], "author": "ingest" if x["a"] in ingest else names.get(x["a"], x["a"]),
                   "reads": x["n"], "distinct_items": x["items"], "kinds": sorted((x["kinds"] or "").split(",")),
                   "cross_cell": x["a"] not in ingest and x["a"] != x["r"]} for x in rows]
         skip = sorted(a for a in ingest if a)
         marks = ",".join("?" * len(skip)) or "''"
-        recent = [dict(x) for x in org.db.execute(
+        recent = [dict(x) for x in org.db.fetchall(
             "SELECT reader_cell_id, author_cell_id, memory_id, kind, op, sim_time FROM memory_reads "
             "WHERE company_id=? AND author_cell_id IS NOT NULL AND author_cell_id != reader_cell_id "
             f"AND author_cell_id NOT IN ({marks}) ORDER BY rowid DESC LIMIT ?",
-            (org.config.id, *skip, limit)).fetchall()]
+            (org.config.id, *skip, limit))]
         total = sum(e["reads"] for e in edges)
         cross = sum(e["reads"] for e in edges if e["cross_cell"])
         return {"edges": edges, "recent_cross_cell": recent,

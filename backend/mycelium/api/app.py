@@ -99,6 +99,8 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         os.replace(side, main)
         public.wipe_db(side)  # leftover -wal/-shm of the side DB, if any
         state["org"] = bootstrap(load_company(), main)
+        from ..demo.calibration import restore
+        restore(state["org"])  # the fitted World Engine calibration lives in the DB; reload it like lifespan does
         state["dirty_at"] = None
         return steps
 
