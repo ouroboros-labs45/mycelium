@@ -87,9 +87,9 @@ main,.foot{max-width:var(--my-layout-content-max);margin:0 auto;padding:0 var(--
 /* control */
 .control{display:grid;grid-template-columns:1fr 1fr;gap:var(--my-space-8);align-items:center}
 .points{list-style:none;padding:0;margin:var(--my-space-7) 0 0;display:grid;gap:var(--my-space-5)}
-.points li{display:grid;grid-template-columns:20px 1fr;color:var(--my-text-2);font-size:var(--my-size-sm)}
+.points li{position:relative;padding-left:22px;color:var(--my-text-2);font-size:var(--my-size-sm)}
 .points strong{display:block;color:var(--my-text);font-weight:var(--my-weight-medium);font-size:var(--my-size-md)}
-.dot{width:8px;height:8px;border-radius:50%;margin-top:8px}
+.dot{position:absolute;left:0;top:8px;width:8px;height:8px;border-radius:50%}
 .dot-red{background:var(--my-redline)} .dot-human{background:var(--my-human)} .dot-memory{background:var(--my-memory)}
 .dials{background:var(--my-surface);border:var(--my-border-hairline);border-radius:var(--my-radius-lg);padding:var(--my-space-6);display:grid;gap:var(--my-space-4);box-shadow:var(--my-shadow-card)}
 .dial-row{display:flex;justify-content:space-between;align-items:center;gap:var(--my-space-4)}
@@ -173,3 +173,7 @@ main,.foot{max-width:var(--my-layout-content-max);margin:0 auto;padding:0 var(--
   *{animation:none!important;transition:none!important}
   .hyphae .lines path{stroke-dashoffset:0} .hyphae .cells circle{opacity:1;transform:none} .hyphae .labels text{opacity:1}
 }
+/* ?still: everything revealed, animations at their end state (screenshots, PDF) */
+.still *{animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}
+.hero>*,.control>*{min-width:0}
+@media (max-width:900px){ .dial-row{flex-wrap:wrap;gap:var(--my-space-2)} .dial span{padding:6px 9px} }

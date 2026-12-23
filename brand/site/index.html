@@ -51,7 +51,7 @@
         <path pathLength="1" style="--d:0.8s" d="M300 300 C 220 310, 150 300, 90 280"/>
         <path pathLength="1" style="--d:1.4s" class="split" d="M470 120 C 500 90, 530 80, 565 70"/>
         <path pathLength="1" style="--d:1.4s" class="split" d="M470 120 C 505 125, 540 140, 575 160"/>
-        <path pathLength="1" style="--d:2.2s" class="memory" d="M190 130 C 260 60, 400 40, 540 350"/>
+        <path pathLength="1" style="--d:2.2s" class="memory" d="M190 130 C 250 20, 640 60, 540 350"/>
       </g>
       <circle cx="300" cy="300" r="90" fill="url(#g)" class="glow"/>
       <g class="cells">
@@ -215,7 +215,9 @@
 
 <script>
 // Reveal-on-scroll and the 115 -> 139 count-up. Off when the user prefers reduced motion.
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const still = /[?&]still/.test(location.search);
+const reduce = still || matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (still) document.documentElement.classList.add("still");
 const io = new IntersectionObserver((es) => es.forEach((e) => {
   if (!e.isIntersecting) return;
   e.target.classList.add("in");
