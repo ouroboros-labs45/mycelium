@@ -13,14 +13,17 @@ primary_region = "bom"
   MYCELIUM_PORT = "8765"
   MYCELIUM_DB = "/data/mycelium.db"
   MYCELIUM_SEED = "biryani"
-  MYCELIUM_LLM = "stub"
+  MYCELIUM_LLM = "cached"        # replays the shipped real-LLM cache; never calls a live model
+  MYCELIUM_LLM_CACHE = "/data/llm_cache.json"
+  MYCELIUM_AUTO_STORY = "1"      # fresh volume -> run the demo story on boot
+  MYCELIUM_PUBLIC = "1"          # judge link: rate limits + POST /api/demo/reset
 
 [http_service]
   internal_port = 8765
   force_https = true
   auto_stop_machines = "stop"
   auto_start_machines = true
-  min_machines_running = 0
+  min_machines_running = 1      # judge link: no cold start
   processes = ["app"]
 
   [[http_service.checks]]

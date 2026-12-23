@@ -95,3 +95,11 @@ Do not publish a public URL until every item below is checked:
 - [ ] **Rate limiting** on mutation endpoints (`/api/tasks`, `/api/demo/story`, `/api/demo/seed-week`, `/api/decisions/*/approve|reject`, `/api/cells/*/dial`) and especially any LLM-backed endpoints if `GEMINI_API_KEY` is enabled.
 - [ ] **Demo reset button / clean state plan** so a judge or visitor who mutates dials or approvals can reset the sandbox cleanly (or auto-reset between sessions).
 - [ ] **No secrets baked into image** — double-check `docker history` and env vars before pushing or deploying anywhere.
+
+## Public-demo mode (Zyrelyx judge link, added 23 Dec)
+
+- `MYCELIUM_PUBLIC=1`: any live LLM mode is downgraded to `cached` (no model spend); mutating `/api/*` calls are rate limited (30 per 60 s per visitor IP, read from `cf-connecting-ip` / `fly-client-ip` / `x-forwarded-for`); story/reset/seed-week/calibrate share a 120 s global cooldown; `POST /api/demo/reset` wipes the DB and re-runs the story. Code: `backend/mycelium/api/public.py`, tests `backend/tests/test_public_mode.py`.
+- `MYCELIUM_AUTO_STORY=1`: an empty DB runs the demo story on boot (about 15 s with the cache).
+- The image ships `backend/data/llm_cache.seed.json` (350 real agy outputs) and copies it to `MYCELIUM_LLM_CACHE` on first boot.
+- Ready targets: `scripts/deploy.sh public` (docker compose, both companies, localhost ports), `scripts/deploy.sh tunnel` (prints Cloudflare Tunnel steps for the Oracle VM), `scripts/deploy.sh fly` (prints flyctl steps; `fly.toml` is set to public mode with `min_machines_running = 1`).
+- Not verified in Docker on this VM: my user can't reach the Docker socket. The same boot was smoke-tested natively (public + auto story: 100 decisions in 16 s, second story call → 429, agy downgraded to cached).

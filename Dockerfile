@@ -21,7 +21,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     MYCELIUM_UI_DIST=/app/ui/dist \
     MYCELIUM_LLM_CACHE=/data/llm_cache.json \
     MYCELIUM_SEED=biryani \
-    MYCELIUM_LLM=stub
+    MYCELIUM_LLM=cached \
+    MYCELIUM_AUTO_STORY=1 \
+    MYCELIUM_PUBLIC=0
 
 WORKDIR /app
 
@@ -31,7 +33,7 @@ COPY backend/mycelium /app/backend/mycelium
 RUN pip install --no-cache-dir ./backend \
     && rm -rf /app/backend/mycelium /app/backend/pyproject.toml
 
-# Copy bundled driver cache and built UI static assets
+# Copy bundled driver cache, the shipped cache of real LLM outputs (data/llm_cache.seed.json) and the built UI
 COPY backend/data /app/backend/data
 COPY --from=ui-build /src/ui/dist /app/ui/dist
 
