@@ -158,29 +158,6 @@
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --dur-fast: 120ms;
   --dur: 200ms;
-
-  /* ---------- 8. LEGACY ALIASES (old ui/src/styles.css names → new tokens) ----------
-   * Lets the old stylesheet render in the new palette on day one. Remove each alias
-   * once no rule uses it (grep). Status hues collapse: green/teal → accent,
-   * amber/orange → wait, red → redline, violet/blue → memory. */
-  --bg: var(--color-bg);
-  --bg2: var(--color-raised);
-  --card: var(--color-panel);
-  --line: var(--color-border);
-  --line2: var(--color-border-strong);
-  --fg: var(--color-text);
-  --dim: var(--color-text-secondary);
-  --accent: var(--color-accent);
-  --accent-d: var(--color-selected);
-  --green: var(--color-accent);
-  --teal: var(--color-accent);
-  --amber: var(--color-wait);
-  --orange: var(--color-wait);
-  --red: var(--color-redline);
-  --violet: var(--color-memory);
-  --blue: var(--color-memory);
-  --radius: var(--radius-md);
-  --mono: var(--font-mono);
 }
 
 /* ---------- Light theme: spore print. Same semantic names, paper primitives. ---------- */
