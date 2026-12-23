@@ -23,7 +23,7 @@ Mycelium joins a business as one generalist cell and grows into that company's o
 - **Per-capability autonomy dial:** Every capability runs at `SUGGEST` (cell drafts, human acts), `APPROVE` (cell acts after owner sign-off), or `AUTO` (cell acts and notifies). Fresh children start at `SUGGEST`, earn autonomy through clean history, and drop back immediately on any incident.
 - **Shared hivemind with residency partitions:** Cells share one memory partitioned into `GLOBAL`, `IN`, and `UAE`. Indian data stays in `IN`; Dubai data stays in `UAE`. Storage checks block cross-border reads, and only allowlisted numeric aggregates (revenue, order count, waste, rating) publish to `GLOBAL`.
 - **Human-touch lines in code:** High-risk boundaries live inside `PolicyGuard`, not prompts. Refunds of INR 2,000+ and supplier commitments of INR 50,000+ need owner approval. Pricing, staff, food safety, and UAE tax filings stay human-only; trusted `udhaar` clients cannot be auto-chased.
-- **World Engine and independent Referee:** Cells test consequential calls in a simulator fed real local signals (weather, Ramadan/festivals, cricket, mandi prices) rather than pure LLM role-play. An independent Referee pre-registers predictions and scores LLM versus simulator error against held-out outcomes.
+- **World Engine and independent Referee:** Cells test consequential calls in a simulator fed real local signals (weather, Ramadan/festivals, cricket, mandi prices) rather than pure LLM role-play. An independent Referee pre-registers predictions and scores a seasonal-naive baseline (standing in for an LLM today) versus the simulator against held-out outcomes.
 
 ---
 
@@ -41,8 +41,8 @@ Mycelium joins a business as one generalist cell and grows into that company's o
                        |             |             |
          +-------------v---+   +-----v-----+   +---v---------------+
          |  Orchestrator   |   |  Router   |   |  Decision Ledger  |
-         | & Worker Cells  +---> (LLM vs   |   |  & Cost Ledger    |
-         +--------+--------+   |  World)   |   +---------+---------+
+         | & Worker Cells  +---> (Baseline |   |  & Cost Ledger    |
+         +--------+--------+   | vs World) |   +---------+---------+
                   |            +-----+-----+             |
                   | propose          |                   | score
          +--------v--------+   +-----v-----------+   +---v---------+
@@ -61,8 +61,8 @@ Mycelium joins a business as one generalist cell and grows into that company's o
 - **EventBus:** Persisted, sequence-numbered log (`sim_time` + `wall_time`) powering live updates and timeline replay.
 - **Decision ledger:** Immutable record linking each proposal to rationale, memory trace, policy verdict, predictions, outcome, and token cost.
 - **World Engine:** Segment Monte Carlo simulator driven by local signals, returning predicted outcomes, confidence, and driver provenance.
-- **Router:** Selects LLM vs World Engine per decision type (`llm_only`, `shadow`, `world_primary`) using hysteresis and bounded exploration.
-- **Referee:** Enforces pre-registration and scores LLM vs World Engine against isolated held-out outcomes.
+- **Router:** Selects the seasonal-naive baseline (standing in for an LLM) or World Engine per decision type (`llm_only`, `shadow`, `world_primary`) using hysteresis and bounded exploration.
+- **Referee:** Enforces pre-registration and scores the baseline vs World Engine against isolated held-out outcomes.
 - **Glass box:** Web UI showing org graph, editable dials, approve/reject queue, evidence traces, predictions, timeline, and cost meter.
 
 ---
