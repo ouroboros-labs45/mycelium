@@ -14,3 +14,14 @@ Every external co-director note was verified against the live demo API (`http://
 | 8 | Lines: open `"It was only ₹29.80."`, pull-back `"It's always only."`, keep end lines as is | **USED** | Added `"It's always only."` over the receipts-city pull-back while keeping the exact opening and closing lines. |
 | 9 | 15 s teaser structure (`0–3` open, `3–8` pull-back + `"7,584 orders. 14 wrong."`, `8–11` circles + story-mode screen, `11–13` thumb/silence/shutter, `13–15` `"It starts small."` + logo; `"Example data."` on every number) | **USED** | Adopted verbatim in `treatment.md` §6 with `Example data.` enforced on every numeric beat. |
 | 10 | Renaming "The Bargainer" | **SKIPPED** | PM chose "The Bargainer" as the plain-English title in story mode; keeping the exact name ensures film-to-product continuity. |
+
+## Round 2: storyboard fact/clarity check (friend-a, 24 Dec)
+| # | Idea | Decision | Reason |
+|---|---|---|---|
+| 1 | 7,584 → 5,528 app orders | USED | Lead verified via the synth generator: 2,056 of the 7,584 are direct orders that are never payout-checked |
+| 2 | "16 receipts" → "16 pieces of evidence" | USED | Evidence is statement + order files + refund notes + report, not receipts |
+| 3 | ₹4,007.28 is "claims", never losses | USED | Honesty rule; planted losses are ₹3,992.56 |
+| 4 | Shot 01: line alone; move 27%/22% to shot 05 | USED | One idea per shot; the statement line is where the % belongs |
+| 5 | Shot 12: units ("29 meat jobs, 24 staples jobs"); "Both start by only suggesting." | USED | Bare numbers confused our fresh viewer too |
+| 6 | Shot 06: season clock = team changing shape, not a lit thread | USED | Our fresh viewer also lost "This season"; it now sets up the split |
+| 7 | Shots 13–15: one highlight + one caption each; cut the UAE boundary if needed | USED | Fresh viewer called them placeholders; keeping 2 screens if time is tight |

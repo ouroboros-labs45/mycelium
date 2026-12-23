@@ -41,3 +41,12 @@ Payouts are checked for the **4 Hyderabad outlets only** (`branch:dubai-karama` 
 | **14** | `1:03.0–1:08.5` | `10` active cells (`5` org branches incl. Dubai Karama), `2` UAE residency denials (story mode tile 2) | `GET /api/org` + `GET /api/evolution` (`evo_603f9672ee3849638951`) | `len(cells)`, `checks[residency_denials_in_window].value` | `10` active cells, `2.0` residency denials (`federate.v1`, `proposed`) | `SCREEN: story mode tile 2` |
 | **15** | `1:08.5–1:14.0` | `4` family-client red-line blocks (story mode tile 3) | `GET /api/decisions` | `approval_status == "denied"` and `"udhaar_regular_clients"` in `policy.matched_line_ids` | `4` denied (`dec_197201c1779040b5b631`, `dec_d217ed5b378f486f896a`, `dec_213be13509ed47e798b4`, `dec_996dedfa5bf94ba0b496`) | `SCREEN: story mode tile 3` |
 | **16** | `1:14.0–1:24.0` | Logo B (`Thread`) exact geometry | `brand/v2/logo/marks.py` | Order-2 Hilbert curve, `r=3`, spore `(3, 21)` | Exact SVG path | `It starts small.` / `It grows specialists when the work demands it.` + Logo B |
+
+---
+
+## Correction 2026-12-24 (co-director check, verified by lead)
+
+- **Shot 02 scale line is now `5,528 orders. 14 wrong.`** 7,584 is every order in the demo week (seed 7, week of 14 Dec), including 2,056 direct orders that never touch a delivery app. Only the delivery-app orders are payout-checked: swiggy 2,863 + zomato 2,665 = **5,528**. Verified by running `mycelium.synth.orders.generate_orders(Random("orders:7:2026-12-14"), 2026-12-14, hyderabad branches)` with the build venv. The hero must draw 5,528 lights, not 7,584.
+- **Shot 08:** "16 receipts" → **"16 pieces of evidence"** (`len(evidence_memory_ids) == 16`: 1 payout statement, 7 daily order files, 7 days of refund notes, 1 report).
+- **Shot 03:** ₹4,007.28 is the amount *claimed* across 5 drafted claims. Always call them "claims", never money lost or owed (the planted losses total ₹3,992.56).
+- **Fixed snapshot:** the film uses the seed-7 demo week (14 Dec), which is deterministic. A live reset reproduces the same values.
