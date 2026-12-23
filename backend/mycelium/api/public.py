@@ -194,7 +194,7 @@ class DemoDatabases:
 
     def selected_path(self) -> Path:
         try:
-            path = (self.main.parent / self.pointer.read_text().strip()).resolve()
+            path = (self.main.parent / self.pointer.read_text().rstrip("\r\n")).resolve()
             if path.parent == self.main.parent.resolve() and path.is_file():
                 return path
         except (OSError, ValueError, RuntimeError):
