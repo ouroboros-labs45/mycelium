@@ -1,138 +1,131 @@
 {
  "src": "src/demo-3min.mp4",
- "title": "Mycelium \u00b7 3 minute demo",
+ "title": "Mycelium · 3 minute demo",
  "beats": [
   {
    "from": 0,
    "to": 20,
-   "chapter": "One cell",
-   "caption": "One AI cell that grows into the team a small business needs.",
+   "chapter": "meet the fungus",
+   "caption": "Mycelium: one AI cell that grows into the team a small business needs. (Synthetic biryani brand, real code.)",
    "camera": {
     "type": "push",
-    "from": {
-     "x": 0.5,
-     "y": 0.5,
-     "scale": 1.0
-    },
-    "to": {
-     "x": 0.5,
-     "y": 0.4,
-     "scale": 1.052
-    }
+    "from": { "x": 0.5, "y": 0.5, "scale": 1.0 },
+    "to": { "x": 0.5, "y": 0.4, "scale": 1.052 }
+   },
+   "callout": {
+    "x": 0.14, "y": 0.13, "rx": 145, "ry": 56,
+    "nx": 0.32, "ny": 0.30,
+    "note": "pretend biryani,\nreal code",
+    "color": "spore",
+    "at": 1.8
    }
   },
   {
    "from": 20,
    "to": 50,
-   "chapter": "Day one: payouts",
-   "caption": "Day one: payout reconciliation. Every decision links to the exact rows behind it.",
+   "chapter": "day one: payouts",
+   "caption": "First job: check delivery payouts. Every decision links to the exact rows behind it.",
    "camera": {
     "type": "push",
-    "from": {
-     "x": 0.5,
-     "y": 0.5,
-     "scale": 1.0
-    },
-    "to": {
-     "x": 0.654,
-     "y": 0.45,
-     "scale": 1.097
-    }
+    "from": { "x": 0.5, "y": 0.5, "scale": 1.0 },
+    "to": { "x": 0.654, "y": 0.45, "scale": 1.097 }
+   },
+   "callout": {
+    "x": 0.565, "y": 0.172, "rx": 64, "ry": 26,
+    "nx": 0.32, "ny": 0.25,
+    "note": "exact rows\nbehind ₹29.80",
+    "color": "spore",
+    "at": 3.0
    }
   },
   {
    "from": 50,
    "to": 85,
-   "chapter": "It splits",
-   "caption": "It splits. The rule checked 7 conditions (synthetic run), and the reason is logged and revertable.",
+   "chapter": "swamped → split",
+   "caption": "The buyer got overruled on meat too often, so rule split.v1 checked its conditions and split it in two. Reason logged; it can be reverted.",
    "camera": {
     "type": "push",
-    "from": {
-     "x": 0.5,
-     "y": 0.5,
-     "scale": 1.0
-    },
-    "to": {
-     "x": 0.395,
-     "y": 0.4,
-     "scale": 1.097
-    }
+    "from": { "x": 0.5, "y": 0.5, "scale": 1.0 },
+    "to": { "x": 0.64, "y": 0.45, "scale": 1.097 }
+   },
+   "callout": {
+    "x": 0.81, "y": 0.60, "rx": 165, "ry": 64,
+    "nx": 0.52, "ny": 0.44,
+    "note": "mitosis,\nfor procurement",
+    "color": "spore",
+    "at": 3.0
    }
   },
   {
    "from": 85,
    "to": 115,
-   "chapter": "Forecast",
-   "caption": "The forecast runs in shadow until it earns trust.",
+   "chapter": "crystal ball, on probation",
+   "caption": "The World Engine forecasts prep, but runs in shadow until it beats the baseline. It doesn't yet.",
    "camera": {
     "type": "pan",
-    "from": {
-     "x": 0.36,
-     "y": 0.45,
-     "scale": 1.078
-    },
-    "to": {
-     "x": 0.605,
-     "y": 0.45,
-     "scale": 1.078
-    }
+    "from": { "x": 0.36, "y": 0.45, "scale": 1.078 },
+    "to": { "x": 0.605, "y": 0.45, "scale": 1.078 }
+   },
+   "callout": {
+    "x": 0.52, "y": 0.33, "rx": 145, "ry": 74,
+    "nx": 0.78, "ny": 0.32,
+    "note": "runs in shadow\n(56% vs 60% bar)",
+    "color": "saffron",
+    "at": 3.0
    }
   },
   {
    "from": 115,
    "to": 145,
-   "chapter": "Stays human",
-   "caption": "Some lines stay human. Family clients on credit are never chased by the AI.",
+   "chapter": "hard-coded no",
+   "caption": "Some lines stay human: it never chases family clients for udhaar.",
    "camera": {
     "type": "push",
-    "from": {
-     "x": 0.5,
-     "y": 0.5,
-     "scale": 1.0
-    },
-    "to": {
-     "x": 0.465,
-     "y": 0.5,
-     "scale": 1.097
-    }
+    "from": { "x": 0.5, "y": 0.5, "scale": 1.0 },
+    "to": { "x": 0.465, "y": 0.5, "scale": 1.097 }
+   },
+   "callout": {
+    "x": 0.795, "y": 0.39, "rx": 105, "ry": 34,
+    "nx": 0.52, "ny": 0.34,
+    "note": "never chases\nyour auntie",
+    "color": "chili",
+    "at": 3.0
    }
   },
   {
    "from": 145,
    "to": 170,
-   "chapter": "Data stays local",
+   "chapter": "respects borders",
    "caption": "Dubai data stays in the UAE. The organism proposes a local cell; the owner approves.",
    "camera": {
     "type": "push",
-    "from": {
-     "x": 0.5,
-     "y": 0.5,
-     "scale": 1.0
-    },
-    "to": {
-     "x": 0.57,
-     "y": 0.4,
-     "scale": 1.097
-    }
+    "from": { "x": 0.5, "y": 0.5, "scale": 1.0 },
+    "to": { "x": 0.57, "y": 0.4, "scale": 1.097 }
+   },
+   "callout": {
+    "x": 0.40, "y": 0.36, "rx": 245, "ry": 26,
+    "nx": 0.45, "ny": 0.62,
+    "note": "Dubai data stays\nin the UAE",
+    "color": "mist",
+    "at": 2.8
    }
   },
   {
    "from": 170,
    "to": 180,
-   "chapter": "Metered",
-   "caption": "Every call is metered. A company that grows its own team.",
+   "chapter": "itemised bill",
+   "caption": "Every call is metered (estimates; AI calls are stubbed in the demo).",
    "camera": {
     "type": "hold",
-    "from": {
-     "x": 0.5,
-     "y": 0.5,
-     "scale": 1.0
-    },
-    "to": {
-     "x": 0.5,
-     "y": 0.5,
-     "scale": 1.0
-    }
+    "from": { "x": 0.5, "y": 0.5, "scale": 1.0 },
+    "to": { "x": 0.5, "y": 0.5, "scale": 1.0 }
+   },
+   "callout": {
+    "x": 0.365, "y": 0.132, "rx": 150, "ry": 62,
+    "nx": 0.58, "ny": 0.29,
+    "note": "metered\n(stub estimates)",
+    "color": "spore",
+    "at": 1.4
    }
   }
  ]

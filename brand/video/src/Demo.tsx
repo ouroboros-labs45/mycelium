@@ -1,13 +1,13 @@
 import React from "react";
 import { AbsoluteFill, Html5Audio, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Sting, useBrandFonts } from "./Sting";
-import { COL, Camera, CaptionPlate, ChapterCard, Ident, Screen, SyntheticChip, camAt } from "./ui";
+import { COL, Callout, Camera, CaptionPlate, ChapterCard, DoodleCallout, Ident, Screen, SyntheticChip, camAt } from "./ui";
 import { clamp, easeGrow, prog } from "./anim";
 import { FPS } from "./timeline.mjs";
 import d3 from "./edits/demo-3min.json";
 import d5 from "./edits/demo-5min.json";
 
-export type Beat = { from: number; to: number; chapter: string; caption: string; camera: Camera; slot?: "FACE" | "VOICE" };
+export type Beat = { from: number; to: number; chapter: string; caption: string; camera: Camera; callout?: Callout; slot?: "FACE" | "VOICE" };
 export type Edit = { src: string; title: string; beats: Beat[] };
 export const EDITS: Record<string, Edit> = { "demo-3min": d3 as Edit, "demo-5min": d5 as Edit };
 
@@ -58,7 +58,7 @@ export const DemoEdit: React.FC<{ edit: string; bed: string }> = ({ edit, bed })
           </Sequence>
         ))}
       </div>
-      {cur && cur.newChapter && <ChapterCard n={cur.n} title={cur.b.chapter} t={t - cur.start} len={Math.min(3.4, cur.len)} left={96} bottom={236} />}
+      {cur && cur.newChapter && <ChapterCard n={cur.n} title={cur.b.chapter} t={t - cur.start} len={Math.min(3.4, cur.len)} left={96} bottom={236} frame={frame} />}
       {cur && <Caption it={cur} t={t} />}
       {t >= IDENT - 0.1 && !inEnd && <SyntheticChip top={40} right={48} opacity={easeGrow(prog(t, IDENT, IDENT + 0.5)) * (1 - easeGrow(prog(t, P.endStart - 0.3, P.endStart)))} />}
       <Sequence from={0} durationInFrames={IDENT * FPS}><Ident t={t} len={IDENT} /></Sequence>
@@ -79,6 +79,13 @@ const Caption: React.FC<{ it: ReturnType<typeof plan>["items"][number]; t: numbe
 
 const BeatLayer: React.FC<{ edit: Edit; it: ReturnType<typeof plan>["items"][number] }> = ({ edit, it }) => {
   const f = useCurrentFrame();
+  const lt = f / FPS;
   const k = f / (it.len * FPS);
-  return <Screen src={edit.src} startFrom={Math.round(it.b.from * FPS)} w={1920} h={1080} cam={camAt(it.b.camera, k)} />;
+  const cam = camAt(it.b.camera, k);
+  return (
+    <>
+      <Screen src={edit.src} startFrom={Math.round(it.b.from * FPS)} w={1920} h={1080} cam={cam} />
+      {it.b.callout && <DoodleCallout callout={it.b.callout} cam={cam} w={1920} h={1080} frame={f} lt={lt} len={it.len} id={1100 + it.i * 97} />}
+    </>
+  );
 };
