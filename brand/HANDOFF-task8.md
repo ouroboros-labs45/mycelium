@@ -32,3 +32,9 @@ these screenshots (`brand/deck/img/`), so ping task 15 via Pip and we'll re-shoo
 ## A copy fix spotted on the way
 `docs/pitch-story.md:19` says the procurement cell splits into "chicken and mutton specialists". The code
 (`backend/mycelium/domain/procurement.py:10-14`) and `docs/demo-script.md:23` split it into **meat** and **staples**. The pitch decks use meat + staples.
+
+## In-app strings that overclaim (from friend-a's deck review, 23 Dec)
+- "Raising a dispute recovers it in the next settlement" → disputes go to a simulated outbox; e.g. "Raising a dispute asks the platform to credit it in the next settlement."
+- "start at SUGGEST and earn autonomy back" → no rule raises a dial; only the owner does. E.g. "start at SUGGEST; the owner turns the dial up."
+- The recorder caption for the split says "7 conditions" while the panel shows 8 of 8 checks: align them (`ui/scripts/record-demo.mjs:28,38`).
+- For the brand re-edits, a re-record **without** the burned-in caption (`caption()` in record-demo.mjs) would be cleanest; e.g. a `--no-captions` flag.
