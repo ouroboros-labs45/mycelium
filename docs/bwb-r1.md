@@ -20,10 +20,10 @@ Supplier procurement creates a third quiet leak. Buyers negotiate onions, basmat
 Mycelium joins a business as one generalist cell and grows into that company's operating shape.
 
 - **One cell to specialists:** When workload splits into distinct clusters over consecutive windows, a cell splits into specialist children (live today: procurement splits into meat + staples). Seasonal cells hibernate off-season and wake on demand; merging back is designed as owner-approved and not yet live; cooldowns and hysteresis stop one odd week from reshuffling the org.
-- **Per-capability autonomy dial:** Every capability runs at `SUGGEST` (cell drafts, human acts), `APPROVE` (cell acts after owner sign-off), or `AUTO` (cell acts and notifies). Fresh children start at `SUGGEST`, earn autonomy through clean history, and drop back immediately on any incident.
+- **Per-capability autonomy dial:** Every capability runs at `SUGGEST` (cell drafts, human acts), `APPROVE` (cell acts after owner sign-off), or `AUTO` (cell acts and notifies). Fresh children start at `SUGGEST`, and the owner turns the dial up. When the owner rejects a cell's work on the same capability twice within 7 days, with reasons, its dial drops one level (a cell that can still split is left to specialise first). Raising the dial automatically after a clean history is designed, not yet live.
 - **Shared hivemind with residency partitions:** Cells share one memory partitioned into `GLOBAL`, `IN`, and `UAE`. Indian data stays in `IN`; Dubai data stays in `UAE`. Storage checks block cross-border reads, and only allowlisted numeric aggregates (revenue, order count, waste, rating) publish to `GLOBAL`.
 - **Human-touch lines in code:** High-risk boundaries live inside `PolicyGuard`, not prompts. Refunds of INR 2,000+ and supplier commitments of INR 50,000+ need owner approval. Pricing, staff, food safety, and UAE tax filings stay human-only; trusted `udhaar` clients cannot be auto-chased.
-- **World Engine and independent Referee:** Cells test consequential calls in a simulator fed real local signals (weather, Ramadan/festivals, cricket, mandi prices) rather than pure LLM role-play. An independent Referee pre-registers predictions and scores a seasonal-naive baseline (standing in for an LLM today) versus the simulator against held-out outcomes.
+- **World Engine and independent Referee:** Cells test consequential calls in a simulator fed real local signals (weather, Ramadan/festivals, cricket) plus mandi prices that are assumed for now, rather than pure LLM role-play. An independent Referee pre-registers predictions and scores a seasonal-naive baseline (standing in for an LLM today) versus the simulator against held-out outcomes.
 
 ---
 
@@ -99,7 +99,7 @@ Our v0 interfaces are signed off and frozen (`docs/interfaces-v0.md`, typed Pyda
 
 ## 6. Why It's Different
 
-- **Two independent axes (split vs control):** Most frameworks bundle specialisation with autonomy. Mycelium separates Axis 1 (differentiation: how many cells exist) from Axis 2 (control: who executes). New children start at `SUGGEST`, earn autonomy slowly, and lose it immediately after an incident. Federation shifts control without losing global aggregates.
+- **Two independent axes (split vs control):** Most frameworks bundle specialisation with autonomy. Mycelium separates Axis 1 (differentiation: how many cells exist) from Axis 2 (control: who executes). New children start at `SUGGEST`, gain autonomy only when the owner grants it, and lose a level after repeated owner rejections. Federation shifts control without losing global aggregates.
 - **Glass box, not black box:** Every decision links to memory evidence, `PolicyGuard` checks, predictions, outcomes, and token cost. Every restructure logs its rule thresholds and can be reverted.
 - **Honest simulation:** Pure LLM role-play drifts into circular guesses. Mycelium calibrates on real local signals, labels synthetic entities and assumed drivers openly, isolates held-out ground truth via import tests, and scores predictors through an independent Referee.
 
