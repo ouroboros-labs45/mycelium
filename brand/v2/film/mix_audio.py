@@ -1,20 +1,19 @@
-"""Assemble the 84.0 s rough timed animatic audio track strictly from real licensed recordings
+"""Assemble the 72.0 s animatic v2 audio track strictly from real licensed recordings
 in brand/audio/ plus real digital silence. Zero synthesized or generated audio.
 
-Follows all lead & co-director audio rules:
-  - 0:00.0–0:03.8: TRUE SILENCE ("It was only ₹29.80.")
-  - 0:03.8–0:15.0: Receipts-city pull-back — licensed paper slide + 14 soft clicks synced to circles
-  - 0:15.0–0:40.0: Three Clocks (each with one locked licensed sound that never changes):
-      * Clock I  (Minute, left):   foley-ui-tick-03-switch-tap.wav
-      * Clock II (Week, center):   foley-paper-01-slide.wav
-      * Clock III (Season, right): foley-ui-tick-01-typewriter-soft.wav
-  - 0:40.0–0:41.6: TRUE SILENCE (1.6 s silence starting on the last cut before the thumb lands)
-  - 0:41.60:       Real trackpad tap (foley-click-02-trackpad-single.mp3, CC0 1.0)
-  - 0:41.8–0:49.5: TRUE SILENCE (no licensed shutter rolling-down sound in brand/audio/foley/,
-                   so silence holds cleanly through shutter roll-down, outbox dispatch, and findings)
-  - 0:49.5–1:21.5: Deep Urban (Eugenio Mininni, Mixkit Free) ENTERS UNDER THE SPLIT (track 0:00.0),
-                   layers woodblock at 0:57.0, hits main drop at 1:04.5, fades to silence by 1:21.5.
-  - 1:21.5–1:24.0: TRUE SILENCE on Logo B hold.
+Timeline (72.0 s total):
+  - 0:00.0–0:03.5: TRUE SILENCE ("It was only ₹29.80.")
+  - 0:03.5–0:13.0: HERO SHOT (9.5 s) — TRUE SILENCE (no licensed pen/marker scratch in brand/audio/foley/)
+  - 0:13.0–0:36.0: Three Clocks (each with one locked licensed sound):
+      * Minute (left):   foley-ui-tick-03-switch-tap.wav
+      * Week (center):   foley-paper-01-slide.wav
+      * Season (right):  foley-ui-tick-01-typewriter-soft.wav
+  - 0:36.0–0:37.8: TRUE SILENCE (1.8 s before thumb lands)
+  - 0:37.80:       Real CC0 trackpad tap (foley-click-02-trackpad-single.mp3)
+  - 0:38.0–0:48.5: TRUE SILENCE (no licensed shutter foley; silence holds through shutter, outbox, findings)
+  - 0:48.5–1:10.5: Deep Urban (Eugenio Mininni, Mixkit Free) ENTERS UNDER THE SPLIT (from track 0:04.0 so
+                   woodblock enters at 0:52.0 and main drop hits at 0:59.5 under real software), fading to
+                   final silence at 1:10.5–1:12.0 on Logo B.
 """
 from __future__ import annotations
 import array
@@ -33,7 +32,7 @@ TICK   = REPO / "brand/audio/foley/foley-ui-tick-01-typewriter-soft.wav"
 TAP    = REPO / "brand/audio/foley/foley-click-02-trackpad-single.mp3"
 OUT    = HERE / ".animatic-mix.wav"
 
-SR, CH, DUR = 48000, 2, 84.0
+SR, CH, DUR = 48000, 2, 72.0
 TOTAL_FRAMES = int(DUR * SR)
 
 
@@ -72,51 +71,42 @@ def mix_clip(buf: list[float], src: array.array, dest_s: float, gain: float = 1.
 
 
 def main() -> None:
-    for p in (MUSIC, SWITCH, PAPER, TICK, TAP):
-        if not p.is_file():
-            raise FileNotFoundError(f"Missing licensed audio: {p}")
-
     buf = [0.0] * (TOTAL_FRAMES * CH)
-    sw = decode(SWITCH, 0.0, 0.35)
-    pp = decode(PAPER, 0.0, 0.70)
+    sw = decode(SWITCH, 0.0, 0.32)
+    pp = decode(PAPER, 0.0, 0.65)
     tk = decode(TICK, 0.0, 0.16)
     tp = decode(TAP, 0.0, 0.45)
 
-    # Act I (3.8-15.0 s): receipts-city pull-back + 14 soft clicks synced to hand-drawn circles
-    mix_clip(buf, pp, 3.95, gain=0.40)
-    for i in range(14):
-        mix_clip(buf, tk, 3.8 + 2.45 + i * 0.25, gain=0.42 if i % 2 == 0 else 0.30)
+    # 13.0-22.0 s: Three Clocks intro (3 s each)
+    mix_clip(buf, sw, 13.05, gain=0.55)  # Tonight
+    mix_clip(buf, pp, 16.05, gain=0.48)  # This week
+    mix_clip(buf, tk, 19.05, gain=0.55)  # This season
+    mix_clip(buf, tk, 20.40, gain=0.40)
 
-    # Act II (15.0-40.0 s): Three Clocks — one locked licensed sound per clock!
-    # 0-9 s intro (3 s each)
-    mix_clip(buf, sw, 15.05, gain=0.55)  # Tonight (Minute)
-    mix_clip(buf, pp, 18.05, gain=0.48)  # This week (Week)
-    mix_clip(buf, tk, 21.05, gain=0.55)  # This season (Season)
-    mix_clip(buf, tk, 22.10, gain=0.38)
-
-    # 9-19 s shrinking cross-cuts (24.0-34.0 s), exact same order & locked sound
+    # 22.0-31.5 s: Shrinking cross-cuts (locked sound per clock)
     cuts = [
-        (24.0, sw, 0.58), (26.0, pp, 0.48), (27.8, tk, 0.58),
-        (29.4, sw, 0.62), (30.6, pp, 0.50), (31.6, tk, 0.62),
-        (32.4, sw, 0.66), (33.0, pp, 0.52), (33.5, tk, 0.68),
+        (22.0, sw, 0.58), (23.5, pp, 0.48), (24.9, tk, 0.58),
+        (26.0, sw, 0.62), (27.0, pp, 0.50), (27.9, tk, 0.62),
+        (28.7, sw, 0.65), (29.4, pp, 0.52), (30.0, tk, 0.66),
+        (30.55, sw, 0.68), (31.05, pp, 0.54),
     ]
     for ts, clip, g in cuts:
         mix_clip(buf, clip, ts + 0.02, gain=g)
 
-    # 19-25 s alignment (34.0-40.0 s): all three sounds lock once in unison at alignment
-    mix_clip(buf, sw, 34.05, gain=0.45)
-    mix_clip(buf, pp, 34.10, gain=0.35)
-    mix_clip(buf, tk, 37.20, gain=0.45)
+    # 31.5-36.0 s: Unison alignment -> Approve button
+    mix_clip(buf, sw, 31.55, gain=0.46)
+    mix_clip(buf, pp, 31.60, gain=0.36)
+    mix_clip(buf, tk, 33.80, gain=0.46)
 
-    # 40.0-41.6 s: TRUE SILENCE (1.6 s before thumb lands)
-    # 41.60 s: Isolated real trackpad tap (CC0 1.0)
-    mix_clip(buf, tp, 41.58, gain=1.05, fi_s=0.002, fo_s=0.02)
+    # 36.0-37.8 s: TRUE SILENCE (1.8 s before tap)
+    # 37.80 s: Real CC0 trackpad tap
+    mix_clip(buf, tp, 37.78, gain=1.05, fi_s=0.002, fo_s=0.02)
 
-    # 41.8-49.5 s: TRUE SILENCE (no licensed shutter foley; silence holds through shutter + outbox + findings)
+    # 38.0-48.5 s: TRUE SILENCE (shutter roll-down, outbox dispatch, finding threads)
 
-    # 49.5-81.5 s (32.0 s): Deep Urban ENTERS UNDER THE SPLIT (track 0:00.0 -> main drop at 1:04.5 -> fade to silence 1:21.5)
-    music_seg = decode(MUSIC, start_s=0.0, dur_s=32.0)
-    mix_clip(buf, music_seg, dest_s=49.5, gain=0.84, fi_s=0.08, fo_s=3.8)
+    # 48.5-70.5 s (22.0 s): Deep Urban ENTERS UNDER THE SPLIT (from track 0:04.0 -> woodblock 0:52.0 -> main drop 0:59.5 -> fade out by 1:10.5)
+    music_seg = decode(MUSIC, start_s=4.0, dur_s=22.0)
+    mix_clip(buf, music_seg, dest_s=48.5, gain=0.84, fi_s=0.08, fo_s=3.2)
 
     out = array.array("h", (max(-32767, min(32767, int(v))) for v in buf))
     with wave.open(str(OUT), "wb") as wf:

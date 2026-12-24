@@ -1,4 +1,4 @@
-// Renders brand/v2/film/storyboard.png (4x4 contact sheet) from frames/shot-01.png..shot-16.png
+// Renders brand/v2/film/storyboard.png (4x4 contact sheet, 72.0 s animatic v2)
 import { createRequire } from "node:module";
 import http from "node:http";
 import { readdirSync, existsSync, readFileSync } from "node:fs";
@@ -14,22 +14,22 @@ const { chromium } = req(path.resolve(HERE, "../../node_modules/playwright-core"
 const LOGO_B = "M3 21L6 21A3 3 0 0 0 9 18L9 18A3 3 0 0 0 6 15L6 15A3 3 0 0 1 3 12L3 6A3 3 0 0 1 6 3L6 3A3 3 0 0 1 9 6L9 6A3 3 0 0 0 12 9L12 9A3 3 0 0 0 15 6L15 6A3 3 0 0 1 18 3L18 3A3 3 0 0 1 21 6L21 12A3 3 0 0 1 18 15L18 15A3 3 0 0 0 15 18L15 18A3 3 0 0 0 18 21L21 21";
 
 const CARDS = [
-  { n: "01", tc: "0:00.0–0:03.8", act: "ACT I",   audio: "SILENCE",        title: "Black & silence · \"It was only ₹29.80.\"" },
-  { n: "02", tc: "0:03.8–0:10.8", act: "ACT I",   audio: "PAPER + TICKS",  title: "HERO: Receipts-city pull-back · 7,584 orders. 14 wrong." },
-  { n: "03", tc: "0:10.8–0:15.0", act: "ACT I",   audio: "TICKS",          title: "4 Hyderabad shops (3 with errors, Kondapur 0) · ₹4,007.28" },
-  { n: "04", tc: "0:15.0–0:18.0", act: "ACT II",  audio: "SWITCH (LEFT)",  title: "Clock I (0–3 s): Hand + shutter light · \"Tonight.\"" },
-  { n: "05", tc: "0:18.0–0:21.0", act: "ACT II",  audio: "PAPER (CENTER)", title: "Clock II (3–6 s): Statement scroll · \"This week.\"" },
-  { n: "06", tc: "0:21.0–0:24.0", act: "ACT II",  audio: "TICK (RIGHT)",   title: "Clock III (6–9 s): Network finding · \"This season.\"" },
-  { n: "07", tc: "0:24.0–0:34.0", act: "ACT II",  audio: "SHRINKING CUTS", title: "Three clocks cross-cut (9–19 s, 2 s → <1 s, no captions)" },
-  { n: "08", tc: "0:34.0–0:40.0", act: "ACT II",  audio: "UNISON LOCK",    title: "Alignment (19–25 s): One horizontal line → Approve button" },
-  { n: "09", tc: "0:40.0–0:43.2", act: "ACT III", audio: "SILENCE → TAP",  title: "1.6 s silence → CC0 tap → shutter rolls down (silence)" },
-  { n: "10", tc: "0:43.2–0:46.2", act: "ACT III", audio: "SILENCE",        title: "Drafted claim LEAVES to simulated outbox (no fake payout)" },
-  { n: "11", tc: "0:46.2–0:49.5", act: "ACT III", audio: "SILENCE",        title: "Threads light only on worker findings (3 of 4 shops)" },
-  { n: "12", tc: "0:49.5–0:57.5", act: "ACT IV",  audio: "MUSIC ENTERS",   title: "The Bargainer splits → Meat (29) + Staples (24) · Deep Urban" },
-  { n: "13", tc: "0:57.5–1:03.0", act: "ACT IV",  audio: "ARPEGGIO BUILD", title: "SCREEN: story mode tile 1 (Ledger, outbox & 16 receipts)" },
-  { n: "14", tc: "1:03.0–1:08.5", act: "ACT IV",  audio: "MAIN DROP",      title: "SCREEN: story mode tile 2 (10 cells, Bargainer, UAE wall)" },
-  { n: "15", tc: "1:08.5–1:14.0", act: "ACT IV",  audio: "FULL PULSE",     title: "SCREEN: story mode tile 3 (Dials & 4 family red-line blocks)" },
-  { n: "16", tc: "1:14.0–1:24.0", act: "ACT V",   audio: "FADE → SILENCE", title: "\"It starts small.\" → \"It grows specialists…\" + Logo B" },
+  { n: "01", tc: "0:00.0–0:03.5 (3.5s)", audio: "SILENCE",         title: "Black & silence · \"It was only ₹29.80.\" alone" },
+  { n: "02", tc: "0:03.5–0:13.0 (9.5s)", audio: "SILENCE (HERO)",  title: "HERO v3: 5,528 app orders · 14 wrong (Kondapur 0)" },
+  { n: "03", tc: "0:13.0–0:16.0 (3.0s)", audio: "SWITCH (LEFT)",   title: "Clock I: Owner's hand + shutter slit · \"Tonight.\"" },
+  { n: "04", tc: "0:16.0–0:19.0 (3.0s)", audio: "PAPER (CENTER)",  title: "Clock II: Statement (27% vs 22%, 16 evidence) · \"This week.\"" },
+  { n: "05", tc: "0:19.0–0:22.0 (3.0s)", audio: "TICK (RIGHT)",    title: "Clock III: Team changing shape (budding) · \"This season.\"" },
+  { n: "06", tc: "0:22.0–0:27.0 (5.0s)", audio: "SHRINKING CUTS",  title: "Cross-cuts pt 1 (1.5 s → 1.0 s, no captions)" },
+  { n: "07", tc: "0:27.0–0:31.5 (4.5s)", audio: "FAST CUTS",       title: "Cross-cuts pt 2 (0.9 s → 0.45 s, no captions)" },
+  { n: "08", tc: "0:31.5–0:36.0 (4.5s)", audio: "UNISON LOCK",     title: "Horizontal line aligns → Approve button (16 pieces of evidence)" },
+  { n: "09", tc: "0:36.0–0:40.5 (4.5s)", audio: "1.8s SIL → TAP",  title: "Silence → CC0 tap → shop shutter rolls down" },
+  { n: "10", tc: "0:40.5–0:44.5 (4.0s)", audio: "SILENCE",         title: "Drafted claim leaves for delivery-app outbox" },
+  { n: "11", tc: "0:44.5–0:48.5 (4.0s)", audio: "SILENCE",         title: "Logo-B threads on findings only · 14 of 5,528 (Kondapur quiet)" },
+  { n: "12", tc: "0:48.5–0:53.5 (5.0s)", audio: "MUSIC ENTERS",    title: "The Bargainer splits · 29 meat jobs · 24 staples jobs" },
+  { n: "13", tc: "0:53.5–0:58.5 (5.0s)", audio: "WOODBLOCK",       title: "Real story mode screen 1 (Order #0206 · ₹29.80 gap)" },
+  { n: "14", tc: "0:58.5–1:03.5 (5.0s)", audio: "MAIN DROP",       title: "Real story mode screen 2 (One busy buyer → two specialists)" },
+  { n: "15", tc: "1:03.5–1:07.0 (3.5s)", audio: "GROOVE → FADE",   title: "Tight hold · \"It starts small.\"" },
+  { n: "16", tc: "1:07.0–1:12.0 (5.0s)", audio: "→ SILENCE",       title: "\"It grows specialists when the work demands it.\" + Logo B" },
 ];
 
 const MIME = { ".css": "text/css", ".woff2": "font/woff2", ".png": "image/png" };
@@ -79,9 +79,9 @@ async function main() {
         .h-right { text-align: right; font-family: "Monaspace Neon", monospace; font-size: 13px; color: #8a8478; line-height: 1.5; }
         .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px 24px; }
         .card { background: #141310; border: 1px solid rgba(236,231,220,0.10); border-radius: 8px; overflow: hidden; }
-        .thumb { width: 100%; aspect-ratio: 16/9; display: block; background: #070605; border-bottom: 1px solid rgba(236,231,220,0.08); }
+        .thumb { width: 100%; aspect-ratio: 16/9; display: block; background: #000; border-bottom: 1px solid rgba(236,231,220,0.08); }
         .meta { padding: 10px 14px 12px; }
-        .row1 { display: flex; justify-content: space-between; align-items: center; font-family: "Monaspace Neon", monospace; font-size: 11px; color: #8a8478; letter-spacing: 0.05em; }
+        .row1 { display: flex; justify-content: space-between; align-items: center; font-family: "Monaspace Neon", monospace; font-size: 11px; color: #8a8478; letter-spacing: 0.04em; }
         .shot-id { color: #ece7dc; font-weight: 600; }
         .audio { color: #8ef0a7; }
         .audio.sil { color: #f2ae4b; }
@@ -91,13 +91,13 @@ async function main() {
         <div class="h-left">
           <svg width="34" height="34" viewBox="-1 -1 26 26"><path d="${LOGO_B}" fill="none" stroke="#ece7dc" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="3" cy="21" r="3" fill="#8ef0a7"/></svg>
           <div>
-            <div class="h-title">Mycelium — Promo Film Storyboard (Gate 2 · PM Review)</div>
-            <div class="h-sub">84.0 s 16:9 master (2.39:1 aperture) · ₹29.80 heist treatment · 4 Hyderabad shops (3 with errors, Kondapur clean) · Example data</div>
+            <div class="h-title">Mycelium — Promo Film Storyboard v2 (72.0 s · PM Addendum 2)</div>
+            <div class="h-sub">72.0 s master (2.39:1 inside 16:9) · Hero v3 spliced · 5,528 app orders, 14 wrong · No ₹4,007.28 · 2 real story-mode screens · Example data</div>
           </div>
         </div>
         <div class="h-right">
-          <div>16 SHOTS · 4×4 CONTACT SHEET</div>
-          <div>LICENSED FOLEY CLOCKS → SILENCE → TAP → DEEP URBAN ENTERS UNDER SPLIT</div>
+          <div>16 SHOTS · MAX 5.0 s (EXCEPT 9.5 s HERO)</div>
+          <div>FOLEY CLOCKS → 1.8 s SILENCE → TAP → DEEP URBAN UNDER SPLIT</div>
         </div>
       </header>
       <div class="grid">
@@ -106,8 +106,8 @@ async function main() {
             <img class="thumb" src="${baseUrl}/film/frames/shot-${c.n}.png">
             <div class="meta">
               <div class="row1">
-                <span><span class="shot-id">SHOT ${c.n}</span> · ${c.act} · ${c.tc}</span>
-                <span class="audio ${c.audio.includes("SILENCE") ? "sil" : ""}">${c.audio}</span>
+                <span><span class="shot-id">SHOT ${c.n}</span> · ${c.tc}</span>
+                <span class="audio ${c.audio.includes("SIL") ? "sil" : ""}">${c.audio}</span>
               </div>
               <div class="title">${c.title}</div>
             </div>

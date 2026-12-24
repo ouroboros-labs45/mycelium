@@ -195,36 +195,38 @@ function makeOrder0206Texture() {
   ctx.fillRect(76, 488, 872, 2);
   ctx.fillRect(76, 1018, 872, 2);
 
-  // Warm self-lit window glow band behind the key line
-  const rowGlow = ctx.createLinearGradient(76, 780, 948, 895);
-  rowGlow.addColorStop(0.0, "rgba(245, 224, 178, 0.14)");
-  rowGlow.addColorStop(0.5, "rgba(248, 228, 184, 0.22)");
-  rowGlow.addColorStop(1.0, "rgba(245, 224, 178, 0.14)");
-  ctx.fillStyle = rowGlow;
-  ctx.fillRect(76, 774, 872, 118);
+  // Soft, restrained warm window tint behind the key line (no heavy glow blow-out)
+  ctx.fillStyle = "rgba(245, 224, 178, 0.10)";
+  ctx.fillRect(76, 778, 872, 108);
+  ctx.strokeStyle = "rgba(242, 174, 75, 0.28)";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(76, 778, 872, 108);
 
-  // Real Order #0206 — crystal-clear legible typography
+  // Real Order #0206 — Mona Sans for labels, Monaspace Neon for amounts
   ctx.textAlign = "left";
   ctx.fillStyle = "rgba(236, 231, 220, 0.72)";
-  ctx.font = "500 32px sans-serif";
+  ctx.font = '500 30px "Mona Sans", sans-serif';
   ctx.fillText("Order #0206  ·  the delivery app", 96, 566);
 
-  ctx.fillStyle = "rgba(236, 231, 220, 0.90)";
-  ctx.font = "400 38px sans-serif";
+  ctx.fillStyle = "rgba(236, 231, 220, 0.88)";
+  ctx.font = '400 36px "Mona Sans", sans-serif';
   ctx.fillText("Expected payout", 96, 650);
   ctx.textAlign = "right";
+  ctx.font = '500 35px "Monaspace Neon", monospace';
   ctx.fillText("₹461.24", 928, 650);
 
   ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(236, 231, 220, 0.84)";
+  ctx.fillStyle = "rgba(236, 231, 220, 0.82)";
+  ctx.font = '400 36px "Mona Sans", sans-serif';
   ctx.fillText("Paid", 96, 718);
   ctx.textAlign = "right";
+  ctx.font = '500 35px "Monaspace Neon", monospace';
   ctx.fillText("₹431.44", 928, 718);
 
-  // Exact hero line requested in Round 3 review, cleanly padded inside the warm window glow band
+  // Key line: Mona Sans labels + Monaspace Neon tabular figures, soft legibility (no heavy glow)
   ctx.textAlign = "center";
-  ctx.fillStyle = "#faf2df";
-  ctx.font = "600 35px sans-serif";
+  ctx.fillStyle = "#ece7dc";
+  ctx.font = '500 33px "Monaspace Neon", monospace';
   ctx.fillText("27% charged · 22% agreed · ₹29.80 short", 512, 844);
 
   // Subtle warm paper edge catchlight
@@ -244,14 +246,15 @@ function makeOrder0206Texture() {
 //   Banjara:    1,316 app orders (2 wrong)
 //   Kondapur:   1,396 app orders (0 wrong — stays dark-clean!)
 //   Total:      5,528 app orders, 14 wrong
+// Widened dark arterial channels between the 4 districts so Kondapur (0) is unmistakably separated from Gachibowli!
 const DISTRICTS = [
-  { id: "tolichowki", label: "Tolichowki", orders: 1274, errors: 6, cx: -11.2, cz:  6.4, rx: 10.6, rz: 6.2, rot: -0.09, diagAngle:  0.42 },
-  { id: "gachibowli", label: "Gachibowli", orders: 1542, errors: 6, cx:  11.6, cz:  5.6, rx: 11.4, rz: 6.6, rot:  0.11, diagAngle: -0.36 },
-  { id: "banjara",    label: "Banjara",    orders: 1316, errors: 2, cx: -10.4, cz: -7.4, rx: 10.4, rz: 6.0, rot:  0.14, diagAngle: -0.48 },
-  { id: "kondapur",   label: "Kondapur",   orders: 1396, errors: 0, cx:  11.2, cz: -7.6, rx: 10.8, rz: 6.2, rot: -0.12, diagAngle:  0.34 },
+  { id: "tolichowki", label: "Tolichowki", orders: 1274, errors: 6, cx: -12.6, cz:  7.4, rx:  9.6, rz: 5.4, rot: -0.09, diagAngle:  0.42, labelOff: [-1.8,  6.2] },
+  { id: "gachibowli", label: "Gachibowli", orders: 1542, errors: 6, cx:  13.0, cz:  7.2, rx: 10.2, rz: 5.6, rot:  0.11, diagAngle: -0.36, labelOff: [ 2.4,  6.4] },
+  { id: "banjara",    label: "Banjara",    orders: 1316, errors: 2, cx: -12.2, cz: -9.4, rx:  9.4, rz: 5.2, rot:  0.14, diagAngle: -0.48, labelOff: [-9.8, -0.4] },
+  { id: "kondapur",   label: "Kondapur",   orders: 1396, errors: 0, cx:  12.8, cz: -9.4, rx:  9.8, rz: 5.4, rot: -0.12, diagAngle:  0.34, labelOff: [ 9.8, -0.4] },
 ];
 
-const HERO_POS = new THREE.Vector3(-4.2, 0.08, 5.8);
+const HERO_POS = new THREE.Vector3(-6.2, 0.08, 6.8);
 const rngCity = mulberry32(552803);
 
 // Organic neighborhood footprint test: smooth irregular blob + protruding street spurs (NEVER a square box!)
@@ -374,6 +377,12 @@ const heroSlip = new THREE.Mesh(new THREE.PlaneGeometry(1.50, 2.24), heroSlipMat
 heroSlip.rotation.x = -Math.PI / 2;
 heroSlip.position.set(HERO_POS.x, 0.098, HERO_POS.z);
 scene.add(heroSlip);
+// Rebuild receipt texture once Mona Sans & Monaspace Neon fonts finish loading (no DejaVu Sans fallback!)
+document.fonts.ready.then(() => {
+  if (heroSlipMat.map) heroSlipMat.map.dispose();
+  heroSlipMat.map = makeOrder0206Texture();
+  heroSlipMat.needsUpdate = true;
+});
 
 // ── 4. EXACT 5,528 ORDERED LIT SODIUM-TUNGSTEN WINDOWS (ONE PER DELIVERY-APP ORDER) ──
 // PM Addendum 2 + Round 3 Fix #4:
@@ -430,8 +439,8 @@ const winMat = new THREE.ShaderMaterial({
       vec4 mvPos = viewMatrix * worldPos;
       vDist = -mvPos.z;
 
-      // Rich unmistakable chanterelle amber (#f2ae4b) once circled -> stays rich amber after ACES tone mapping!
-      vec3 chanterelle = vec3(2.95, 1.38, 0.14);
+      // True chanterelle #f2ae4b (RGB 0.949, 0.682, 0.294) pre-compensated for ACES so it never shifts yellow-green!
+      vec3 chanterelle = vec3(1.92, 1.06, 0.28);
       vColor = mix(aBaseColor, chanterelle, lit);
 
       gl_Position = projectionMatrix * mvPos;
@@ -467,13 +476,13 @@ blocks.forEach((b) => blocksByDist[b.dId].push(b));
 const ERROR_TARGETS = {
   tolichowki: [
     { hero: true, x: HERO_POS.x + 0.08, y: 0.11, z: HERO_POS.z + 0.14 },
-    { bx: -17.4, bz: 4.0 }, { bx: -11.6, bz: 5.8 }, { bx: -8.6, bz: 2.4 }, { bx: -15.8, bz: 8.8 }, { bx: -6.2, bz: 10.2 },
+    { bx: -18.2, bz: 5.2 }, { bx: -12.4, bz: 6.8 }, { bx: -9.6, bz: 3.6 }, { bx: -16.6, bz: 9.8 }, { bx: -7.6, bz: 10.8 },
   ],
   gachibowli: [
-    { bx: 4.8, bz: 2.6 }, { bx: 9.2, bz: 9.6 }, { bx: 13.8, bz: 4.4 }, { bx: 19.6, bz: 7.4 }, { bx: 6.4, bz: 6.4 }, { bx: 17.4, bz: 1.8 },
+    { bx: 6.4, bz: 4.4 }, { bx: 10.6, bz: 10.8 }, { bx: 14.8, bz: 5.8 }, { bx: 20.4, bz: 8.6 }, { bx: 8.2, bz: 7.8 }, { bx: 18.2, bz: 3.6 },
   ],
   banjara: [
-    { bx: -14.8, bz: -5.4 }, { bx: -6.4, bz: -9.8 },
+    { bx: -16.2, bz: -7.6 }, { bx: -8.2, bz: -11.4 },
   ],
   kondapur: [], // 0 wrong — dark-clean!
 };
@@ -724,9 +733,11 @@ const finalMat = new THREE.ShaderMaterial({
       float mistBand = exp(-pow((vUv.y - 0.74) / 0.15, 2.0)) * smoothstep(26.0, 56.0, linDepth);
       col += vec3(0.026, 0.050, 0.056) * mistBand * xDome;
 
-      // 6. Loam / cool-foxfire shadow grade + lifted clean macro exposure keeping rich blacks
+      // 6. Loam / cool-foxfire shadow grade (protect warm chanterelle amber highlights from any green shift!)
       float lum = dot(col, vec3(0.299, 0.587, 0.114));
-      col *= mix(vec3(0.92, 1.02, 1.00), vec3(1.06, 0.98, 0.90), smoothstep(0.06, 0.42, lum));
+      float warmAmber = smoothstep(0.08, 0.45, col.r - col.b);
+      vec3 gradeTint = mix(vec3(0.92, 1.01, 1.00), vec3(1.06, 0.96, 0.90), max(smoothstep(0.06, 0.42, lum), warmAmber));
+      col *= gradeTint;
       float exposure = 1.24 + uMacroLift * 0.28;
       col = aces(col * exposure);
 
@@ -894,10 +905,11 @@ window.renderAt = function renderAt(t) {
     html += `<div class="cinema-line" style="left:86px;top:64px;font-size:66px;font-weight:500;">5,528 orders. <span style="color:#f2ae4b;">14 wrong.</span></div>`;
     const shopOp = smooth(8.45, 8.85, t);
     for (const d of DISTRICTS) {
-      proj.set(d.cx, 0.2, d.cz + d.rz + 1.15).project(camera);
+      // Place each label beside its own district (Kondapur beside its dark-clean right edge, never above Gachibowli!)
+      proj.set(d.cx + d.labelOff[0], 0.2, d.cz + d.labelOff[1]).project(camera);
       const sx = (proj.x * 0.5 + 0.5) * W;
       const sy = (-proj.y * 0.5 + 0.5) * H;
-      html += `<div class="shop-tag" style="left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;opacity:${(shopOp * (d.errors === 0 ? 0.56 : 0.80)).toFixed(3)};">${d.label}</div>`;
+      html += `<div class="shop-tag" style="left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;opacity:${(shopOp * (d.errors === 0 ? 0.62 : 0.80)).toFixed(3)};">${d.label}</div>`;
     }
   }
   overlay.innerHTML = html;
