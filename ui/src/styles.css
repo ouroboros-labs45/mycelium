@@ -394,7 +394,7 @@ button:disabled { cursor: not-allowed; opacity: .4; }
 
 .card-h {
   min-height: var(--h-panel-head);
-  padding: 0 var(--space-4);
+  padding: var(--space-2) var(--space-4);
   border-bottom: var(--border-w) solid var(--color-border-subtle);
   display: flex;
   align-items: center;
@@ -2131,3 +2131,14 @@ details.more summary { cursor: pointer; margin: var(--space-1) 0; color: var(--c
   .hide-narrow { display: none; }
   .org-canvas-wrap { -webkit-overflow-scrolling: touch; }
 }
+
+/* Closed-by-default technical detail (plain-language pass) */
+.judge-details { margin-top: var(--space-3); border-top: var(--border-w) solid var(--color-border-subtle); padding-top: var(--space-2); }
+.judge-details > summary { cursor: pointer; font: var(--text-small); font-weight: 600; color: var(--color-text-secondary); padding: var(--space-1) 0; list-style: none; }
+.judge-details > summary::-webkit-details-marker { display: none; }
+.judge-details > summary::before { content: "▸ "; }
+.judge-details[open] > summary::before { content: "▾ "; }
+.judge-details > summary:hover { color: var(--color-text); }
+.judge-details > .judge-body { padding: var(--space-2) 0 var(--space-1); display: flex; flex-direction: column; gap: var(--space-3); overflow-wrap: anywhere; }
+.needs-more { padding: var(--space-3) var(--space-4); border-top: var(--border-w) solid var(--color-border-subtle); }
+.needs-sub { font: var(--text-caption); color: var(--color-text-secondary); overflow-wrap: anywhere; }

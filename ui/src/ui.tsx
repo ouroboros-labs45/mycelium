@@ -220,6 +220,16 @@ export function Card({
   );
 }
 
+/** Closed by default. Technical detail lives here and nowhere else in the inside view. */
+export function JudgeDetails({ children, label = "Show the details" }: { children: ReactNode; label?: string }) {
+  return (
+    <details className="judge-details">
+      <summary>{label}</summary>
+      <div className="judge-body">{children}</div>
+    </details>
+  );
+}
+
 export const Empty = ({ children, action }: { children: ReactNode; action?: ReactNode }) => (
   <div className="empty">
     <p>{children}</p>
