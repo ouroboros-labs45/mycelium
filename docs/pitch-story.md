@@ -15,7 +15,7 @@ The owner can't hire an analyst for each of these. Today's AI tools are one chat
 
 ## 2. The organism
 
-Mycelium joins the business as **one cell** and grows to fit it:
+**It starts small. It grows specialists when the work demands it.** The demo shows the first point below live:
 - **It splits** when a job gets too big. The procurement cell becomes meat and staples specialists, and it logs why it split.
 - **It hands over control one job at a time.** Each job has an autonomy dial: suggest → owner approves → auto. If the owner rejects twice with a reason, the dial goes back down by itself.
 - **It never crosses the owner's red lines** ("human-touch lines"). They are enforced in code, not in a prompt.

@@ -1,6 +1,7 @@
 # Mycelium
 
-An AI organism that joins a business as one cell, splits into specialists (axis 1) and has owner-set autonomy
+An AI organism for small businesses. It starts small and grows specialists when the work demands it (axis 1): in
+the demo, the buyer splits into a meat and a staples specialist after two weeks of quotes. It has owner-set autonomy
 dials per cell and capability (axis 2), with one shared hivemind memory partitioned for data residency
 (India / UAE / Saudi). Decisions are tested in a World Engine fed real local signals and scored by an independent
 Referee. Everything is visible in a "glass box" UI.

@@ -29,10 +29,10 @@ Casual, hook first, Minhaj talking to the camera. Vertical 9:16 or square. Burn 
 |---|---|---|
 | 0:00–0:07 | [FACE] | "A delivery payout can deduct a refund that was the rider's fault. Who checks every line?" |
 | 0:07–0:20 | [FACE] | "We built a synthetic Hyderabad biryani brand to test this: four outlets there and one in Dubai. Picture nobody there having time to check every statement." |
-| 0:20–0:40 | [HAVE] ledger, then [REC] dispute with "Learned from another cell" · [VOICE] | "So we built Mycelium. It joins the business as one AI cell. Here it reconciles a week of payouts, finds the bad deductions, and drafts the dispute. Each claim links to the exact orders and the clause it relies on." |
+| 0:20–0:40 | [HAVE] ledger, then [REC] dispute with "Learned from another cell" · [VOICE] | "So we built Mycelium. It starts small, and grows specialists when the work demands it. Here it reconciles a week of payouts, finds the bad deductions, and drafts the dispute. Each claim links to the exact orders and the clause it relies on." |
 | 0:40–0:58 | [HAVE] split · [VOICE] | "When a job gets too big, it splits. The buyer became a meat specialist and a staples specialist, and it logged why." |
 | 0:58–1:12 | [HAVE] human · [VOICE] | "Some things stay human. It never chases a family client for money. That's in code, not in a prompt. Say no twice and it hands control back to you." |
-| 1:12–1:30 | [FACE] | "One AI cell that grows into the team your business needs, and shows its working. We're building it for KitBreeze. Comment if you run a cloud kitchen; I'd love to test it on real statements." |
+| 1:12–1:30 | [FACE] | "It starts small, grows the team your business needs, and shows its working. We're building it for KitBreeze. Comment if you run a cloud kitchen; I'd love to test it on real statements." |
 
 Before posting:
 - Check the KitBreeze rules: hashtags, tags and length.
@@ -67,7 +67,7 @@ Framing: a business owner's problem, measurable money, data protection (the rule
 | Time | Shot | Say |
 |---|---|---|
 | 0:00–0:20 | [FACE] | "Small food brands across India and the Gulf lose money in payouts, waste and supplier prices, and can't afford a team to catch it. Mycelium is an AI team that grows inside the business." |
-| 0:20–0:50 | [HAVE] ledger + [REC] dispute with "Learned from another cell" · [VOICE] | "It starts as one cell. Week one: it reconciles Swiggy and Zomato payouts against orders and catches every planted error in our synthetic week, including refunds that were the rider's fault. External actions wait for the owner." |
+| 0:20–0:50 | [HAVE] ledger + [REC] dispute with "Learned from another cell" · [VOICE] | "It starts small. Week one: it reconciles Swiggy and Zomato payouts against orders and catches every planted error in our synthetic week, including refunds that were the rider's fault. External actions wait for the owner." |
 | 0:50–1:15 | [HAVE] split · [VOICE] | "When a job outgrows one cell, it splits, and the reason is logged and can be undone." |
 | 1:15–1:40 | [HAVE] human + [REC] reclaim (the dial steps back down) · [VOICE] | "The owner stays in charge. Each job has a dial: suggest, approve, auto. Some lines are never automated. And if the owner rejects twice with a reason, the AI gives that control back by itself." |
 | 1:40–2:10 | [HAVE] federate · [VOICE] | "The Dubai outlet's data stays in the UAE. When a decision would have crossed borders, the organism proposed its own Dubai cell with a UAE memory partition. The owner approved it." |
@@ -88,7 +88,7 @@ Mostly diagrams with short app clips as proof. Voice-over; the face is optional 
 |---|---|---|
 | 0:00–0:15 | [FACE] or [SLIDE] title | "Mycelium: a self-organising AI organism for a business. Here's how it's built." |
 | 0:15–0:50 | [SLIDE] the architecture diagram from docs/bwb-r1.md (cells, Orchestrator, Hivemind, PolicyGuard, World Engine, Router, Referee) · [VOICE] | "Every worker is a cell behind one typed contract. Cells propose DecisionRecords. A PolicyGuard checks each one against the company's autonomy dial and its human-only lines before anything runs. Memory is one Hivemind interface. SQLite or Meko sit behind it, and partitions enforce data residency." |
-| 0:50–1:20 | [SLIDE] evolution rules (split.v1's 7 conditions, hysteresis, worker cap and token-cost check, merge/retire, reclaim.v1) + [HAVE] split · [VOICE] | "The organisation changes shape through rules, not vibes. Split needs volume, two clear clusters, a quality drop and a 2.5× gain over cost, with hysteresis so it doesn't flap. Every change is an evolution record: reason, evidence ids and a metric snapshot. That's what the glass box replays." |
+| 0:50–1:20 | [SLIDE] evolution rules (split.v1's 8 conditions, hysteresis, worker cap and token-cost check, merge/retire, reclaim.v1) + [HAVE] split · [VOICE] | "The organisation changes shape through rules, not vibes. Split needs volume, two clear clusters, a quality drop and at least a 1.5× gain over cost, with hysteresis so it doesn't flap. Every change is an evolution record: reason, evidence ids and a metric snapshot. That's what the glass box replays." |
 | 1:20–1:55 | [SLIDE] World Engine + Router + Referee + [HAVE] forecast, referee · [VOICE] | "Decisions with consequences go to a World Engine: a demand simulator driven by real weather, festivals and cricket. A Router picks the model or the simulator per decision type. An independent Referee scores both against a held-out generator that can't import the simulator, which a test enforces. Right now the simulator wins 56% of days against a 60% bar, so it stays in shadow." |
 | 1:55–2:25 | [REC] Export why + "Who read whose memory" · [VOICE] | "Everything is traceable. Every decision links to the memories it read, and Export why renders the trace. Shared memory caught 139 of 139 planted discrepancies against 115 with private memory, for 0.17% more tokens." |
 | 2:25–2:50 | [SLIDE] stack + tests: Python/FastAPI, SQLite/Meko, Vite/React, 244 tests, Docker · [VOICE] | "Python and FastAPI, React for the glass box, 244 tests, one Docker image. Same engine, two companies, different shapes, only the company file changes." |
