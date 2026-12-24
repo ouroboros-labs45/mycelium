@@ -60,8 +60,8 @@ export function AutonomyPanel({
 
   return (
     <Card
-      title="Autonomy"
-      sub="two rejections drop a step"
+      title={<span title="autonomy dials">How much it may do alone</span>}
+      sub={<span title="two rejections drop a step">Two rejections and it asks you first again</span>}
       flush
       foot={
         <>
@@ -71,18 +71,18 @@ export function AutonomyPanel({
             disabled={pendingCount === 0}
             onClick={onReviewWaiting}
           >
-            {pendingCount > 0 ? `Review ${pendingCount} waiting` : "No decisions waiting"}
+            {pendingCount > 0 ? `Review ${pendingCount} waiting for you` : "Nothing waiting for you"}
           </button>
           <button type="button" className="btn btn-ghost" onClick={onHistory}>
-            History
+            All decisions
           </button>
         </>
       }
     >
       {!org ? (
-        error ? <Empty>Can't load autonomy settings: {error}</Empty> : <Skeleton lines={4} />
+        error ? <Empty>Can't load these settings: {error}</Empty> : <Skeleton lines={4} />
       ) : rows.length === 0 ? (
-        <Empty>No capability dials configured.</Empty>
+        <Empty>No jobs set up yet.</Empty>
       ) : (
         <>
           <ul className="auto-list">
@@ -97,7 +97,7 @@ export function AutonomyPanel({
                       {lock && (
                         <>
                           {" · "}
-                          <span className="t-redline">human only</span>
+                          <span className="t-redline" title="human only">only you</span>
                           {hint ? ` ${hint}` : ""}
                         </>
                       )}
@@ -116,7 +116,7 @@ export function AutonomyPanel({
           {lines.length > 0 && (
             <div className="auto-note">
               <p>
-                Human-touch lines are enforced in code.{" "}
+                <span title="human-touch lines">Owner-only rules</span> are enforced in code.{" "}
                 {(forbidOrHumanLines.length > 0 ? forbidOrHumanLines : lines).slice(0, 2).map((l, idx) => (
                   <span key={l.id}>
                     {idx > 0 && " "}

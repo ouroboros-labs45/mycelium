@@ -25,7 +25,7 @@ function fmtHHMM(iso: string | undefined | null): string {
   return full.length >= 5 && full.includes(":") ? full.slice(0, 5) : full;
 }
 
-function subjectOf(d: DecisionRecord): string {
+export function subjectOf(d: DecisionRecord): string {
   const p = d.proposed_action.params ?? {};
   const platform = typeof p.platform === "string" ? p.platform : null;
   const orderId = typeof p.order_id === "string" ? p.order_id : null;
@@ -76,16 +76,16 @@ export function Ledger({
 
   const filterItems: TabItem<LedgerFilter>[] = [
     { value: "all", label: "All" },
-    { value: "pending", label: "Waiting", count: pending },
-    { value: "auto", label: "Auto" },
+    { value: "pending", label: "Needs you", count: pending },
+    { value: "auto", label: "Done alone" },
     { value: "approved", label: "Approved" },
     { value: "rejected", label: "Rejected" },
   ];
 
   return (
     <Card
-      title="Ledger"
-      sub="every decision, with its dial and verdict"
+      title={<span title="ledger">What the team did</span>}
+      sub="recent decisions: who did what, and what is waiting for you"
       className="ledger"
       flush
       right={<Tabs items={filterItems} value={filter} onChange={setFilter} label="Filter decisions" />}
@@ -93,20 +93,20 @@ export function Ledger({
       {!decisions ? (
         error ? <Empty>Can't load decisions: {error}</Empty> : <Skeleton lines={5} />
       ) : decisions.length === 0 ? (
-        <Empty>No decisions yet. Hit <b>Load synthetic week</b>, then <b>Run weekly reconciliation</b>.</Empty>
+        <Empty>No decisions yet. Open <b>Demo controls</b>, choose <b>Load an example week</b>, then <b>Run weekly check</b>.</Empty>
       ) : rows.length === 0 ? (
-        <Empty>No {filter === "pending" ? "waiting" : filter} decisions.</Empty>
+        <Empty>No {filter === "pending" ? "waiting" : filter === "auto" ? "done-alone" : filter} decisions.</Empty>
       ) : (
         <div className="table-wrap">
           <table className="tbl tbl-ledger">
             <thead>
               <tr>
                 <th>Time</th>
-                <th>Capability</th>
-                <th>Cell</th>
+                <th title="capability">Job</th>
+                <th title="cell">Helper</th>
                 <th>Subject</th>
                 <th className="num">Amount</th>
-                <th>Dial</th>
+                <th title="dial">How much it may do alone</th>
                 <th>Status</th>
                 <th />
               </tr>
@@ -160,7 +160,7 @@ export function Ledger({
                       {isHumanOnly ? (
                         <StatusChip status="denied" label="Human only" tone="red" />
                       ) : isShadow ? (
-                        <StatusChip status="proposed" label="Suggested · shadow" tone="neutral" />
+                        <StatusChip status="proposed" label="Practice mode (not acting yet)" tone="neutral" />
                       ) : (
                         <StatusChip status={d.approval_status} />
                       )}

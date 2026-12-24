@@ -3,12 +3,12 @@ import { capName } from "./capNames";
 import { api, ApiError, MOCK_FORECAST } from "./api";
 import type { BusEvent, Cell, DialName, Partition } from "./types";
 import { usePoll } from "./usePoll";
-import { Card, Dial, Dot, Empty, ReasonDialog, Tabs, Toasts, type TabItem, type Toast } from "./ui";
-import { Mark } from "./Mark";
+import { Card, Dial, Dot, Empty, ReasonDialog, Tabs, Toasts, DIAL_WORD, type TabItem, type Toast } from "./ui";
 import { KpiStrip } from "./KpiStrip";
 import { OrgGraph } from "./OrgGraph";
 import { MemoryTraces } from "./MemoryTraces";
-import { Ledger, type LedgerFilter } from "./Ledger";
+import { Ledger, subjectOf, type LedgerFilter } from "./Ledger";
+import { fmtMoney } from "./format";
 import { AutonomyPanel, findLockLine } from "./AutonomyPanel";
 import { DetailPanel } from "./DetailPanel";
 import { ForecastCard } from "./ForecastCard";
@@ -29,11 +29,11 @@ const USE_MOCK = new URLSearchParams(location.search).has("mock");
 type ViewMode = "story" | "hood";
 type TabId = "decisions" | "org" | "memory" | "forecast" | "council";
 const TABS: readonly TabItem<TabId>[] = [
-  { value: "decisions", label: <>Decisions <span className="tab-term">(ledger)</span></> },
-  { value: "org", label: <>Team <span className="tab-term">(org)</span></> },
-  { value: "memory", label: <>Shared notes <span className="tab-term">(memory)</span></> },
-  { value: "forecast", label: <>Predictions <span className="tab-term">(forecast)</span></> },
-  { value: "council", label: <>Group calls <span className="tab-term">(council)</span></> },
+  { value: "decisions", label: <span title="ledger">Decisions</span> },
+  { value: "org", label: <span title="org structure">Team</span> },
+  { value: "memory", label: <span title="memory">Shared notes</span> },
+  { value: "forecast", label: <span title="forecast / World Engine">Forecast check</span> },
+  { value: "council", label: <span title="council">Team reviews</span> },
 ];
 const TAB_SET = new Set<string>(TABS.map((t) => t.value));
 
@@ -46,7 +46,7 @@ const TAB_GUIDE: Record<TabId, { title: string; term: string; what: string }> = 
   org: {
     title: "Team",
     term: "org",
-    what: "Who is on the roster, how much freedom each role has, and when a busy role split into specialists.",
+    what: "Who is on the team, how much each helper may do alone, and when a busy helper split into two.",
   },
   memory: {
     title: "Shared notes",
@@ -54,14 +54,14 @@ const TAB_GUIDE: Record<TabId, { title: string; term: string; what: string }> = 
     what: "Which helpers read notes written by another helper, so nobody misses what a teammate already caught.",
   },
   forecast: {
-    title: "Predictions",
-    term: "forecast",
-    what: "How many portions the kitchen planner expects tomorrow, and whether its score beats the baseline rule.",
+    title: "Forecast check",
+    term: "forecast / World Engine",
+    what: "How many portions the kitchen planner expects tomorrow, and whether its forecasts beat a simple rule of thumb.",
   },
   council: {
-    title: "Group calls",
+    title: "Team reviews",
     term: "council",
-    what: "Big calls like menu price changes where several helpers weigh in before sending a draft to you.",
+    what: "Big calls like menu price changes, where several helpers weigh in before a draft reaches you.",
   },
 };
 
@@ -121,7 +121,6 @@ export default function App() {
   }, []);
 
   const [replayOpen, setReplayOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [ledgerFilter, setLedgerFilter] = useState<LedgerFilter>("all");
 
   const org = usePoll(api.org, POLL_MS);
@@ -233,42 +232,42 @@ export default function App() {
   const doDial = async (reason: string) => {
     const a = dialAsk!;
     setDialAsk(null);
-    await run(`${capName(a.cap)} → ${a.level.toLowerCase()}`, async () => { await api.dial(a.cell.id, a.cap, a.level, reason); });
+    await run(`${capName(a.cap)} → ${DIAL_WORD[a.level].toLowerCase()}`, async () => { await api.dial(a.cell.id, a.cap, a.level, reason); });
   };
-  const onApproveEvo = async (id: string) => { setEvoBusy(true); await run("Approved", async () => { await api.approveEvolution(id); return "Restructure approved and applied"; }); setEvoBusy(false); };
+  const onApproveEvo = async (id: string) => { setEvoBusy(true); await run("Approved", async () => { await api.approveEvolution(id); return "Team change approved and applied"; }); setEvoBusy(false); };
   const doRejectEvo = async (reason: string) => {
     const id = evoRejectAsk!;
     setEvoRejectAsk(null); setEvoBusy(true);
-    await run("Rejected", async () => { await api.rejectEvolution(id, reason); return "Restructure rejected"; });
+    await run("Rejected", async () => { await api.rejectEvolution(id, reason); return "Team change rejected"; });
     setEvoBusy(false);
   };
   const doRevertEvo = async (reason: string) => {
     const id = revertAsk!;
     setRevertAsk(null); setEvoBusy(true);
-    await run("Reverted", async () => { await api.revertEvolution(id, reason); return "Split reverted: the specialists merged back"; });
+    await run("Reverted", async () => { await api.revertEvolution(id, reason); return "Split undone: the two helpers joined back"; });
     setEvoBusy(false);
   };
   const convene = async (outlet: string, item: string, pct: number) => {
     setConvening(true);
-    await run("Council", async () => {
+    await run("Team review", async () => {
       const r = await api.convene({ outlet_id: outlet, item, price_delta_pct: pct });
-      return r.session ? "Council resolved: decision is pending your approval" : "Council convened";
+      return r.session ? "Team review done: the decision is waiting for your yes" : "Team review started";
     });
     setConvening(false);
   };
   const backtest = async () => {
     setBacktesting(true);
-    await run("Backtest", async () => {
+    await run("Forecast check", async () => {
       const r = await api.backtest(14);
       const n = r.run?.n_scored, fresh = r.run?.n_new;
-      return `Backtest done${typeof n === "number" ? `: ${n} days scored${typeof fresh === "number" ? `, ${fresh} new` : ""}` : ""}`;
+      return `Forecast check done${typeof n === "number" ? `: ${n} days scored${typeof fresh === "number" ? `, ${fresh} new` : ""}` : ""}`;
     });
     setBacktesting(false);
   };
-  const seed = async () => { setBusyAction("seed"); await run("Seeded", async () => { const r = await api.seedWeek(); return `Loaded synthetic week (${r.ingested} items)`; }); setBusyAction(null); };
+  const seed = async () => { setBusyAction("seed"); await run("Example week", async () => { const r = await api.seedWeek(); return `Loaded an example week (${r.ingested} items)`; }); setBusyAction(null); };
   const reconcile = async () => {
     setBusyAction("reconcile");
-    await run("Reconciled", async () => { const r = await api.reconcile(); return `Weekly reconciliation done: ${r.length} decisions`; });
+    await run("Weekly check", async () => { const r = await api.reconcile(); return `Weekly check done: ${r.length} decisions`; });
     setBusyAction(null);
   };
 
@@ -328,42 +327,13 @@ export default function App() {
   const isFood = !org.data || org.data.company.id === "co_dum_pukht_demo";
   const outletSummary = useMemo(() => deriveOutlets(org.data?.partitions), [org.data?.partitions]);
 
-  const actionButtons = (onDone?: () => void) => (
-    <>
-      <button
-        type="button"
-        className="btn btn-ghost"
-        onClick={() => { setReplayOpen((o) => !o); onDone?.(); }}
-      >
-        Replay
-      </button>
-      <button
-        type="button"
-        className="btn btn-ghost"
-        disabled={busyAction !== null}
-        onClick={() => { void seed(); onDone?.(); }}
-      >
-        {busyAction === "seed" ? "Loading…" : "Load synthetic week"}
-      </button>
-      <button
-        type="button"
-        className="btn"
-        disabled={!!story}
-        onClick={() => { void runStory(); onDone?.(); }}
-        title="Seed the synthetic week, reconcile, split, council… then replay it"
-      >
-        Run the story
-      </button>
-      <button
-        type="button"
-        className="btn btn-primary"
-        disabled={busyAction !== null}
-        onClick={() => { void reconcile(); onDone?.(); }}
-      >
-        {busyAction === "reconcile" ? "Running…" : "Run weekly reconciliation"}
-      </button>
-    </>
-  );
+  const demoRef = useRef<HTMLDetailsElement>(null);
+  const closeDemo = () => { if (demoRef.current) demoRef.current.open = false; };
+  const pendingList = (decisions.data ?? []).filter((d) => d.approval_status === "pending");
+  const reviewWaiting = () => {
+    const first = pendingList[0];
+    if (first) setSelected(first.id);
+  };
 
   if (view === "story") {
     return (
@@ -392,50 +362,57 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div className="top-in">
-          <div className="brand">
-            <Mark size={20} />
+          <a className="brand" href="./" title="Back to the front page">
+            <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21L6 21A3 3 0 0 0 9 18A3 3 0 0 0 6 15A3 3 0 0 1 3 12L3 6A3 3 0 0 1 6 3A3 3 0 0 1 9 6A3 3 0 0 0 12 9A3 3 0 0 0 15 6A3 3 0 0 1 18 3A3 3 0 0 1 21 6L21 12A3 3 0 0 1 18 15A3 3 0 0 0 15 18A3 3 0 0 0 18 21L21 21" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /><circle cx="3" cy="21" r="3" fill="#D9290F" /></svg>
             <span className="wordmark">mycelium</span>
-            <span className="top-sep" aria-hidden />
-            <span className="company-name">{org.data?.company.name ?? "Loading…"}</span>
-            {outletSummary && <span className="company-outlets">{outletSummary}</span>}
-          </div>
+          </a>
+          <Tabs items={TABS} value={tab} onChange={setTab} label="Dashboard views" className="top-tabs" />
           <span className="top-spacer" />
           <div className="top-right">
-            <a className="btn btn-ghost btn-sm" href="./">Front page</a>
-            <span className="dim">Example shop, made-up orders</span>
+            <details className="demo-menu" ref={demoRef}>
+              <summary className="btn btn-ghost btn-sm" title="Buttons for showing the demo">Demo controls</summary>
+              <div className="demo-pop" role="group" aria-label="Demo controls">
+                <button type="button" className="btn btn-ghost" onClick={() => { setReplayOpen((o) => !o); closeDemo(); }}>
+                  Replay what happened
+                </button>
+                <button type="button" className="btn btn-ghost" disabled={busyAction !== null} onClick={() => { void seed(); closeDemo(); }}>
+                  {busyAction === "seed" ? "Loading…" : "Load an example week"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={!!story}
+                  onClick={() => { void runStory(); closeDemo(); }}
+                  title="Load an example week, run the weekly check, split a helper, hold a team review, then replay it"
+                >
+                  Run the story
+                </button>
+                <button type="button" className="btn btn-ghost" disabled={busyAction !== null} onClick={() => { void reconcile(); closeDemo(); }} title="weekly reconciliation">
+                  {busyAction === "reconcile" ? "Running…" : "Run weekly check"}
+                </button>
+              </div>
+            </details>
+            <button type="button" className="btn btn-primary" disabled={pendingList.length === 0} onClick={reviewWaiting}>
+              {pendingList.length > 0 ? `Review ${pendingList.length} waiting for you` : "Nothing waiting for you"}
+            </button>
           </div>
         </div>
       </header>
 
-      <nav className="tabbar" aria-label="Primary">
-        <div className="tabbar-in">
-          <Tabs items={TABS} value={tab} onChange={setTab} label="Dashboard views" />
-          <div className="tabbar-actions">{actionButtons()}</div>
-          <div className="tabbar-menu-wrap">
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              aria-expanded={menuOpen}
-              aria-label="Actions"
-              onClick={() => setMenuOpen((o) => !o)}
-            >
-              ⋯
-            </button>
-            {menuOpen && (
-              <div className="tabbar-menu-pop">
-                {actionButtons(() => setMenuOpen(false))}
-              </div>
-            )}
-          </div>
+      <div className="subbar">
+        <div className="subbar-in">
+          <span className="company-name">{org.data?.company.name ?? "Loading…"}</span>
+          {outletSummary && <span className="company-outlets">{outletSummary}</span>}
+          <span className="example-note">Example shop, made-up orders</span>
         </div>
-      </nav>
+      </div>
 
       {offline && (
         <div className="banner" role="alert">
           <div className="banner-in">
             <span className="banner-msg">
               <Dot tone="redline" />
-              <span>Can't reach the API ({org.error}). Is it running on 127.0.0.1:8765? Retrying…</span>
+              <span>Can't reach the API ({org.error}). Is it running? Retrying…</span>
             </span>
             <button type="button" className="btn btn-ghost btn-sm" onClick={refreshAll}>Retry</button>
           </div>
@@ -460,29 +437,48 @@ export default function App() {
       <main className="page">
         <div className="hood-intro">
           <h1 className="hood-intro-title">
-            {tabGuide.title} <span className="hood-intro-term">({tabGuide.term})</span>
+            <span title={tabGuide.term}>{tabGuide.title}</span>
           </h1>
           <p className="hood-intro-sub">{tabGuide.what}</p>
         </div>
         {tab === "decisions" && (
           <>
-            <KpiStrip
-              decisions={decisions.data}
-              memoryReads={memoryReads.data}
-              costs={costs.data}
-              forecast={live}
-              scoreboard={scoreboard.data}
-            />
-            <Timeline
-              replaySeq={replaySeq}
-              events={timelineEvents}
-              cells={cells}
-              error={evError}
-              onOpenDecision={setSelected}
-              onOpenEvolution={setEvoSel}
-            />
             <div className="grid">
               <div className="col-main">
+                <section className={`card needs ${pendingList.length ? "needs-on" : ""}`} aria-label="What needs you now">
+                  <header className="card-h">
+                    <div className="card-h-l">
+                      <h2>{pendingList.length ? `Needs you now (${pendingList.length})` : "Needs you now"}</h2>
+                      <span className="card-sub">things the team won't do without your yes</span>
+                    </div>
+                  </header>
+                  {!decisions.data ? (
+                    <Empty>{decisions.error ? `Can't load decisions: ${decisions.error}` : "Loading…"}</Empty>
+                  ) : pendingList.length === 0 ? (
+                    <Empty>Nothing needs you right now. The team is working on its own within the limits you set.</Empty>
+                  ) : (
+                    <ul className="needs-list">
+                      {pendingList.map((d) => {
+                        const cell = cells.find((c) => c.id === d.cell_id);
+                        return (
+                          <li key={d.id} className="needs-row">
+                            <button type="button" className="needs-main" onClick={() => setSelected(d.id)} title={d.capability}>
+                              <span className="needs-cap">{capName(d.capability)}</span>
+                              <span className="needs-meta">
+                                {cell?.name ?? d.cell_id} · {subjectOf(d)}
+                              </span>
+                            </button>
+                            {d.proposed_action.amount && <span className="num needs-amt">{fmtMoney(d.proposed_action.amount)}</span>}
+                            <span className="actions">
+                              <button type="button" className="btn btn-primary" disabled={busyId === d.id} onClick={() => void onApprove(d.id)}>Approve</button>
+                              <button type="button" className="btn" disabled={busyId === d.id} onClick={() => setRejectAsk(d.id)}>Reject</button>
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
                 <Ledger
                   decisions={decisions.data}
                   error={decisions.error}
@@ -503,17 +499,31 @@ export default function App() {
                 <AutonomyPanel
                   org={viewOrg}
                   error={org.error}
-                  pendingCount={(decisions.data ?? []).filter((d) => d.approval_status === "pending").length}
+                  pendingCount={pendingList.length}
                   onDial={(cell, cap, level) => setDialAsk({ cell, cap, level })}
                   onReviewWaiting={() => {
-                    const first = (decisions.data ?? []).find((d) => d.approval_status === "pending");
-                    if (first) setSelected(first.id);
+                    if (pendingList[0]) setSelected(pendingList[0].id);
                     else setLedgerFilter("pending");
                   }}
                   onHistory={() => setLedgerFilter("all")}
                 />
               </div>
             </div>
+            <KpiStrip
+              decisions={decisions.data}
+              memoryReads={memoryReads.data}
+              costs={costs.data}
+              forecast={live}
+              scoreboard={scoreboard.data}
+            />
+            <Timeline
+              replaySeq={replaySeq}
+              events={timelineEvents}
+              cells={cells}
+              error={evError}
+              onOpenDecision={setSelected}
+              onOpenEvolution={setEvoSel}
+            />
           </>
         )}
 
@@ -526,7 +536,7 @@ export default function App() {
               <div className="col-main">
                 <OrgGraph
                   hl={hl}
-                  replayLabel={replaying ? `REPLAY #${replaySeq}` : undefined}
+                  replayLabel={replaying ? `Replay #${replaySeq}` : undefined}
                   org={viewOrg}
                   error={org.error}
                   decisions={decisions.data}
@@ -538,7 +548,7 @@ export default function App() {
                   onOpenEvolution={(id) => { setOrgCellId(null); setOrgEvoId(id); }}
                 />
                 {evoList.length > 0 && (
-                  <Card title="Evolution" sub={`${evoList.length} record${evoList.length === 1 ? "" : "s"}`} flush>
+                  <Card title={<span title="evolution">Team changes</span>} sub={`${evoList.length} record${evoList.length === 1 ? "" : "s"}`} flush>
                     <ul className="evo-list">
                       {evoList.map((r) => (
                         <li key={r.id}>
@@ -584,7 +594,7 @@ export default function App() {
                               <span className="auto-cap" title={cap}>{capName(cap)}</span>
                               <span className="auto-meta">
                                 {selCell.role.replace("_", " ")}
-                                {lock && <> · <span className="t-redline">human only</span></>}
+                                {lock && <> · <span className="t-redline" title="human only">only you</span></>}
                               </span>
                             </div>
                             <Dial
@@ -611,8 +621,8 @@ export default function App() {
                     onOpenDecision={setSelected}
                   />
                 ) : (
-                  <Card title="Org structure" sub="select a cell to adjust its dials">
-                    <Empty>No evolution records yet. Click any cell in the graph to inspect its dials.</Empty>
+                  <Card title="Team" sub="pick a helper to see what it may do alone">
+                    <Empty>No team changes yet. Click any helper in the chart to see its jobs.</Empty>
                   </Card>
                 )}
               </div>
@@ -665,8 +675,8 @@ export default function App() {
                 .map((p) => p.id.slice(7))}
             />
           ) : (
-            <Card title="Council">
-              <Empty>Council is only active for food-business demo seeds.</Empty>
+            <Card title={<span title="council">Team reviews</span>}>
+              <Empty>Team reviews are only active for the food-shop example.</Empty>
             </Card>
           )
         )}
@@ -702,38 +712,38 @@ export default function App() {
       )}
       {dialAsk && (
         <ReasonDialog
-          title={`Set "${capName(dialAsk.cap)}" to ${dialAsk.level.toLowerCase()}`}
-          confirmLabel="Set dial"
+          title={`How much may it do alone for "${capName(dialAsk.cap)}"?`}
+          confirmLabel="Save"
           onCancel={() => setDialAsk(null)}
           onConfirm={doDial}
           body={
             <p>
               <b>{dialAsk.cell.name}</b> goes from{" "}
-              <b>{["suggest", "approve", "auto"][dialAsk.cell.autonomy[dialAsk.cap] ?? 0]}</b> to{" "}
-              <b>{dialAsk.level.toLowerCase()}</b>.
+              <b>{DIAL_WORD[(["SUGGEST", "APPROVE", "AUTO"] as DialName[])[dialAsk.cell.autonomy[dialAsk.cap] ?? 0]].toLowerCase()}</b> to{" "}
+              <b>{DIAL_WORD[dialAsk.level].toLowerCase()}</b>.
             </p>
           }
         />
       )}
       {revertAsk && (
         <ReasonDialog
-          title="Revert this split"
+          title="Undo this split"
           tone="danger"
-          confirmLabel="Revert"
+          confirmLabel="Undo split"
           onCancel={() => setRevertAsk(null)}
           onConfirm={doRevertEvo}
-          body={<p>The specialists merge back into their parent. This is logged as its own record. <code>{revertAsk}</code></p>}
+          body={<p>The two helpers join back into one. This is logged as its own record. <code>{revertAsk}</code></p>}
         />
       )}
       {evoRejectAsk && (
         <ReasonDialog
-          title="Reject this restructure"
+          title="Reject this team change"
           tone="danger"
           confirmLabel="Reject"
           optional
           onCancel={() => setEvoRejectAsk(null)}
           onConfirm={doRejectEvo}
-          body={<p>Nothing changes in the org. <code>{evoRejectAsk}</code></p>}
+          body={<p>Nothing changes in the team. <code>{evoRejectAsk}</code></p>}
         />
       )}
       {rejectAsk && (

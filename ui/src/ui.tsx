@@ -56,10 +56,12 @@ export function Tabs<T extends string>({
 }
 
 export const DIAL_LEVELS: DialName[] = ["SUGGEST", "APPROVE", "AUTO"];
+/** Plain words for the three levels of "how much it may do alone". The code name stays in the hover. */
+export const DIAL_WORD: Record<DialName, string> = { SUGGEST: "Suggests", APPROVE: "Asks first", AUTO: "Acts alone" };
 const DIAL_HINT: Record<DialName, string> = {
-  SUGGEST: "Cell drafts, a human executes",
-  APPROVE: "Cell executes after a human yes",
-  AUTO: "Cell executes, human is notified and can reclaim",
+  SUGGEST: "Suggests only: the helper drafts, you do it (dial: SUGGEST)",
+  APPROVE: "Asks first: the helper acts after your yes (dial: APPROVE)",
+  AUTO: "Acts alone: the helper acts and tells you, and you can take it back (dial: AUTO)",
 };
 
 export function Dial({
@@ -81,7 +83,7 @@ export function Dial({
       className={`dial ${locked ? "lock" : ""} ${readOnly ? "ro" : ""}`}
       role="radiogroup"
       aria-disabled={locked || undefined}
-      title={locked ? lockReason : undefined}
+      title={locked ? lockReason : "How much it may do alone (dial)"}
     >
       {DIAL_LEVELS.map((l, i) => {
         const active = !locked && level === i;
@@ -99,7 +101,7 @@ export function Dial({
               if (interactive && level !== i) onPick!(l);
             }}
           >
-            {l}
+            {DIAL_WORD[l]}
           </button>
         );
       })}
@@ -124,18 +126,18 @@ const STATUS_TONE: Record<string, string> = {
 };
 
 const STATUS_LABEL: Record<string, string> = {
-  proposed: "Proposed",
-  pending: "Waiting on owner",
+  proposed: "Drafted",
+  pending: "Needs you",
   approved: "Approved",
-  auto: "Auto",
+  auto: "Done alone",
   executed: "Executed",
   active: "Active",
   rejected: "Rejected",
   denied: "Denied",
-  hibernating: "Hibernating",
-  merged: "Merged",
+  hibernating: "Resting",
+  merged: "Joined back",
   retired: "Retired",
-  applied: "Applied · reversible",
+  applied: "Done · can undo",
   reverted: "Reverted",
 };
 
@@ -153,7 +155,7 @@ export const StatusChip = ({
   label?: string;
   tone?: string;
 }) => (
-  <Chip tone={tone ?? STATUS_TONE[status] ?? "neutral"}>
+  <Chip tone={tone ?? STATUS_TONE[status] ?? "neutral"} title={`status: ${status}`}>
     {label ?? STATUS_LABEL[status] ?? sentenceCase(status)}
   </Chip>
 );
@@ -166,7 +168,7 @@ const VERDICT_TONE: Record<string, string> = {
 
 const VERDICT_LABEL: Record<string, string> = {
   allow: "Allowed",
-  require_approval: "Needs approval",
+  require_approval: "Needs your yes",
   deny: "Blocked",
 };
 
@@ -177,13 +179,13 @@ export const VerdictChip = ({
   verdict: string;
   humanOnly?: boolean;
 }) => (
-  <Chip tone={humanOnly ? "red" : (VERDICT_TONE[verdict] ?? "neutral")}>
+  <Chip tone={humanOnly ? "red" : (VERDICT_TONE[verdict] ?? "neutral")} title={`policy verdict: ${verdict}`}>
     {humanOnly ? "Human only" : (VERDICT_LABEL[verdict] ?? sentenceCase(verdict))}
   </Chip>
 );
 
 export const ResidencyChip = ({ r }: { r: string }) => (
-  <span className="mono-sm dim" title="data residency">{r}</span>
+  <span className="mono-sm dim" title="Where the data is kept (data residency)">{r}</span>
 );
 
 export function Card({
@@ -235,7 +237,7 @@ export const Skeleton = ({ lines = 3 }: { lines?: number }) => (
   </div>
 );
 
-/** Modal that asks for a reason (used for dial changes + rejections). */
+/** Modal that asks for a reason (used for "how much it may do alone" changes + rejections). */
 export function ReasonDialog({
   title,
   body,
@@ -272,7 +274,7 @@ export function ReasonDialog({
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <h3 className="modal-title">{title}</h3>
         {body && <div className="modal-body">{body}</div>}
-        <label className="lbl" htmlFor="reason">Reason{optional ? ", optional" : ""} (kept in the audit trail)</label>
+        <label className="lbl" htmlFor="reason">Reason{optional ? ", optional" : ""} (kept in the decision history)</label>
         <textarea
           id="reason"
           ref={ref}
