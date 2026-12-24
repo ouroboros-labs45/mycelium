@@ -85,7 +85,7 @@ We examine three real competitors representing the main ways an India/GCC SMB ca
 3. **Refereed local-signal forecasting:** Pairing weather, cricket, and Ramadan drivers with an independent Referee exposes model error openly instead of hiding guesses in black-box dashboards.
 
 **Where Mycelium loses honestly (today):**
-1. **Zero live plumbing:** Petpooja runs 40% of Swiggy/Zomato orders across 150,000+ outlets; Zoho owns 50+ apps; Lindy has 3,000+ connectors. Mycelium v0 runs on synthetic seeds and simulated outboxes; live POS, WhatsApp Business, and aggregator connectors remain unbuilt.
+1. **Zero live plumbing:** Petpooja claims 150,000+ clients and 40% of Swiggy/Zomato orders; Zoho owns 50+ apps; Lindy has 3,000+ connectors. Mycelium v0 runs on synthetic seeds and simulated outboxes; live POS, WhatsApp Business, and aggregator connectors remain unbuilt.
 2. **The World Engine barely beats a naive baseline:** On our 14-day backtest across 5 synthetic outlets it lost before calibration (MAE 64.5 vs 57.2 portions, n=68). After calibrating it on held-out history it edges ahead (MAE 55.6 vs 57.2, wins 56% of days). The Router therefore keeps it in shadow mode until it wins 60%. The Referee shows this honestly, but it's not yet a convincing edge.
 3. **No compliance certifications yet:** Zoho holds CST Class-B (Saudi), ISO 27001, and SOC 2 Type II; Lindy holds SOC 2 Type II and HIPAA BAA. Code-level residency still needs audited sovereign hosting for regulated buyers.
 4. **Overkill for single-outlet shops:** A one-outlet café on Petpooja's ₹12,000 plan needs dependable billing first, not a self-restructuring organism.
