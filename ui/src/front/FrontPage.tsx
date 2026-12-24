@@ -105,7 +105,7 @@ export function FrontPage() {
         const st = await api.decision(data.disputeId).then((d) => d.decision.approval_status).catch(() => "");
         const n = await remaining(data.disputeId);
         setSaid(st === "rejected"
-          ? { h: "You already let this one go.", p: "Nothing was sent. It’s your shop, so it’s your call.", t: left(n) }
+          ? { h: "You already let this one go.", p: "Nothing was sent for this claim.", t: left(n) }
           : { h: "Already asked.", p: "This one went out earlier. Nothing new was sent.", t: left(n) });
       } else setSaid(trouble(e));
       return;
@@ -119,14 +119,14 @@ export function FrontPage() {
       st.animate([{ transform: "rotate(-7deg) scale(2)", opacity: 0 }, { transform: "rotate(-7deg) scale(1)", opacity: 1 }], { duration: 150, easing: "cubic-bezier(.7,0,1,.6)" });
       b.animate([{ transform: "rotate(3deg)" }, { transform: "rotate(1.8deg) translateY(8px)" }, { transform: "rotate(3deg)" }], { duration: 230, delay: 140 });
     }
-    setSaid({ h: "Done. We asked for it.", p: "The message has the order, the bill and the cut you agreed on. You didn’t write a word of it.", t: left(await n) });
+    setSaid({ h: "Done. We asked for it.", p: "The message has the order, the bill and the cut you agreed on. It’s ready for you to read.", t: left(await n) });
   };
 
   const no = async () => {
     if (busy.current || !data) return; busy.current = true;
     try {
       await api.reject(data.disputeId, "Owner chose to let it go (front page)");
-      setSaid({ h: "Okay. Leaving it.", p: "No message sent. It’s your shop, so it’s your call.", t: "" });
+      setSaid({ h: "Okay. Leaving it.", p: "No message was sent. You can come back to it any time.", t: "" });
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
         const st = await api.decision(data.disputeId).then((d) => d.decision.approval_status).catch(() => "");
@@ -180,11 +180,11 @@ export function FrontPage() {
           <li><b>Meat</b>Drafted replies to {num(data.meatDrafts)} supplier quotes.</li>
           <li><b>Rice &amp; dal</b>Drafted {num(data.staplesDrafts)} more.</li></ul></div></section>
         {data.appOrders != null && (
-          <section className="cnt" id="check"><div className="w"><div className="top"><h2>{num(data.appOrders)} orders.<br />{num(data.wrongOrders)} were wrong.</h2><p>Every dot is one order from last week. Nobody checks that by hand at closing time. Your helpers do.</p></div></div><canvas id="c" role="img" aria-label={`${num(data.appOrders)} dots, one for each order, with a thread joining the ${num(data.wrongOrders)} wrong ones`} /></section>
+          <section className="cnt" id="check"><div className="w"><div className="top"><h2>{num(data.appOrders)} orders.<br />{num(data.wrongOrders)} were wrong.</h2><p>Every dot is one order from last week. Checking them all by hand isn’t realistic. Your helpers check every one.</p></div></div><canvas id="c" role="img" aria-label={`${num(data.appOrders)} dots, one for each order, with a thread joining the ${num(data.wrongOrders)} wrong ones`} /></section>
         )}
         <section className="duo"><div className="cook"><h3>How much to cook tomorrow</h3><p>It’s still learning your shop, so it suggests and you decide.</p><canvas id="r" aria-hidden="true" /></div>
-          <div className="hag"><h3>Better prices from suppliers</h3><p>One helper for meat, one for rice and dal. They draft the message. You send it.</p><div className="q">“Bhaiya, thoda kam karo.”</div><small>Brother, come down a little.</small></div></section>
-        <section className="who w" id="who"><h2>You’re still the boss.</h2><div className="row">Checking your money<b>Does it alone</b></div><div className="row">Asking for money back<b>Asks you first</b></div><div className="row n">Changing your menu prices<b>Only you</b></div><div className="row n">Money you lent to family<b>Only you</b></div></section></main>
+          <div className="hag"><h3>Better prices from suppliers</h3><p>One helper for meat, one for rice and dal. They draft the message. You send it.</p><div className="q">“Can you match last month’s price?”</div><small>The kind of message it drafts for you.</small></div></section>
+        <section className="who w" id="who"><h2>You stay in charge.</h2><div className="row">Checking your money<b>Does it alone</b></div><div className="row">Asking for money back<b>Asks you first</b></div><div className="row n">Changing your menu prices<b>Only you</b></div><div className="row n">Money you lent to family<b>Only you</b></div></section></main>
       <footer className="w"><span>Example shop with made-up orders. Nothing is really sent.</span><a className="fx" href="?view=details">See how it works inside</a></footer>
     </>
   );
