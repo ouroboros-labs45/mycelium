@@ -28,7 +28,7 @@ Casual, hook first, Minhaj talking to the camera. Vertical 9:16 or square. Burn 
 | Time | Shot | Say |
 |---|---|---|
 | 0:00–0:07 | [FACE] | "A delivery payout can deduct a refund that was the rider's fault. Who checks every line?" |
-| 0:07–0:20 | [FACE] | "We built a synthetic Hyderabad biryani brand to test this: four outlets, one in Dubai. Picture nobody there having time to check every statement." |
+| 0:07–0:20 | [FACE] | "We built a synthetic Hyderabad biryani brand to test this: four outlets there and one in Dubai. Picture nobody there having time to check every statement." |
 | 0:20–0:40 | [HAVE] ledger, then [REC] dispute with "Learned from another cell" · [VOICE] | "So we built Mycelium. It joins the business as one AI cell. Here it reconciles a week of payouts, finds the bad deductions, and drafts the dispute. Each claim links to the exact orders and the clause it relies on." |
 | 0:40–0:58 | [HAVE] split · [VOICE] | "When a job gets too big, it splits. The buyer became a meat specialist and a staples specialist, and it logged why." |
 | 0:58–1:12 | [HAVE] human · [VOICE] | "Some things stay human. It never chases a family client for money. That's in code, not in a prompt. Say no twice and it hands control back to you." |
