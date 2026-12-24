@@ -1,0 +1,567 @@
+{
+    "business_id": "umrah",
+    "name": "Noor Umrah Tours",
+    "synthetic": true,
+    "time_note": "Dates come from the demo company's simulated calendar, not the real one.",
+    "team_at_start": [
+        {
+            "id": "cell_orchestrator",
+            "name": "Coordinator (team lead)",
+            "status": "active"
+        },
+        {
+            "id": "cell_visa_desk",
+            "name": "Visa checks",
+            "status": "active"
+        },
+        {
+            "id": "cell_hotels_desk",
+            "name": "Hotel booking",
+            "status": "active"
+        },
+        {
+            "id": "cell_seasonal_sales",
+            "name": "Package sales",
+            "status": "active"
+        }
+    ],
+    "team_now": [
+        {
+            "id": "cell_orchestrator",
+            "name": "Coordinator (team lead)",
+            "status": "active"
+        },
+        {
+            "id": "cell_visa_desk",
+            "name": "Visa checks",
+            "status": "active"
+        },
+        {
+            "id": "cell_hotels_desk",
+            "name": "Hotel booking (team lead)",
+            "status": "active"
+        },
+        {
+            "id": "cell_seasonal_sales",
+            "name": "Package sales",
+            "status": "active"
+        },
+        {
+            "id": "cell_886c75dca4524d35a6ea",
+            "name": "Hotel booking · Makkah",
+            "status": "active"
+        },
+        {
+            "id": "cell_f941d054af1e4164948a",
+            "name": "Hotel booking · Madinah",
+            "status": "active"
+        },
+        {
+            "id": "proposed:evo_f18dbb59d89a4c28aefa",
+            "name": "Local hotel booking helper at the Makkah office",
+            "status": "proposed"
+        }
+    ],
+    "events": [
+        {
+            "id": "owner_no:evo_e4f1b05b29bf44f086fd",
+            "kind": "owner_said_no",
+            "status": "applied",
+            "when": "2027-02-09T09:14:00+05:30",
+            "when_label": "9 Feb 2027",
+            "title": "The owner turned down Hotel booking's offers",
+            "explanation": "Hotel booking was working for both Makkah and Madinah as one generalist, and the owner turned down 24 of its offers before the team changed shape; the first was: “SAR 362 for a band-A Madinah hotel is an insulting offer (fair is ~SAR 590); they will stop answering us. Compare like with like: same city, same distance to the Haram.”",
+            "owner_decision_needed": false,
+            "before": [
+                {
+                    "id": "cell_orchestrator",
+                    "name": "Coordinator (team lead)",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_visa_desk",
+                    "name": "Visa checks",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_hotels_desk",
+                    "name": "Hotel booking",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_seasonal_sales",
+                    "name": "Package sales",
+                    "status": "active"
+                }
+            ],
+            "after": [
+                {
+                    "id": "cell_orchestrator",
+                    "name": "Coordinator (team lead)",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_visa_desk",
+                    "name": "Visa checks",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_hotels_desk",
+                    "name": "Hotel booking",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_seasonal_sales",
+                    "name": "Package sales",
+                    "status": "active"
+                }
+            ],
+            "changed": {
+                "joined": [],
+                "proposed": [],
+                "fell_asleep": [],
+                "woke_up": []
+            },
+            "numbers": [
+                {
+                    "label": "Offers turned down before the change",
+                    "value": 24,
+                    "value_text": "24",
+                    "needed_text": "",
+                    "passed": true
+                }
+            ],
+            "source": {
+                "record_id": "evo_e4f1b05b29bf44f086fd",
+                "rule": null,
+                "decision_ids": [
+                    "dec_645a11b45bef4eab8b32",
+                    "dec_c2632d89bf0546aab0a9",
+                    "dec_9783af95e95b4ce3a18c",
+                    "dec_de89a4f56931482380bd",
+                    "dec_4a26da741c9b480bbd27",
+                    "dec_a9f9afb059b34024b3b3",
+                    "dec_18ca355cf8f544d7b92f",
+                    "dec_e5b53f4b215745219649",
+                    "dec_7419b0ff92d34cd29348",
+                    "dec_85d538082d5c4791b0aa",
+                    "dec_d3ebaf89ea174e16bd20",
+                    "dec_deebc3f276774348a0f3"
+                ]
+            }
+        },
+        {
+            "id": "evo_e4f1b05b29bf44f086fd",
+            "kind": "split",
+            "status": "applied",
+            "undone_later": false,
+            "when": "2027-02-15T00:00:00+05:30",
+            "when_label": "15 Feb 2027",
+            "title": "Hotel booking split into Makkah and Madinah",
+            "explanation": "Hotel booking was handling two kinds of work at once, Makkah (50%) and Madinah (50%), and the owner turned down 50% of its proposals, so it was split into one specialist for each.",
+            "owner_decision_needed": false,
+            "before": [
+                {
+                    "id": "cell_orchestrator",
+                    "name": "Coordinator (team lead)",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_visa_desk",
+                    "name": "Visa checks",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_hotels_desk",
+                    "name": "Hotel booking",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_seasonal_sales",
+                    "name": "Package sales",
+                    "status": "active"
+                }
+            ],
+            "after": [
+                {
+                    "id": "cell_orchestrator",
+                    "name": "Coordinator (team lead)",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_visa_desk",
+                    "name": "Visa checks",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_hotels_desk",
+                    "name": "Hotel booking (team lead)",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_seasonal_sales",
+                    "name": "Package sales",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_886c75dca4524d35a6ea",
+                    "name": "Hotel booking · Makkah",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_f941d054af1e4164948a",
+                    "name": "Hotel booking · Madinah",
+                    "status": "active"
+                }
+            ],
+            "changed": {
+                "joined": [
+                    "Hotel booking · Makkah",
+                    "Hotel booking · Madinah"
+                ],
+                "proposed": [],
+                "fell_asleep": [],
+                "woke_up": []
+            },
+            "numbers": [
+                {
+                    "label": "Jobs handled in the week",
+                    "value": 48.0,
+                    "value_text": "48",
+                    "needed_text": "at least 30",
+                    "passed": true
+                },
+                {
+                    "label": "Share of the smaller kind of work",
+                    "value": 0.5,
+                    "value_text": "50%",
+                    "needed_text": "at least 30%",
+                    "passed": true
+                },
+                {
+                    "label": "Rise in offers the owner turned down",
+                    "value": 0.5,
+                    "value_text": "50%",
+                    "needed_text": "at least 15%",
+                    "passed": true
+                },
+                {
+                    "label": "Estimated gain for each unit of extra cost",
+                    "value": 2.73,
+                    "value_text": "2.7x",
+                    "needed_text": "at least 1.5x",
+                    "passed": true
+                }
+            ],
+            "source": {
+                "record_id": "evo_e4f1b05b29bf44f086fd",
+                "rule": "split.v1",
+                "decision_ids": [
+                    "dec_0827888ed85d4491ba7c",
+                    "dec_efa2f185aa35441cb285",
+                    "dec_033a59a1f3a54b90a1e7",
+                    "dec_08a89ae498d041878433",
+                    "dec_01b2a69d3c2d4c71b0ba",
+                    "dec_85d538082d5c4791b0aa",
+                    "dec_7419b0ff92d34cd29348",
+                    "dec_e5b53f4b215745219649",
+                    "dec_4a26da741c9b480bbd27",
+                    "dec_9783af95e95b4ce3a18c",
+                    "dec_c2632d89bf0546aab0a9",
+                    "dec_645a11b45bef4eab8b32"
+                ]
+            }
+        },
+        {
+            "id": "evo_266aab8878ba4eb185b9",
+            "kind": "sleep",
+            "status": "applied",
+            "undone_later": true,
+            "when": "2027-03-29T00:00:00+05:30",
+            "when_label": "29 Mar 2027",
+            "title": "Package sales went to sleep",
+            "explanation": "Package sales had no work for 2 weeks in a row, so it went to sleep; nothing was deleted and it costs nothing while it sleeps.",
+            "owner_decision_needed": false,
+            "before": [
+                {
+                    "id": "cell_orchestrator",
+                    "name": "Coordinator (team lead)",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_visa_desk",
+                    "name": "Visa checks",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_hotels_desk",
+                    "name": "Hotel booking (team lead)",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_seasonal_sales",
+                    "name": "Package sales",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_886c75dca4524d35a6ea",
+                    "name": "Hotel booking · Makkah",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_f941d054af1e4164948a",
+                    "name": "Hotel booking · Madinah",
+                    "status": "active"
+                }
+            ],
+            "after": [
+                {
+                    "id": "cell_orchestrator",
+                    "name": "Coordinator (team lead)",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_visa_desk",
+                    "name": "Visa checks",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_hotels_desk",
+                    "name": "Hotel booking (team lead)",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_seasonal_sales",
+                    "name": "Package sales",
+                    "status": "asleep"
+                },
+                {
+                    "id": "cell_886c75dca4524d35a6ea",
+                    "name": "Hotel booking · Makkah",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_f941d054af1e4164948a",
+                    "name": "Hotel booking · Madinah",
+                    "status": "active"
+                }
+            ],
+            "changed": {
+                "joined": [],
+                "proposed": [],
+                "fell_asleep": [
+                    "Package sales"
+                ],
+                "woke_up": []
+            },
+            "numbers": [
+                {
+                    "label": "Quiet weeks in a row",
+                    "value": 2.0,
+                    "value_text": "2",
+                    "needed_text": "2",
+                    "passed": true
+                }
+            ],
+            "source": {
+                "record_id": "evo_266aab8878ba4eb185b9",
+                "rule": "retire.v1",
+                "decision_ids": []
+            }
+        },
+        {
+            "id": "evo_51bfe196ac024b5e837a",
+            "kind": "wake",
+            "status": "applied",
+            "undone_later": false,
+            "when": "2027-03-31T13:39:00+05:30",
+            "when_label": "31 Mar 2027",
+            "title": "Package sales woke up",
+            "explanation": "A new enquiry from a family arrived after 2 days asleep, so Package sales woke up by itself and kept everything it had learned.",
+            "owner_decision_needed": false,
+            "before": [
+                {
+                    "id": "cell_orchestrator",
+                    "name": "Coordinator (team lead)",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_visa_desk",
+                    "name": "Visa checks",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_hotels_desk",
+                    "name": "Hotel booking (team lead)",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_seasonal_sales",
+                    "name": "Package sales",
+                    "status": "asleep"
+                },
+                {
+                    "id": "cell_886c75dca4524d35a6ea",
+                    "name": "Hotel booking · Makkah",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_f941d054af1e4164948a",
+                    "name": "Hotel booking · Madinah",
+                    "status": "active"
+                }
+            ],
+            "after": [
+                {
+                    "id": "cell_orchestrator",
+                    "name": "Coordinator (team lead)",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_visa_desk",
+                    "name": "Visa checks",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_hotels_desk",
+                    "name": "Hotel booking (team lead)",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_seasonal_sales",
+                    "name": "Package sales",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_886c75dca4524d35a6ea",
+                    "name": "Hotel booking · Makkah",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_f941d054af1e4164948a",
+                    "name": "Hotel booking · Madinah",
+                    "status": "active"
+                }
+            ],
+            "changed": {
+                "joined": [],
+                "proposed": [],
+                "fell_asleep": [],
+                "woke_up": [
+                    "Package sales"
+                ]
+            },
+            "numbers": [],
+            "source": {
+                "record_id": "evo_51bfe196ac024b5e837a",
+                "rule": "wake.v1",
+                "decision_ids": []
+            }
+        },
+        {
+            "id": "evo_f18dbb59d89a4c28aefa",
+            "kind": "local_helper",
+            "status": "proposed",
+            "undone_later": false,
+            "when": "2027-04-05T01:00:00+05:30",
+            "when_label": "5 Apr 2027",
+            "title": "Proposal: a local helper at the Makkah office",
+            "explanation": "2 requests about the Makkah office were blocked because its data has to stay in Saudi Arabia, so the team proposes a small local helper there instead of moving the data. It is waiting for the owner's yes.",
+            "owner_decision_needed": true,
+            "before": [
+                {
+                    "id": "cell_orchestrator",
+                    "name": "Coordinator (team lead)",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_visa_desk",
+                    "name": "Visa checks",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_hotels_desk",
+                    "name": "Hotel booking (team lead)",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_seasonal_sales",
+                    "name": "Package sales",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_886c75dca4524d35a6ea",
+                    "name": "Hotel booking · Makkah",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_f941d054af1e4164948a",
+                    "name": "Hotel booking · Madinah",
+                    "status": "active"
+                }
+            ],
+            "after": [
+                {
+                    "id": "cell_orchestrator",
+                    "name": "Coordinator (team lead)",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_visa_desk",
+                    "name": "Visa checks",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_hotels_desk",
+                    "name": "Hotel booking (team lead)",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_seasonal_sales",
+                    "name": "Package sales",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_886c75dca4524d35a6ea",
+                    "name": "Hotel booking · Makkah",
+                    "status": "active"
+                },
+                {
+                    "id": "cell_f941d054af1e4164948a",
+                    "name": "Hotel booking · Madinah",
+                    "status": "active"
+                },
+                {
+                    "id": "proposed:evo_f18dbb59d89a4c28aefa",
+                    "name": "Local hotel booking helper at the Makkah office",
+                    "status": "proposed"
+                }
+            ],
+            "changed": {
+                "joined": [],
+                "proposed": [
+                    "Local hotel booking helper at the Makkah office"
+                ],
+                "fell_asleep": [],
+                "woke_up": []
+            },
+            "numbers": [
+                {
+                    "label": "Requests blocked this week by the data-location rule",
+                    "value": 2.0,
+                    "value_text": "2",
+                    "needed_text": "at least 2",
+                    "passed": true
+                }
+            ],
+            "source": {
+                "record_id": "evo_f18dbb59d89a4c28aefa",
+                "rule": "federate.v1",
+                "decision_ids": [
+                    "dec_584530112acf425b8c72",
+                    "dec_6234d7f360d546d19450"
+                ]
+            }
+        }
+    ]
+}

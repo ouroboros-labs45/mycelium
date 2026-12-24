@@ -40,8 +40,11 @@ def _by_cluster(decs: list[DecisionRecord]) -> dict[str, list[DecisionRecord]]:
 def split_v1(*, cell: Cell, params: EvolutionParams, snap: MetricSnapshot, prev: MetricSnapshot | None,
              decs: list[DecisionRecord], prev_decs: list[DecisionRecord], history: list[EvolutionRecord],
              company_id: str, now: datetime, inr_per_usd: float,
-             reject_reasons: dict[str, str] | None = None, pending_cells: int = 0) -> EvolutionRecord | None:
+             reject_reasons: dict[str, str] | None = None, pending_cells: int = 0,
+             trace: dict | None = None) -> EvolutionRecord | None:
     """``pending_cells``: cells that earlier proposals of this same window will add (for the worker cap).
+    ``trace``: if given, receives what the rule computed (checks, the cluster counted, overrides, gain, cost, days), fired or not,
+    so a UI can show value vs limit. Read-only: it never changes the outcome.
 
     SPLIT a worker into its top-2 task clusters when the work clearly pulls two ways AND quality or
     budget says one generalist is no longer enough AND it pays for itself."""
@@ -119,6 +122,9 @@ def split_v1(*, cell: Cell, params: EvolutionParams, snap: MetricSnapshot, prev:
     checks.append(RuleCheck(name="windows_since_last_restructure", value=round(windows_since, 1),
                             threshold=params.cooldown_windows, passed=windows_since >= params.cooldown_windows))
 
+    if trace is not None:
+        trace.update(checks=checks, worst_cluster=worst, overrides=len(overrides), gain_inr_per_day=gain, cost_inr_per_day=cost,
+                     days=days, clusters=[c1, c2], per_override_inr_per_day=OWNER_MINUTES_PER_OVERRIDE * OWNER_INR_PER_MINUTE / days)
     if not (degrading or over_budget) or not all(c.passed for c in checks if c is not quality):
         return None
 

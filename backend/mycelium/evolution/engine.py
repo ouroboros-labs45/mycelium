@@ -45,7 +45,7 @@ class OrgEvolution:
         return {e.payload.get("decision_id") or e.payload.get("id"): e.payload.get("reason", "")
                 for e in self.org.bus.replay(self.org.config.id) if e.type == EventType.DECISION_REJECTED}
 
-    def evaluate(self, end: datetime | None = None) -> list[EvolutionRecord]:
+    def evaluate(self, end: datetime | None = None, trace: dict | None = None) -> list[EvolutionRecord]:
         """Run every rule over the window ending at ``end`` (default: sim now). Pure: returns PROPOSED records."""
         org, p = self.org, self.org.config.evolution
         end = end or org.clock.now()
@@ -64,7 +64,8 @@ class OrgEvolution:
                            decs=window_decisions(org.ledger, org.config.id, start, end, cid),
                            prev_decs=window_decisions(org.ledger, org.config.id, prev_start, start, cid),
                            history=history, company_id=org.config.id, now=end, inr_per_usd=org.config.inr_per_usd,
-                           reject_reasons=reasons, pending_cells=pending())
+                           reject_reasons=reasons, pending_cells=pending(),
+                           trace=None if trace is None else trace.setdefault(cid, {}))
             if rec:
                 out.append(rec)
             rec = hibernate_v1(cell=cell, seasonal=bool(getattr(org.runtimes[cid], "seasonal", False)),

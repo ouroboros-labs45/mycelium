@@ -1,0 +1,58 @@
+{
+  "id": "co_tailor_demo",
+  "name": "Thimble & Thread Tailors (SYNTHETIC demo company)",
+  "synthetic": true,
+  "partitions": [
+    {
+      "id": "global",
+      "kind": "global",
+      "residency": "GLOBAL"
+    },
+    {
+      "id": "dept:finance",
+      "kind": "dept",
+      "residency": "IN",
+      "parent_id": "global"
+    },
+    {
+      "id": "dept:shop",
+      "kind": "dept",
+      "residency": "IN",
+      "parent_id": "global"
+    }
+  ],
+  "reward_weights": {
+    "margin": 0.25,
+    "cash": 0.35,
+    "customer": 0.2,
+    "waste": 0.0,
+    "staff_load": 0.1,
+    "compliance": 0.05,
+    "token_cost": 0.05
+  },
+  "human_touch_lines": [
+    {
+      "id": "udhaar_regular_clients",
+      "description": "Never chase a client tagged 'family' (regulars on trust); the owner calls them personally.",
+      "rule": "forbid",
+      "capabilities": [
+        "udhaar."
+      ],
+      "tags": [
+        "family_client"
+      ]
+    }
+  ],
+  "autonomy_defaults": {
+    "udhaar.summary": 2,
+    "udhaar.send_reminder": 1,
+    "udhaar.hold_credit": 1
+  },
+  "evolution": {
+    "split_min_tasks": 30,
+    "retire_idle_windows": 2
+  },
+  "fx_to_inr": {
+    "AED": 23.0
+  }
+}

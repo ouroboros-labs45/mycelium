@@ -1,0 +1,44 @@
+{
+  "name": "Dum & Co. Biryani",
+  "description": "A biryani restaurant group with four outlets in Hyderabad and one in Dubai. Synthetic demo company.",
+  "owner": "the owner",
+  "jobs": {
+    "Orchestrator": "Coordinator",
+    "Payout Reconciler": "Delivery-app payouts",
+    "Prep Forecaster": "Daily cooking plan",
+    "Procurement Haggler": "Buying",
+    "Council": "Menu pricing",
+    "Udhaar": "Customer credit",
+    "Ratings Sleuth": "Reviews and ratings",
+    "Dubai Compliance": "Dubai tax and rules"
+  },
+  "clusters": {
+    "meat": "Meat",
+    "staples": "Staples"
+  },
+  "branches": {
+    "branch:dubai-karama": {
+      "label": "the Dubai outlet",
+      "region": "the UAE"
+    }
+  },
+  "task_names": {},
+  "work_noun": "buying jobs",
+  "case": {
+    "decision_type": "procurement.counter_offer",
+    "counterparty_id": "supplier_id",
+    "counterparty_name": "supplier_name",
+    "asked": "quote_price",
+    "offered": "counter_price",
+    "basis": "reference_basis",
+    "unit": "INR {:,.0f} per kg",
+    "what": "{grade} {item}",
+    "before": "{counterparty} asked {asked} for {what}. The helper offered {offered}, which is {pct}% of the ask, judging it against {basis}.",
+    "after": "Later, once buying was split into meat and staples, {counterparty} was offered {offered} against an ask of {asked} ({pct}% of the ask), judged against {basis}. The owner said yes.",
+    "basis_words": {
+      "item": "all kinds of the item mixed together",
+      "item+grade": "the same item and the same grade"
+    },
+    "currency": "INR"
+  }
+}
