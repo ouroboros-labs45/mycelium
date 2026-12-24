@@ -1,226 +1,323 @@
-// "Run a different business": a judge answers hotel offers for an example Umrah travel company,
-// ends the week, and the engine decides whether the hotel helper splits into city specialists.
-// Step 1 (this file): still moments rendered from the recorded engine answers (?view=grow&still=offer|split|same).
-import { useEffect, useState, type ReactNode } from "react";
+// "Run a different business": the judge owns an example Umrah travel company (synthetic, simulated time),
+// answers real hotel offers from the live sandbox (/api/sandbox), ends the week, and the engine's real
+// weekly check decides whether the hotel helper splits into a Madinah and a Makkah specialist.
+// The split picture plays only after the engine has confirmed the split.
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import "../front/front.css";
 import "./grow.css";
+import { Thread, type Pace } from "./Thread";
 
 type Check = { name: string; label: string; value: number; limit: number; passed: boolean };
 type Rule = {
-  state: string; sentence: string; city_counted: string; rejections_counted: number; rejections_needed: number;
-  count_line: string; rejections_by_city: Record<string, number>; why_this_city: string; history_note: string;
-  main: Check; checks: Check[]; window: { from: string; to: string; note: string };
+  state: string; city_counted: string; rejections_counted: number; rejections_needed: number;
+  count_line: string; rejections_by_city: Record<string, number>; main: Check;
 };
 type Offer = {
-  offer_id: string; when: string; currency: string; city: string; distance: string;
+  offer_id: string; when: string; city: string; distance: string; currency: string;
   hotel_asked_per_night: number; our_offer_per_night: number; share_of_ask_pct: number; from_helper: string;
-  outcome?: string; owner_said?: string;
 };
 type Helper = { id: string; name: string; status: string };
-type EndWeek = {
-  simulated_now: string; changed: boolean; headline: string; why: string; engine_reason?: string;
-  evolution: { kind: string; status: string; checks: Check[] }[];
-  before_after?: { before: Offer; after: Offer; note: string };
-  team?: Helper[];
-};
-type Step = { step: string; request: string; status: number; ms: number; response: any };
+type View = { session: { id: string; simulated_now: string }; team: Helper[]; rule: Rule; offers_left: number };
+type EndWeek = View & { changed: boolean; headline: string; why: string; before_after?: { before: Offer; after: Offer; note: string } };
+type Advance = View & { to_week: number; weeks_run: { week: number; bookings?: number; evolution: string[] }[]; sales: { status: string } };
+type Fail = { kind: "busy" | "expired" | "error"; text: string };
+type Phase =
+  | { k: "starting" } | { k: "offer" } | { k: "ending" }
+  | { k: "split"; w: EndWeek } | { k: "same"; w: EndWeek }
+  | { k: "weeks" } | { k: "woke"; headline: string; why: string } | { k: "fail"; f: Fail };
 
-export type Moment =
-  | { kind: "offer"; team: Helper[]; rule: Rule; before: number; offer: Offer; now: string }
-  | { kind: "split"; team: Helper[]; rule: Rule; before: number; week: EndWeek }
-  | { kind: "same"; team: Helper[]; rule: Rule; before: number; week: EndWeek };
-
-const sar = (n: number) => `SAR ${Math.round(n).toLocaleString("en-IN")}`;
-const plainTime = (s: string) => s.replace(/\s*\(simulated\)/, "");
-const cityHelper = (name: string) => name.replace(/\s*\(team lead\)/, "");
-
-/** Build a still moment from the recorded sample runs (the same answers the live engine gives). */
-async function loadStill(which: string): Promise<Moment> {
-  const split = (await import("../../../docs/samples/sandbox-split.json")).default as { steps: Step[] };
-  const same = (await import("../../../docs/samples/sandbox-nosplit.json")).default as { steps: Step[] };
-  const start = split.steps[0].response;
-  const city = start.rule.city_counted as string;
-  const before = start.rule.rejections_by_city[city] as number;
-  if (which === "split") {
-    const wk = split.steps.find((s) => s.request.includes("/end-week"))!.response as EndWeek;
-    const lastRule = [...split.steps].reverse().find((s) => s.request.includes("/answer"))!.response.rule as Rule;
-    return { kind: "split", team: wk.team ?? start.team, rule: lastRule, before, week: wk };
-  }
-  if (which === "same") {
-    const s0 = same.steps[0].response;
-    const wk = same.steps.find((s) => s.request.includes("/end-week"))!.response as EndWeek;
-    const lastRule = [...same.steps].reverse().find((s) => s.request.includes("/answer"))?.response.rule ?? s0.rule;
-    return { kind: "same", team: s0.team, rule: lastRule, before: s0.rule.rejections_by_city[city], week: wk };
-  }
-  // The offer moment: one rejection in, the third offer on screen (6 of 7).
-  const answers = split.steps.filter((s) => s.request.includes("/answer"));
-  const offers = split.steps.filter((s) => s.request.includes("/offer"));
-  return {
-    kind: "offer", team: start.team, rule: answers[1].response.rule, before,
-    offer: offers[2].response.offer, now: answers[1].response.simulated_now,
-  };
+const BASE = "api/sandbox";   // relative: works behind a /port/N/ prefix
+class SbError extends Error { constructor(public status: number, public body: any) { super(body?.detail || `HTTP ${status}`); } }
+async function sb<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const r = await fetch(`${BASE}${path}`, { method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new SbError(r.status, j);
+  return j as T;
 }
 
-/* ---------- the team, joined by the red thread ---------- */
+const DAYS: Record<string, string> = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday", Sun: "Sunday" };
+const dayOf = (s: string) => DAYS[s.slice(0, 3)] ?? "";
+const sar = (n: number) => `SAR ${Math.round(n)}`;
+const q = new URLSearchParams(location.search);
+const FREEZE = q.has("freeze") ? Number(q.get("freeze")) : null;   // QA only: hold the split picture at this point (0..1)
+const reduced = () => FREEZE !== null || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function Team({ team, split }: { team: Helper[]; split: boolean }) {
-  const lead = team.find((h) => h.name.startsWith("Coordinator"));
-  const kids = team.filter((h) => h.name.startsWith("Hotel booking ·"));
-  const others = team.filter((h) => h !== lead && !h.name.startsWith("Hotel booking"));
-  const row = (h: Helper | undefined, sub: string, extra = "") =>
-    h && (
-      <li className={`gt-node ${extra}`} key={h.id}>
-        <b>{cityHelper(h.name)}</b>
-        <span>{sub}</span>
-      </li>
-    );
+function Slip({ o, tag, children, low }: { o: Offer; tag: string; children?: ReactNode; low?: boolean }) {
   return (
-    <section className="gt" aria-label="The team">
-      <p className="gt-cap">Your team · {team.length} helpers</p>
-      <div className="gt-lead">{lead ? cityHelper(lead.name) : "Coordinator"}<span>Shares out the work</span></div>
-      <ul className="gt-list">
-        {row(others.find((h) => h.name.startsWith("Visa")), "Checks visa papers")}
-        <li className={`gt-node gt-hotel ${split ? "is-split" : ""}`}>
-          <b>Hotel booking</b>
-          <span>{split ? "Now hands city work to two specialists" : "One helper for Makkah and Madinah"}</span>
-          {split && (
-            <ul className="gt-kids">
-              {kids.map((k) => (
-                <li className="gt-node gt-new" key={k.id}>
-                  <b>{k.name.replace("Hotel booking · ", "")}</b>
-                  <span>Hotel offers in {k.name.replace("Hotel booking · ", "")} only</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </li>
-        {row(others.find((h) => h.name.startsWith("Package")), "Answers new enquiries")}
-      </ul>
-    </section>
-  );
-}
-
-/* ---------- counter: 6 of 7 ---------- */
-
-function Counter({ rule, before }: { rule: Rule; before: number }) {
-  const n = rule.rejections_counted, need = rule.rejections_needed;
-  return (
-    <div className="gc">
-      <div className="gc-dots" role="img" aria-label={`${n} of ${need}`}>
-        {Array.from({ length: need }, (_, i) => (
-          <i key={i} className={i < Math.min(before, n) ? "on" : i < n ? "on yours" : ""} />
-        ))}
-      </div>
-      <p className="gc-line"><b>{n} of {need}</b> rejected offers in {rule.city_counted} this week</p>
-      <p className="gc-sub">
-        {before} were on record before you arrived{n > before ? `, ${n - before} ${n - before === 1 ? "is" : "are"} yours` : ""}.
-        {" "}At {need}, the team checks whether {rule.city_counted} needs its own helper.
-      </p>
+    <div className="sh gs-sh">
+      <article className="pp gs" aria-label={`Offer for a hotel in ${o.city}`}>
+        <p className="gs-tag">{tag}</p>
+        <p className="gs-where"><b>{o.city}</b>, {o.distance}</p>
+        <div className="gs-nums">
+          <div><span>The hotel asked</span><b>{sar(o.hotel_asked_per_night)}</b><small>a night</small></div>
+          <div className={low ? "low" : "fair"}><span>We would offer</span><b>{sar(o.our_offer_per_night)}</b><small>{o.share_of_ask_pct}% of what they asked</small></div>
+        </div>
+        {children}
+      </article>
     </div>
   );
 }
 
-/* ---------- an offer card ---------- */
-
-function OfferCard({ o, tag, children }: { o: Offer; tag?: string; children?: ReactNode }) {
+const STEPS = ["Answer offers", "End the week", "See what changed", "Later weeks"];
+function Progress({ at }: { at: number }) {
   return (
-    <article className="go-card">
-      <p className="go-from">{tag ?? `From ${cityHelper(o.from_helper)}`}</p>
-      <p className="go-where">{o.city} · a hotel {o.distance}</p>
-      <p className="go-ask">The hotel asks <b>{sar(o.hotel_asked_per_night)}</b> a night.</p>
-      <p className="go-ours">Your helper offers <b>{sar(o.our_offer_per_night)}</b>.</p>
-      <p className="go-pct">That is {o.share_of_ask_pct}% of what the hotel asks.</p>
-      {children}
-    </article>
+    <ol className="gp" aria-label="Where you are">
+      {STEPS.map((s, i) => <li key={s} className={i < at ? "done" : i === at ? "now" : ""} aria-current={i === at ? "step" : undefined}>{s}</li>)}
+    </ol>
   );
 }
-
-function Details({ rule, week }: { rule: Rule; week?: EndWeek }) {
-  const checks = week?.evolution[0]?.checks ?? rule.checks;
-  return (
-    <details className="gd">
-      <summary>See the records</summary>
-      <p>The business is an example and time here is simulated. These are the engine's own values.</p>
-      {week && <p className="gd-mono">{week.engine_reason ?? week.why}</p>}
-      <table>
-        <tbody>
-          {checks.map((c) => (
-            <tr key={c.name}><td>{c.label}</td><td className="n">{c.value}</td><td className="n">limit {c.limit}</td><td>{c.passed ? "met" : "not met"}</td></tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="gd-mono">{rule.window.note} {rule.why_this_city}</p>
-    </details>
-  );
-}
-
-/* ---------- the page ---------- */
 
 export function Grow() {
-  const [m, setM] = useState<Moment | null>(null);
-  const still = new URLSearchParams(location.search).get("still") ?? "offer";
-  useEffect(() => { void loadStill(still).then(setM); }, [still]);
-  useEffect(() => { document.title = "Noor Umrah Tours · mycelium"; }, []);
+  const [phase, setPhase] = useState<Phase>({ k: "starting" });
+  const [view, setViewRaw] = useState<View | null>(null);
+  const [offer, setOffer] = useState<Offer | null>(null);
+  const [tally, setTally] = useState({ approved: 0, rejected: 0 });
+  const [moved, setMoved] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [week, setWeek] = useState(3);
+  const [bookings, setBookings] = useState<number | null>(null);
+  const [split, setSplit] = useState(0);
+  const [swell, setSwell] = useState(0);
+  const [isSplit, setIsSplit] = useState(false);
+  const [postSplitAnswered, setPostSplitAnswered] = useState(false);
+  const sid = useRef("");
+  const head = useRef<HTMLHeadingElement>(null);
+  // responses differ in shape (answer has no session block): merge, never replace
+  const setView = useCallback((r: any) => setViewRaw((v) => ({ ...(v ?? {}), ...r,
+    session: { ...(v?.session ?? {}), ...(r.session ?? {}), simulated_now: r.simulated_now ?? r.session?.simulated_now ?? v?.session?.simulated_now ?? "" },
+    team: r.team ?? v?.team ?? [], rule: r.rule ?? v?.rule } as View)), []);
+
+  const fail = useCallback((e: unknown) => {
+    if (e instanceof SbError && e.status === 410) setPhase({ k: "fail", f: { kind: "expired", text: "A sandbox closes after 10 quiet minutes, and this one did. Your answers were not kept." } });
+    else setPhase({ k: "fail", f: { kind: "error", text: e instanceof SbError ? e.message : "The sandbox could not be reached. Check your connection and try again." } });
+  }, []);
+
+  const nextOffer = useCallback(async () => {
+    const r = await sb<{ offer: Offer | null; status: string }>(`/${sid.current}/offer`);
+    setOffer(r.status === "no_more_offers" ? null : r.offer);
+  }, []);
+
+  const start = useCallback(async () => {
+    if (sid.current) { void fetch(`${BASE}/${sid.current}`, { method: "DELETE" }).catch(() => {}); sid.current = ""; }
+    setPhase({ k: "starting" }); setTally({ approved: 0, rejected: 0 }); setMoved(""); setWeek(3); setBookings(null);
+    setSplit(0); setSwell(0); setIsSplit(false); setPostSplitAnswered(false); setOffer(null);
+    try {
+      const r = await sb<any>("/umrah/start", "POST");
+      if (r.status === "busy" || r.status === "unavailable") { setPhase({ k: "fail", f: { kind: "busy", text: r.detail } }); return; }
+      sid.current = r.session.id; setView(r);
+      await nextOffer();
+      setPhase({ k: "offer" });
+    } catch (e) { fail(e); }
+  }, [fail, nextOffer, setView]);
+
+  useEffect(() => { document.title = "Noor Umrah Tours · mycelium"; void start(); }, [start]);
+  useEffect(() => {   // give the place back when the visitor leaves
+    const bye = () => { if (sid.current) void fetch(`${BASE}/${sid.current}`, { method: "DELETE", keepalive: true }).catch(() => {}); };
+    addEventListener("pagehide", bye); return () => removeEventListener("pagehide", bye);
+  }, []);
+  useEffect(() => { if (phase.k !== "starting") head.current?.focus({ preventScroll: true }); }, [phase.k]);
+
+  const answer = async (decision: "approve" | "reject") => {
+    if (!offer || busy) return;
+    setBusy(true);
+    try {
+      const r = await sb<View>(`/${sid.current}/answer`, "POST", { offer_id: offer.offer_id, decision });
+      setView(r);
+      setTally((t) => decision === "approve" ? { ...t, approved: t.approved + 1 } : { ...t, rejected: t.rejected + 1 });
+      setMoved(decision === "approve" ? "You sent it. The offer goes to the hotel." : "You rejected it. The helper will not send it.");
+      if (isSplit) setPostSplitAnswered(true);
+      await nextOffer();
+    } catch (e) { fail(e); } finally { setBusy(false); }
+  };
+
+  const animate = (from: number, to: number, ms: number, set: (n: number) => void) => new Promise<void>((done) => {
+    if (reduced()) { set(to); done(); return; }
+    const t0 = performance.now();
+    const tick = (t: number) => { const k = Math.min(1, (t - t0) / ms); set(from + (to - from) * k); if (k < 1) requestAnimationFrame(tick); else done(); };
+    requestAnimationFrame(tick);
+  });
+
+  const endWeek = async () => {
+    setBusy(true); setPhase({ k: "ending" });
+    try {
+      const w = await sb<EndWeek>(`/${sid.current}/end-week`, "POST");
+      setView(w);
+      if (w.changed) {
+        setIsSplit(true); setMoved(""); setPhase({ k: "split", w });
+        if (FREEZE !== null) { setSwell(Math.min(1, 1.3 - FREEZE)); setSplit(FREEZE); }
+        else { await animate(0, 1, 700, setSwell); await animate(0, 1, 1800, setSplit); await animate(1, 0.3, 600, setSwell); }
+        await nextOffer();
+      } else setPhase({ k: "same", w });
+    } catch (e) { fail(e); } finally { setBusy(false); }
+  };
+
+  const advance = async () => {
+    setBusy(true);
+    try {
+      const a = await sb<Advance>(`/${sid.current}/advance`, "POST", { weeks: 1 });
+      setView(a); setWeek(a.to_week + 1);
+      setBookings(a.weeks_run.at(-1)?.bookings ?? 0);
+      setPhase({ k: "weeks" });
+    } catch (e) {
+      if (e instanceof SbError && e.body?.error === "end_of_sandbox") setPhase({ k: "fail", f: { kind: "error", text: "That is the end of this simulated season." } });
+      else fail(e);
+    } finally { setBusy(false); }
+  };
+
+  const enquiry = async () => {
+    setBusy(true);
+    try {
+      const n = await sb<View & { headline: string; why: string }>(`/${sid.current}/enquiry`, "POST");
+      setView(n); setPhase({ k: "woke", headline: n.headline, why: n.why });
+    } catch (e) { fail(e); } finally { setBusy(false); }
+  };
+
+  // ---------------------------------------------------------------- derived
+  const madinah = view?.rule?.rejections_by_city?.Madinah ?? 0;
+  const need = view?.rule?.rejections_needed ?? 7;
+  const salesCell = view?.team.find((h) => h.id === "cell_seasonal_sales");
+  const salesAsleep = salesCell ? salesCell.status !== "active" : false;
+  const sales: Pace = salesAsleep ? "asleep" : bookings === null || bookings > 15 ? "busy" : "quiet";
+  const day = view ? dayOf(view.session.simulated_now) : "";
+  const answered = tally.approved + tally.rejected;
+  const stepAt = phase.k === "offer" ? (isSplit ? 2 : answered > 0 ? 1 : 0) : phase.k === "starting" ? 0
+    : phase.k === "ending" ? 1 : phase.k === "split" || phase.k === "same" ? 2 : 3;
+  const flow = phase.k === "offer" ? (isSplit ? "madinah" : "hotel") : phase.k === "split" ? "madinah" : phase.k === "weeks" || phase.k === "woke" ? (salesAsleep ? "none" : "sales") : "none";
+  const calm = reduced() || phase.k === "starting" || phase.k === "fail";
+  const hotelDesc = isSplit ? "Now leads two city helpers" : madinah >= need ? "Too many offers fixed by hand" : "Books hotels in both cities";
+  const salesDesc = salesAsleep ? "Resting: no enquiries" : sales === "quiet" ? "Fewer bookings now" : "Sells the packages";
 
   return (
     <div className="grow">
       <div className="w">
         <nav>
           <a className="logo" href="./"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21L6 21A3 3 0 0 0 9 18A3 3 0 0 0 6 15A3 3 0 0 1 3 12L3 6A3 3 0 0 1 6 3A3 3 0 0 1 9 6A3 3 0 0 0 12 9A3 3 0 0 0 15 6A3 3 0 0 1 18 3A3 3 0 0 1 21 6L21 12A3 3 0 0 1 18 15A3 3 0 0 0 15 18A3 3 0 0 0 18 21L21 21" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /><circle cx="3" cy="21" r="3" fill="#D9290F" /></svg><span>mycelium</span></a>
-          <span className="g-biz">Noor Umrah Tours <small>An example business. Time here is simulated.</small></span>
+          <a className="l g-back" href="./">Back to the biryani shop</a>
         </nav>
-        {!m ? <p className="g-wait">Loading…</p> : (
-          <main className={`g-main g-${m.kind}`}>
-            <Team team={m.team} split={m.kind === "split"} />
-            <section className="g-stage" aria-live="polite">
-              {m.kind === "offer" && (
-                <>
-                  <p className="g-eyebrow">You are the owner · {plainTime(m.now)}</p>
-                  <h1 className="g-h">Would you send this offer?</h1>
-                  <OfferCard o={m.offer}>
-                    <div className="go-act"><button className="yes">Approve</button><button className="g-rej">Reject</button></div>
-                  </OfferCard>
-                  <Counter rule={m.rule} before={m.before} />
-                  <div className="g-end"><button className="g-endbtn">End the week</button><span>The team runs its weekly check.</span></div>
-                </>
-              )}
-              {m.kind === "split" && m.week.before_after && (
-                <>
-                  <p className="g-eyebrow">End of the week · {plainTime(m.week.simulated_now)}</p>
-                  <h1 className="g-h">Madinah now has its own helper.</h1>
-                  <p className="g-why">
-                    {m.rule.rejections_counted} offers in {m.rule.city_counted} were turned down this week. Fixing them by hand
-                    now costs more than a second helper, so the hotel helper split in two: one for Makkah, one for Madinah.
-                  </p>
-                  <div className="g-ba">
-                    <OfferCard o={m.week.before_after.before} tag="Before · one helper for both cities">
-                      <p className="go-res rej">You rejected it: “{m.week.before_after.before.owner_said}”</p>
-                    </OfferCard>
-                    <OfferCard o={m.week.before_after.after} tag="After · the new Madinah helper">
-                      <p className="go-res">Waiting for your answer</p>
-                    </OfferCard>
-                  </div>
-                  <p className="g-note">New helpers start by suggesting only. You decide when they may do more.</p>
-                </>
-              )}
-              {m.kind === "same" && (
-                <>
-                  <p className="g-eyebrow">End of the week · {plainTime(m.week.simulated_now)}</p>
-                  <h1 className="g-h">Nothing changed this week.</h1>
-                  <p className="g-why">
-                    You approved the offers, so {m.rule.city_counted} still has {m.rule.rejections_counted} rejected offers and the
-                    rule needs {m.rule.rejections_needed}. One helper for both cities is still the cheaper way, so the team stays as it is.
-                  </p>
-                  <Counter rule={m.rule} before={m.before} />
-                  <p className="g-note">This is the same check that splits the helper. It only acts when the work calls for it.</p>
-                  <div className="g-end"><button className="g-endbtn">Answer more offers</button></div>
-                </>
-              )}
-              <Details rule={m.rule} week={m.kind === "offer" ? undefined : m.week} />
-            </section>
-          </main>
-        )}
+        <header className="g-top">
+          <p className="g-biz"><b>Noor Umrah Tours</b> <span>An example travel company · {view ? `Week ${week}, ${day}` : "simulated time"}</span></p>
+          <Progress at={stepAt} />
+        </header>
       </div>
+
+      <main className={`g-main g-${phase.k}`}>
+        <section className="g-act w" aria-live="polite">
+          {phase.k === "starting" && <h1 className="g-h" ref={head} tabIndex={-1}>Opening your travel company…</h1>}
+
+          {phase.k === "offer" && (
+            <>
+              <h1 className="g-h" ref={head} tabIndex={-1}>{answered === 0 ? "You run this travel company. Your hotel helper needs your answer." : isSplit && !postSplitAnswered ? "The Madinah helper's first offer." : "Next offer. Answer it, or move on."}</h1>
+              {moved && <p className="g-moved" role="status">{moved}</p>}
+              <div className="g-row">
+                {offer ? (
+                  <Slip o={offer} tag={`From ${offer.from_helper}`} low={offer.share_of_ask_pct < 80}>
+                    <p className="gs-q">Would you send this offer to the hotel?</p>
+                    <div className="gs-act">
+                      <button className="gb gb-yes" disabled={busy} onClick={() => answer("approve")}>Send this offer</button>
+                      <button className="gb gb-no" disabled={busy} onClick={() => answer("reject")}>Reject it</button>
+                    </div>
+                  </Slip>
+                ) : <p className="g-sub">No more offers this week.</p>}
+              </div>
+            </>
+          )}
+
+          {phase.k === "ending" && <h1 className="g-h" ref={head} tabIndex={-1}>The weekly check is running…</h1>}
+
+          {phase.k === "split" && (
+            <>
+              <h1 className="g-h" ref={head} tabIndex={-1}>{phase.w.headline}</h1>
+              <p className="g-sub">{phase.w.why}</p>
+            </>
+          )}
+
+          {phase.k === "same" && (
+            <>
+              <h1 className="g-h" ref={head} tabIndex={-1}>Nothing changed this week.</h1>
+              <p className="g-sub">You sent {tally.approved} and rejected {tally.rejected}. {phase.w.why.replace(/\s*You can keep answering offers and end the week again\.?$/, "")}</p>
+              <div className="g-next">
+                <button className="gb gb-main" onClick={() => setPhase({ k: "offer" })}>Answer more offers</button>
+                <button className="gb gb-ghost" onClick={start}>Start again</button>
+              </div>
+            </>
+          )}
+
+          {phase.k === "weeks" && (
+            <>
+              <h1 className="g-h" ref={head} tabIndex={-1}>{salesAsleep ? "Sales is resting. Nothing to sell, nothing spent." : bookings ? `Week ${week - 1}: ${bookings} bookings.` : `Week ${week - 1}: a quiet week.`}</h1>
+              <p className="g-sub">{salesAsleep ? "Two quiet weeks in a row, so the engine let Package sales sleep. Its memory and settings are kept." : "The season is ending. Move forward and watch Package sales slow down."}</p>
+              <div className="g-next">
+                {salesAsleep
+                  ? <button className="gb gb-main" disabled={busy} onClick={enquiry}>Send a new enquiry: wake Sales</button>
+                  : <button className="gb gb-main" disabled={busy} onClick={advance}>{busy ? "Running the week…" : "Move one week forward"}</button>}
+              </div>
+            </>
+          )}
+
+          {phase.k === "woke" && (
+            <>
+              <h1 className="g-h" ref={head} tabIndex={-1}>{phase.headline}</h1>
+              <p className="g-sub">{phase.why}</p>
+              <div className="g-next">
+                <button className="gb gb-main" onClick={start}>Try again and approve everything</button>
+                <a className="gb gb-ghost" href="./">Go back to the biryani shop</a>
+              </div>
+            </>
+          )}
+
+          {phase.k === "fail" && (
+            <>
+              <h1 className="g-h" ref={head} tabIndex={-1}>{phase.f.kind === "busy" ? "Every sandbox place is taken right now." : phase.f.kind === "expired" ? "This sandbox has closed." : "Something went wrong."}</h1>
+              <p className="g-sub">{phase.f.text}</p>
+              <div className="g-next">
+                <button className="gb gb-main" onClick={start}>{phase.f.kind === "busy" ? "Try again" : "Start a new sandbox"}</button>
+                <a className="gb gb-ghost" href="./">Go back to the biryani shop</a>
+              </div>
+            </>
+          )}
+        </section>
+
+        {phase.k === "offer" && (
+        <section className="g-side" aria-label="Next step">
+          {!isSplit && (
+            <div className="g-meter">
+              <p><b>{madinah} of {need}</b> rejected offers counted in Madinah. At {need}, the weekly check can give Madinah its own helper.</p>
+              <div className="g-dots" aria-hidden="true">{Array.from({ length: need }, (_, i) => <i key={i} className={i < madinah ? "on" : ""} />)}</div>
+            </div>
+          )}
+          <div className="g-next">
+            {isSplit
+              ? <button className={`gb ${postSplitAnswered || !offer ? "gb-main" : "gb-ghost"}`} disabled={busy} onClick={advance}>Move one week forward</button>
+              : <button className={`gb ${answered > 0 ? "gb-main" : "gb-ghost"}`} disabled={busy} onClick={endWeek}>End the week: run the weekly check</button>}
+            <span>{isSplit ? "Then watch the quieter weeks after the season." : answered > 0 ? `You have answered ${answered}. Keep going, or end the week now.` : "Answer an offer first. The weekly check counts your answers."}</span>
+          </div>
+        </section>
+        )}
+
+        <section className={`g-pic${phase.k === "split" ? " big" : ""}`} aria-label="Your team">
+          <Thread split={isSplit ? (phase.k === "split" ? split : 1) : 0}
+            swell={isSplit ? (phase.k === "split" ? swell : 0.3) : Math.max(0, (madinah - 4) / 3) * 0.6}
+            pile={isSplit && phase.k !== "split" ? 0 : madinah} sales={sales} flow={flow} calm={calm} hotelDesc={hotelDesc} salesDesc={salesDesc} />
+        </section>
+
+        {phase.k === "split" && phase.w.before_after && (
+          <section className="g-ba w">
+            <div>
+              <h2>Before: one helper for both cities</h2>
+              <Slip o={phase.w.before_after.before} tag="From Hotel booking" low><p className="gs-out">You rejected it.</p></Slip>
+            </div>
+            <div>
+              <h2>After: the Madinah helper</h2>
+              <Slip o={phase.w.before_after.after} tag={`From ${phase.w.before_after.after.from_helper}`}><p className="gs-out">Waiting for your answer.</p></Slip>
+            </div>
+            <div className="g-next g-ba-next">
+              <button className="gb gb-main" onClick={() => setPhase({ k: "offer" })}>Answer the Madinah helper's offer</button>
+              <span>Same city, new specialist. It knows Madinah prices only.</span>
+            </div>
+          </section>
+        )}
+      </main>
+      <footer className="w g-foot">An example business with synthetic offers. Times are simulated. The rule and its limit are the real engine's.</footer>
     </div>
   );
 }
