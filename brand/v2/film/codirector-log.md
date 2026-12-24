@@ -20,7 +20,7 @@ Every external co-director note was verified against the live demo API (`http://
 |---|---|---|---|
 | 1 | 7,584 → 5,528 app orders | USED | Lead verified via the synth generator: 2,056 of the 7,584 are direct orders that are never payout-checked |
 | 2 | "16 receipts" → "16 pieces of evidence" | USED | Evidence is statement + order files + refund notes + report, not receipts |
-| 3 | ₹4,007.28 is "claims", never losses | USED | Honesty rule; planted losses are ₹3,992.56 |
+| 3 | ₹3,992.56 is "claims", never losses | USED | Honesty rule; planted losses are ₹3,992.56 |
 | 4 | Shot 01: line alone; move 27%/22% to shot 05 | USED | One idea per shot; the statement line is where the % belongs |
 | 5 | Shot 12: units ("29 meat jobs, 24 staples jobs"); "Both start by only suggesting." | USED | Bare numbers confused our fresh viewer too |
 | 6 | Shot 06: season clock = team changing shape, not a lit thread | USED | Our fresh viewer also lost "This season"; it now sets up the split |

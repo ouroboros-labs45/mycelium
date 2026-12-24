@@ -1,7 +1,7 @@
 # Mycelium — Promo Film Shot List & Treatment (Animatic v2 · 72.0 s)
 
 **Runtime:** **72.0 s** (`1:12.0`, 16:9 container with 2.39:1 aperture) — strictly inside the 70–75 s target; **no shot exceeds 5.0 s** except the **9.5 s hero pull-back** (spliced directly from `brand/v2/film/hero.mp4` v3).  
-**Scale & Data:** Verified live against `127.0.0.1:8765` and `generate_orders(seed 7, week 2026-12-14)` excluding `direct`: **`5,528` delivery-app orders, `14` wrong** across 3 of 4 Hyderabad shops (Tolichowki 1,274 / 6 wrong; Gachibowli 1,542 / 6 wrong; Banjara 1,316 / 2 wrong; **Kondapur 1,396 / 0 wrong — dark-clean**). `₹4,007.28` and old Shot 03 removed per PM Addendum 2. Only `₹29.80` and `14 of 5,528` appear.  
+**Scale & Data:** Verified live against `127.0.0.1:8765` and `generate_orders(seed 7, week 2026-12-14)` excluding `direct`: **`5,528` delivery-app orders, `14` wrong** across 3 of 4 Hyderabad shops (Tolichowki 1,274 / 6 wrong; Gachibowli 1,542 / 6 wrong; Banjara 1,316 / 2 wrong; **Kondapur 1,396 / 0 wrong — dark-clean**). `₹3,992.56` and old Shot 03 removed per PM Addendum 2. Only `₹29.80` and `14 of 5,528` appear.  
 **Hero v3 Polish Notes Applied in Source (`hero.html`, ready for full render):** (a) Mona Sans labels + Monaspace Neon amounts awaited after `document.fonts.ready` with soft highlight bar; (b) true chanterelle `#f2ae4b` post-circle glow exempt from cool shadow tint; (c) widened dark arterial channels between the 4 districts with each label placed beside its own district so Kondapur (`0`) is unmistakable.
 
 ---

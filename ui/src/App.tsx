@@ -395,7 +395,7 @@ export default function App() {
               </div>
             </details>
             <button type="button" className="btn btn-primary" disabled={pendingList.length === 0} onClick={reviewWaiting}>
-              {pendingList.length > 0 ? `Review ${pendingList.length} waiting for you` : "Nothing waiting for you"}
+              {pendingList.length > 0 ? <>Review {pendingList.length}<span className="hide-narrow"> waiting for you</span></> : <>Nothing<span className="hide-narrow"> waiting for you</span></>}
             </button>
           </div>
         </div>

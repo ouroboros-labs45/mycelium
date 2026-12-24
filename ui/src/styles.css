@@ -2126,3 +2126,8 @@ details.more summary { cursor: pointer; margin: var(--space-1) 0; color: var(--c
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+@media (max-width: 640px) {
+  .hide-narrow { display: none; }
+  .org-canvas-wrap { -webkit-overflow-scrolling: touch; }
+}
