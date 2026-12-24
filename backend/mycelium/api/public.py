@@ -29,7 +29,9 @@ from fastapi.responses import JSONResponse
 if TYPE_CHECKING:
     from ..runtime import Organism
 
-SEED_CACHE = Path(__file__).resolve().parents[2] / "data" / "llm_cache.seed.json"
+# Source checkout: backend/data/. Installed package (Docker): set MYCELIUM_LLM_SEED (the Dockerfile does).
+SEED_CACHE = Path(os.environ.get("MYCELIUM_LLM_SEED")
+                  or Path(__file__).resolve().parents[2] / "data" / "llm_cache.seed.json")
 SAFE_LLM_MODES = {"cached", "stub"}
 HEAVY_PATHS = {"/api/demo/story", "/api/demo/reset", "/api/demo/seed-week", "/api/demo/calibrate"}
 COSTLY_GETS = {"/api/router/side-by-side"}

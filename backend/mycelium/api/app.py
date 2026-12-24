@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 
 from ..contracts import Autonomy, Task
 from ..contracts.common import new_id
+from ..contracts.decision import ApprovalStatus
 from ..contracts.hivemind import ResidencyViolation
 from ..runtime import Organism, UnknownTask, bootstrap
 from ..seed import load_company
@@ -249,11 +250,13 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
 
     @app.get("/api/decisions")
     def decisions(status: str | None = None, cell_id: str | None = None, limit: int = 200):
-        recs = org().ledger.list(org().config.id, cell_id=cell_id)
-        if status:
-            recs = [r for r in recs if r.approval_status.value == status]
-        recs.sort(key=lambda r: r.created_at, reverse=True)
-        return [dump(r) for r in recs[:limit]]
+        try:
+            st = ApprovalStatus(status) if status else None
+        except ValueError:
+            raise HTTPException(422, f"unknown status {status!r}")
+        # the ledger filters, orders (newest first) and limits in SQL; its default limit of 100 hid older rows
+        recs = org().ledger.list(org().config.id, cell_id=cell_id, status=st, limit=max(1, min(limit, 1000)))
+        return [dump(r) for r in recs]
 
     @app.get("/api/decisions/{decision_id}")
     def decision(decision_id: str):
@@ -349,7 +352,7 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
     @app.get("/api/forecast")
     def forecast(outlet_id: str | None = None):
         """Latest Prep Forecaster decision with its World Engine prediction and the drivers it stood on."""
-        recs = [r for r in org().ledger.list(org().config.id, decision_type="prep.quantity")
+        recs = [r for r in org().ledger.list(org().config.id, decision_type="prep.quantity", limit=1000)
                 if r.world_prediction and (outlet_id is None or r.proposed_action.params.get("outlet_id") == outlet_id)]
         if not recs:
             raise HTTPException(404, "no forecast yet: POST /api/tasks {kind: prep.forecast}")
