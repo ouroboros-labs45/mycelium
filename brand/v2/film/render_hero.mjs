@@ -29,12 +29,12 @@ const FPS = 24;
 const DURATION = 9.5;
 const TOTAL_FRAMES = Math.round(DURATION * FPS); // 228 frames
 
-// 4 key narrative stills for PM / lead visual review at 1080p
+// 4 key narrative stills for PM / lead visual review at 1080p (round 3)
 const REVIEW_STILLS = [
-  { name: "hero-v2-1-macro.png",      t: 0.75, note: "Macro order #0206 + 'It's always only.'" },
-  { name: "hero-v2-2-wide-hold.png",  t: 5.50, note: "Wide hold: all 5,528 lights look identical" },
-  { name: "hero-v2-3-first-mark.png", t: 6.75, note: "First hand-drawn circle landed + beat of nothing" },
-  { name: "hero-v2-4-reveal.png",     t: 9.10, note: "All 14 circled + '5,528 orders. 14 wrong.' + Kondapur dark-clean" },
+  { name: "hero-v3-1-macro.png",      t: 0.75, note: "Macro order #0206 legible + 'It's always only.'" },
+  { name: "hero-v3-2-wide-hold.png",  t: 5.50, note: "Wide hold: organic 4-district night city, seamless haze, all 5,528 identical" },
+  { name: "hero-v3-3-first-mark.png", t: 6.75, note: "First hand-drawn circle landed + lit chanterelle beacon + beat of nothing" },
+  { name: "hero-v3-4-reveal.png",     t: 9.10, note: "All 14 circled & lit chanterelle + '5,528 orders. 14 wrong.' + Kondapur dark-clean" },
 ];
 
 const MIME = {
