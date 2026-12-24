@@ -596,7 +596,7 @@ window.renderAt = function renderAt(t) {
     overlay.innerHTML = renderRealStoryScreen(
       "/__story/phone-tile-3.png",
       p,
-      "left:16px;right:16px;bottom:52px;height:38px;border-color:#f2ae4b;",
+      "left:16px;right:16px;bottom:64px;height:34px;border-color:#f2ae4b;",
       "Order #0206. ₹29.80 short.",
       "₹431.44 paid instead of ₹461.24 — linked straight to 16 pieces of evidence."
     );
@@ -619,7 +619,7 @@ window.renderAt = function renderAt(t) {
     stageSvg.innerHTML = `<circle cx="378" cy="268" r="6" fill="#8ef0a7" opacity="${op.toFixed(3)}"/>`;
     overlay.innerHTML = `
       <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:${op.toFixed(3)};">
-        <div class="display-hero" style="font-size:62px;">It starts small.</div>
+        <div class="display-hero" style="font-size:62px;">${(window.ENDCARD||{}).line1||"It starts small."}</div>
       </div>
     `;
   }
@@ -631,7 +631,7 @@ window.renderAt = function renderAt(t) {
       const op = smooth(0.05, 0.25, sp) * (1 - smooth(0.82, 1.0, sp));
       overlay.innerHTML = `
         <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:960px;opacity:${op.toFixed(3)};">
-          <div class="display-hero" style="font-size:50px;line-height:1.18;">It grows specialists<br>when the work demands it.</div>
+          <div class="display-hero" style="font-size:50px;line-height:1.18;">${(window.ENDCARD||{}).line2||"It grows specialists<br>when the work demands it."}</div>
         </div>
       `;
     } else {
@@ -643,7 +643,7 @@ window.renderAt = function renderAt(t) {
             <path d="${LOGO_B_PATH}" fill="none" stroke="#ece7dc" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="140" stroke-dashoffset="${dash.toFixed(2)}"/>
             <circle cx="3" cy="21" r="3" fill="#8ef0a7"/>
           </svg>
-          <div class="display-hero" style="font-size:64px;font-weight:600;letter-spacing:-0.03em;opacity:${smooth(0.22, 0.55, lp).toFixed(3)};">mycelium</div>
+          <div class="display-hero" style="font-size:64px;font-weight:600;letter-spacing:-0.03em;opacity:${smooth(0.22, 0.55, lp).toFixed(3)};">${(window.ENDCARD||{}).wordmark||"mycelium"}</div>
         </div>
       `;
     }

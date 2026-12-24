@@ -1,0 +1,4 @@
+.tmp/
+master/*.mp4
+master/*.wav
+master/*.log
