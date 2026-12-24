@@ -1,0 +1,79 @@
+/* Grow screen: same yellow/ink/red brand as the front page; calm, no decoration. */
+.grow { min-height: 100vh; }
+.grow nav { align-items: baseline; }
+.g-biz { font-weight: 800; font-size: 22px; display: flex; flex-direction: column; }
+.g-biz small { font-weight: 400; font-size: 15px; opacity: .75; }
+.g-wait { padding: 80px 0; }
+.g-main { display: grid; grid-template-columns: 380px 1fr; gap: 56px; padding: 24px 0 96px; align-items: start; }
+
+/* team, joined by the red thread */
+.gt { position: sticky; top: 24px; }
+.gt-cap { font-size: 15px; text-transform: uppercase; letter-spacing: .08em; margin: 0 0 14px; }
+.gt-lead { background: var(--ink); color: var(--y); padding: 16px 18px; font-weight: 800; font-size: 20px; display: flex; flex-direction: column; }
+.gt-lead span, .gt-node span { font-weight: 400; font-size: 15px; opacity: .8; }
+.gt-list, .gt-kids { list-style: none; margin: 0; padding: 0 0 0 26px; position: relative; }
+.gt-list::before, .gt-kids::before { content: ""; position: absolute; left: 10px; top: 0; bottom: 30px; width: 4px; background: var(--red); border-radius: 2px; }
+.gt-node { position: relative; margin-top: 14px; border: 2px solid var(--ink); background: #fff8dc; padding: 12px 16px; display: flex; flex-direction: column; }
+.gt-node::before { content: ""; position: absolute; left: -18px; top: 26px; width: 16px; height: 4px; background: var(--red); }
+.gt-node b { font-size: 19px; }
+.gt-hotel { border-width: 3px; }
+.gt-hotel.is-split { background: transparent; }
+.gt-kids { padding-left: 22px; margin-top: 4px; }
+.gt-kids::before { left: 4px; }
+.gt-new { background: #fff; border-color: var(--red); }
+.gt-new::before { left: -18px; }
+
+/* stage */
+.g-stage { max-width: 760px; }
+.g-eyebrow { font-size: 16px; text-transform: uppercase; letter-spacing: .08em; margin: 0 0 8px; }
+.g-h { font-size: 52px; line-height: 1.05; margin: 0 0 22px; font-weight: 800; letter-spacing: -.02em; }
+.g-why { font-size: 22px; max-width: 680px; margin: 0 0 28px; }
+.g-note { font-size: 18px; margin: 22px 0 0; }
+
+.go-card { background: #fff8dc; border: 3px solid var(--ink); padding: 26px 28px; box-shadow: 8px 8px 0 var(--ink); }
+.go-from { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 4px; font-weight: 700; }
+.go-where { font-size: 16px; margin: 0 0 16px; opacity: .85; }
+.go-ask, .go-ours { font-size: 28px; margin: 0; line-height: 1.25; }
+.go-ours b { color: var(--red); }
+.go-pct { font-size: 18px; margin: 8px 0 0; opacity: .8; }
+.go-act { display: flex; gap: 16px; margin-top: 24px; flex-wrap: wrap; }
+.go-act button { font: inherit; font-weight: 800; cursor: pointer; }
+.g-rej { background: transparent; border: 3px solid var(--ink); color: var(--ink); font-size: 24px; padding: 20px 34px; }
+.go-res { margin: 16px 0 0; font-size: 18px; font-weight: 700; }
+.go-res.rej { color: var(--red); }
+.g-ba { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.g-ba .go-ask, .g-ba .go-ours { font-size: 22px; }
+
+.gc { margin-top: 36px; }
+.gc-dots { display: flex; gap: 10px; }
+.gc-dots i { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--ink); }
+.gc-dots i.on { background: var(--ink); }
+.gc-dots i.on.yours { background: var(--red); border-color: var(--red); }
+.gc-line { font-size: 24px; margin: 14px 0 4px; }
+.gc-sub { font-size: 17px; margin: 0; max-width: 620px; }
+
+.g-end { display: flex; align-items: center; gap: 18px; margin-top: 36px; flex-wrap: wrap; }
+.g-endbtn { font: inherit; font-weight: 800; font-size: 22px; background: var(--red); color: #fff; border: 0; padding: 18px 30px; cursor: pointer; }
+.g-end span { font-size: 17px; }
+.grow button:focus-visible, .grow summary:focus-visible, .grow a:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+
+.gd { margin-top: 44px; border-top: 2px solid var(--ink); padding-top: 14px; font-size: 16px; }
+.gd summary { cursor: pointer; font-weight: 800; font-size: 18px; }
+.gd table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+.gd td { border-bottom: 1px solid rgba(42,10,31,.25); padding: 6px 8px 6px 0; vertical-align: top; }
+.gd td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gd-mono { font-family: ui-monospace, monospace; font-size: 14px; overflow-wrap: anywhere; }
+
+@media (max-width: 900px) {
+  .g-main { grid-template-columns: 1fr; gap: 28px; padding-top: 8px; }
+  .gt { position: static; }
+  .g-h { font-size: 36px; }
+  .g-why { font-size: 19px; }
+  .go-card { padding: 20px; box-shadow: 5px 5px 0 var(--ink); }
+  .go-ask, .go-ours { font-size: 22px; }
+  .g-ba { grid-template-columns: 1fr; }
+  .grow .w { padding: 0 20px; }
+  .grow nav { flex-wrap: wrap; gap: 14px; padding: 20px 0; }
+  .gc-dots i { width: 26px; height: 26px; }
+}
+@media (prefers-reduced-motion: reduce) { .grow * { transition: none !important; animation: none !important; } }

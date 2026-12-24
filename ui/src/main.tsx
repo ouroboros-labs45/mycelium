@@ -7,7 +7,9 @@ const q = new URLSearchParams(location.search);
 const wantsApp = ["details", "hood", "story"].includes(q.get("view") ?? "") ||
   ["tab", "mock", "replay"].some((k) => q.has(k));
 
-const Root = wantsApp
+const Root = q.get("view") === "grow"
+  ? lazy(() => import("./grow/Grow").then((m) => ({ default: m.Grow })))
+  : wantsApp
   ? lazy(async () => {
       await Promise.all([import("./tokens.css"), import("./styles.css"), import("./story/story.css")]);
       return import("./App");
