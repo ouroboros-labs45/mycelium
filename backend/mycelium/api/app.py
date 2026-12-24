@@ -64,7 +64,11 @@ class SeedIn(BaseModel):
     week_start: date = date(2026, 12, 14)
 
 
-def create_app(db_path: str | Path | None = None, *, organism: Organism | None = None) -> FastAPI:
+def create_app(db_path: str | Path | None = None, *, organism: Organism | None = None,
+               seed: str | None = None, limiter: "public.RateLimiter | None" = None) -> FastAPI:
+    """``seed`` picks the business (default: MYCELIUM_SEED, else biryani). One app = one business = one database;
+    api/multi.py runs several of these side by side in one process, so nothing is shared by accident.
+    ``limiter`` lets those apps share one public-mode rate limiter (one visitor budget, one heavy-action cooldown)."""
     from . import public
     state: dict = {}
     story_lock = asyncio.Lock()
@@ -104,7 +108,7 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         started = mutation_generation
 
         def build(path: Path) -> list:
-            o = bootstrap(load_company(), path)
+            o = bootstrap(load_company(seed), path)
             try:
                 steps = asyncio.run(run_story(o))
                 if not all(step["ok"] for step in steps):
@@ -114,7 +118,7 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
                 o.close()
 
         def open_candidate(path: Path) -> Organism:
-            o = bootstrap(load_company(), path)
+            o = bootstrap(load_company(seed), path)
             try:
                 restore(o)
             except BaseException:
@@ -159,9 +163,9 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
             path = db_file()
             path.parent.mkdir(parents=True, exist_ok=True)
             if databases:
-                databases.start(lambda selected: bootstrap(load_company(), selected))
+                databases.start(lambda selected: bootstrap(load_company(seed), selected))
             else:
-                state["org"] = bootstrap(load_company(), path)
+                state["org"] = bootstrap(load_company(seed), path)
         if (old := public.guard_llm_mode()) is not None:
             log.warning("MYCELIUM_PUBLIC: LLM mode %r downgraded to 'cached' (no live model spend)", old)
         if public.seed_llm_cache():
@@ -192,7 +196,7 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
     docs_kw = dict(docs_url=None, redoc_url=None, openapi_url=None) if public.public_mode() else {}
     app = FastAPI(title="Mycelium glass box", version="0.1", lifespan=lifespan, **docs_kw)
     if public.public_mode():
-        app.add_middleware(public.PublicRateLimits, limiter=public.RateLimiter(), request_scope=request_scope)
+        app.add_middleware(public.PublicRateLimits, limiter=limiter or public.RateLimiter(), request_scope=request_scope)
 
     # Hardening: every error leaves as JSON {error, detail, path}; nothing leaks a stack trace to the UI.
     def _err(status: int, kind: str, detail: str, request: Request) -> JSONResponse:
@@ -420,6 +424,10 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
                  memory_reads_router, fission_router):
         app.include_router(make(org))
 
+    # for api/multi.py: read this business's current organism (pinned to a database generation in public mode)
+    app.state.org = org
+    app.state.scope = lambda: request_scope(False)
+    app.state.story_lock = story_lock
     if UI_DIST.is_dir():
         app.mount("/", StaticFiles(directory=UI_DIST, html=True), name="ui")
     return app
