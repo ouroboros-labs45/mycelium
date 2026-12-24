@@ -149,8 +149,8 @@ export function FissionGate() {
   }, []);
   if (!on) return null;
   return (
-    <Card title="Memory fission" sub="dry run · read only" flush right={<Tag>V0.2 · FLAG ON</Tag>}>
-      {rep ? <FissionReport rep={rep} /> : <Empty>No fission plan available for this org.</Empty>}
+    <Card title={<span title="memory fission">Split into two helpers</span>} sub="preview only, nothing changes" flush right={<Tag>Preview</Tag>}>
+      {rep ? <FissionReport rep={rep} /> : <Empty>No split plan available for this team.</Empty>}
     </Card>
   );
 }

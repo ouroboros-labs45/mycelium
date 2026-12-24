@@ -221,7 +221,7 @@ export function OrgGraph({
   return (
     <Card
       title="Org"
-      sub={org ? `${org.cells.length} cells · ${partitionCount} partitions` : undefined}
+      sub={org ? `${org.cells.length} helpers · ${partitionCount} partitions` : undefined}
       flush
       right={
         <div className="legend">
@@ -237,7 +237,7 @@ export function OrgGraph({
           <>
             {activeEvo.metrics_before?.active_cells != null && activeEvo.metrics_after?.active_cells != null && (
               <span>
-                Active cells{" "}
+                Active helpers{" "}
                 <span className="mono-sm t-accent">
                   {activeEvo.metrics_before.active_cells} → {activeEvo.metrics_after.active_cells}
                 </span>
@@ -257,14 +257,14 @@ export function OrgGraph({
             <span style={{ marginLeft: "auto" }} className="mono-sm">{activeEvo.id}</span>
           </>
         ) : (
-          <span>Dials set how much a cell may do alone. Policy lines can still cap them.</span>
+          <span>The dial sets how much a helper may do alone. Your rules can still cap it.</span>
         )
       }
     >
       {!org ? (
         error ? <Empty>Can't reach the API: {error}</Empty> : <Skeleton lines={4} />
       ) : roots.length === 0 ? (
-        <Empty>No cells yet.</Empty>
+        <Empty>No helpers yet.</Empty>
       ) : (
         <>
           <div className="org-canvas-wrap">

@@ -51,7 +51,7 @@ export function KpiStrip({
     const shareDigits = t.cross_cell_share > 0 && t.cross_cell_share < 0.1 ? 1 : 0;
     tiles.push({
       key: "memory",
-      title: "Memory reads across cells",
+      title: "Notes read between helpers",
       eyebrow: "Notes read by other helpers",
       value: (
         <>
@@ -85,7 +85,7 @@ export function KpiStrip({
     const promoted = route ? route.acted_by === "world" : winRate >= bar;
     tiles.push({
       key: "world",
-      title: "World Engine: win rate vs the bar it needs to be trusted",
+      title: "Forecast check: win rate vs the bar it needs to earn trust",
       eyebrow: "Forecast check",
       value: (
         <>

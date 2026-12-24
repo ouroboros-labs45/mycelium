@@ -73,7 +73,7 @@ function PositionRow({
           ))}
         </div>
       )}
-      {p.world_sim_id && <div className="sub mono-sm" style={{ paddingLeft: 14 }}>World Engine run {p.world_sim_id}</div>}
+      {p.world_sim_id && <div className="sub mono-sm" style={{ paddingLeft: 14 }}>Forecast check run {p.world_sim_id}</div>}
     </li>
   );
 }
@@ -134,7 +134,7 @@ function Session({
         <div className="session-dec">
           {s.decision_status && <StatusChip status={s.decision_status} />}
           <button type="button" className="link" onClick={() => onOpenDecision(s.decision_id!)}>
-            Open in ledger <span className="mono-sm dim">{s.decision_id.slice(0, 14)}…</span>
+            Open in decisions <span className="mono-sm dim">{s.decision_id.slice(0, 14)}…</span>
           </button>
           {s.decision_status === "pending" && <span className="sub">waiting for a human: pricing is human-only</span>}
         </div>
@@ -173,19 +173,19 @@ export function CouncilCard({
     <div className="grid">
       <div className="col-main">
         <Card
-          title="Council"
+          title={<span title="council">Team review</span>}
           sub="evidence-backed debate with dissent preserved"
           className="council"
           right={
-            <Chip tone="amber" title="Convening creates a real PENDING decision in the ledger. It never executes without a human.">
+            <Chip tone="amber" title="Starting a team review creates a real decision that waits for your yes. Nothing happens without you.">
               {openCount > 0 ? `${openCount} open` : "Writes a pending decision"}
             </Chip>
           }
         >
           {!sessions ? (
-            error ? <Empty>Can't load council sessions: {error}</Empty> : <Skeleton lines={4} />
+            error ? <Empty>Can't load team reviews: {error}</Empty> : <Skeleton lines={4} />
           ) : !latest ? (
-            <Empty>No council sessions yet. Convene one on the right.</Empty>
+            <Empty>No team reviews yet. Start one on the right.</Empty>
           ) : (
             <>
               <Session s={latest} cells={cells} onOpenDecision={onOpenDecision} onEvidence={openEv} />
@@ -205,7 +205,7 @@ export function CouncilCard({
       </div>
 
       <div className="col-side">
-        <Card title="Convene council" sub="propose a price change">
+        <Card title="Start a team review" sub="propose a price change">
           <p className="sub" style={{ marginBottom: 12 }}>
             Finance, kitchen and procurement argue a price change from evidence, the chair scores the options, and dissent is kept.
           </p>
@@ -235,7 +235,7 @@ export function CouncilCard({
               disabled={busy || !used}
               onClick={() => onConvene(used, item, pct)}
             >
-              {busy ? "Working…" : "Convene"}
+              {busy ? "Working…" : "Start team review"}
             </button>
           </div>
         </Card>

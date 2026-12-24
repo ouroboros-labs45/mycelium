@@ -150,7 +150,7 @@ function BipartiteGraph({ edges }: { edges: MemoryReadEdge[] }) {
   return (
     <div className="mt-graph">
       <div className="mt-legend">
-        <span className="legend-item"><Dot tone="memory" />cross-cell</span>
+        <span className="legend-item"><Dot tone="memory" />between helpers</span>
         <span className="legend-item"><Dot tone="idle" />ingest</span>
       </div>
       <svg className="mt-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Memory reads bipartite graph from authors to readers">
@@ -219,7 +219,7 @@ function BipartiteGraph({ edges }: { edges: MemoryReadEdge[] }) {
               <span className="dim">→</span>
               <span className="cell-name">{activeEdge.reader}</span>
               <Chip tone={activeEdge.cross_cell ? "violet" : "neutral"}>
-                {activeEdge.cross_cell ? "cross-cell" : activeEdge.isIngest ? "ingest" : "self"}
+                {activeEdge.cross_cell ? "between helpers" : activeEdge.isIngest ? "ingest" : "self"}
               </Chip>
             </div>
             <div>
@@ -289,7 +289,7 @@ export function MemoryTraces({
           right={
             totals &&
             (totals.cross_cell_reads > 0 ? (
-              <Chip tone="violet">{fmtPct(totals.cross_cell_share, shareDigits)} cross-cell</Chip>
+              <Chip tone="violet">{fmtPct(totals.cross_cell_share, shareDigits)} between helpers</Chip>
             ) : (
               <Chip tone="neutral">Ingest only</Chip>
             ))
@@ -306,7 +306,7 @@ export function MemoryTraces({
       </div>
 
       <div className="col-side">
-        <Card title="Memory activity" sub="cross-cell reuse" flush>
+        <Card title="Memory activity" sub="notes reused between helpers" flush>
           {!data ? (
             error ? <Empty>{error}</Empty> : <Skeleton lines={4} />
           ) : (
@@ -318,7 +318,7 @@ export function MemoryTraces({
                   <span className="sub">{fmtNum(data.totals.ingest_reads)} ingest</span>
                 </div>
                 <div className="mt-stat">
-                  <dt>Cross-cell</dt>
+                  <dt>Between helpers</dt>
                   <dd>
                     {data.totals.cross_cell_reads > 0 && <Dot tone="accent" />}
                     {fmtNum(data.totals.cross_cell_reads)}
@@ -335,7 +335,7 @@ export function MemoryTraces({
               {learned.size > 0 && (
                 <p className="mt-learned">
                   <span className="cell-name">{fmtInr(learnedInr)}</span> in {learned.size} claim{learned.size === 1 ? "" : "s"} found
-                  only because one cell read what another wrote.{" "}
+                  only because one helper read what another wrote.{" "}
                   <button type="button" className="link" onClick={() => onOpenDecision([...learned.values()][0].decision)}>
                     Show one
                   </button>
@@ -343,7 +343,7 @@ export function MemoryTraces({
               )}
 
               {data.totals.cross_cell_reads === 0 && (
-                <p className="mt-empty">No cell has reused another cell's memory yet. Cells only read raw ingest.</p>
+                <p className="mt-empty">No helper has reused another helper's notes yet. They only read the raw orders so far.</p>
               )}
 
               {recent.length > 0 && (

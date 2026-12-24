@@ -6,10 +6,10 @@ import { Card, Chip, Dot, Empty, Skeleton } from "./ui";
 
 const MODE: Record<string, { label: string; tone: string }> = {
   llm_only: { label: "Baseline only", tone: "neutral" },
-  shadow: { label: "Shadow: World watches", tone: "amber" },
+  shadow: { label: "Practice mode (not acting yet)", tone: "amber" },
   world_primary: { label: "World primary", tone: "green" },
 };
-const SRC: Record<string, string> = { llm: "Baseline (stub)", world: "World Engine" };
+const SRC: Record<string, string> = { llm: "Simple rule", world: "Forecast check" };
 
 function Side({ title, p, picked }: { title: string; p: RouterPrediction; picked: boolean }) {
   const o = p.outcomes;
@@ -128,7 +128,7 @@ export function RouterCard({ org }: { org?: OrgData }) {
           {res.scoreboard_row ? (
             <WinBar row={res.scoreboard_row} params={res.params} />
           ) : (
-            <p className="sub" style={{ marginTop: 12 }}>No scoreboard yet for this decision type: run a backtest first.</p>
+            <p className="sub" style={{ marginTop: 12 }}>No scoreboard yet for this decision type: run a forecast check first.</p>
           )}
         </div>
       )}

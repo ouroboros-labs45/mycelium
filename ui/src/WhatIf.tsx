@@ -183,11 +183,11 @@ export function WhatIfCard({ org }: { org?: OrgData }) {
   return (
     <Card
       title="What-if"
-      sub={`World Engine simulation for ${WHATIF_DAY}`}
+      sub={`Forecast check for ${WHATIF_DAY}`}
       className="whatif"
-      right={<Tag title="POST /api/whatif runs the World Engine only. No ledger row, memory, event or cost is written.">SIMULATION · WRITES NOTHING</Tag>}
+      right={<Tag title="POST /api/whatif runs the World Engine (forecast check) only. No ledger row, memory, event or cost is written.">Try-out only: saves nothing</Tag>}
     >
-      <p className="sub whatif-lead">Try a change on the World Engine and see the modelled result. Nothing is saved, proposed or sent.</p>
+      <p className="sub whatif-lead">Try a change on the forecast check and see the modelled result. Nothing is saved, proposed or sent.</p>
 
       <div className="form">
         <label className="field">

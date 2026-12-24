@@ -47,7 +47,7 @@ export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; m
       title="Prediction"
       sub={!mock ? `${String(params.outlet_id ?? "")} · ${String(params.day ?? "")}` : undefined}
       right={mock ? <Tag>MOCK DATA</Tag> : undefined}
-      foot={<span>{fmtTime(d.created_at)} · prep sits at suggest: a human does the prep.</span>}
+      foot={<span>{fmtTime(d.created_at)} · prep only suggests: a person does the prep.</span>}
     >
       <div className="prep-head">
         <div>
@@ -62,12 +62,12 @@ export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; m
       {route && (
         <div className="chips" title={d.route_rationale}>
           <Chip tone={shadow ? "amber" : "green"}>
-            {shadow ? "Baseline" : "World Engine"} {d.approval_status === "denied" ? "picked, then blocked" : "acted"}
-            {shadow && " (stub)"}
+            {shadow ? "Simple rule" : "Forecast check"} {d.approval_status === "denied" ? "picked, then blocked" : "acted"}
+            {shadow && ""}
           </Chip>
           {shadow && (
             <span className="sub">
-              World hasn't earned it yet: {earned(route)}. In shadow it would prep {fmtNum(route.world_portions)}.
+              The forecast check has not earned your trust yet: {earned(route)}. In practice mode it would prep {fmtNum(route.world_portions)}.
             </span>
           )}
         </div>
@@ -97,7 +97,7 @@ export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; m
 
       <div className="conf" aria-label={`confidence ${pct}%`}>
         <div className="conf-l">
-          <span>{shadow ? "World Engine confidence (shadow)" : "Confidence"}</span>
+          <span>{shadow ? "Forecast check confidence (practice mode)" : "Confidence"}</span>
           <b>{pct}%</b>
         </div>
         <div className="bar"><div className="bar-f" style={{ width: `${pct}%` }} /></div>

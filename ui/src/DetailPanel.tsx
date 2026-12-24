@@ -79,7 +79,7 @@ export function Evidence({ m, asPartition }: { m: MemoryCard; asPartition: strin
       <div className="ev-top">
         <Dot tone="memory" />
         <span className="ev-title">{sentenceCase(card.kind)}</span>
-        {card.synthetic && <Tag>SYNTHETIC</Tag>}
+        {card.synthetic && <Tag title="synthetic">Made-up data</Tag>}
       </div>
       <div className="ev-src">
         {card.partition_id} · <ResidencyChip r={card.residency} />
@@ -213,11 +213,11 @@ export function DetailPanel({
 
               <dl className="kv">
                 <div>
-                  <dt>Cell</dt>
+                  <dt title="cell">Helper</dt>
                   <dd>{nameOf(d.cell_id)} <span className="mono-sm dim">· {d.partition_id}</span></dd>
                 </div>
                 <div>
-                  <dt>Dial</dt>
+                  <dt title="dial">How much it may do alone</dt>
                   <dd>
                     {hasDial ? (
                       <Dial
@@ -331,7 +331,7 @@ export function DetailPanel({
                     <li className="ev">
                       <div className="ev-top">
                         <Dot tone="memory" />
-                        <span className="ev-title">Learned from another cell</span>
+                        <span className="ev-title">Learned from another helper</span>
                         <span className="mono-sm dim">{fmtInr(shared.reduce((a, s) => a + Number(s.claim_inr), 0))}</span>
                       </div>
                       <div className="ev-src">

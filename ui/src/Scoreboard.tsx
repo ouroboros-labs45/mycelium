@@ -66,7 +66,7 @@ function CalibrationStrip({ c }: { c: Calibration }) {
   return (
     <div className="calib" title="A calibrated forecaster lands on the tick. Small samples: ±10 pts is noise.">
       <div className="calib-h">
-        Calibration <span className="sub">· World Engine quantiles vs actuals · n={c.n}</span>
+        Calibration <span className="sub">· forecast range vs what happened · n={c.n}</span>
       </div>
       {rows.map((r) => (
         <div key={r.label} className="calib-row" title={r.hint}>
@@ -97,7 +97,7 @@ export function ScoreboardCard({
   return (
     <Card
       title="Referee scoreboard"
-      sub="World Engine vs baseline stub"
+      sub="Forecast check vs a simple rule"
       className="referee"
       flush
       right={
@@ -106,9 +106,9 @@ export function ScoreboardCard({
           className="btn btn-sm"
           disabled={running}
           onClick={onRun}
-          title="Replays the last 14 days: each day, what the World Engine and the baseline (stub) would have predicted vs what happened"
+          title="Replays the last 14 days: each day, what the forecast check and the simple rule would have predicted vs what happened"
         >
-          {running ? "Working…" : "Backtest"}
+          {running ? "Working…" : "Run forecast check"}
         </button>
       }
       foot={
@@ -122,7 +122,7 @@ export function ScoreboardCard({
       {!data ? (
         error ? <Empty>Can't load the scoreboard: {error}</Empty> : <Skeleton lines={3} />
       ) : rows.length === 0 ? (
-        <Empty>Nothing scored yet. Hit <b>Backtest</b>.</Empty>
+        <Empty>Nothing scored yet. Press <b>Run forecast check</b>.</Empty>
       ) : (
         <div className="table-wrap">
           <table className="tbl tbl-sm tbl-score">
@@ -134,7 +134,7 @@ export function ScoreboardCard({
                   Baseline (stub) MAE
                 </th>
                 <th className="num">World MAE</th>
-                <th className="num" title="Share of samples where the World Engine was closer to the truth than the baseline">
+                <th className="num" title="Share of samples where the forecast check was closer to the truth than the simple rule">
                   World win rate
                 </th>
                 <th className="num">{data.include_shocked ? "Shocked incl." : "Shocked excl."}</th>

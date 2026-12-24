@@ -11,7 +11,7 @@ export const EVO_LABEL: Record<string, string> = {
   "cell.woken": "Wake",
   "control.federated": "Federate",
   "control.reclaimed": "Reclaim",
-  "org.fission": "Fission",
+  "org.fission": "Split into two helpers",
 };
 export const evoLabel = (kind: string) => {
   if (EVO_LABEL[kind]) return EVO_LABEL[kind];
@@ -29,7 +29,7 @@ function MetricsTable({ rec, cellName }: { rec: EvolutionRecord; cellName: (id: 
   const ids = [...new Set([...rec.subject_cell_ids, ...rec.result_cell_ids, ...Object.keys(before), ...Object.keys(after)])]
     .filter((id) => (before[id]?.tasks ?? 0) > 0 || (after[id]?.tasks ?? 0) > 0);
   if (!rec.metrics_before && !rec.metrics_after) return <p className="sub" style={{ padding: "8px 16px" }}>No before/after metrics recorded.</p>;
-  if (ids.length === 0) return <p className="sub" style={{ padding: "8px 16px" }}>No cell handled tasks in either window.</p>;
+  if (ids.length === 0) return <p className="sub" style={{ padding: "8px 16px" }}>No helper handled tasks in either window.</p>;
   const val = (m: CellMetrics | undefined, f: (m: CellMetrics) => string) => (m && m.tasks > 0 ? f(m) : "—");
   const tone = (b?: CellMetrics, a?: CellMetrics) =>
     b?.override_rate != null && a?.override_rate != null
@@ -40,7 +40,7 @@ function MetricsTable({ rec, cellName }: { rec: EvolutionRecord; cellName: (id: 
       <table className="tbl tbl-sm tbl-evo">
         <thead>
           <tr>
-            <th>Cell</th>
+            <th title="cell">Helper</th>
             <th className="num">Tasks</th>
             <th className="num">Override</th>
             <th className="num">Cost/day</th>
@@ -111,7 +111,7 @@ export function EvolutionBody({
           </p>
         )}
         <div className="evo-flow">
-          <span className="sub">Cells:</span>
+          <span className="sub" title="cells">Helpers:</span>
           {rec.subject_cell_ids.map((id) => <span key={id} className="cell-name">{cellName(id)}</span>)}
           <span className="arrow">→</span>
           {rec.result_cell_ids.length === 0
@@ -253,11 +253,11 @@ export function EvolutionPanel({
   return (
     <>
       <div className="scrim" onClick={onClose} />
-      <aside className="panel panel-evo" aria-label="Org evolution detail">
+      <aside className="panel panel-evo" aria-label="Team change detail">
         <header className="panel-h">
           <div className="panel-h-title">
             <Dot tone="memory" />
-            <h2>{rec ? evoLabel(rec.kind) : "Evolution"}</h2>
+            <h2>{rec ? evoLabel(rec.kind) : "Team change"}</h2>
             {rec && <span className="mono-sm dim">{rec.rule_id}</span>}
           </div>
           <div className="kv-inline">
