@@ -11,6 +11,9 @@ Open-source libraries and data sources we use are listed here.
 | [FastAPI](https://github.com/fastapi/fastapi) | MIT | glass-box HTTP API |
 | [Uvicorn](https://github.com/encode/uvicorn) | BSD-3 | ASGI server |
 | [HTTPX](https://github.com/encode/httpx) | BSD-3 | API tests |
+| [React and React DOM](https://github.com/facebook/react) | MIT | glass-box UI |
+| [Vite](https://github.com/vitejs/vite) and [its React plugin](https://github.com/vitejs/vite-plugin-react) | MIT | UI build |
+| [TypeScript](https://github.com/microsoft/TypeScript) and the React type definitions | Apache-2.0 / MIT | UI type checking |
 | [Meko](https://github.com/yugabyte/meko) | Apache-2.0 | context/memory engine behind the hivemind (ContextCon); used as a service over REST, no code copied |
 
 ## Data sources
