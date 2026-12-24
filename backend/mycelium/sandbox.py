@@ -78,6 +78,11 @@ class Session:
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     split: bool = False
     week_cursor: int = 2
+    mode: str = "split"  # "split" (the Umrah judge game) or "grow" (a business that starts from one cell)
+    business: str = BUSINESS
+    steps: list = field(default_factory=list)  # grow mode: the business's story steps (id, title)
+    run_step: object = None
+    told: set = field(default_factory=set)  # grow mode: growth events already shown to the visitor
 
 
 class SandboxManager:
@@ -162,11 +167,12 @@ class SandboxManager:
             s.touched = self.clock()
         return s
 
-    def fallback(self) -> dict:
-        return {"recorded_story": f"/api/businesses/{BUSINESS}/shape-story", "front_page": f"/api/businesses/{BUSINESS}/front",
+    def fallback(self, business: str = BUSINESS) -> dict:
+        return {"recorded_story": f"/api/businesses/{business}/shape-story", "front_page": f"/api/businesses/{business}/front",
                 "note": "Showing the recorded story instead: the same events, as they happened in the main demo."}
 
-    async def start(self, client: str) -> dict:
+    def _admit(self, client: str) -> dict | None:
+        """None if a place is free for this visitor, else the 'unavailable' / 'busy' answer (never an error)."""
         self.sweep()
         if not llm_is_safe():
             return {"status": "unavailable", "detail": "The sandbox runs only from cached text; set MYCELIUM_LLM=cached or stub.",
@@ -180,6 +186,11 @@ class SandboxManager:
             return {"status": "busy", "detail": why + " Places free up within about "
                     f"{int(self.ttl_s // 60)} minutes of inactivity.", "retry_after_s": 30,
                     "places": {"in_use": len(self.sessions), "total": self.max_sessions}, "fallback": self.fallback()}
+        return None
+
+    async def start(self, client: str) -> dict:
+        if (refusal := self._admit(client)) is not None:
+            return refusal
         t0 = time.perf_counter()
         await self.ensure_template()
         sid = secrets.token_urlsafe(12)
@@ -447,7 +458,70 @@ class SandboxManager:
             out["sales"] = self._sales(s)
             return out
 
+    async def start_grow(self, client: str, business: str) -> dict:
+        """A private copy of one business that begins with only its coordinator. Work from the seeded story arrives step
+        by step; each kind of helper is started by the engine's grow rule when its first piece of work shows up."""
+        from .demo.story import story_for
+        if business not in GROW_BUSINESSES:
+            return {"status": "not_found", "detail": f"Growing from one cell is built for: {', '.join(GROW_BUSINESSES)}."}
+        if (refusal := self._admit(client)) is not None:
+            refusal["fallback"] = self.fallback(business)
+            return refusal
+        t0 = time.perf_counter()
+        sid = secrets.token_urlsafe(12)
+        path = self.dir / f"g-{sid}.db"
+        org = bootstrap(load_company(business), path, grow=True)
+        steps, run_step = story_for(org)
+        now = self.clock()
+        s = Session(id=sid, client=client, path=path, org=org, profile=load_profile(business, org.config), created=now, touched=now,
+                    queue=[], by_booking={}, mode="grow", business=business, steps=list(steps), run_step=run_step)
+        self.sessions[sid] = s
+        out = self.grow_view(s)
+        out.update(status="ok", started_in_ms=round((time.perf_counter() - t0) * 1000),
+                   places={"in_use": len(self.sessions), "total": self.max_sessions},
+                   how_it_works=["Only the coordinator is working. The other helper types are written down but not started.",
+                                 "Press 'Next day of work' and the business's own synthetic work arrives in order.",
+                                 "When a kind of work arrives that nobody does, the engine starts the helper for it and writes down why."])
+        return out
+
+
+    def grow_view(self, s: Session) -> dict:
+        from .demo.story import KV_DONE
+        from .shape import growth_story
+        done = s.org.kv.get(s.org.config.id, KV_DONE, {}) or {}
+        pending = [t for sid_, t in s.steps if sid_ not in done]
+        return {"session": {"id": s.id, "mode": "start_from_one", "business": s.business, "simulated": True, "note": SIM_NOTE,
+                            "expires_in_s": max(0, int(self.ttl_s - (self.clock() - s.touched)))},
+                "team": self.team(s), "steps_done": len(done), "steps_total": len(s.steps), "next_step": pending[0] if pending else None,
+                "growth": growth_story(s.org, s.profile)}
+
+
+    async def grow_step(self, s: Session) -> dict:
+        """Run the next day of the business's seeded story (the same steps as the main demo). Nothing here names a helper."""
+        from .demo.story import KV_DONE
+        async with s.lock:
+            org = s.org
+            done = dict(org.kv.get(org.config.id, KV_DONE, {}) or {})
+            step = next(((sid_, t) for sid_, t in s.steps if sid_ not in done), None)
+            if step is None:
+                return {"finished": True, "detail": "That is all the work in this business's story.", **self.grow_view(s)}
+            t0 = time.perf_counter()
+            try:
+                detail = await s.run_step(org, step[0])
+            except Exception as e:  # later steps depend on earlier ones, as in the main demo
+                return {"error": "step_failed", "step": step[0], "detail": f"{type(e).__name__}: {e}"}
+            done[step[0]] = detail
+            org.kv.set(org.config.id, KV_DONE, done)
+            view = self.grow_view(s)
+            new = [e for e in view["growth"]["events"] if e["id"] not in s.told]
+            s.told.update(e["id"] for e in view["growth"]["events"])
+            return {"step": step[0], "title": step[1], "what_happened": detail, "new_in_growth_story": new,
+                    "elapsed_ms": round((time.perf_counter() - t0) * 1000), **view}
+
 
 def _rejections(org) -> list[dict]:
     from .shape import build
     return build._owner_rejections(org)
+
+
+GROW_BUSINESSES = ("biryani", "umrah")

@@ -22,7 +22,16 @@
       "region": "the UAE"
     }
   },
-  "task_names": {},
+  "task_names": {
+    "payout.reconcile_week": "payout sheet",
+    "ratings.triage_refunds": "refund complaint",
+    "procurement.quote": "supplier quote",
+    "prep.forecast": "request for a cooking plan",
+    "udhaar.review": "credit entry",
+    "ratings.investigate": "review that needs a closer look",
+    "council.convene": "menu and price review",
+    "compliance.vat_return": "Dubai tax return"
+  },
   "work_noun": "buying jobs",
   "case": {
     "decision_type": "procurement.counter_offer",

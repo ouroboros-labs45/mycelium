@@ -7,6 +7,9 @@
   POST /api/sandbox/{id}/end-week      the engine's real weekly check; splits only if the real rule says so
   POST /api/sandbox/{id}/advance       {"weeks": 1..7} simulated weeks, after the split (Sales goes quiet, then sleeps)
   POST /api/sandbox/{id}/enquiry       the first booking of the next season: Sales wakes
+  POST /api/sandbox/{business}/grow    a business that starts from ONE cell (biryani or umrah); other helpers are only in its profile
+  POST /api/sandbox/{id}/grow-step     the next day of that business's seeded work; the engine starts a helper when its work first arrives
+  GET  /api/sandbox/{id}/growth-story  the ordered growth story so far (helper, what arrived, day, team size; and the times nothing grew)
   DELETE /api/sandbox/{id}             give the place back
 
 Public mode puts the same per-visitor rate limits in front as the rest of the API.
@@ -47,6 +50,11 @@ def create_sandbox_app(manager: SandboxManager | None = None, *, limiter: public
         return JSONResponse({"error": "expired_or_unknown", "detail": "This sandbox has expired or never existed. Start a new one.",
                              "fallback": mgr.fallback()}, status_code=410)
 
+    @app.post("/api/sandbox/{business}/grow")
+    async def grow(business: str, request: Request):
+        out = await mgr.start_grow(public.client_ip(request), business)
+        return JSONResponse(out, status_code=404) if out.get("status") == "not_found" else out
+
     @app.post("/api/sandbox/{business}/start")
     async def start(business: str, request: Request):
         if business != BUSINESS:
@@ -56,34 +64,69 @@ def create_sandbox_app(manager: SandboxManager | None = None, *, limiter: public
     def session(sid: str):
         return mgr.get(sid)
 
+    def wrong_kind(s, want: str):
+        """The split game and the grow-from-one sandbox share places but not endpoints."""
+        if s is not None and s.mode != want:
+            return JSONResponse({"error": "wrong_sandbox", "detail": f"This sandbox is a '{s.mode}' sandbox; that call is for '{want}'."}, status_code=409)
+        return None
+
+    @app.post("/api/sandbox/{sid}/grow-step")
+    async def grow_step(sid: str):
+        s = session(sid)
+        if s is None:
+            return gone(sid)
+        if (bad := wrong_kind(s, "grow")) is not None:
+            return bad
+        out = await mgr.grow_step(s)
+        return JSONResponse(out, status_code=500) if "error" in out else out
+
+    @app.get("/api/sandbox/{sid}/growth-story")
+    async def growth(sid: str):
+        s = session(sid)
+        if s is None:
+            return gone(sid)
+        if (bad := wrong_kind(s, "grow")) is not None:
+            return bad
+        return mgr.grow_view(s)
+
     @app.get("/api/sandbox/{sid}/state")
     async def state(sid: str):
         s = session(sid)
-        return gone(sid) if s is None else mgr.view(s)
+        if s is None:
+            return gone(sid)
+        return wrong_kind(s, "split") or mgr.view(s)
 
     @app.get("/api/sandbox/{sid}/offer")
     async def offer(sid: str):
         s = session(sid)
-        return gone(sid) if s is None else await mgr.next_offer(s)
+        if s is None:
+            return gone(sid)
+        return wrong_kind(s, "split") or await mgr.next_offer(s)
 
     @app.post("/api/sandbox/{sid}/answer")
     async def answer(sid: str, body: AnswerIn):
         s = session(sid)
         if s is None:
             return gone(sid)
+        if (bad := wrong_kind(s, "split")) is not None:
+            return bad
         out = await mgr.answer(s, body.offer_id, body.decision, body.reason)
         return JSONResponse(out, status_code=409) if "error" in out else out
 
     @app.post("/api/sandbox/{sid}/end-week")
     async def end_week(sid: str):
         s = session(sid)
-        return gone(sid) if s is None else await mgr.end_week(s)
+        if s is None:
+            return gone(sid)
+        return wrong_kind(s, "split") or await mgr.end_week(s)
 
     @app.post("/api/sandbox/{sid}/advance")
     async def advance(sid: str, body: AdvanceIn | None = None):
         s = session(sid)
         if s is None:
             return gone(sid)
+        if (bad := wrong_kind(s, "split")) is not None:
+            return bad
         out = await mgr.advance(s, (body or AdvanceIn()).weeks)
         return JSONResponse(out, status_code=409) if "error" in out else out
 
@@ -92,6 +135,8 @@ def create_sandbox_app(manager: SandboxManager | None = None, *, limiter: public
         s = session(sid)
         if s is None:
             return gone(sid)
+        if (bad := wrong_kind(s, "split")) is not None:
+            return bad
         out = await mgr.enquiry(s)
         return JSONResponse(out, status_code=409) if "error" in out else out
 

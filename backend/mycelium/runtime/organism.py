@@ -140,6 +140,7 @@ class Organism:
         self.runtime_types = runtimes or RUNTIMES
         self.cells: dict[str, Cell] = {}
         self.runtimes: dict[str, object] = {}
+        self._grown: dict[str, str] = {}  # task id -> GROW record it caused (to link the decisions it produced)
         for raw in self.kv.get(config.id, "cells", []):
             self._attach(Cell.model_validate(raw["cell"]), raw["kind"])
 
@@ -246,6 +247,28 @@ class Organism:
                     return [self.cells[cid]]
         return []
 
+    def dormant_specs(self) -> list[dict]:
+        """Helper types that exist in the business profile but are not started yet (start-from-one mode only)."""
+        return self.kv.get(self.config.id, "dormant_specs", []) or []
+
+    def _grow_for(self, task: Task) -> list[Cell]:
+        """Nobody active or asleep does this job: if the profile has a helper type for it that is not started yet,
+        start it now (evolution GROW, stored with the task that caused it). Only data decides: no task, no helper."""
+        dormant = self.dormant_specs()
+        for spec in dormant:
+            if any(task.kind.startswith(p) for p in self.runtime_types[spec["kind"]].task_prefixes):
+                from ..evolution.engine import OrgEvolution  # lazy: evolution imports the runtime package
+                from .bootstrap import spawn_spec
+                rest = [d for d in dormant if d["id"] != spec["id"]]
+                orch = self.cell_by_kind("orchestrator")
+                before = sum(c.status == CellStatus.ACTIVE for c in self.cells.values())
+                cell = spawn_spec(self, orch, spec)
+                self.kv.set(self.config.id, "dormant_specs", rest)
+                rec = OrgEvolution(self).grow(cell.id, task, helpers_before=before, still_dormant=len(rest))
+                self._grown[task.id] = rec.id
+                return [cell]
+        return []
+
     def route(self, task: Task) -> Cell:
         """First active cell whose prefixes match and that accepts the task. If the task names a branch, a cell
         living in that branch's residency zone wins (FEDERATE moves control there)."""
@@ -257,6 +280,8 @@ class Organism:
                     matches.append(self.cells[cid])
         if not matches:
             matches = self._wake_for(task)
+        if not matches:
+            matches = self._grow_for(task)
         if not matches:
             raise UnknownTask(f"no active cell handles {task.kind!r}")
         want = self._task_residency(task)
@@ -283,6 +308,9 @@ class Organism:
                 self.hivemind.link(rec.id, rec.evidence_memory_ids)
             self.emit(EventType.DECISION_PROPOSED, rec.cell_id, _brief(rec), rec.partition_id)
             done.append(await ctx.execute(rec))
+        if task.id in self._grown:
+            from ..evolution.engine import OrgEvolution
+            OrgEvolution(self).link_decisions(self._grown.pop(task.id), [d.id for d in done])
         return done
 
     # ------------------------------------------------------------------ learning from the owner

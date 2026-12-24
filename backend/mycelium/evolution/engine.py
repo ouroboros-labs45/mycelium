@@ -214,6 +214,31 @@ class OrgEvolution:
                  {"kind": "wake", "evolution": rec.model_dump(mode="json")}, org.cells[cell_id].partition_id)
         return rec
 
+    def grow(self, cell_id: str, task, *, helpers_before: int, still_dormant: int) -> EvolutionRecord:
+        """grow.v1: the first task of a kind nobody handles starts the helper that does that job (it was only in the
+        profile). Applied by rule, stored with the task that caused it. The helper types are predefined; the engine
+        decides *when* one is needed, not what kinds exist."""
+        org, now = self.org, self.org.clock.now()
+        cell = org.cells[cell_id]
+        after = sum(c.status == CellStatus.ACTIVE for c in org.cells.values())
+        memories = [v for k, v in (task.payload or {}).items() if k.endswith("memory_id") and isinstance(v, str)]
+        memories += [m for k, v in (task.payload or {}).items() if k.endswith("memory_ids") and isinstance(v, list) for m in v]
+        rec = EvolutionRecord(
+            id=new_id("evo"), company_id=org.config.id, kind=EvolutionKind.GROW, axis=Axis.DIFFERENTIATION, rule_id="grow.v1",
+            status=EvolutionStatus.APPLIED, subject_cell_ids=[cell_id], result_cell_ids=[cell_id],
+            reason=(f"A '{task.kind}' task arrived and no helper on the team does that kind of work, so {cell.name} was started. "
+                    f"The team went from {helpers_before} to {after} active helper(s); {still_dormant} helper type(s) are still not needed."),
+            checks=[RuleCheck(name="active_helpers_for_this_task", value=0, threshold=1, passed=True)],
+            evidence_memory_ids=memories[:8], metrics_before=MetricSnapshot(window_start=now, window_end=now, cells={}, active_cells=helpers_before),
+            metrics_after=MetricSnapshot(window_start=now, window_end=now, cells={}, active_cells=after),
+            approved_by="rule", created_at=now, applied_at=now, trigger_task_id=task.id, trigger_task_kind=task.kind)
+        self._save(rec)
+        org.emit(EventType.CELL_GROWN, cell_id, {"kind": "grow", "evolution": rec.model_dump(mode="json")}, cell.partition_id)
+        return rec
+
+    def link_decisions(self, record_id: str, decision_ids: list[str]) -> None:
+        self._save(self.get(record_id).model_copy(update={"evidence_decision_ids": decision_ids[:20]}))
+
     def _apply_federate(self, rec: EvolutionRecord) -> EvolutionRecord:
         """Grow one local clone per subject cell inside the branch partition; control of the branch's
         capabilities moves to it (routing prefers a cell whose residency matches the task's branch)."""

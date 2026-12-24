@@ -1,0 +1,765 @@
+{
+ "business_id": "biryani",
+ "name": "Dum & Co. Biryani",
+ "synthetic": true,
+ "mode": "start_from_one",
+ "time_note": "Dates come from the demo company's simulated calendar, not the real one.",
+ "team_at_start": [
+  {
+   "id": "cell_orchestrator",
+   "name": "Coordinator",
+   "status": "active"
+  }
+ ],
+ "team_now": [
+  {
+   "id": "cell_orchestrator",
+   "name": "Coordinator (team lead)",
+   "status": "active"
+  },
+  {
+   "id": "cell_procurement_haggler",
+   "name": "Buying",
+   "status": "active"
+  },
+  {
+   "id": "cell_council",
+   "name": "Menu pricing",
+   "status": "active"
+  },
+  {
+   "id": "cell_udhaar",
+   "name": "Customer credit",
+   "status": "active"
+  },
+  {
+   "id": "cell_dubai_compliance",
+   "name": "Dubai tax and rules",
+   "status": "active"
+  },
+  {
+   "id": "cell_prep_forecaster",
+   "name": "Daily cooking plan",
+   "status": "active"
+  },
+  {
+   "id": "proposed:evo_91bdf67b97ea4da1914d",
+   "name": "Local daily cooking plan helper at the Dubai outlet",
+   "status": "proposed"
+  },
+  {
+   "id": "cell_payout_reconciler",
+   "name": "Delivery-app payouts",
+   "status": "active"
+  },
+  {
+   "id": "cell_ratings_sleuth",
+   "name": "Reviews and ratings",
+   "status": "active"
+  }
+ ],
+ "events": [
+  {
+   "id": "evo_d4ee543f109340559bc0",
+   "kind": "grew",
+   "when": "2026-11-30T10:18:00+05:30",
+   "when_label": "30 Nov 2026",
+   "day": 1,
+   "helper": "Buying",
+   "helper_id": "cell_procurement_haggler",
+   "trigger": {
+    "what_arrived": "a supplier quote",
+    "task_kind": "procurement.quote",
+    "task_id": "task_2debcd16d33e401fb928"
+   },
+   "team_size_before": 1,
+   "team_size": 2,
+   "explanation": "A supplier quote arrived and nobody on the team did that kind of work, so Buying was started.",
+   "changed": {
+    "joined": [
+     "Buying"
+    ],
+    "proposed": [],
+    "fell_asleep": [],
+    "woke_up": []
+   },
+   "before": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator",
+     "status": "active"
+    }
+   ],
+   "after": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_procurement_haggler",
+     "name": "Buying",
+     "status": "active"
+    }
+   ],
+   "source": {
+    "record_id": "evo_d4ee543f109340559bc0",
+    "rule": "grow.v1",
+    "decision_ids": [
+     "dec_8a624302298948ea8ebd"
+    ],
+    "memory_ids": [
+     "mem_0da341a914af26342e3c"
+    ],
+    "task_id": "task_2debcd16d33e401fb928"
+   }
+  },
+  {
+   "id": "evo_44598cec90484f08bb65",
+   "kind": "grew",
+   "when": "2026-12-21T00:00:00+05:30",
+   "when_label": "21 Dec 2026",
+   "day": 22,
+   "helper": "Menu pricing",
+   "helper_id": "cell_council",
+   "trigger": {
+    "what_arrived": "a menu and price review",
+    "task_kind": "council.convene",
+    "task_id": "task_d6f120bf388f440db2b9"
+   },
+   "team_size_before": 2,
+   "team_size": 3,
+   "explanation": "A menu and price review arrived and nobody on the team did that kind of work, so Menu pricing was started.",
+   "changed": {
+    "joined": [
+     "Menu pricing"
+    ],
+    "proposed": [],
+    "fell_asleep": [],
+    "woke_up": []
+   },
+   "before": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_procurement_haggler",
+     "name": "Buying",
+     "status": "active"
+    }
+   ],
+   "after": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_procurement_haggler",
+     "name": "Buying",
+     "status": "active"
+    },
+    {
+     "id": "cell_council",
+     "name": "Menu pricing",
+     "status": "active"
+    }
+   ],
+   "source": {
+    "record_id": "evo_44598cec90484f08bb65",
+    "rule": "grow.v1",
+    "decision_ids": [
+     "dec_6e98aa6ef9e94480a05b"
+    ],
+    "memory_ids": [],
+    "task_id": "task_d6f120bf388f440db2b9"
+   }
+  },
+  {
+   "id": "evo_522c6ff510ee4e22ba2a",
+   "kind": "grew",
+   "when": "2026-12-21T00:00:00+05:30",
+   "when_label": "21 Dec 2026",
+   "day": 22,
+   "helper": "Customer credit",
+   "helper_id": "cell_udhaar",
+   "trigger": {
+    "what_arrived": "a credit entry",
+    "task_kind": "udhaar.review",
+    "task_id": "task_d8a05b31113f47e19c8d"
+   },
+   "team_size_before": 3,
+   "team_size": 4,
+   "explanation": "A credit entry arrived and nobody on the team did that kind of work, so Customer credit was started.",
+   "changed": {
+    "joined": [
+     "Customer credit"
+    ],
+    "proposed": [],
+    "fell_asleep": [],
+    "woke_up": []
+   },
+   "before": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_procurement_haggler",
+     "name": "Buying",
+     "status": "active"
+    },
+    {
+     "id": "cell_council",
+     "name": "Menu pricing",
+     "status": "active"
+    }
+   ],
+   "after": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_procurement_haggler",
+     "name": "Buying",
+     "status": "active"
+    },
+    {
+     "id": "cell_council",
+     "name": "Menu pricing",
+     "status": "active"
+    },
+    {
+     "id": "cell_udhaar",
+     "name": "Customer credit",
+     "status": "active"
+    }
+   ],
+   "source": {
+    "record_id": "evo_522c6ff510ee4e22ba2a",
+    "rule": "grow.v1",
+    "decision_ids": [
+     "dec_1cf2538bb70f4a008d15",
+     "dec_32f46cc2e2534a119f90",
+     "dec_21c45c5056d645d687b4",
+     "dec_d33cfb82d1aa445c80e0",
+     "dec_cf48dd90464e46b39485",
+     "dec_b4084b5561a147b582f2",
+     "dec_fb65784089a64b679914",
+     "dec_04be17d47e564d31a25d",
+     "dec_e63e48025acd49f58e9d",
+     "dec_ff58eb214e15457eaae9",
+     "dec_04e43b2c004747b7a5b5",
+     "dec_09cbdf03034f4a66af08"
+    ],
+    "memory_ids": [],
+    "task_id": "task_d8a05b31113f47e19c8d"
+   }
+  },
+  {
+   "id": "evo_da8ba04af5534bdb8428",
+   "kind": "grew",
+   "when": "2026-12-21T00:00:00+05:30",
+   "when_label": "21 Dec 2026",
+   "day": 22,
+   "helper": "Dubai tax and rules",
+   "helper_id": "cell_dubai_compliance",
+   "trigger": {
+    "what_arrived": "a Dubai tax return",
+    "task_kind": "compliance.vat_return",
+    "task_id": "task_90d0461023f044de86e3"
+   },
+   "team_size_before": 4,
+   "team_size": 5,
+   "explanation": "A Dubai tax return arrived and nobody on the team did that kind of work, so Dubai tax and rules was started.",
+   "changed": {
+    "joined": [
+     "Dubai tax and rules"
+    ],
+    "proposed": [],
+    "fell_asleep": [],
+    "woke_up": []
+   },
+   "before": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_procurement_haggler",
+     "name": "Buying",
+     "status": "active"
+    },
+    {
+     "id": "cell_council",
+     "name": "Menu pricing",
+     "status": "active"
+    },
+    {
+     "id": "cell_udhaar",
+     "name": "Customer credit",
+     "status": "active"
+    }
+   ],
+   "after": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_procurement_haggler",
+     "name": "Buying",
+     "status": "active"
+    },
+    {
+     "id": "cell_council",
+     "name": "Menu pricing",
+     "status": "active"
+    },
+    {
+     "id": "cell_udhaar",
+     "name": "Customer credit",
+     "status": "active"
+    },
+    {
+     "id": "cell_dubai_compliance",
+     "name": "Dubai tax and rules",
+     "status": "active"
+    }
+   ],
+   "source": {
+    "record_id": "evo_da8ba04af5534bdb8428",
+    "rule": "grow.v1",
+    "decision_ids": [
+     "dec_e9665323ae2246bf931e",
+     "dec_7b3b1e4045a9450b95ef",
+     "dec_877540bd33bd447591b2",
+     "dec_1f576065392e4a1d8ff1",
+     "dec_c43e7266493f4d4fa050"
+    ],
+    "memory_ids": [],
+    "task_id": "task_90d0461023f044de86e3"
+   }
+  },
+  {
+   "id": "evo_f4acdfdd698e469ca305",
+   "kind": "grew",
+   "when": "2026-12-21T00:00:00+05:30",
+   "when_label": "21 Dec 2026",
+   "day": 22,
+   "helper": "Daily cooking plan",
+   "helper_id": "cell_prep_forecaster",
+   "trigger": {
+    "what_arrived": "a request for a cooking plan",
+    "task_kind": "prep.forecast",
+    "task_id": "task_ab8c808bf2c14bdd9651"
+   },
+   "team_size_before": 5,
+   "team_size": 6,
+   "explanation": "A request for a cooking plan arrived and nobody on the team did that kind of work, so Daily cooking plan was started.",
+   "changed": {
+    "joined": [
+     "Daily cooking plan"
+    ],
+    "proposed": [],
+    "fell_asleep": [],
+    "woke_up": []
+   },
+   "before": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_procurement_haggler",
+     "name": "Buying",
+     "status": "active"
+    },
+    {
+     "id": "cell_council",
+     "name": "Menu pricing",
+     "status": "active"
+    },
+    {
+     "id": "cell_udhaar",
+     "name": "Customer credit",
+     "status": "active"
+    },
+    {
+     "id": "cell_dubai_compliance",
+     "name": "Dubai tax and rules",
+     "status": "active"
+    }
+   ],
+   "after": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_procurement_haggler",
+     "name": "Buying",
+     "status": "active"
+    },
+    {
+     "id": "cell_council",
+     "name": "Menu pricing",
+     "status": "active"
+    },
+    {
+     "id": "cell_udhaar",
+     "name": "Customer credit",
+     "status": "active"
+    },
+    {
+     "id": "cell_dubai_compliance",
+     "name": "Dubai tax and rules",
+     "status": "active"
+    },
+    {
+     "id": "cell_prep_forecaster",
+     "name": "Daily cooking plan",
+     "status": "active"
+    }
+   ],
+   "source": {
+    "record_id": "evo_f4acdfdd698e469ca305",
+    "rule": "grow.v1",
+    "decision_ids": [
+     "dec_0c4264eabe6943f087b7"
+    ],
+    "memory_ids": [],
+    "task_id": "task_ab8c808bf2c14bdd9651"
+   }
+  },
+  {
+   "id": "took:task_b95349d511d44a4da9e1",
+   "kind": "no_growth",
+   "when": "2026-12-21T00:00:00+05:30",
+   "when_label": "21 Dec 2026",
+   "day": 22,
+   "helper": "Reviews and ratings",
+   "helper_id": "cell_ratings_sleuth",
+   "trigger": {
+    "what_arrived": "a review that needs a closer look",
+    "task_kind": "ratings.investigate",
+    "task_id": "task_b95349d511d44a4da9e1"
+   },
+   "team_size_before": 6,
+   "team_size": 6,
+   "explanation": "A review that needs a closer look arrived, but Reviews and ratings was already on the team and took it, so nothing new was started.",
+   "source": {
+    "task_id": "task_b95349d511d44a4da9e1",
+    "record_id": null,
+    "rule": "grow.v1",
+    "decision_ids": []
+   }
+  },
+  {
+   "id": "evo_b0099105ad7f4d40b599",
+   "kind": "grew",
+   "when": "2026-12-24T16:30:40.838384+00:00",
+   "when_label": "24 Dec 2026",
+   "day": 25,
+   "helper": "Delivery-app payouts",
+   "helper_id": "cell_payout_reconciler",
+   "trigger": {
+    "what_arrived": "a payout sheet",
+    "task_kind": "payout.reconcile_week",
+    "task_id": "task_7b772938e73040c7969b"
+   },
+   "team_size_before": 6,
+   "team_size": 7,
+   "explanation": "A payout sheet arrived and nobody on the team did that kind of work, so Delivery-app payouts was started.",
+   "changed": {
+    "joined": [
+     "Delivery-app payouts"
+    ],
+    "proposed": [],
+    "fell_asleep": [],
+    "woke_up": []
+   },
+   "before": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_procurement_haggler",
+     "name": "Buying",
+     "status": "active"
+    },
+    {
+     "id": "cell_council",
+     "name": "Menu pricing",
+     "status": "active"
+    },
+    {
+     "id": "cell_udhaar",
+     "name": "Customer credit",
+     "status": "active"
+    },
+    {
+     "id": "cell_dubai_compliance",
+     "name": "Dubai tax and rules",
+     "status": "active"
+    },
+    {
+     "id": "cell_prep_forecaster",
+     "name": "Daily cooking plan",
+     "status": "active"
+    },
+    {
+     "id": "proposed:evo_91bdf67b97ea4da1914d",
+     "name": "Local daily cooking plan helper at the Dubai outlet",
+     "status": "proposed"
+    }
+   ],
+   "after": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_procurement_haggler",
+     "name": "Buying",
+     "status": "active"
+    },
+    {
+     "id": "cell_council",
+     "name": "Menu pricing",
+     "status": "active"
+    },
+    {
+     "id": "cell_udhaar",
+     "name": "Customer credit",
+     "status": "active"
+    },
+    {
+     "id": "cell_dubai_compliance",
+     "name": "Dubai tax and rules",
+     "status": "active"
+    },
+    {
+     "id": "cell_prep_forecaster",
+     "name": "Daily cooking plan",
+     "status": "active"
+    },
+    {
+     "id": "proposed:evo_91bdf67b97ea4da1914d",
+     "name": "Local daily cooking plan helper at the Dubai outlet",
+     "status": "proposed"
+    },
+    {
+     "id": "cell_payout_reconciler",
+     "name": "Delivery-app payouts",
+     "status": "active"
+    }
+   ],
+   "source": {
+    "record_id": "evo_b0099105ad7f4d40b599",
+    "rule": "grow.v1",
+    "decision_ids": [
+     "dec_518da3590acb4c8d85c7",
+     "dec_a61290a808b94cd2bed0",
+     "dec_132375f3212f4698a3d0",
+     "dec_6ac5bbc2007044fe9697",
+     "dec_81de0f4fb48e402391d7",
+     "dec_ec595d3ef8bc4d3d9fcf",
+     "dec_11854b24a3b544c9bce6",
+     "dec_d49aaf680dee4e1f86ea",
+     "dec_d59ef715cf42447d9670",
+     "dec_f9d4c7c5c5a848209fae",
+     "dec_2bc7d146be884207a43a",
+     "dec_3258ef5b055c42e78d59"
+    ],
+    "memory_ids": [],
+    "task_id": "task_7b772938e73040c7969b"
+   }
+  },
+  {
+   "id": "evo_cf09a2f821fb4b9b8083",
+   "kind": "grew",
+   "when": "2026-12-24T16:30:40.838384+00:00",
+   "when_label": "24 Dec 2026",
+   "day": 25,
+   "helper": "Reviews and ratings",
+   "helper_id": "cell_ratings_sleuth",
+   "trigger": {
+    "what_arrived": "a refund complaint",
+    "task_kind": "ratings.triage_refunds",
+    "task_id": "task_84c06b2acdf74402917a"
+   },
+   "team_size_before": 7,
+   "team_size": 8,
+   "explanation": "A refund complaint arrived and nobody on the team did that kind of work, so Reviews and ratings was started.",
+   "changed": {
+    "joined": [
+     "Reviews and ratings"
+    ],
+    "proposed": [],
+    "fell_asleep": [],
+    "woke_up": []
+   },
+   "before": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_procurement_haggler",
+     "name": "Buying",
+     "status": "active"
+    },
+    {
+     "id": "cell_council",
+     "name": "Menu pricing",
+     "status": "active"
+    },
+    {
+     "id": "cell_udhaar",
+     "name": "Customer credit",
+     "status": "active"
+    },
+    {
+     "id": "cell_dubai_compliance",
+     "name": "Dubai tax and rules",
+     "status": "active"
+    },
+    {
+     "id": "cell_prep_forecaster",
+     "name": "Daily cooking plan",
+     "status": "active"
+    },
+    {
+     "id": "proposed:evo_91bdf67b97ea4da1914d",
+     "name": "Local daily cooking plan helper at the Dubai outlet",
+     "status": "proposed"
+    },
+    {
+     "id": "cell_payout_reconciler",
+     "name": "Delivery-app payouts",
+     "status": "active"
+    }
+   ],
+   "after": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_procurement_haggler",
+     "name": "Buying",
+     "status": "active"
+    },
+    {
+     "id": "cell_council",
+     "name": "Menu pricing",
+     "status": "active"
+    },
+    {
+     "id": "cell_udhaar",
+     "name": "Customer credit",
+     "status": "active"
+    },
+    {
+     "id": "cell_dubai_compliance",
+     "name": "Dubai tax and rules",
+     "status": "active"
+    },
+    {
+     "id": "cell_prep_forecaster",
+     "name": "Daily cooking plan",
+     "status": "active"
+    },
+    {
+     "id": "proposed:evo_91bdf67b97ea4da1914d",
+     "name": "Local daily cooking plan helper at the Dubai outlet",
+     "status": "proposed"
+    },
+    {
+     "id": "cell_payout_reconciler",
+     "name": "Delivery-app payouts",
+     "status": "active"
+    },
+    {
+     "id": "cell_ratings_sleuth",
+     "name": "Reviews and ratings",
+     "status": "active"
+    }
+   ],
+   "source": {
+    "record_id": "evo_cf09a2f821fb4b9b8083",
+    "rule": "grow.v1",
+    "decision_ids": [],
+    "memory_ids": [],
+    "task_id": "task_84c06b2acdf74402917a"
+   }
+  }
+ ],
+ "not_started": [],
+ "note": "Every kind of helper in this business's profile was needed by the work that arrived.",
+ "run": {
+  "steps": [
+   {
+    "id": "seed_week",
+    "ok": true
+   },
+   {
+    "id": "reconcile",
+    "ok": true
+   },
+   {
+    "id": "procurement",
+    "ok": true
+   },
+   {
+    "id": "calibrate",
+    "ok": true
+   },
+   {
+    "id": "backtest",
+    "ok": true
+   },
+   {
+    "id": "forecast",
+    "ok": true
+   },
+   {
+    "id": "udhaar",
+    "ok": true
+   },
+   {
+    "id": "ratings",
+    "ok": true
+   },
+   {
+    "id": "council",
+    "ok": true
+   },
+   {
+    "id": "dubai_vat",
+    "ok": true
+   },
+   {
+    "id": "federate",
+    "ok": true
+   }
+  ],
+  "seconds": 11.8,
+  "note": "Real run in start-from-one mode (stub text)."
+ }
+}
