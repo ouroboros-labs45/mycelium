@@ -21,7 +21,10 @@
 .g-main .w { padding: 0; max-width: none; margin: 0; }
 .g-main { grid-template-areas: "act pic" "act side"; grid-template-rows: auto 1fr; }
 .g-act { grid-area: act; } .g-pic { grid-area: pic; } .g-side { grid-area: side; display: flex; flex-direction: column; gap: 26px; padding: 8px 0 0 40px; }
-.g-split, .g-same, .g-weeks, .g-woke, .g-fail, .g-ending, .g-starting { grid-template-areas: "act pic"; }
+.g-fail, .g-ending, .g-starting { grid-template-areas: "act pic"; }
+.g-same, .g-weeks, .g-woke { grid-template-columns: 1fr; grid-template-areas: "act" "pic"; }
+.g-same .g-h, .g-weeks .g-h, .g-woke .g-h { max-width: 24ch; }
+.g-same .g-sub, .g-weeks .g-sub, .g-woke .g-sub { max-width: 60ch; }
 .g-split { grid-template-areas: "act" "pic" "ba"; } .g-ba { grid-area: ba; }
 .g-act { max-width: none; margin: 0; padding-right: 0; }
 .g-h { font: 860 50px/1.02 Arch, ArchH, sans-serif; font-stretch: 112%; letter-spacing: -.035em; margin: 0 0 22px; outline: none; text-wrap: balance; }
@@ -120,3 +123,7 @@
 @media (prefers-reduced-motion: reduce) {
   .tw { transition: none; }
 }
+.g-rec { margin: -8px 0 22px; font-size: 16px; max-width: 70ch; }
+.g-rec summary { cursor: pointer; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; width: max-content; }
+.g-rec p { margin: 10px 0 0; }
+.g-split .g-rec { margin: 14px 0 0; }

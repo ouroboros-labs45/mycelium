@@ -72,6 +72,8 @@ export function Grow() {
   const [view, setViewRaw] = useState<View | null>(null);
   const [offer, setOffer] = useState<Offer | null>(null);
   const [tally, setTally] = useState({ approved: 0, rejected: 0 });
+  const atEnd = useRef(0);
+  const base = useRef<number | null>(null);   // Madinah rejections on record before the judge started
   const [moved, setMoved] = useState("");
   const [busy, setBusy] = useState(false);
   const [week, setWeek] = useState(3);
@@ -99,7 +101,7 @@ export function Grow() {
 
   const start = useCallback(async () => {
     if (sid.current) { void fetch(`${BASE}/${sid.current}`, { method: "DELETE" }).catch(() => {}); sid.current = ""; }
-    setPhase({ k: "starting" }); setTally({ approved: 0, rejected: 0 }); setMoved(""); setWeek(3); setBookings(null);
+    setPhase({ k: "starting" }); setTally({ approved: 0, rejected: 0 }); base.current = null; setMoved(""); setWeek(3); setBookings(null);
     setSplit(0); setSwell(0); setIsSplit(false); setPostSplitAnswered(false); setOffer(null);
     try {
       const r = await sb<any>("/umrah/start", "POST");
@@ -140,6 +142,7 @@ export function Grow() {
   const endWeek = async () => {
     setBusy(true); setPhase({ k: "ending" });
     try {
+      atEnd.current = view?.rule?.rejections_by_city?.Madinah ?? 0;
       const w = await sb<EndWeek>(`/${sid.current}/end-week`, "POST");
       setView(w);
       if (w.changed) {
@@ -174,6 +177,8 @@ export function Grow() {
 
   // ---------------------------------------------------------------- derived
   const madinah = view?.rule?.rejections_by_city?.Madinah ?? 0;
+  if (base.current === null && view?.rule) base.current = madinah;
+  const before = base.current ?? 0;
   const need = view?.rule?.rejections_needed ?? 7;
   const salesCell = view?.team.find((h) => h.id === "cell_seasonal_sales");
   const salesAsleep = salesCell ? salesCell.status !== "active" : false;
@@ -226,15 +231,17 @@ export function Grow() {
 
           {phase.k === "split" && (
             <>
-              <h1 className="g-h" ref={head} tabIndex={-1}>{phase.w.headline}</h1>
-              <p className="g-sub">{phase.w.why}</p>
+              <h1 className="g-h" ref={head} tabIndex={-1}>Your hotel helper split in two: one for each city.</h1>
+              <p className="g-sub">Madinah reached {atEnd.current} turned-down offers: {before} were on record before you started, and you turned down {Math.max(0, atEnd.current - before)}. Fixing them by hand now costs more than a specialist would.</p>
+              <details className="g-rec"><summary>See the records</summary><p>{phase.w.why}</p></details>
             </>
           )}
 
           {phase.k === "same" && (
             <>
               <h1 className="g-h" ref={head} tabIndex={-1}>Nothing changed this week.</h1>
-              <p className="g-sub">You sent {tally.approved} and rejected {tally.rejected}. {phase.w.why.replace(/\s*You can keep answering offers and end the week again\.?$/, "")}</p>
+              <p className="g-sub">You sent {tally.approved} and rejected {tally.rejected}. Madinah has {atEnd.current} rejected offers; it needs {need}.</p>
+              <details className="g-rec"><summary>See the records</summary><p>{phase.w.why}</p></details>
               <div className="g-next">
                 <button className="gb gb-main" onClick={() => setPhase({ k: "offer" })}>Answer more offers</button>
                 <button className="gb gb-ghost" onClick={start}>Start again</button>
@@ -294,8 +301,8 @@ export function Grow() {
         </section>
         )}
 
-        <section className={`g-pic${phase.k === "split" ? " big" : ""}`} aria-label="Your team">
-          <Thread split={isSplit ? (phase.k === "split" ? split : 1) : 0}
+        <section className={`g-pic${["split", "same", "weeks", "woke"].includes(phase.k) ? " big" : ""}`} aria-label="Your team">
+          <Thread pre={!isSplit && phase.k !== "split"} split={isSplit ? (phase.k === "split" ? split : 1) : 0}
             swell={isSplit ? (phase.k === "split" ? swell : 0.3) : Math.max(0, (madinah - 4) / 3) * 0.6}
             pile={isSplit && phase.k !== "split" ? 0 : madinah} sales={sales} flow={flow} calm={calm} hotelDesc={hotelDesc} salesDesc={salesDesc} />
         </section>

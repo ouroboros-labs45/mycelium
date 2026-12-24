@@ -14,7 +14,7 @@ const only = process.argv[3] ?? "";
 const URL = "http://127.0.0.1:8801/?view=grow";
 const b = await chromium.launch({ executablePath: exe, args: ["--no-sandbox"] });
 let fail = 0, ip = 10;
-const JARGON = /zomato|swiggy|\bcell\b|partition|token|fission|gain_per_cost|undefined|NaN|\d\d:\d\d/i;
+const JARGON = /gain-to-cost|zomato|swiggy|\bcell\b|partition|token|fission|gain_per_cost|undefined|NaN|\d\d:\d\d/i;
 
 async function flow(w, h, name, steps, { url = URL, reduce = false, ipOverride } = {}) {
   if (only && !name.includes(only)) return;
@@ -49,7 +49,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     await answer(p, "r"); await answer(p, "a"); await answer(p, "r");
     await snap("2-before-split");
     await click(p, /End the week/);
-    await p.waitForSelector("text=split the hotel helper", { timeout: 60000 }); await p.waitForTimeout(3600);
+    await p.waitForSelector("text=split in two", { timeout: 60000 }); await p.waitForTimeout(3600);
     await snap("4-after-split");
     await click(p, /Answer the Madinah helper/); await snap("4b-madinah-offer");
     await answer(p, "a");
@@ -65,7 +65,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   });
   await flow(w, h, "split-halfway", async (p, snap) => {
     await answer(p, "r"); await answer(p, "r");
-    await click(p, /End the week/); await p.waitForSelector("text=split the hotel helper", { timeout: 60000 });
+    await click(p, /End the week/); await p.waitForSelector("text=split in two", { timeout: 60000 });
     await snap("3-split-halfway");
   }, { url: URL + "&freeze=0.5" });
   await flow(w, h, "same", async (p, snap) => {

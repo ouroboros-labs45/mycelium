@@ -11,7 +11,8 @@ export type ThreadProps = {
   pile: number;         // paper slips piled at Hotel booking (rejected offers counted)
   sales: Pace;
   flow: "hotel" | "madinah" | "sales" | "none";
-  calm: boolean;        // no motion (reduced motion, or before the page is live)
+  calm: boolean;
+  pre?: boolean;        // before any split: crop away the empty room kept for the city helpers        // no motion (reduced motion, or before the page is live)
   dark?: boolean;
   hotelDesc: string;
   salesDesc: string;
@@ -32,15 +33,15 @@ type Geo = {
 
 const WIDE: Geo = (() => {
   const L = { x: 70, y: 190 }, C = { x: 270, y: 330 }, V = { x: 500, y: 120 }, S = { x: 520, y: 530 };
-  const H = { x: 830, y: 330 }, M1 = { x: 1090, y: 160 }, M2 = { x: 1090, y: 500 };
+  const H = { x: 900, y: 330 }, M1 = { x: 1150, y: 160 }, M2 = { x: 1150, y: 500 };
   return {
-    w: 1340, h: 620, L, name: 46, desc: 25, r: 22, C, V, S, H, M1, M2,
+    w: 1400, h: 620, L, name: 46, desc: 25, r: 22, C, V, S, H, M1, M2,
     spine1: curveH({ x: L.x + 36, y: L.y + 36 }, C), spine2: `M${C.x} ${C.y}L${H.x} ${H.y}`,
     shootV: curveV({ x: 420, y: 330 }, V), shootS: curveV({ x: 460, y: 330 }, S),
     branch1: curveH(H, M1), branch2: curveH(H, M2),
     lab: {
       C: { x: 270, y: 400, anchor: "middle" }, V: { x: 545, y: 120, anchor: "start" }, S: { x: 565, y: 530, anchor: "start" },
-      H: { x: 808, y: 405, anchor: "end" }, M1: { x: 1135, y: 160, anchor: "start" }, M2: { x: 1135, y: 500, anchor: "start" },
+      H: { x: 878, y: 405, anchor: "end" }, M1: { x: 1195, y: 160, anchor: "start" }, M2: { x: 1195, y: 500, anchor: "start" },
     },
     pile: { x: H.x + 14, y: H.y - 58, dx: 4, dy: -15 },
   };
@@ -111,9 +112,10 @@ function One({ g, k, p }: { g: Geo; k: string; p: ThreadProps }) {
   const salesW = p.sales === "busy" ? 24 : p.sales === "quiet" ? 12 : 5;
   const id = (s: string) => `${k}-${s}`;
   const showPile = Math.min(p.pile, 7);
-  const vh = k === "t" && p.split === 0 ? 780 : g.h;   // phone: no empty room for city helpers before the split
+  const pre = p.pre ?? p.split === 0;
+  const vb = k === "t" ? `0 0 ${g.w} ${pre ? 780 : g.h}` : pre ? "40 70 990 560" : `0 0 ${g.w} ${g.h}`;
   return (
-    <svg viewBox={`0 0 ${g.w} ${vh}`} className={`th th-${k}`} role="img"
+    <svg viewBox={vb} className={`th th-${k}`} role="img"
       aria-label={p.split >= 1 ? "Your team: a coordinator, visa checks, package sales, and hotel booking, which now has one helper for Madinah and one for Makkah." : "Your team: a coordinator, visa checks, hotel booking and package sales."}>
       <defs>
         <path id={id("s1")} d={g.spine1} /><path id={id("s2")} d={g.spine2} /><path id={id("b1")} d={g.branch1} />
