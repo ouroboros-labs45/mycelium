@@ -24,7 +24,7 @@ If running on a remote Linux host, forward the port locally:
 ssh -L 8765:127.0.0.1:8765 <your-host>
 ```
 
-Open `http://127.0.0.1:8765` and click **Run the story** (11 steps, ~11 s on Biryani; 8 steps, ~15 s on Umrah).
+Open `http://127.0.0.1:8765`. On first boot the container runs the demo story by itself (11 steps, ~11 s on Biryani; 8 steps, ~15 s on Umrah), so the story has normally already run when you open it. Without Docker (section 3), click **Run the story**.
 
 ---
 
@@ -114,7 +114,7 @@ cd ui && npm run dev   # http://127.0.0.1:5173
 | `GEMINI_API_KEY` | *(unset)* | Optional Google AI Studio key for Gemini free tier (`gemini-flash-latest`). Pass via runtime secrets, never bake into images. |
 | `MYCELIUM_HIVEMIND` | `sqlite` | Hivemind backend: `sqlite` (default) or `meko` (uses `MEKO_URL` default `http://127.0.0.1:7777`, `MEKO_TOKEN`, and `MEKO_SIDECAR`). |
 | `MYCELIUM_MEMORY` | `shared` | Set to `isolated` to reproduce the single-cell ablation arm from `docs/contextcon-evidence.md`. |
-| `MYCELIUM_FISSION` | *(unset)* | Set to `1` to enable the v0.2 memory-fission routes (`/api/fission/*`); returns 404 when unset. |
+| `MYCELIUM_FISSION` | *(unset)* | Set to `1` to enable the v0.2 memory-fission routes (`/api/fission/*`). When unset they return 404, except `/api/fission/status`, which answers `"enabled": false`. |
 | `DATA_GOV_IN_KEY` | *(unset)* | Optional `data.gov.in` key for refreshing real Agmarknet mandi prices via `python -m mycelium.drivers.fetch`. Without it, prices remain `ASSUMED`. |
 
 ---
@@ -127,7 +127,8 @@ Run these against a live instance on `http://127.0.0.1:8765`:
 # 1. Health check (expect {"ok": true, "company": "co_dum_pukht_demo", "sim_time": ...})
 curl -fsS http://127.0.0.1:8765/api/health
 
-# 2. Run the full 11-step Biryani story (idempotent; ~11s in stub/cached mode)
+# 2. Run the full 11-step Biryani story (~11s in stub/cached mode). Docker has already run it, so completed steps are skipped;
+#    a 409 means the first-boot run has not finished yet
 curl -fsS -X POST http://127.0.0.1:8765/api/demo/story
 
 # 3. Inspect recorded decisions (expect 191 decisions on a fresh Biryani story)
@@ -148,7 +149,7 @@ cd backend && ../.venv/bin/python -m pytest -q
 # (or with virtualenv activated: cd backend && python -m pytest -q)
 ```
 
-Expected result: **276 passed** (4 live-Meko integration tests skip automatically unless a local Meko server and `MEKO_TOKEN` are present).
+Expected result: **298 passed, 4 skipped** (the 4 live-Meko integration tests skip automatically unless a local Meko server and `MEKO_TOKEN` are present).
 
 ---
 
