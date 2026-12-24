@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cleanShopName } from "./story/storyData";
 import { capName } from "./capNames";
 import { api, ApiError, MOCK_FORECAST } from "./api";
 import type { BusEvent, Cell, DialName, Partition } from "./types";
@@ -401,7 +402,7 @@ export default function App() {
 
       <div className="subbar">
         <div className="subbar-in">
-          <span className="company-name">{org.data?.company.name ?? "Loading…"}</span>
+          <span className="company-name">{org.data ? cleanShopName(org.data.company.name) : "Loading…"}</span>
           {outletSummary && <span className="company-outlets">{outletSummary}</span>}
           <span className="example-note">Example shop, made-up orders</span>
         </div>
