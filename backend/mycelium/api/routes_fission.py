@@ -39,9 +39,6 @@ def make_router(org: Callable) -> APIRouter:
     def plan_of(body: PlanIn) -> FissionPlan:
         return body.plan or example_plan(org().config)
 
-    @r.get("/api/fission/status")
-    def status():
-        return {"enabled": True, "example_available": org().config.id == SEED_COMPANY}
 
     @r.post("/api/fission/preview")
     def preview(body: PlanIn = PlanIn(), full: bool = False):
@@ -66,4 +63,13 @@ def make_router(org: Callable) -> APIRouter:
         return {"record": rec.model_dump(mode="json"), "plan": plan.model_dump(mode="json"),
                 "report": _strip(rep.model_dump(mode="json"), full)}
 
-    return r
+    outer = APIRouter()
+
+    @outer.get("/api/fission/status")  # always answers (no 404 when off), so the UI probe is quiet in the console
+    def status():
+        on = fission_enabled()
+        return {"enabled": on, "example_available": on and org().config.id == SEED_COMPANY}
+
+    outer.include_router(r)
+    return outer
+

@@ -10,7 +10,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-from contextlib import asynccontextmanager
+import time
+from contextlib import asynccontextmanager, contextmanager, nullcontext
 from datetime import date
 from pathlib import Path
 
@@ -18,10 +19,11 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..contracts import Autonomy, Task
 from ..contracts.common import new_id
+from ..contracts.decision import ApprovalStatus
 from ..contracts.hivemind import ResidencyViolation
 from ..runtime import Organism, UnknownTask, bootstrap
 from ..seed import load_company
@@ -51,11 +53,11 @@ class TaskIn(BaseModel):
 class DialIn(BaseModel):
     capability: str
     level: Autonomy | str
-    reason: str = ""
+    reason: str = Field("", max_length=500)
 
 
 class RejectIn(BaseModel):
-    reason: str = ""
+    reason: str = Field("", max_length=500)  # stored and quoted back later, so keep it short
 
 
 class SeedIn(BaseModel):
@@ -77,6 +79,71 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         async with story_lock:
             return await run_story(state["org"])
 
+    databases = public.DemoDatabases(db_file(), state) if public.public_mode() and organism is None else None
+    mutation_generation = 0
+    active_mutations = 0
+
+    @contextmanager
+    def request_scope(mutating: bool):
+        nonlocal mutation_generation, active_mutations
+        with databases.request() if databases else nullcontext(state["org"]) as pinned:
+            if mutating:
+                mutation_generation += 1
+                active_mutations += 1
+                state["dirty_at"] = time.monotonic()
+            try:
+                yield
+            finally:
+                if mutating:
+                    active_mutations -= 1
+                    if pinned is state["org"]:
+                        state["dirty_at"] = time.monotonic()
+
+    async def rebuild_fresh(*, idle: bool = False) -> list | None:
+        from ..demo.story import run_story
+        from ..demo.calibration import restore
+        started = mutation_generation
+
+        def build(path: Path) -> list:
+            o = bootstrap(load_company(), path)
+            try:
+                steps = asyncio.run(run_story(o))
+                if not all(step["ok"] for step in steps):
+                    raise RuntimeError("demo story step failed")
+                return steps
+            finally:
+                o.close()
+
+        def open_candidate(path: Path) -> Organism:
+            o = bootstrap(load_company(), path)
+            try:
+                restore(o)
+            except BaseException:
+                o.close()
+                raise
+            return o
+
+        steps = await databases.rebuild(build, open_candidate,
+                                        lambda: not idle or (started == mutation_generation and not active_mutations))
+        if steps is not None:
+            state["dirty_at"] = None
+        return steps
+
+    async def idle_reset_loop(idle_s: float) -> None:
+        """Public demo: after idle_s with no visitor changes, quietly reset so the next judge sees a clean run."""
+        while True:
+            await asyncio.sleep(min(60.0, idle_s))
+            t = state.get("dirty_at")
+            if t is None or time.monotonic() - t < idle_s or story_lock.locked() or active_mutations:
+                continue
+            try:
+                async with story_lock:
+                    log.info("MYCELIUM_PUBLIC: idle for %.0fs after visitor changes, resetting", idle_s)
+                    await rebuild_fresh(idle=True)
+            except Exception:
+                state["dirty_at"] = time.monotonic()
+                log.exception("idle reset failed")
+
     async def auto_story() -> None:
         try:
             if not state["org"].ledger.list(state["org"].config.id):
@@ -92,7 +159,10 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         else:
             path = db_file()
             path.parent.mkdir(parents=True, exist_ok=True)
-            state["org"] = bootstrap(load_company(), path)
+            if databases:
+                databases.start(lambda selected: bootstrap(load_company(), selected))
+            else:
+                state["org"] = bootstrap(load_company(), path)
         if (old := public.guard_llm_mode()) is not None:
             log.warning("MYCELIUM_PUBLIC: LLM mode %r downgraded to 'cached' (no live model spend)", old)
         if public.seed_llm_cache():
@@ -101,16 +171,29 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         install_from_env()  # MYCELIUM_LLM=auto|agy|gemini|stub|cached; never raises, falls back to the stub
         from ..demo.calibration import restore
         restore(state["org"])  # re-install a fitted World Engine calibration after restart
-        bg = asyncio.create_task(auto_story()) if public.flag("MYCELIUM_AUTO_STORY") else None
-        yield
-        if bg is not None and not bg.done():
-            bg.cancel()
-        if organism is None:
-            state["org"].close()
+        bgs = []
+        if public.flag("MYCELIUM_AUTO_STORY"):
+            bgs.append(asyncio.create_task(auto_story()))
+        idle_s = float(os.environ.get("MYCELIUM_IDLE_RESET_S", "900"))
+        if public.public_mode() and organism is None and idle_s > 0:
+            bgs.append(asyncio.create_task(idle_reset_loop(idle_s)))
+        try:
+            yield
+        finally:
+            for bg in bgs:
+                bg.cancel()
+            await asyncio.gather(*bgs, return_exceptions=True)
+            if databases:
+                async with story_lock:
+                    await databases.close()
+            elif organism is None:
+                state["org"].close()
 
-    app = FastAPI(title="Mycelium glass box", version="0.1", lifespan=lifespan)
+    # Public demo: no interactive API docs or schema on the judge link.
+    docs_kw = dict(docs_url=None, redoc_url=None, openapi_url=None) if public.public_mode() else {}
+    app = FastAPI(title="Mycelium glass box", version="0.1", lifespan=lifespan, **docs_kw)
     if public.public_mode():
-        public.install_rate_limits(app, public.RateLimiter())
+        app.add_middleware(public.PublicRateLimits, limiter=public.RateLimiter(), request_scope=request_scope)
 
     # Hardening: every error leaves as JSON {error, detail, path}; nothing leaks a stack trace to the UI.
     def _err(status: int, kind: str, detail: str, request: Request) -> JSONResponse:
@@ -142,7 +225,7 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
                        allow_methods=["*"], allow_headers=["*"])
 
     def org() -> Organism:
-        return state["org"]
+        return databases.org() if databases else state["org"]
 
     def get_decision(decision_id: str):
         try:
@@ -167,11 +250,13 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
 
     @app.get("/api/decisions")
     def decisions(status: str | None = None, cell_id: str | None = None, limit: int = 200):
-        recs = org().ledger.list(org().config.id, cell_id=cell_id)
-        if status:
-            recs = [r for r in recs if r.approval_status.value == status]
-        recs.sort(key=lambda r: r.created_at, reverse=True)
-        return [dump(r) for r in recs[:limit]]
+        try:
+            st = ApprovalStatus(status) if status else None
+        except ValueError:
+            raise HTTPException(422, f"unknown status {status!r}")
+        # the ledger filters, orders (newest first) and limits in SQL; its default limit of 100 hid older rows
+        recs = org().ledger.list(org().config.id, cell_id=cell_id, status=st, limit=max(1, min(limit, 1000)))
+        return [dump(r) for r in recs]
 
     @app.get("/api/decisions/{decision_id}")
     def decision(decision_id: str):
@@ -267,7 +352,7 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
     @app.get("/api/forecast")
     def forecast(outlet_id: str | None = None):
         """Latest Prep Forecaster decision with its World Engine prediction and the drivers it stood on."""
-        recs = [r for r in org().ledger.list(org().config.id, decision_type="prep.quantity")
+        recs = [r for r in org().ledger.list(org().config.id, decision_type="prep.quantity", limit=1000)
                 if r.world_prediction and (outlet_id is None or r.proposed_action.params.get("outlet_id") == outlet_id)]
         if not recs:
             raise HTTPException(404, "no forecast yet: POST /api/tasks {kind: prep.forecast}")
@@ -298,18 +383,18 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         return {"steps": await run_story_locked(), "synthetic": True}
 
     @app.post("/api/demo/reset")
-    async def demo_reset():
-        """Public demo only: throw away every change and rebuild the organism from day 0, then re-run the story."""
+    async def demo_reset(request: Request):
+        """Public demo only: rebuild from day 0, deliberately discarding changes even during the rebuild."""
         if not public.public_mode() or organism is not None:
             raise HTTPException(404, "reset is only available in public demo mode (MYCELIUM_PUBLIC=1)")
         if story_lock.locked():
             raise HTTPException(409, "the story is running; wait for it to finish")
-        async with story_lock:
-            state["org"].close()
-            public.wipe_db(db_file())
-            state["org"] = bootstrap(load_company(), db_file())
-            from ..demo.story import run_story
-            steps = await run_story(state["org"])
+        try:
+            async with story_lock:
+                steps = await rebuild_fresh()
+        except Exception:
+            log.exception("manual demo reset failed")
+            return _err(500, "internal", "demo reset failed; see the server log", request)
         return {"reset": True, "steps": steps, "synthetic": True}
 
     @app.get("/api/world/calibration")

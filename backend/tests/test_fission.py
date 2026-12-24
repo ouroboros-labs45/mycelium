@@ -272,7 +272,8 @@ def test_api_flow_preview_propose_get_approve(tmp_path, flag, monkeypatch):
 def test_flag_off_means_no_routes_and_story_unchanged(tmp_path, monkeypatch):
     monkeypatch.delenv("MYCELIUM_FISSION", raising=False)
     with TestClient(create_app(tmp_path / "off.db")) as c:
-        for method, path in (("get", "/api/fission/status"), ("post", "/api/fission/preview"),
+        assert c.get("/api/fission/status").json() == {"enabled": False, "example_available": False}
+        for method, path in (("post", "/api/fission/preview"),
                              ("post", "/api/fission/propose"), ("get", "/api/fission/evo_x")):
             assert getattr(c, method)(path).status_code == 404, path
         steps = c.post("/api/demo/story").json()["steps"]

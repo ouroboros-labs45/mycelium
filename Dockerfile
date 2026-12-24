@@ -35,6 +35,7 @@ RUN pip install --no-cache-dir ./backend \
 
 # Copy bundled driver cache, the shipped cache of real LLM outputs (data/llm_cache.seed.json) and the built UI
 COPY backend/data /app/backend/data
+ENV MYCELIUM_LLM_SEED=/app/backend/data/llm_cache.seed.json
 COPY --from=ui-build /src/ui/dist /app/ui/dist
 
 # Non-root user + persistent /data (UI and LLM cache paths come from the env above)
