@@ -7,7 +7,8 @@ Mycelium
 An AI org that grows specialists with code-enforced limits
 
 ## Team, Contact & Links
-- **Team members:** `[verify]`
+- **Team:** DuaLarpa (2 members)
+- **Team members:** Minhaj and Aayan Tejani; full names `[verify]`
 - **Contact:** `[verify]`
 - **Repository URL:** `[verify]`
 - **Live demo URL:** `[verify]`

@@ -1,7 +1,7 @@
 # Mycelium — An AI Organism for SMB Operations
 
 **BuildWithBold India 2026 — Round 1 Submission (29–30 Dec 2026)**
-**Team:** [Team Name — TBD] `[verify]`
+**Team:** DuaLarpa (2 members)
 
 ---
 
@@ -107,6 +107,7 @@ Our v0 interfaces are signed off and frozen (`docs/interfaces-v0.md`, typed Pyda
 
 ## 7. Team
 
+DuaLarpa, a team of two.
+
 - **Minhaj** — [Full name, IIT Patna, 3rd-year CSE, email/GitHub] `[verify]` — Architecture, World Engine, Router, Referee.
 - **Aayan Tejani** — IIT Patna, 3rd-year CSE, GitHub `aayan873`, aayantejani1312@gmail.com — Agent layer, Hivemind, interface co-design.
-- **Teammate 3 (TBD)** — [Full name, college/year, role: Glass box UI, pitch, demo video] `[verify]`.
