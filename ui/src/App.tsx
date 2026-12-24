@@ -24,6 +24,7 @@ import { RouterCard } from "./RouterCard";
 import { ReplayBar, StoryModal, type StoryState } from "./Replay";
 import { cellsAt, evoRecord, isEvoEvent, proposedSeq } from "./replay";
 import { StoryView } from "./story/StoryView";
+import { Guide } from "./Guide";
 
 const POLL_MS = 3000;
 const USE_MOCK = new URLSearchParams(location.search).has("mock");
@@ -189,7 +190,7 @@ export default function App() {
   const eventsRef = useRef<BusEvent[]>([]);
   eventsRef.current = eventsAsc;
 
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(() => new URLSearchParams(location.search).get("open"));
   const [detailKey, setDetailKey] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<"seed" | "reconcile" | null>(null);
@@ -774,6 +775,7 @@ export default function App() {
       )}
       {story && <StoryModal state={story} onClose={startReplay} />}
       <Toasts toasts={toasts} dismiss={dismiss} />
+      {view === "hood" && <Guide hidden={!!selected || !!story || !!evoSel} />}
     </div>
   );
 }

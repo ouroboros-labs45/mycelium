@@ -178,7 +178,7 @@ export function FrontPage() {
           <div className="act">
             <button className="yes" id="y" hidden={!!said} onClick={yes}>Ask for it back</button>
             <button className="no" id="n" hidden={!!said} onClick={no}>Let it go</button>
-            <div className="said" id="s" aria-live="polite" hidden={!said}>{said?.t}{said && <button id="ag" ref={again} onClick={reset}>Start again</button>}</div>
+            <div className="said" id="s" aria-live="polite" hidden={!said}>{said?.t && <span className="left">{said.t}</span>}{said && <><a className="yes nx" href={data.disputeId ? `?view=details&open=${encodeURIComponent(data.disputeId)}` : "?view=details"}>See why it flagged this order</a><button id="ag" ref={again} onClick={reset}>Start again</button></>}</div>
           </div></div>
           <div className="bw"><svg className="thr" viewBox="0 0 1000 1120" aria-hidden="true"><path d="M1100 95H640A70 70 0 0 0 570 165V170A70 70 0 0 0 640 240H650A70 70 0 0 1 720 310V340A70 70 0 0 1 650 410H115A70 70 0 0 0 45 480V545A70 70 0 0 0 115 615H545A72 72 0 0 1 617 687V720A72 72 0 0 1 545 792H400A70 70 0 0 0 330 862V1300" /></svg>
             <div className="bill" id="b"><div className="sh"><div className="pp"><div className="big">{data.shop}</div><small>{data.area}, {data.dateLong}</small>
