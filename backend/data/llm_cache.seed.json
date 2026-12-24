@@ -79,6 +79,11 @@
 "purpose": "udhaar.draft",
 "text": "Dear Hitech Solutions Team,\n\nGreetings! This is a gentle reminder regarding the pending payment of \u20b940,000 (INR 40,000) for our catering services, which is currently 1 day overdue.\n\nWe kindly request you to arrange the payment at your earliest convenience. If the payment has already been processed, please disregard this message and share the transaction details for our records.\n\nThank you for your continued patronage.\n\nWarm regards,\nAccounts Team"
 },
+"116daf475175209b3daa90445a99a42b17eb64f832bbf2dfd63d4486bb47a8fe": {
+"backend": "agy:gemini-4-neon-medium",
+"purpose": "council.position",
+"text": "Yes\u2014approve the +25% price increase on chicken dum at hyd-banjara, with tight post-launch monitoring.\n\n- **Financial case:** Finance supports the change, and the World Engine projects a net gross margin gain of **INR +7,792/day** after aggregator commissions across the 75% delivery share (7 order batches).\n- **Immediate side action:** Recover the **INR 1,288** in payout leakage already identified this week regardless of the price change.\n- **Guardrail:** Because +25% is a steep single-step increase and 75% of volume is on delivery aggregators (where price sensitivity is high), track daily order volume, repeat rate, and actual net margin over the first 7\u201314 days and be ready to dial back if demand elasticity exceeds the World Engine's projection."
+},
 "120d5b3557a5e73ff74c71bced78d3c02a3253a78f06618ee643c4b736059600": {
 "backend": "agy:default",
 "purpose": "hotels.draft",
@@ -774,6 +779,11 @@
 "purpose": "procurement.draft",
 "text": "Hi Deccan Oils team,\n\nThank you for your quote of INR 143.4/kg for 98 kg of standard sunflower oil.\n\nFor the same standard grade, we have recent quotes from Kukatpally Edible Oils at INR 137.6/kg (6 Dec) and INR 138.6/kg (16 Dec), as well as your own quote of INR 140.9/kg on 12 Dec. Given our 98 kg order size and regular kitchen requirements, could you please match INR 138.6/kg for this batch?\n\nIf this rate works for you, we would be happy to confirm the order right away.\n\nBest regards,\nProcurement Team"
 },
+"72685be80ec7af4e21b327f5c460b13d18aeb10bea1dca96b853802314004b8c": {
+"backend": "agy:gemini-4-neon-medium",
+"purpose": "council.chair",
+"text": "No \u2014 do not raise the chicken dum price by +25% at hyd-banjara. Instead, increase the price by **+12%** and recover the **INR 1,288** in identified weekly payout leakage.\n\n**Why not +25%:**\n- **Customer churn exceeds threshold:** While +25% yields INR +7,792/day in net gross margin (after aggregator commission on the 75% delivery share across 7 order batches), it cuts volume by 64 portions/day and causes a 16% net customer loss\u2014above the 12% limit where regulars start leaving.\n- **Not justified by input costs:** Standard chicken quotes only rose +3.0% over the prior two weeks, so procurement does not necessitate a +25% jump.\n\n**Why +12% instead:**\n- **Cross-team alignment:** Both finance and kitchen support +12% (procurement is neutral).\n- **Strong margin without losing regulars:** It delivers INR +4,334/day in net gross margin while keeping net customer loss at 9% (below the 12% threshold), and the -37 portions/day reduction eases staff load and waste.\n- **Immediate upside:** Recovering the INR 1,288 in payout leakage found this week captures additional margin with zero demand risk."
+},
 "7281f5d9472272674814e712a6808eceea86aa8dd501462a32aab51a9e122c4e": {
 "backend": "agy:default",
 "purpose": "procurement.draft",
@@ -848,6 +858,11 @@
 "backend": "agy:default",
 "purpose": "visa.draft",
 "text": "Visa Submission Note \u2014 Group grp_018\n\nGroup ID: grp_018\nGroup Category: Family\nPilgrim Count: 6\nSubmission Attempt: 1 (Initial Submission)\n\nSummary:\nInitial visa application submission for family pilgrimage group grp_018, comprising 6 pilgrims traveling together under a linked family itinerary. Complete individual application packages\u2014including passport copies, photographs, application forms, and supporting family relationship documentation\u2014are submitted for all 6 pilgrims.\n\nProcessing Notes:\n- Please process all 6 applications together as a single family group for synchronized issuance.\n- Flight, accommodation, and itinerary details are aligned across all group members in the attached dossier.\n- Please notify us promptly if any additional documentation or clarification is required to complete review."
+},
+"7a46ba87f98aa5b9171e23af2dd0a846b9ee8df01079e36e1d5f9fac7fc52e06": {
+"backend": "agy:gemini-4-neon-medium",
+"purpose": "council.position",
+"text": "No\u2014do not raise the chicken dum price by +25% at hyd-banjara. Proceed with **+12%** instead (or model +25% first) and recover the **INR 1,288** payout leakage.\n\n- **Unmodeled jump:** Finance\u2019s support and the World Engine projection (**INR +4,334/day** net gross margin after aggregator commission across 7 order batches) only validate **+12%**, not **+25%**.\n- **High demand risk:** With a **75% delivery share**, more than doubling the modeled price hike without elasticity data risks significant aggregator order-volume drop-off that could erode the projected margin gain.\n- **Zero-risk upside first:** Capture the **INR 1,288** in recoverable payout leakage already identified this week while rolling out and monitoring the validated **+12%** increase before considering any further price change."
 },
 "7ad519d4da9aebdc94ee72dd5b51568ceac1fee80f3f5aa5309e47a71e76032a": {
 "backend": "agy:default",
