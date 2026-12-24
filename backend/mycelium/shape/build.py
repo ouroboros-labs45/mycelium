@@ -170,7 +170,8 @@ def _explain(record, profile: Profile, org, by_id: dict) -> tuple[str, str]:
         return f"{job} was split", f"{job} was handling too many kinds of work at once, so it was split into specialists."
     if record.kind == EvolutionKind.HIBERNATE:
         weeks = next((int(c.value) for c in record.checks if c.name == "idle_windows"), None)
-        quiet = f"had no work for {weeks} weeks in a row" if weeks else "had no work for a while"
+        words = {1: "one", 2: "two", 3: "three", 4: "four"}
+        quiet = f"had {words.get(weeks, weeks)} quiet weeks in a row" if weeks else "had no work for a while"
         return (f"{job} went to sleep",
                 f"{job} {quiet}, so it went to sleep; nothing was deleted and it costs nothing while it sleeps.")
     if record.kind == EvolutionKind.WAKE:
@@ -294,6 +295,11 @@ def headline_case(org, profile: Profile) -> dict | None:
                 "what": spec["what"].format_map(_Safe({k: (v.title() if k in spec.get("title_keys", []) and isinstance(v, str) else v)
                                                        for k, v in p.items()}))}
 
+    def figures(d) -> dict:  # the offer's own currency travels with its numbers, so no one has to guess it
+        pr = d.proposed_action.params
+        return {"currency": spec.get("currency", ""), "asked": float(pr[spec["asked"]]), "offered": float(pr[spec["offered"]]),
+                "share_of_ask_pct": round(float(pr[spec["offered"]]) / float(pr[spec["asked"]]) * 100)}
+
     cp = worst.proposed_action.params[spec["counterparty_id"]]
     splits = [r for r in OrgEvolution(org).records() if r.kind == EvolutionKind.SPLIT and r.status in APPLIED]
     after = None
@@ -305,13 +311,15 @@ def headline_case(org, profile: Profile) -> dict | None:
     out = {"rule": ("The offer with the most money behind it that the owner turned down, shown next to the next offer "
                     "to the same counterparty that the owner accepted after the team changed shape."),
            "title": f"{worst.proposed_action.params[spec['counterparty_name']]}: the offer the owner turned down",
-           "money_at_stake": {"amount": float(worst.proposed_action.amount.amount), "currency": worst.proposed_action.amount.currency.value},
+           "money_at_stake": {"amount": float(worst.proposed_action.amount.amount), "currency": worst.proposed_action.amount.currency.value,
+                              "note": "The ledger's own amount, in the ledger's base currency; the offer figures are in offer_currency."},
+           "offer_currency": spec.get("currency", ""),
            "before": {"decision_id": worst.id, "when": worst.created_at.isoformat(), "when_label": _day(worst.created_at),
-                      "sentence": spec["before"].format_map(_Safe(words(worst))), "owner_said": reasons.get(worst.id, "")},
+                      "figures": figures(worst), "sentence": spec["before"].format_map(_Safe(words(worst))), "owner_said": reasons.get(worst.id, "")},
            "after": None}
     if after is not None:
         out["after"] = {"decision_id": after.id, "when": after.created_at.isoformat(), "when_label": _day(after.created_at),
-                        "sentence": spec["after"].format_map(_Safe(words(after))), "helper": profile.job(_base(org.cells[after.cell_id].name))
+                        "figures": figures(after), "sentence": spec["after"].format_map(_Safe(words(after))), "helper": profile.job(_base(org.cells[after.cell_id].name))
                         + (" · " + profile.cluster(org.cells[after.cell_id].name.split(" · ", 1)[1]) if " · " in org.cells[after.cell_id].name else "")}
     return out
 

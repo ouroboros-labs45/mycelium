@@ -1,0 +1,273 @@
+{
+ "name": "Thimble & Thread Tailors",
+ "description": "A small neighbourhood tailoring shop with five bulk clients who pay on credit. A third, deliberately tiny, synthetic business added by configuration only. Synthetic demo company.",
+ "owner": "the owner",
+ "jobs": {
+  "Orchestrator": "Coordinator",
+  "Customer Credit": "Customer credit"
+ },
+ "clusters": {},
+ "branches": {},
+ "task_names": {},
+ "cells": [
+  {
+   "id": "cell_udhaar",
+   "kind": "udhaar",
+   "name": "Customer Credit",
+   "role": "worker",
+   "partition": "dept:finance",
+   "capabilities": [
+    "udhaar.send_reminder",
+    "udhaar.hold_credit",
+    "udhaar.summary"
+   ]
+  }
+ ],
+ "data": [
+  {
+   "kind": "catering_invoice",
+   "partition": "dept:finance",
+   "residency": "IN",
+   "modality": "table",
+   "id_field": "invoice_id",
+   "date_field": "issued",
+   "tags_field": "tags",
+   "metadata_fields": [
+    "client_id",
+    "client_name",
+    "segment"
+   ],
+   "items": [
+    {
+     "invoice_id": "TT-001",
+     "client_id": "cl_029afcb5",
+     "client_name": "Anwar School Uniforms",
+     "segment": "school",
+     "tags": [],
+     "amount": 42000,
+     "issued": "2026-09-05",
+     "due": "2026-10-05",
+     "payments": [
+      {
+       "paid_on": "2026-10-08",
+       "amount": 42000
+      }
+     ]
+    },
+    {
+     "invoice_id": "TT-002",
+     "client_id": "cl_029afcb5",
+     "client_name": "Anwar School Uniforms",
+     "segment": "school",
+     "tags": [],
+     "amount": 38000,
+     "issued": "2026-10-03",
+     "due": "2026-11-02",
+     "payments": [
+      {
+       "paid_on": "2026-11-11",
+       "amount": 38000
+      }
+     ]
+    },
+    {
+     "invoice_id": "TT-003",
+     "client_id": "cl_029afcb5",
+     "client_name": "Anwar School Uniforms",
+     "segment": "school",
+     "tags": [],
+     "amount": 45000,
+     "issued": "2026-11-07",
+     "due": "2026-12-07",
+     "payments": []
+    },
+    {
+     "invoice_id": "TT-004",
+     "client_id": "cl_7d62e757",
+     "client_name": "Rukmini Bridal House",
+     "segment": "boutique",
+     "tags": [],
+     "amount": 60000,
+     "issued": "2026-09-12",
+     "due": "2026-10-12",
+     "payments": [
+      {
+       "paid_on": "2026-10-10",
+       "amount": 60000
+      }
+     ]
+    },
+    {
+     "invoice_id": "TT-005",
+     "client_id": "cl_7d62e757",
+     "client_name": "Rukmini Bridal House",
+     "segment": "boutique",
+     "tags": [],
+     "amount": 52000,
+     "issued": "2026-10-17",
+     "due": "2026-11-16",
+     "payments": [
+      {
+       "paid_on": "2026-11-18",
+       "amount": 52000
+      }
+     ]
+    },
+    {
+     "invoice_id": "TT-006",
+     "client_id": "cl_7d62e757",
+     "client_name": "Rukmini Bridal House",
+     "segment": "boutique",
+     "tags": [],
+     "amount": 58000,
+     "issued": "2026-11-21",
+     "due": "2026-12-21",
+     "payments": []
+    },
+    {
+     "invoice_id": "TT-007",
+     "client_id": "cl_b62af9cf",
+     "client_name": "Hamid Uncle (family friend)",
+     "segment": "family",
+     "tags": [
+      "family_client"
+     ],
+     "amount": 18000,
+     "issued": "2026-08-29",
+     "due": "2026-09-28",
+     "payments": [
+      {
+       "paid_on": "2026-11-07",
+       "amount": 18000
+      }
+     ]
+    },
+    {
+     "invoice_id": "TT-008",
+     "client_id": "cl_b62af9cf",
+     "client_name": "Hamid Uncle (family friend)",
+     "segment": "family",
+     "tags": [
+      "family_client"
+     ],
+     "amount": 22000,
+     "issued": "2026-10-10",
+     "due": "2026-11-09",
+     "payments": []
+    },
+    {
+     "invoice_id": "TT-009",
+     "client_id": "cl_b62af9cf",
+     "client_name": "Hamid Uncle (family friend)",
+     "segment": "family",
+     "tags": [
+      "family_client"
+     ],
+     "amount": 16000,
+     "issued": "2026-11-14",
+     "due": "2026-12-14",
+     "payments": []
+    },
+    {
+     "invoice_id": "TT-010",
+     "client_id": "cl_2620b08e",
+     "client_name": "City Cricket Club",
+     "segment": "club",
+     "tags": [],
+     "amount": 30000,
+     "issued": "2026-09-19",
+     "due": "2026-10-19",
+     "payments": [
+      {
+       "paid_on": "2026-11-13",
+       "amount": 30000
+      }
+     ]
+    },
+    {
+     "invoice_id": "TT-011",
+     "client_id": "cl_2620b08e",
+     "client_name": "City Cricket Club",
+     "segment": "club",
+     "tags": [],
+     "amount": 34000,
+     "issued": "2026-10-24",
+     "due": "2026-11-23",
+     "payments": [
+      {
+       "paid_on": "2027-01-17",
+       "amount": 34000
+      }
+     ]
+    },
+    {
+     "invoice_id": "TT-012",
+     "client_id": "cl_2620b08e",
+     "client_name": "City Cricket Club",
+     "segment": "club",
+     "tags": [],
+     "amount": 36000,
+     "issued": "2026-11-28",
+     "due": "2026-12-28",
+     "payments": []
+    },
+    {
+     "invoice_id": "TT-013",
+     "client_id": "cl_db74e0b5",
+     "client_name": "Lakshmi Saree Emporium",
+     "segment": "boutique",
+     "tags": [],
+     "amount": 25000,
+     "issued": "2026-10-01",
+     "due": "2026-10-31",
+     "payments": [
+      {
+       "paid_on": "2026-10-31",
+       "amount": 25000
+      }
+     ]
+    },
+    {
+     "invoice_id": "TT-014",
+     "client_id": "cl_db74e0b5",
+     "client_name": "Lakshmi Saree Emporium",
+     "segment": "boutique",
+     "tags": [],
+     "amount": 27000,
+     "issued": "2026-11-05",
+     "due": "2026-12-05",
+     "payments": [
+      {
+       "paid_on": "2026-12-04",
+       "amount": 27000
+      }
+     ]
+    },
+    {
+     "invoice_id": "TT-015",
+     "client_id": "cl_db74e0b5",
+     "client_name": "Lakshmi Saree Emporium",
+     "segment": "boutique",
+     "tags": [],
+     "amount": 31000,
+     "issued": "2026-12-03",
+     "due": "2027-01-02",
+     "payments": []
+    }
+   ]
+  }
+ ],
+ "story": [
+  {
+   "id": "credit_review",
+   "title": "Customer Credit reviews who owes the shop money (family friends are never chased)",
+   "task": {
+    "kind": "udhaar.review",
+    "partition": "dept:finance",
+    "payload": {
+     "as_of": "2026-12-20"
+    }
+   }
+  }
+ ]
+}

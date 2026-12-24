@@ -24,7 +24,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 
 from .. import shape
-from ..seed import DEFAULT_SEED, SEEDS
+from ..seed import DEFAULT_SEED, seed_names
 from .app import DEFAULT_DB, create_app
 
 BUSINESS_PATH = re.compile(r"^/api/b/([A-Za-z0-9_-]+)(/.*)?$")
@@ -42,8 +42,8 @@ class MultiBusiness:
     def __init__(self, business_ids: list[str], default: str | None = None, base_db: str | Path | None = None):
         ids = list(dict.fromkeys(business_ids))
         for b in ids:
-            if b not in SEEDS:
-                raise ValueError(f"unknown business {b!r}; choose from {sorted(SEEDS)}")
+            if b not in seed_names():
+                raise ValueError(f"unknown business {b!r}; choose from {sorted(seed_names())}")
         if not ids:
             raise ValueError("no businesses to serve")
         self.default = default or (DEFAULT_SEED if DEFAULT_SEED in ids else ids[0])

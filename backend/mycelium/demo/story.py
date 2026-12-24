@@ -106,8 +106,12 @@ def story_for(org):
     """(STEPS, run_step) for this company: every seed brings its own story, same button."""
     if org.config.id != "co_dum_pukht_demo":
         from importlib import import_module
-        mod = import_module(f".story_{org.config.id.removeprefix('co_').removesuffix('_demo')}", __package__)
-        return mod.STEPS, mod.run_step
+        try:
+            mod = import_module(f".story_{org.config.id.removeprefix('co_').removesuffix('_demo')}", __package__)
+            return mod.STEPS, mod.run_step
+        except ModuleNotFoundError:
+            from .story_declared import story_from_profile  # a business added by config: its story is in its profile
+            return story_from_profile(org)
     return STEPS, _run_step
 
 

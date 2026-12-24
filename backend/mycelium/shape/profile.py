@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from importlib.resources import files
 
 from ..contracts import CompanyConfig
+from ..seed import profile_text
 
 
 @dataclass(frozen=True)
@@ -37,11 +37,11 @@ class Profile:
 
 
 def load_profile(business_id: str, config: CompanyConfig) -> Profile:
-    path = files("mycelium.seed").joinpath("profiles", f"{business_id}.json")
+    text = profile_text(business_id)
     plain_name = config.name.replace(" (SYNTHETIC demo company)", "")
-    if not path.is_file():
+    if text is None:
         return Profile(id=business_id, name=plain_name, description=f"{plain_name}. Synthetic demo company.")
-    raw = json.loads(path.read_text())
+    raw = json.loads(text)
     return Profile(id=business_id, name=raw.get("name", plain_name), description=raw.get("description", plain_name),
                    owner=raw.get("owner", "the owner"), jobs=raw.get("jobs", {}), clusters=raw.get("clusters", {}),
                    branches=raw.get("branches", {}), task_names=raw.get("task_names", {}), case=raw.get("case", {}))

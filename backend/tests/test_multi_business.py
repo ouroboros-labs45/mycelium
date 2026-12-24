@@ -162,3 +162,41 @@ def test_parallel_reads_across_both_businesses(two):
     with ThreadPoolExecutor(48) as ex:
         bad = [(p, s) for ok, p, s in ex.map(one, jobs) if not ok]
     assert not bad, f"{len(bad)} failed, e.g. {bad[:5]}"
+
+
+# ---- item 6: a third business from config only (no cell, generator or story code of its own)
+
+def test_third_business_from_config_only(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from mycelium.api.multi import create_multi_app
+
+    app = create_multi_app(["biryani", "umrah", "tailor"], base_db=tmp_path / "c.db")
+    with TestClient(app) as c:
+        assert c.post("/api/b/tailor/demo/story").status_code == 200
+        biz = {b["id"]: b for b in c.get("/api/businesses").json()["businesses"]}
+        assert set(biz) == {"biryani", "umrah", "tailor"}
+        assert [h["name"] for h in biz["tailor"]["helpers"]] == ["Coordinator (team lead)", "Customer credit"]
+        story = c.get("/api/businesses/tailor/shape-story").json()
+        assert story["events"] == []  # honest: this business never changed shape
+        front = c.get("/api/businesses/tailor/front").json()
+        assert front["headline_case"] is None and front["business"]["name"] == "Thimble & Thread Tailors"
+        decisions = c.get("/api/b/tailor/decisions", params={"limit": 50}).json()
+        assert decisions and {d["company_id"] for d in decisions} == {"co_tailor_demo"}
+        # the family friend is never chased: the shop's own rule, loaded from config, blocks the reminder
+        assert any(d["approval_status"] == "denied" and "Hamid" in str(d["proposed_action"]) for d in decisions)
+        assert not [d for d in c.get("/api/b/biryani/decisions", params={"limit": 500}).json()
+                    if d["company_id"] != "co_dum_pukht_demo"]
+
+
+def test_headline_case_carries_currency_codes(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from mycelium.api.multi import create_multi_app
+
+    with TestClient(create_multi_app(["biryani", "umrah"], base_db=tmp_path / "c.db")) as c:
+        c.post("/api/b/umrah/demo/story")
+        case = c.get("/api/businesses/umrah/front").json()["headline_case"]
+        assert case["offer_currency"] == "SAR" and case["before"]["figures"]["currency"] == "SAR"
+        assert case["money_at_stake"]["currency"] == "INR" and case["money_at_stake"]["amount"] > 0
+        assert case["after"]["figures"]["share_of_ask_pct"] > case["before"]["figures"]["share_of_ask_pct"]

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from ..contracts.cell import CellRole
 from ..contracts.config import CompanyConfig
+from ..seed import declared
 from .organism import Organism
 
 PLANS: dict = {}  # company_id -> plan(org, orch); plans for other seeds register themselves (see plan_umrah)
@@ -29,8 +30,23 @@ def bootstrap(config: CompanyConfig, db_path: str | Path = ":memory:", *, sim_st
     else:
         orch = org.cell_by_kind("orchestrator")
     from . import plan_umrah  # noqa: F401  (registers its plan)
-    PLANS.get(config.id, _biryani)(org, orch)
+    if config.id in PLANS:
+        PLANS[config.id](org, orch)
+    elif (decl := declared(config.id)) is not None:  # a business added by config: its day-0 team is in its profile
+        declared_plan(decl[1])(org, orch)
+    else:
+        _biryani(org, orch)  # historical default for a company id nobody registered
     return org
+
+
+def declared_plan(profile: dict):
+    """Day-0 cells from the profile's ``cells`` list: {id, kind, name, role?, partition, capabilities}."""
+    def run(org: Organism, orch) -> None:
+        for c in profile.get("cells", []):
+            if c["id"] not in org.cells:
+                org.spawn_cell(c["kind"], name=c["name"], role=CellRole(c.get("role", "worker")), partition_id=c["partition"],
+                               parent_id=orch.id, cell_id=c["id"], capabilities=c["capabilities"])
+    return run
 
 
 @plan("co_dum_pukht_demo")

@@ -38,6 +38,7 @@
     "basis_words": {
       "item": "all kinds of the item mixed together",
       "item+grade": "the same item and the same grade"
-    }
+    },
+    "currency": "INR"
   }
 }
