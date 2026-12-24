@@ -79,6 +79,10 @@ export interface OrderMismatch {
   dateLabel: string;
   orderNumber: string;
   itemsSummary: string | null;
+  /** Structured order lines (front page bill). */
+  items: { name: string; qty: number }[];
+  /** ISO date/time of the order, if known. */
+  orderDateIso?: string;
   shouldPaid: number;
   actuallyPaid: number;
   gap: number;
@@ -637,6 +641,7 @@ export async function loadOrderMismatch(decision: DecisionRecord): Promise<Order
 
     // 3. Find matching order items from order_batch for human warmth
     let itemsSummary: string | null = null;
+    let items: { name: string; qty: number }[] = [];
     let orderDateIso: string | undefined = payoutLine?.order_date;
     if (targetOrderId) {
       const batches = detail.evidence.filter((e) => e.kind === "order_batch");
@@ -661,6 +666,7 @@ export async function loadOrderMismatch(decision: DecisionRecord): Promise<Order
           if (ord) {
             if (ord.ts && !orderDateIso) orderDateIso = ord.ts;
             if (Array.isArray(ord.items) && ord.items.length > 0) {
+              items = ord.items.map((it) => ({ name: it.name ?? "Dish", qty: it.qty ?? 1 }));
               itemsSummary = ord.items
                 .map((it) => `${it.qty && it.qty > 1 ? `${it.qty}× ` : ""}${it.name ?? "Dish"}`)
                 .join(", ");
@@ -712,6 +718,8 @@ export async function loadOrderMismatch(decision: DecisionRecord): Promise<Order
       dateLabel,
       orderNumber: shortOrderNumber(targetOrderId),
       itemsSummary,
+      items,
+      orderDateIso,
       shouldPaid,
       actuallyPaid,
       gap,

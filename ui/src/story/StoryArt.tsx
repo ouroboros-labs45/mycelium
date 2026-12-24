@@ -438,7 +438,7 @@ export function ReceiptGapIllustration({
         <line x1="224" y1={topY + 48} x2="242" y2={topY + 48} stroke="var(--color-border-strong)" />
       </g>
 
-      {/* Right bottom: Cut-off missing piece outlined in amber dashed line */}
+      {/* Right bottom: Overcharged piece outlined in amber dashed line */}
       <g {...S}>
         <path
           d={`M166 ${cutTop} L178 ${cutTop - 3} L192 ${cutTop + 2} L208 ${cutTop - 4} L224 ${cutTop + 2} L238 ${cutTop - 4} L250 ${cutTop} V${cutBottom} L244 ${cutBottom - 3} L238 ${cutBottom} L232 ${cutBottom - 3} L226 ${cutBottom} L220 ${cutBottom - 3} L214 ${cutBottom} L208 ${cutBottom - 3} L202 ${cutBottom} L196 ${cutBottom - 3} L190 ${cutBottom} L184 ${cutBottom - 3} L178 ${cutBottom} L172 ${cutBottom - 3} L166 ${cutBottom} Z`}
@@ -452,7 +452,7 @@ export function ReceiptGapIllustration({
           textAnchor="middle"
           className="st-svg-wait-lbl"
         >
-          Missing
+          Overcharged
         </text>
       </g>
 

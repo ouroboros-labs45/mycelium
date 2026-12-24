@@ -1,0 +1,44 @@
+##### FILE: r.py
+import sys,base64,threading,http.server,functools,time
+from playwright.sync_api import sync_playwright
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(*a):pass
+s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory='/home/claude/fp'));threading.Thread(target=s.serve_forever,daemon=True).start()
+def page(p):
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+    g=b.new_page(viewport={'width':1920,'height':1080});g.on('pageerror',lambda e:print('ERR',e));g.on('console',lambda m:print('C',m.text[:200]) if m.type=='error' else 0)
+    g.goto(f'http://127.0.0.1:{s.server_port}/film.html');g.wait_for_function('window.ready',timeout=60000);return g
+def fr(g,t):return base64.b64decode(g.evaluate("t=>{renderAt(t);return document.getElementById('o').toDataURL('image/jpeg',.93)}",t).split(',')[1])
+if __name__=='__main__':
+    with sync_playwright() as p:
+        g=page(p);print(g.evaluate('window.__cnt'))
+        for i,t in enumerate(map(float,sys.argv[1:])):
+            a=time.time();open(f's{i:02d}.jpg','wb').write(fr(g,t));print(t,round(time.time()-a,2))
+
+##### FILE: full.py
+import sys,subprocess,json,time
+from r import *
+k,n=int(sys.argv[1]),2;F=60
+with sync_playwright() as p:
+    g=page(p);D=g.evaluate('D');N=round(D*F);a,b=[(0,520),(520,N)][k]
+    if k==0:json.dump(g.evaluate('tk()'),open('tk.json','w'))
+    q=subprocess.Popen(['ffmpeg','-v','error','-y','-f','image2pipe','-c:v','mjpeg','-r',str(F),'-i','-','-c:v','libx264','-crf','17','-preset','veryfast','-pix_fmt','yuv420p','-color_range','tv','-vf','scale=out_range=tv',f'p{k}.mp4'],stdin=subprocess.PIPE)
+    for i in range(a,b):q.stdin.write(fr(g,(i+.5)/F))
+    q.stdin.close();q.wait();print(k,b-a,'done')
+
+##### FILE: aud.py
+import subprocess,numpy as np,glob,sys
+def load(f,sr=48000):
+    return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','1','-ar',str(sr),'-f','f32le','-'],capture_output=True).stdout,np.float32)
+if __name__=='__main__':
+    fs=glob.glob('Micro Pack - CaptSubtle*/Rip*')+glob.glob('Micro Pack - Paper Cutter/*.wav')+glob.glob('BB_Retail*/*Thud*')+glob.glob('BB_Retail*/Good Thunk*')+glob.glob('BB_Retail*/*Gentle*')+glob.glob('BB_Retail*/Flipping*')+glob.glob('BB_Retail*/Shoof*')+glob.glob('100*/paper*')+glob.glob('BB_2HTC*/Loops/*')+glob.glob('BB_2HTC*/Drums/*')
+    for f in fs:
+        a=load(f)
+        if len(a)<100: continue
+        S=np.abs(np.fft.rfft(a[:480000]))**2;fr=np.fft.rfftfreq(min(len(a),480000),1/48000)
+        c=(S*fr).sum()/S.sum();low=S[fr<200].sum()/S.sum()
+        e=np.abs(a);pk=e.argmax()/48000
+        on=np.argmax(e>.15*e.max())/48000
+        env=np.add.reduceat(e,np.arange(0,len(e),2400));act=(env>.25*env.max()).mean()
+        print(f"{f.split('/')[-1][:52]:52} {len(a)/48000:5.1f}s pk{e.max():.2f}@{pk:.2f} on{on:.2f} cen{c:5.0f} low{low:.2f} act{act:.2f}")
+

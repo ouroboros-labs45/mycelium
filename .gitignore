@@ -20,3 +20,4 @@ out/
 # brand audio: licensed files are fetched by brand/audio/fetch.sh, not redistributed
 brand/audio/**/*.mp3
 brand/audio/**/*.wav
+.qa/
