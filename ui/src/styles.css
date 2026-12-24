@@ -429,7 +429,10 @@ button:disabled { cursor: not-allowed; opacity: .4; }
   gap: var(--space-3);
   margin-left: auto;
   min-height: var(--h-panel-head);
+  min-width: 0;
+  max-width: 100%;
 }
+.card-r .tabs-list { max-width: 100%; }
 
 .card-b {
   padding: var(--space-4);
@@ -910,7 +913,11 @@ h3 {
   border-top: var(--border-w) solid var(--color-border-subtle);
   display: flex;
   align-items: stretch;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
+.tl-list-bar > * { min-width: 0; max-width: 100%; }
 .tl-list-wrap {
   max-height: 360px;
   overflow-y: auto;
@@ -1190,17 +1197,19 @@ h3 {
   font-weight: 500;
   line-height: 20px;
   color: var(--color-text);
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
 }
 .org-node-head .dot { margin-top: 4px; }
 .org-node-sub {
   font: var(--text-mono-small);
   font-size: 14px;
   color: var(--color-text-secondary);
-  white-space: nowrap;
+  line-height: 18px;
+  overflow-wrap: anywhere;
   overflow: hidden;
-  text-overflow: ellipsis;
+  max-height: 36px;
 }
 .org-node-edgebtn {
   position: absolute;
@@ -2074,7 +2083,8 @@ details.more summary { cursor: pointer; margin: var(--space-1) 0; color: var(--c
     padding: var(--space-3) var(--space-4);
     border-bottom: var(--border-w) solid var(--color-border-subtle);
   }
-  .tbl-ledger td { display: block; height: auto; padding: 0; border: 0; }
+  .tbl-ledger td { display: block; height: auto; padding: 0; border: 0; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .tbl-ledger tr.row { max-width: 100%; box-sizing: border-box; }
   .tbl-ledger .c-time, .tbl-ledger .c-dial, .tbl-ledger .c-subj { display: none; }
   .tbl-ledger .c-cap { grid-column: 1; grid-row: 1; }
   .tbl-ledger .c-amt { grid-column: 2; grid-row: 1; }
@@ -2085,6 +2095,12 @@ details.more summary { cursor: pointer; margin: var(--space-1) 0; color: var(--c
   .tbl-ledger .c-act:not(:has(*)) { display: none; }
   .tbl-ledger .actions { justify-content: stretch; margin-top: var(--space-2); }
   .tbl-ledger .actions .btn { flex: 1; }
+
+  .tbl-tl { table-layout: fixed; width: 100%; }
+  .tbl-tl th:nth-child(2), .tbl-tl td:nth-child(2) { display: none; }
+  .tbl-tl th:nth-child(1), .tbl-tl td:nth-child(1) { width: 58px; }
+  .tbl-tl th:nth-child(3), .tbl-tl td:nth-child(3) { width: 96px; }
+  .tbl-tl td { white-space: normal; overflow-wrap: anywhere; }
 
   .tbl-score, .tbl-score tbody, .tbl-score tr { display: block; }
   .tbl-score thead { display: none; }

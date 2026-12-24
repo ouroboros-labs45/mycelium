@@ -1,4 +1,4 @@
-import { helperName } from "./plain";
+import { helperName, plainText } from "./plain";
 import { useMemo, useState } from "react";
 import type { BusEvent, Cell } from "./types";
 import { fmtClock, fmtInr, short, summarizePayload } from "./format";
@@ -265,7 +265,7 @@ export function Timeline({
               {rows.length === 0 ? (
                 <Empty>No {group === "evolution" ? "team change" : group === "memory" ? "shared note" : group} events.</Empty>
               ) : (
-                <table className="tbl tbl-sm">
+                <table className="tbl tbl-sm tbl-tl">
                   <thead>
                     <tr>
                       <th>Time</th>
@@ -285,7 +285,7 @@ export function Timeline({
                           <td className="mono-sm dim nowrap">{fmtClock(e.sim_time || e.wall_time)}</td>
                           <td className="nowrap"><Chip tone={sig.chipTone} title={e.type}>{plainType(e.type)}</Chip></td>
                           <td className="nowrap cell-name">{cellName(e.source_cell_id)}</td>
-                          <td className="sec">{short(evo ? evo.text : describe(e), 110)}</td>
+                          <td className="sec">{plainText(short(evo ? evo.text : describe(e), 110))}</td>
                         </tr>
                       );
                     })}

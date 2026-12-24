@@ -258,11 +258,11 @@ export function WhatIfCard({ org }: { org?: OrgData }) {
             {res.prediction.assumptions.length > 0 && (
               <>
                 <h3>Assumptions · {res.prediction.assumptions.length}</h3>
-                <ul className="reasons small">{res.prediction.assumptions.slice(0, 4).map((a, i) => <li key={i}>{a}</li>)}</ul>
+                <ul className="reasons small">{res.prediction.assumptions.slice(0, 4).map((a, i) => <li key={i}>{plainText(a)}</li>)}</ul>
                 {res.prediction.assumptions.length > 4 && (
                   <details className="more">
                     <summary>{res.prediction.assumptions.length - 4} more assumptions</summary>
-                    <ul className="reasons small">{res.prediction.assumptions.slice(4).map((a, i) => <li key={i}>{a}</li>)}</ul>
+                    <ul className="reasons small">{res.prediction.assumptions.slice(4).map((a, i) => <li key={i}>{plainText(a)}</li>)}</ul>
                   </details>
                 )}
               </>

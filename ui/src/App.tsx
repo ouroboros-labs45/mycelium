@@ -1,4 +1,4 @@
-import { helperName, plainText } from "./plain";
+import { helperName, plainText, ruleShown } from "./plain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cleanShopName } from "./story/storyData";
 import { capName } from "./capNames";
@@ -562,7 +562,7 @@ export default function App() {
                             <span className="evo-list-l">
                               <Dot tone={r.status === "proposed" ? "wait" : r.status === "applied" ? "memory" : "idle"} />
                               <span className="cell-name">{evoLabel(r.kind)}</span>
-                              <span className="mono-sm dim">{r.rule_id}</span>
+                              <span className="mono-sm dim" title={r.rule_id}>{ruleShown(r.rule_id)}</span>
                               <span className="sub">
                                 {r.subject_cell_ids.map(nameOf).join(", ")} → {r.result_cell_ids.map(nameOf).join(", ") || "—"}
                               </span>

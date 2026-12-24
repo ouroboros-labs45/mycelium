@@ -140,8 +140,8 @@ export function Ledger({
                       {fmtHHMM(d.created_at)}
                     </td>
                     <td className="nowrap c-cap" title={d.capability}>{capName(d.capability)}</td>
-                    <td className="cell-name" title={cell?.name}>{cell ? helperName(cell.name) : d.cell_id}</td>
-                    <td className="sec c-subj">{plainText(subjectOf(d))}</td>
+                    <td className="c-cell cell-name" title={cell?.name}>{cell ? helperName(cell.name) : d.cell_id}</td>
+                    <td className="sec nowrap c-subj">{plainText(subjectOf(d))}</td>
                     <td className={`mono num nowrap c-amt ${d.proposed_action.amount ? "" : "faint"}`}>
                       {fmtMoney(d.proposed_action.amount)}
                     </td>

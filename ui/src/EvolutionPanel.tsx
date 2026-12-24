@@ -1,4 +1,4 @@
-import { helperName } from "./plain";
+import { helperName, plainText, ruleShown } from "./plain";
 import { useEffect } from "react";
 import type { Cell, CellMetrics, DecisionRecord, EvolutionRecord } from "./types";
 import { fmtNum, fmtPct, fmtTime, fmtUsd, humanize } from "./format";
@@ -10,7 +10,7 @@ export const EVO_LABEL: Record<string, string> = {
   "cell.retired": "Retire",
   "cell.hibernated": "Hibernate",
   "cell.woken": "Wake",
-  "control.federated": "Federate",
+  "control.federated": "Keep UAE data in UAE",
   "control.reclaimed": "Reclaim",
   "org.fission": "Split into two helpers",
 };
@@ -43,7 +43,7 @@ function MetricsTable({ rec, cellName }: { rec: EvolutionRecord; cellName: (id: 
           <tr>
             <th title="cell">Helper</th>
             <th className="num">Tasks</th>
-            <th className="num">Override</th>
+            <th className="num">Owner fixes</th>
             <th className="num">Cost/day</th>
           </tr>
         </thead>
@@ -96,7 +96,7 @@ export function EvolutionBody({
   const bodyContent = (
     <>
       <div className="evo-reason">
-        <p>{rec.reason || <span className="dim">No reason recorded.</span>}</p>
+        <p>{plainText(rec.reason) || <span className="dim">No reason recorded.</span>}</p>
         <div className="chips">
           <StatusChip status={rec.status} />
           {rec.requires_owner && (
@@ -142,7 +142,7 @@ export function EvolutionBody({
                 <tr key={c.name}>
                   <td className="chk-name">
                     <Dot tone={c.passed ? "accent" : "redline"} />
-                    <span>{humanize(c.name)}</span>
+                    <span title={c.name}>{plainText(humanize(c.name))}</span>
                   </td>
                   <td className="mono-sm num">{fmtCheck(c.value)}</td>
                   <td className="mono-sm num dim">{fmtCheck(c.threshold)}</td>
@@ -197,7 +197,7 @@ export function EvolutionBody({
             <span>{evoLabel(rec.kind)}</span>
           </span>
         }
-        sub={<span className="mono-sm">{rec.rule_id}</span>}
+        sub={<span className="mono-sm" title={rec.rule_id}>{ruleShown(rec.rule_id)}</span>}
         right={
           canRevert ? (
             <button type="button" className="btn btn-danger btn-sm" disabled={busy} onClick={() => onRevert(rec.id)}>
@@ -259,7 +259,7 @@ export function EvolutionPanel({
           <div className="panel-h-title">
             <Dot tone="memory" />
             <h2>{rec ? evoLabel(rec.kind) : "Team change"}</h2>
-            {rec && <span className="mono-sm dim">{rec.rule_id}</span>}
+            {rec && <span className="mono-sm dim" title={rec.rule_id}>{ruleShown(rec.rule_id)}</span>}
           </div>
           <div className="kv-inline">
             {canRevert && rec && (

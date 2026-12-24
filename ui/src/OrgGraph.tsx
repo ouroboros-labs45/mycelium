@@ -1,13 +1,13 @@
-import { helperName } from "./plain";
+import { helperName, ruleShown } from "./plain";
 import { useMemo } from "react";
 import type { Cell, DecisionRecord, EvolutionRecord, MemoryReads, OrgData } from "./types";
 import { fmtNum, humanize } from "./format";
 import { Card, Dot, Empty, Skeleton, Tag, type DotTone } from "./ui";
 import { evoLabel } from "./EvolutionPanel";
 
-const NODE_W = 106;
-const NODE_H = 92;
-const COL_GAP = 8;
+const NODE_W = 128;
+const NODE_H = 104;
+const COL_GAP = 10;
 const ROW_GAP = 72;
 const PAD_X = 12;
 const PAD_TOP = 16;
@@ -221,15 +221,15 @@ export function OrgGraph({
 
   return (
     <Card
-      title="Org"
-      sub={org ? `${org.cells.length} helpers · ${partitionCount} partitions` : undefined}
+      title="Team"
+      sub={org ? `${org.cells.length} helpers · ${partitionCount} data areas` : undefined}
       flush
       right={
         <div className="legend">
           {replayLabel && <Tag className="tag-memory">{replayLabel}</Tag>}
           <span className="legend-item"><Dot tone="accent" />acting</span>
           <span className="legend-item"><Dot tone="wait" />waiting on owner</span>
-          <span className="legend-item"><Dot tone="redline" />red line hit</span>
+          <span className="legend-item"><Dot tone="redline" />blocked by a rule</span>
           <span className="legend-item"><Dot tone="memory" />changed</span>
         </div>
       }
@@ -246,7 +246,7 @@ export function OrgGraph({
             )}
             {activeEvo.metrics_before?.org_tokens_per_day != null && (
               <span>
-                Org tokens/day{" "}
+                AI usage per day{" "}
                 <span className="mono-sm" style={{ color: "var(--color-text)" }}>
                   {fmtNum(activeEvo.metrics_before.org_tokens_per_day)} →{" "}
                   {activeEvo.metrics_after?.org_tokens_per_day != null
@@ -255,10 +255,10 @@ export function OrgGraph({
                 </span>
               </span>
             )}
-            <span style={{ marginLeft: "auto" }} className="mono-sm">{activeEvo.id}</span>
+            <span style={{ marginLeft: "auto" }} className="mono-sm" title={activeEvo.id}>{"#" + activeEvo.id.slice(-4)}</span>
           </>
         ) : (
-          <span>The dial sets how much a helper may do alone. Your rules can still cap it.</span>
+          <span>The setting controls how much a helper may do alone. Your rules can still cap it.</span>
         )
       }
     >
@@ -321,7 +321,7 @@ export function OrgGraph({
                         className={`org-node-edgebtn ${edgeRec.status === "reverted" ? "dead" : edgeRec.status === "proposed" ? "prop" : ""}`}
                         style={{ left: n.x + NODE_W / 2, top: n.y - 20 }}
                         onClick={() => onOpenEvolution(edgeRec.id)}
-                        title={`${evoLabel(edgeRec.kind)} (${edgeRec.status}) · ${edgeRec.rule_id}`}
+                        title={`${evoLabel(edgeRec.kind)} (${edgeRec.status}) · ${ruleShown(edgeRec.rule_id) || edgeRec.rule_id}`}
                       >
                         {evoLabel(edgeRec.kind).toLowerCase()}
                         {edgeRec.status === "reverted" ? " · reverted" : ""}
@@ -341,7 +341,7 @@ export function OrgGraph({
                         <Dot tone={dot} />
                         <span>{helperName(c.name)}</span>
                       </div>
-                      <div className="org-node-sub">{sublabel(c)}</div>
+                      <div className="org-node-sub" title={sublabel(c)}>{sublabel(c)}</div>
                     </button>
                   </div>
                 );

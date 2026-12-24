@@ -80,7 +80,7 @@ function BipartiteGraph({ edges }: { edges: MemoryReadEdge[] }) {
     for (const e of edges) {
       const isIngest = e.author === "ingest";
       const authorKey = isIngest ? "__ingest__" : (e.author_cell_id ?? e.author);
-      const author = isIngest ? "ingest" : e.author;
+      const author = isIngest ? "ingest" : helperName(e.author);
       const readerKey = e.reader_cell_id;
       const key = `${authorKey}->${readerKey}`;
       const kinds = e.kinds.filter(Boolean);
@@ -96,7 +96,7 @@ function BipartiteGraph({ edges }: { edges: MemoryReadEdge[] }) {
           authorKey,
           author,
           readerKey,
-          reader: e.reader,
+          reader: helperName(e.reader),
           reads: e.reads,
           distinct_items: e.distinct_items,
           kinds: [...new Set(kinds)].sort(),

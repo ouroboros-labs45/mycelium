@@ -1,3 +1,4 @@
+import { plainText } from "./plain";
 import type { Calibration, Scoreboard as ScoreboardData, ScoreRow } from "./types";
 import { fmtPct, humanize } from "./format";
 import { Card, Chip, Dot, Empty, Skeleton } from "./ui";
@@ -148,7 +149,7 @@ export function ScoreboardCard({
         <div style={{ padding: "0 16px 16px" }}>
           {data?.calibration && <CalibrationStrip c={data.calibration} />}
           {data && data.limits.length > 0 && (
-            <ul className="limits">{data.limits.map((l, i) => <li key={i}>{l}</li>)}</ul>
+            <ul className="limits">{data.limits.map((l, i) => <li key={i}>{plainText(l)}</li>)}</ul>
           )}
         </div>
       )}

@@ -13,6 +13,9 @@ const NAMES: Record<string, string> = {
   "federate.v1": "Keep UAE data in UAE",
 };
 
+/** Rule id text to show: hidden when the evolution label already says it. */
+export const ruleShown = (id: string | null | undefined): string => (!id || id === "federate.v1" ? "" : id);
+
 /** Display name for a helper (cell) name. Keep the raw name in a title= next to it. */
 export function helperName(raw: string | null | undefined): string {
   if (!raw) return "";

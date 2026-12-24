@@ -37,7 +37,7 @@ function Side({ title, p, picked }: { title: string; p: RouterPrediction; picked
       </div>
       <details className="rt-assume">
         <summary>{p.assumptions.length} assumptions</summary>
-        <ul>{p.assumptions.map((a, i) => <li key={i}>{a}</li>)}</ul>
+        <ul>{p.assumptions.map((a, i) => <li key={i}>{plainText(a)}</li>)}</ul>
       </details>
     </div>
   );

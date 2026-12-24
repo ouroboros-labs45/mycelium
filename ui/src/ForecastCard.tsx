@@ -9,7 +9,7 @@ const driverTip = (x: Driver) =>
 /** One REAL / ASSUMED driver badge (shared by Prediction and What-if). */
 export const DriverChip = ({ x }: { x: Driver }) => (
   <Chip tone={x.real ? "green" : "amber"} title={driverTip(x)}>
-    <span className="mono-sm dim">{x.real ? "real" : "assumed"}</span> {x.label}
+    <span className="mono-sm dim">{x.real ? "real" : "assumed"}</span> {plainText(x.label)}
   </Chip>
 );
 
@@ -109,7 +109,7 @@ export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; m
       {p.assumptions.length > 0 && (
         <>
           <h3>Assumptions</h3>
-          <ul className="reasons small">{p.assumptions.map((a, i) => <li key={i}>{a}</li>)}</ul>
+          <ul className="reasons small">{p.assumptions.map((a, i) => <li key={i}>{plainText(a)}</li>)}</ul>
         </>
       )}
       {p.rationale && <p className="sub" style={{ marginTop: 8 }}>{humanize(p.source)} model · {plainText(p.rationale)}</p>}

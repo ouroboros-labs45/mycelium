@@ -301,7 +301,7 @@ export function DetailPanel({
                 <>
                   <div className="eyebrow">Policy details</div>
                   {d.policy.reasons.length > 0 && (
-                    <ul className="reasons">{d.policy.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
+                    <ul className="reasons">{d.policy.reasons.map((r, i) => <li key={i}>{plainText(r)}</li>)}</ul>
                   )}
                   {d.policy.matched_line_ids.length > 0 && (
                     <ul className="lines">
