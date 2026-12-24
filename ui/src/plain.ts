@@ -81,6 +81,8 @@ export function appName(raw: string | null | undefined): string {
   const r = (raw ?? "").toLowerCase();
   if (r.startsWith("zom")) return "Delivery app A";
   if (r.startsWith("swi") || r.startsWith("swg")) return "Delivery app B";
+  if (r === "delivery app a" || r === "appa") return "Delivery app A";
+  if (r === "delivery app b" || r === "appb") return "Delivery app B";
   return raw ? "the delivery app" : "";
 }
 /** "ZOM-TOL-261218-0206" → "Order #0206". */
@@ -104,4 +106,19 @@ export function plainText(s: string | null | undefined): string {
   out = out.replace(/\b(?:hyd|dubai)-[a-z]+\b/g, (m) => placeName(m));
   out = out.replace(/\b(?:prep|payout|udhaar|procurement|ratings|compliance|price|vat|pricing)\.[a-z_]+\b/g, (m) => `“${capName(m)}”`);
   return out;
+}
+
+/** Display-only: hide real delivery-app names in any text (stored records stay as they are). */
+export function maskApps(s: string): string {
+  return s
+    .replace(/([-_])zomato/gi, "$1appA").replace(/([-_])swiggy/gi, "$1appB")
+    .replace(/zomato/gi, "Delivery app A").replace(/swiggy/gi, "Delivery app B")
+    .replace(/\bZOM-(?=[A-Z]{3}-\d)/g, "A-").replace(/\bSW[IG]-(?=[A-Z]{3}-\d)/g, "B-");
+}
+/** Deep copy with every string passed through maskApps. */
+export function maskDeep<T>(x: T): T {
+  if (typeof x === "string") return maskApps(x) as unknown as T;
+  if (Array.isArray(x)) return x.map((v) => maskDeep(v)) as unknown as T;
+  if (x && typeof x === "object") return Object.fromEntries(Object.entries(x as Record<string, unknown>).map(([k, v]) => [k, maskDeep(v)])) as T;
+  return x;
 }

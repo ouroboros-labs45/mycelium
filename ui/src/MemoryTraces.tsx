@@ -284,7 +284,7 @@ export function MemoryTraces({
     <>
     {learned.size > 0 && (
       <p className="mt-lead">
-        <b>{fmtInr(learnedInr)}</b> in {learned.size} claim{learned.size === 1 ? "" : "s"} found
+        <b>{fmtInr(learnedInr)}</b> across {learned.size} order{learned.size === 1 ? "" : "s"} found
         only because one helper read what another wrote.{" "}
         <button type="button" className="link" onClick={() => onOpenDecision([...learned.values()][0].decision)}>
           Show one

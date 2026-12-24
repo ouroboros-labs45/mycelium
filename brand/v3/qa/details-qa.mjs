@@ -1,5 +1,6 @@
 // Details-view QA: every tab at 1440 and 390, demo menu open, console errors, sideways scroll, jargon.
 // usage (from worktree root): node brand/v3/qa/details-qa.mjs http://127.0.0.1:8792 out/brand/details-v1
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module"; import { readdirSync, existsSync, mkdirSync, writeFileSync, copyFileSync, rmSync } from "node:fs";
 import { homedir } from "node:os"; import path from "node:path"; import { spawn } from "node:child_process";
 const require = createRequire(path.resolve("ui/node_modules/x.js"));
@@ -55,6 +56,29 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
       const s = p.locator("summary", { hasText: /demo controls/i }).first();
       if (await s.count()) { await s.click(); await p.waitForTimeout(300); await p.screenshot({ path: `${out}/${w}-demo-menu-open.png` }); }
       check(`${w} demo controls menu present`, (await s.count()) > 0);
+    }
+    await p.close();
+  }
+  // Open one money-back claim per delivery app: panel (all details opened), tooltips and the "Export why" file must not name the apps.
+  if (w === 1440) {
+    const p = await ctx.newPage();
+    await p.goto(`${base}/?view=details&tab=decisions`, { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
+    for (const app of ["Delivery app A", "Delivery app B"]) {
+      const row = p.locator("tr.row", { hasText: app }).filter({ hasText: /money back/i }).first();
+      const found = (await row.count()) > 0; check(`dispute row for ${app} present`, found); if (!found) continue;
+      await row.click(); await p.waitForTimeout(1200);
+      await p.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
+      const panelBrand = await p.evaluate(() => { const t = document.body.textContent + " " + [...document.querySelectorAll("[title]")].map((e) => e.getAttribute("title")).join(" "); return (t.match(/.{0,30}(zomato|swiggy).{0,30}/gi) || []).slice(0, 3).join(" || "); });
+      check(`${app} detail panel: no brand names`, !panelBrand, panelBrand);
+      const exp = p.locator("a", { hasText: "Export why" }).first();
+      if (await exp.count()) {
+        const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 15000 }), exp.click()]);
+        const txt = readFileSync(await dl.path(), "utf8");
+        const hit = (txt.match(/.{0,30}(zomato|swiggy).{0,30}/gi) || []).slice(0, 3).join(" || ");
+        check(`${app} Export why file: no brand names (${txt.length} chars)`, txt.length > 200 && !hit, hit);
+      } else check(`${app} Export why present`, false);
+      await p.screenshot({ path: `${out}/1440-dispute-${app.slice(-1)}.png` });
+      await p.keyboard.press("Escape"); await p.waitForTimeout(400);
     }
     await p.close();
   }
