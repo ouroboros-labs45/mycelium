@@ -104,17 +104,11 @@ export function EvolutionBody({
         <div className="chips">
           <StatusChip status={rec.status} />
           {rec.requires_owner && (
-            <Chip tone="amber">{rec.approved_by ? "Owner approved" : "Owner gated"}</Chip>
+            <Chip tone="amber">{rec.approved_by ? "You said yes" : "Needs your yes"}</Chip>
           )}
           {rec.approved_by && <span className="sub">by {rec.approved_by}</span>}
           <span className="sub">{fmtTime(rec.applied_at ?? rec.created_at)}</span>
         </div>
-        {rec.est_reward_gain != null && (
-          <p className="sub">
-            Estimated gain {fmtNum(rec.est_reward_gain)}/day
-            {rec.est_added_cost_usd_per_day != null && <> · added cost {fmtUsd(rec.est_added_cost_usd_per_day)}/day</>}
-          </p>
-        )}
         <div className="evo-flow">
           <span className="sub" title="cells">Helpers:</span>
           {rec.subject_cell_ids.map((id) => <span key={id} className="cell-name">{cellName(id)}</span>)}
@@ -133,6 +127,12 @@ export function EvolutionBody({
 
       <div style={{ padding: "0 16px 12px" }}>
         <JudgeDetails>
+        {rec.est_reward_gain != null && (
+          <p className="sub">
+            Estimated gain {fmtNum(rec.est_reward_gain)}/day
+            {rec.est_added_cost_usd_per_day != null && <> · added cost {fmtUsd(rec.est_added_cost_usd_per_day)}/day</>}
+          </p>
+        )}
           {isFederate(rec) && rec.reason && <p className="mono-sm wrap" title="Original wording from the backend">{rec.reason}</p>}
       {rec.checks.length > 0 && (
             <div className="table-wrap">

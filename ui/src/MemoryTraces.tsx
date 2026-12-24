@@ -165,7 +165,7 @@ function BipartiteGraph({ edges }: { edges: MemoryReadEdge[] }) {
           const isActive = activeEdge?.key === e.key;
           const dimmed = activeEdge !== null && !isActive;
           const kindsText = e.kinds.length > 0 ? e.kinds.map(humanize).join(", ") : "—";
-          const tip = `${e.author} → ${e.reader}\n${fmtNum(e.reads)} read${e.reads === 1 ? "" : "s"} · ${fmtNum(e.distinct_items)} distinct item${e.distinct_items === 1 ? "" : "s"}\nKinds: ${kindsText}`;
+          const tip = `${e.author} → ${e.reader}\n${fmtNum(e.reads)} read${e.reads === 1 ? "" : "s"} · ${fmtNum(e.distinct_items)} different note${e.distinct_items === 1 ? "" : "s"}\nKinds: ${kindsText}`;
           const cls = `mt-edge ${e.cross_cell ? "mt-edge-cross" : e.isIngest ? "mt-edge-ingest" : "mt-edge-self"}${isActive ? " is-active" : ""}${dimmed ? " is-dim" : ""}`;
           return (
             <g

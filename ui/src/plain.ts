@@ -76,11 +76,30 @@ export function placeName(id: string | null | undefined): string {
   return raw.startsWith("branch:") ? rest.length ? rest.map(cap).join(" ") : cap(slug) : raw;
 }
 
+/** Public-facing work never names real delivery apps. */
+export function appName(raw: string | null | undefined): string {
+  const r = (raw ?? "").toLowerCase();
+  if (r.startsWith("zom")) return "Delivery app A";
+  if (r.startsWith("swi") || r.startsWith("swg")) return "Delivery app B";
+  return raw ? "the delivery app" : "";
+}
+/** "ZOM-TOL-261218-0206" → "Order #0206". */
+export function orderShort(id: string | null | undefined): string {
+  if (!id) return "";
+  const m = id.match(/(\d{3,})$/);
+  return m ? `Order #${m[1]}` : id;
+}
+
 /** Careful word swap for free text shown to people. */
 export function plainText(s: string | null | undefined): string {
   if (!s) return s ?? "";
   let out = helperName(s);
   for (const [re, to] of swaps) out = out.replace(re, to as string);
+  out = out.replace(/\b(?:ZOM|SWG|SWI|DIR)-[A-Z]{3}-\d{6}-(\d{3,})\b/g, "#$1");
+  out = out.replace(/\bzomato\b/gi, "Delivery app A").replace(/\bswiggy\b/gi, "Delivery app B");
+  out = out.replace(/\baggregator commission\b/gi, "delivery app commission").replace(/\baggregators?\b/gi, "delivery app");
+  out = out.replace(/\bPayout leakage\b/g, "Short payments").replace(/\bpayout leakage\b/g, "short payments");
+  out = out.replace(/\bOwner gated\b/g, "Needs your yes").replace(/\bdistinct items?\b/g, "different notes");
   out = out.replace(/\[?branch:([a-z]+-[a-z-]+)\]?/g, (_m, slug: string) => placeName(`branch:${slug}`));
   out = out.replace(/\b(?:hyd|dubai)-[a-z]+\b/g, (m) => placeName(m));
   out = out.replace(/\b(?:prep|payout|udhaar|procurement|ratings|compliance|price|vat|pricing)\.[a-z_]+\b/g, (m) => `“${capName(m)}”`);

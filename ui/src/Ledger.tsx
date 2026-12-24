@@ -1,9 +1,9 @@
-import { helperName, plainText, placeName } from "./plain";
+import { helperName, plainText, placeName, appName, orderShort } from "./plain";
 import { useState } from "react";
 import { capName } from "./capNames";
 import type { Cell, DecisionRecord, HumanTouchLine, OrgData, PrepRoute } from "./types";
 import { fmtClock, fmtMoney } from "./format";
-import { Card, Dial, Empty, Skeleton, StatusChip, Tabs, Tag, VerdictChip, type TabItem } from "./ui";
+import { Card, DIAL_LEVELS, DIAL_WORD, Empty, Skeleton, StatusChip, Tabs, Tag, VerdictChip, type TabItem } from "./ui";
 import { findLockLine } from "./AutonomyPanel";
 
 export type LedgerFilter = "all" | "pending" | "auto" | "approved" | "rejected";
@@ -30,8 +30,8 @@ export function subjectOf(d: DecisionRecord): string {
   const p = d.proposed_action.params ?? {};
   const platform = typeof p.platform === "string" ? p.platform : null;
   const orderId = typeof p.order_id === "string" ? p.order_id : null;
-  if (platform && orderId) return `${platform} · ${orderId}`;
-  if (orderId) return orderId;
+  if (platform && orderId) return `${appName(platform)} · ${orderShort(orderId)}`;
+  if (orderId) return orderShort(orderId);
   if (typeof p.client === "string") return p.client;
   if (typeof p.outlet_id === "string") return placeName(p.outlet_id);
   if (typeof p.item === "string") return p.item;
@@ -43,7 +43,8 @@ const ISSUE_WORDS: Record<string, string> = {
   platform_statement_mismatch: "Delivery-app statement doesn't match our books",
   refund_missing_credit_note: "Refund given without a credit note",
 };
-const PLATFORM = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+const PLATFORM = (s: string) => appName(s);
+const CAPS = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const tailNum = (id: string) => `#${id.split("-").pop() ?? id}`;
 
 /** One short second line that tells similar rows apart. Stored decision data only; null when there is nothing to add. */
@@ -57,7 +58,7 @@ export function detailLine(d: DecisionRecord): string | null {
       : `${who}${ids.length} orders, starting with ${tailNum(ids[0])}`;
   }
   if (d.capability === "compliance.fix_issue" && typeof p.issue_type === "string") {
-    const what = ISSUE_WORDS[p.issue_type] ?? PLATFORM(p.issue_type.replace(/_/g, " "));
+    const what = ISSUE_WORDS[p.issue_type] ?? CAPS(p.issue_type.replace(/_/g, " "));
     const ref = typeof p.ref_id === "string" ? ` · ${tailNum(p.ref_id)}` : "";
     const amt = typeof p.amount_aed === "string" ? ` · AED ${p.amount_aed}` : "";
     return `${what}${ref}${amt}`;
@@ -168,18 +169,15 @@ export function Ledger({
                     </td>
                     <td className="nowrap c-cap" title={d.capability}>{capName(d.capability)}</td>
                     <td className="c-cell cell-name" title={cell?.name}>{cell ? helperName(cell.name) : d.cell_id}</td>
-                    <td className="sec nowrap c-subj">{plainText(subjectOf(d))}{detailLine(d) && <div className="needs-sub">{detailLine(d)}</div>}</td>
+                    <td className="sec c-subj">{plainText(subjectOf(d))}{detailLine(d) && <div className="needs-sub">{detailLine(d)}</div>}</td>
                     <td className={`mono num nowrap c-amt ${d.proposed_action.amount ? "" : "faint"}`}>
                       {fmtMoney(d.proposed_action.amount)}
                     </td>
                     <td className="c-dial">
                       {hasDial ? (
-                        <Dial
-                          level={cell!.autonomy[d.capability] ?? 0}
-                          locked={dialLocked}
-                          lockReason={lockDesc}
-                          readOnly
-                        />
+<span className="nowrap" title={dialLocked ? (lockDesc ?? "Fixed rule: only you") : undefined}>
+                          {dialLocked ? "Only you" : DIAL_WORD[DIAL_LEVELS[cell!.autonomy[d.capability] ?? 0] ?? "SUGGEST"]}
+                        </span>
                       ) : (
                         <span className="mono faint">—</span>
                       )}

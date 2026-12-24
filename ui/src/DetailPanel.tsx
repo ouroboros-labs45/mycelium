@@ -1,4 +1,4 @@
-import { plainText, placeName } from "./plain";
+import { plainText, placeName, appName, orderShort } from "./plain";
 import { useEffect, useState } from "react";
 import { capName } from "./capNames";
 import { api } from "./api";
@@ -114,8 +114,8 @@ export function Evidence({ m, asPartition }: { m: MemoryCard; asPartition: strin
 function subjectSummary(d: DecisionDetail["decision"]): string {
   const p = d.proposed_action.params ?? {};
   const parts: string[] = [];
-  if (typeof p.platform === "string") parts.push(p.platform);
-  if (typeof p.order_id === "string") parts.push(`order ${p.order_id}`);
+  if (typeof p.platform === "string") parts.push(appName(p.platform));
+  if (typeof p.order_id === "string") parts.push(orderShort(p.order_id));
   else if (typeof p.outlet_id === "string") parts.push(placeName(p.outlet_id));
   else if (typeof p.client === "string") parts.push(p.client);
   else parts.push(placeName(d.partition_id));

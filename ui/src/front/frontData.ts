@@ -111,7 +111,7 @@ export async function loadFront(): Promise<FrontData> {
     disputeStatus: claim.approval_status,
     appOrders,
     wrongOrders: decisions.filter(isDispute).reduce((n, d) => n + orderIds(d).length, 0),
-    reminders: decisions.filter((d) => d.decision_type === "udhaar.reminder").length,
+    reminders: decisions.filter((d) => d.decision_type === "udhaar.reminder" && d.approval_status !== "denied").length,
     meatDrafts: countBy(meat?.id, "procurement.counter_offer"),
     staplesDrafts: countBy(staples?.id, "procurement.counter_offer"),
   };

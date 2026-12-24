@@ -803,7 +803,7 @@ h3 {
 .tbl-ledger td.mono, .tbl-ledger td.c-cap, .tbl-ledger td.c-amt { font: var(--text-mono-small); }
 .tbl-ledger .c-cap { white-space: normal; overflow-wrap: anywhere; max-width: 220px; line-height: 20px; }
 .tbl-ledger .c-cell { max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
-.tbl-ledger .c-subj { max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+.tbl-ledger .c-subj { min-width: 150px; max-width: 220px; overflow-wrap: anywhere; }
 .tbl-ledger .dial { height: 28px; }
 .tbl-ledger .dial-opt { padding: 0 4px; font-size: 14px;  }
 .tbl-ledger .chip { font: var(--text-caption); gap: 5px; }
@@ -2152,3 +2152,14 @@ details.more summary { cursor: pointer; margin: var(--space-1) 0; color: var(--c
 .pos-evd { margin-top: var(--space-2); font: var(--text-caption); }
 .pos-evd > summary { cursor: pointer; color: var(--color-text-secondary); }
 .pos-evd[open] > summary { margin-bottom: var(--space-2); }
+
+/* Phones: the team as a simple indented list instead of the tree */
+.org-list { display: none; list-style: none; margin: 0; padding: 0; }
+.org-list li { border-bottom: 1px solid var(--color-border, #e8dcc0); }
+.org-list-btn { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; width: 100%; padding: 10px 12px 10px 0; background: none; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.org-list-name { font-weight: 600; }
+.org-list-sub { grid-column: 2; font: var(--text-caption); color: var(--color-text-secondary); }
+@media (max-width: 720px) {
+  .org-list { display: block; }
+  .org-canvas-wrap, .org-legend-shapes-canvas { display: none; }
+}

@@ -128,9 +128,9 @@ function Session({
       </div>
 
       <div className="dissent-block">
-        <div className="eyebrow t-wait">Dissent · {s.dissent.length}</div>
+        <div className="eyebrow t-wait">Who disagreed · {s.dissent.length}</div>
         {s.dissent.length === 0 ? (
-          <p className="sub">No member dissented from the recommendation.</p>
+          <p className="sub">Nobody disagreed with the suggestion.</p>
         ) : (
           <ul className="dissent">{s.dissent.map((d, i) => <li key={i}>{plainText(d)}</li>)}</ul>
         )}
@@ -180,7 +180,7 @@ export function CouncilCard({
       <div className="col-main">
         <Card
           title={<span title="council">Team review</span>}
-          sub="evidence-backed debate with dissent preserved"
+          sub="Helpers give their view, including who disagreed"
           className="council"
           right={
             <Chip tone="amber" title="Starting a team review creates a real decision that waits for your yes. Nothing happens without you.">
@@ -213,7 +213,7 @@ export function CouncilCard({
       <div className="col-side">
         <Card title="Start a team review" sub="propose a price change">
           <p className="sub" style={{ marginBottom: 12 }}>
-            Finance, kitchen and procurement argue a price change from evidence, the chair scores the options, and dissent is kept.
+            Finance, kitchen and procurement argue a price change from evidence, the chair scores the options, and anyone who disagreed is kept on record.
           </p>
           <div className="council-form">
             <label className="field">

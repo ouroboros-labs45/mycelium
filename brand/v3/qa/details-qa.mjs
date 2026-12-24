@@ -21,7 +21,7 @@ const JARGON = new RegExp([
   "hyd-[a-z]+", "dubai-[a-z]+", "dept:", "branch:", "organism", "enforced in code", "data-residency", "allow-listed",
   "\\b(?:prep|payout|udhaar|procurement|ratings|compliance|price|vat)\\.[a-z_]+\\b",
   "ingest", "AUTHORS", "READERS", "Memory graph", "\\bINR\\b", "sim_", "\\b[0-9a-f]{10,}\\b",
-  "p10", "p90", "MAE", "agmarknet", "Router", "baseline", "\\bstub\\b", "net gross",
+  "p10", "p90", "MAE", "agmarknet", "Router", "baseline", "\\bstub\\b", "net gross", "Owner gated", "Estimated gain", "dissent", "aggregator", "leakage", "distinct item", "\\bedge\\b",
 ].join("|"), "i");
 const b = await chromium.launch({ executablePath: exe, args: ["--no-sandbox"] });
 const report = []; let fail = 0;
@@ -47,6 +47,8 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     }, JARGON.source);
     check(`${w} ${tab} no sideways scroll`, r.sx <= 1, `${r.sx}px ${r.wide}`);
     check(`${w} ${tab} no jargon`, !r.jargon, r.jargon);
+    const brand = await p.evaluate(() => { const t = document.body.textContent + " " + [...document.querySelectorAll("[title]")].map((e) => e.getAttribute("title")).join(" "); return (t.match(/.{0,30}(zomato|swiggy).{0,30}/gi) || []).slice(0, 3).join(" || "); });
+    check(`${w} ${tab} no delivery-app brand names (incl. details + tooltips)`, !brand, brand);
     check(`${w} ${tab} console clean`, errs.length === 0, errs.slice(0, 2).join(" | "));
     await p.screenshot({ path: `${out}/${w}-${tab}.png`, fullPage: tab === "decisions" });
     if (tab === "decisions") {

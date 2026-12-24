@@ -228,7 +228,7 @@ export function OrgGraph({
         <div className="legend">
           {replayLabel && <Tag className="tag-memory">{replayLabel}</Tag>}
           <span className="legend-item"><Dot tone="accent" />acting</span>
-          <span className="legend-item"><Dot tone="wait" />waiting on owner</span>
+          <span className="legend-item"><Dot tone="wait" />waiting on you</span>
           <span className="legend-item"><Dot tone="redline" />blocked by a rule</span>
           <span className="legend-item"><Dot tone="memory" />changed</span>
         </div>
@@ -270,6 +270,27 @@ export function OrgGraph({
         <Empty>No helpers yet.</Empty>
       ) : (
         <>
+          <ul className="org-list" aria-label="Helpers">
+            {(() => {
+              const TONE_WORD: Record<string, string> = { accent: "acting", wait: "waiting on you", redline: "blocked by a rule", memory: "changed" };
+              const out: JSX.Element[] = [];
+              const walk = (c: Cell, depth: number) => {
+                const tone = cellDotTone(c, decisions, changedIds, newIds);
+                out.push(
+                  <li key={c.id} style={{ paddingLeft: 12 + depth * 18 }} className={depth ? "is-child" : ""}>
+                    <button type="button" className="org-list-btn" onClick={() => onSelectCell?.(c.id)}>
+                      <Dot tone={tone} />
+                      <span className="org-list-name">{depth ? "↳ " : ""}{helperName(c.name)}</span>
+                      <span className="org-list-sub">{placeName(c.partition_id)}{TONE_WORD[tone] ? ` · ${TONE_WORD[tone]}` : ""}</span>
+                    </button>
+                  </li>,
+                );
+                (kids.get(c.id) ?? []).forEach((k) => walk(k, depth + 1));
+              };
+              roots.forEach((r) => walk(r, 0));
+              return out;
+            })()}
+          </ul>
           <div className="org-canvas-wrap">
             <div className="org-canvas" style={{ width: layout.width, height: layout.height }}>
               <svg className="org-svg" width={layout.width} height={layout.height} aria-hidden>

@@ -64,7 +64,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
       await p.goto(base + "/", { waitUntil: "networkidle" });
       await p.waitForSelector("#jb li"); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400);
       const txt = await p.evaluate(() => document.body.innerText);
-      { const want = [/5,528 orders/, /Found 14 mistakes/, /Wrote 14 reminders/, /29 supplier quotes/, /Drafted 24 more/, /₹29\.80/].filter((r) => !r.test(txt));
+      { const want = [/5,528 orders/, /Found 14 mistakes/, /Wrote 10 reminders/, /29 supplier quotes/, /Drafted 24 more/, /₹29\.80/].filter((r) => !r.test(txt));
         check(`${tag} ${action}: live numbers on page`, want.length === 0, want.join(" ")); }
       check(`${tag} ${action}: no app brand names`, !/swiggy|zomato/i.test(txt));
       if (action === "yes") {

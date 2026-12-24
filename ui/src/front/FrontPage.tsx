@@ -169,7 +169,7 @@ export function FrontPage() {
               <hr /><div className="sum">You should get<b>{inr(data.should)}</b></div><div className="sum">You got<b>{inr(data.got)}</b></div></div></div>
               <div className="bit sh" id="bit"><div className="in">Missing<b>{inr(data.gap)}</b></div></div><div className="stamp" id="st">Asked.</div></div></div>
         </div></div></header>
-      <main><section className="jobs" id="jobs"><div className="w"><div className="top"><h2>Eight office jobs.<br />One team.</h2><p>They share one memory. When one helper learns something, the others know it too.</p></div>
+      <main><section className="jobs" id="jobs"><div className="w"><div className="top"><h2>Eight office jobs.<br />One team.</h2><p>They share one memory. When one helper learns something, the others in that country can use it.</p></div>
         <ul className="jb" id="jb"><svg aria-hidden="true"><path id="jp" /></svg>
           <li><b>Payments</b>{data.appOrders ? `Checked ${num(data.appOrders)} orders. ` : ""}Found {num(data.wrongOrders)} mistakes.</li>
           <li><b>Kitchen</b>Suggests how much to cook tomorrow.</li>
@@ -184,7 +184,7 @@ export function FrontPage() {
         )}
         <section className="duo"><div className="cook"><h3>How much to cook tomorrow</h3><p>It’s still learning your shop, so it suggests and you decide.</p><canvas id="r" aria-hidden="true" /></div>
           <div className="hag"><h3>Better prices from suppliers</h3><p>One helper for meat, one for rice and dal. They draft the message. You send it.</p><div className="q">“Can you match last month’s price?”</div><small>The kind of message it drafts for you.</small></div></section>
-        <section className="who w" id="who"><h2>You stay in charge.</h2><div className="row">Checking your money<b>Does it alone</b></div><div className="row">Asking for money back<b>Asks you first</b></div><div className="row n">Changing your menu prices<b>Only you</b></div><div className="row n">Money you lent to family<b>Only you</b></div></section></main>
+        <section className="who w" id="who"><h2>You stay in charge.</h2><div className="row">Checking your money<b>Does it alone</b></div><div className="row">Asking for money back<b>Asks you first</b></div><div className="row n">Changing your menu prices<b>Only you</b></div><div className="row n">Reminding family clients to pay<b>Only you</b></div></section></main>
       <footer className="w"><span>Example shop with made-up orders. Nothing is really sent.</span><a className="fx" href="?view=details">See how it works inside</a></footer>
     </>
   );
