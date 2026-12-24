@@ -15,6 +15,7 @@ disk cache (keyed by a hash of the prompt), and the read-only plan/runtime regis
 
 from __future__ import annotations
 
+import asyncio
 import os
 import re
 from contextlib import AsyncExitStack
@@ -27,6 +28,7 @@ from .. import shape
 from ..seed import DEFAULT_SEED, seed_names
 from .app import DEFAULT_DB, create_app
 
+BUSINESS_FOR_SANDBOX = "umrah"
 BUSINESS_PATH = re.compile(r"^/api/b/([A-Za-z0-9_-]+)(/.*)?$")
 
 
@@ -52,6 +54,7 @@ class MultiBusiness:
         self.paths = db_paths(ids, self.default, base_db)
         self.apps: dict[str, FastAPI] = {b: create_app(self.paths[b], seed=b) for b in ids}
         self.front = self._front_app()
+        self.sandbox = self._sandbox_app() if BUSINESS_FOR_SANDBOX in self.apps else None
 
     # -------------------------------------------------------------- the /api/businesses routes
     def _look(self, business_id: str):
@@ -94,6 +97,10 @@ class MultiBusiness:
 
         return app
 
+    def _sandbox_app(self):
+        from .sandbox import create_sandbox_app
+        return create_sandbox_app()
+
     # -------------------------------------------------------------- ASGI
     async def __call__(self, scope, receive, send):
         if scope["type"] == "lifespan":
@@ -101,6 +108,8 @@ class MultiBusiness:
         if scope["type"] not in ("http", "websocket"):
             return await self.apps[self.default](scope, receive, send)
         path = scope["path"]
+        if self.sandbox is not None and (path == "/api/sandbox" or path.startswith("/api/sandbox/")):
+            return await self.sandbox(scope, receive, send)
         if path == "/api/businesses" or path.startswith("/api/businesses/"):
             return await self.front(scope, receive, send)
         m = BUSINESS_PATH.match(path)
@@ -122,6 +131,11 @@ class MultiBusiness:
                 try:
                     for sub in self.apps.values():
                         await stack.enter_async_context(sub.router.lifespan_context(sub))
+                    if self.sandbox is not None:
+                        mgr = self.sandbox.state.manager
+                        stack.callback(mgr.close)
+                        warm = asyncio.create_task(mgr.ensure_template())  # build the recorded history once, off the first visitor's wait
+                        stack.callback(warm.cancel)
                 except BaseException as e:
                     await stack.aclose()
                     await send({"type": "lifespan.startup.failed", "message": f"{type(e).__name__}: {e}"})

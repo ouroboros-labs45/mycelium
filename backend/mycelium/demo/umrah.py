@@ -88,36 +88,43 @@ def _events(ds: UmrahDataset, week_index: int, cid: str) -> list[tuple[str, str,
     return ev
 
 
+async def run_event(org, at: str, what: str, obj, by_booking: dict, *, drive=None) -> tuple[int, int]:
+    """One synthetic feed event through the engine at its own simulated time. ``drive`` (default: the simulated owner
+    answers) lets the sandbox submit without answering. Returns (approved, rejected)."""
+    cid = org.config.id
+    org.clock.set(datetime.fromisoformat(at))
+    if what == "booking":
+        mem = booking_item(obj, cid)
+        org.ingest([mem])
+        task = Task(id=new_id("task"), company_id=cid, kind="sales.inquiry", partition_id="dept:sales",
+                    payload={"booking_memory_id": mem.id})
+    elif what == "cancellation":
+        mem = cancellation_item(obj, cid)
+        org.ingest([mem])
+        task = Task(id=new_id("task"), company_id=cid, kind="sales.cancellation", partition_id="dept:sales",
+                    payload={"cancellation_memory_id": mem.id,
+                             "booking_memory_id": booking_item(by_booking[obj.booking_id], cid).id})
+    elif what == "visa":
+        mem = visa_item(obj, cid)
+        org.ingest([mem])
+        task = Task(id=new_id("task"), company_id=cid, kind="visa.check", partition_id="dept:ops",
+                    payload={"application_memory_id": mem.id, "visa_type": obj.visa_type})
+    else:
+        mem = quote_item(obj, cid)
+        org.ingest([mem])
+        task = Task(id=new_id("task"), company_id=cid, kind="hotels.quote", partition_id="dept:ops",
+                    payload={"quote_memory_id": mem.id, "city": obj.city, "band": obj.band})
+    return await (drive or _drive)(org, task)
+
+
 async def run_week(org, week_index: int, *, seed: int = 2027) -> dict:
     cid, ds = org.config.id, dataset(seed)
     by_booking = {b.booking_id: b for b in ds.bookings}
     counts = {"booking": 0, "cancellation": 0, "visa": 0, "quote": 0}
     approved = rejected = 0
     for at, what, obj in _events(ds, week_index, cid):
-        org.clock.set(datetime.fromisoformat(at))
-        if what == "booking":
-            mem = booking_item(obj, cid)
-            org.ingest([mem])
-            task = Task(id=new_id("task"), company_id=cid, kind="sales.inquiry", partition_id="dept:sales",
-                        payload={"booking_memory_id": mem.id})
-        elif what == "cancellation":
-            mem = cancellation_item(obj, cid)
-            org.ingest([mem])
-            task = Task(id=new_id("task"), company_id=cid, kind="sales.cancellation", partition_id="dept:sales",
-                        payload={"cancellation_memory_id": mem.id,
-                                 "booking_memory_id": booking_item(by_booking[obj.booking_id], cid).id})
-        elif what == "visa":
-            mem = visa_item(obj, cid)
-            org.ingest([mem])
-            task = Task(id=new_id("task"), company_id=cid, kind="visa.check", partition_id="dept:ops",
-                        payload={"application_memory_id": mem.id, "visa_type": obj.visa_type})
-        else:
-            mem = quote_item(obj, cid)
-            org.ingest([mem])
-            task = Task(id=new_id("task"), company_id=cid, kind="hotels.quote", partition_id="dept:ops",
-                        payload={"quote_memory_id": mem.id, "city": obj.city, "band": obj.band})
         counts[what] += 1
-        a, r = await _drive(org, task)
+        a, r = await run_event(org, at, what, obj, by_booking)
         approved, rejected = approved + a, rejected + r
     end = datetime.combine(week_start(week_index) + timedelta(days=7), time(0, 0), tzinfo=IST)
     org.clock.set(end)
