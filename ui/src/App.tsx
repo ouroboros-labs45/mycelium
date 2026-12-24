@@ -5,7 +5,7 @@ import { capName } from "./capNames";
 import { api, ApiError, MOCK_FORECAST } from "./api";
 import type { BusEvent, Cell, DialName, Partition } from "./types";
 import { usePoll } from "./usePoll";
-import { Card, Dial, Dot, Empty, ReasonDialog, Tabs, Toasts, DIAL_WORD, type TabItem, type Toast } from "./ui";
+import { Card, Dial, Dot, Empty, JudgeDetails, ReasonDialog, Tabs, Toasts, DIAL_WORD, type TabItem, type Toast } from "./ui";
 import { KpiStrip } from "./KpiStrip";
 import { OrgGraph } from "./OrgGraph";
 import { MemoryTraces } from "./MemoryTraces";
@@ -656,19 +656,24 @@ export default function App() {
 
         {tab === "forecast" && (
           <div className="stack">
-            {isFood && (
-              <div className="grid-6-6">
-                {live && <ForecastCard forecast={live} mock={!forecast.data} onOpen={setSelected} />}
-                <RouterCard org={org.data} />
+            {isFood && live && <ForecastCard forecast={live} mock={!forecast.data} onOpen={setSelected} />}
+            <JudgeDetails>
+              <div className="stack">
+                {isFood && (
+                  <p className="sub">
+                    The suggestion above is for the service day {String(live?.decision.proposed_action.params.day ?? "")}, forecast on {String(live?.decision.created_at ?? "").slice(0, 10)}. The comparison below starts on that same day.
+                  </p>
+                )}
+                {isFood && <RouterCard org={org.data} day={String(live?.decision.proposed_action.params.day ?? "") || undefined} />}
+                <ScoreboardCard
+                  data={scoreboard.data}
+                  error={scoreboard.error}
+                  running={backtesting}
+                  onRun={() => void backtest()}
+                />
+                {isFood && <WhatIfCard org={org.data} />}
               </div>
-            )}
-            <ScoreboardCard
-              data={scoreboard.data}
-              error={scoreboard.error}
-              running={backtesting}
-              onRun={() => void backtest()}
-            />
-            {isFood && <WhatIfCard org={org.data} />}
+            </JudgeDetails>
           </div>
         )}
 

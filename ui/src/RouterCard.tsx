@@ -72,13 +72,13 @@ function WinBar({ row, params }: { row: NonNullable<RouterSideBySide["scoreboard
   );
 }
 
-export function RouterCard({ org }: { org?: OrgData }) {
+export function RouterCard({ org, day: dayProp }: { org?: OrgData; day?: string }) {
   const outlets = useMemo(
     () => (org?.partitions ?? []).filter((p) => p.kind === "branch" && p.id.startsWith("branch:hyd-")).map((p) => p.id.slice("branch:".length)),
     [org],
   );
   const [outlet, setOutlet] = useState("");
-  const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
+  const [day, setDay] = useState(() => dayProp || new Date().toISOString().slice(0, 10));
   const used = outlet || outlets[0] || "";
   const [res, setRes] = useState<RouterSideBySide | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -107,7 +107,7 @@ export function RouterCard({ org }: { org?: OrgData }) {
             {outlets.length === 0 && <option value="">loading…</option>}
             {outlets.map((id) => <option key={id} value={id}>{placeName(id)}</option>)}
           </select>
-          <input type="date" value={day} onChange={(e) => setDay(e.target.value)} aria-label="Day" />
+          <input type="date" title="Day this comparison is for" value={day} onChange={(e) => setDay(e.target.value)} aria-label="Day" />
         </div>
       }
       foot={res?.note ? <span>{plainText(res.note)}</span> : undefined}
