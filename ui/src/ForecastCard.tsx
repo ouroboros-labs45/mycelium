@@ -1,6 +1,6 @@
 import { plainText, placeName } from "./plain";
 import type { Driver, Forecast, PrepRoute } from "./types";
-import { fmtInr, fmtNum, fmtTime, humanize } from "./format";
+import { fmtInr, fmtNum, humanize } from "./format";
 import { Card, Chip, JudgeDetails, StatusChip, Tag } from "./ui";
 
 const driverTip = (x: Driver) =>
@@ -65,7 +65,7 @@ export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; m
       title="Suggested portions"
       sub={!mock ? placeName(String(params.outlet_id ?? "")) : undefined}
       right={mock ? <Tag>MOCK DATA</Tag> : undefined}
-      foot={<span>{fmtTime(d.created_at)} · prep only suggests: a person does the prep.</span>}
+      foot={<span>Forecast made {new Date(d.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}. It only suggests: your kitchen decides how much to cook.</span>}
     >
       <div className="prep-head">
         <div>
@@ -77,7 +77,7 @@ export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; m
         </button>
       </div>
       <p className="fc-range">
-        Most likely between <b>{fmtNum(Math.round(o.portions_p10))}</b> and <b>{fmtNum(Math.round(o.portions_p90))}</b> plates.
+        Most likely between <b>{fmtNum(Math.round(o.portions_p10))}</b> and <b>{fmtNum(Math.round(o.portions_p90))}</b> portions.
       </p>
       {route && <p className="sub fc-honest">{honestLine(route)}</p>}
       <JudgeDetails>

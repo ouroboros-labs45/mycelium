@@ -657,7 +657,7 @@ export default function App() {
         {tab === "forecast" && (
           <div className="stack">
             {isFood && live && <ForecastCard forecast={live} mock={!forecast.data} onOpen={setSelected} />}
-            <JudgeDetails>
+            <JudgeDetails label="Show how the forecast is checked">
               <div className="stack">
                 {isFood && (
                   <p className="sub">

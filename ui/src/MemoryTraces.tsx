@@ -230,7 +230,7 @@ function BipartiteGraph({ edges }: { edges: MemoryReadEdge[] }) {
             </div>
           </>
         ) : (
-          <span>Hover or tap an edge to inspect reads, distinct items and kinds.</span>
+          <span>Tap a line to see which notes were passed.</span>
         )}
       </div>
     </div>

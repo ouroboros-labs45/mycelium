@@ -205,7 +205,7 @@ export function OrgGraph({
     const dropY = Math.max(y1, y2) + 26;
     const d = `M ${x1} ${y1} V ${dropY - 6} Q ${x1} ${dropY} ${x1 + (x2 > x1 ? 6 : -6)} ${dropY} H ${x2 + (x2 > x1 ? -6 : 6)} Q ${x2} ${dropY} ${x2} ${dropY - 6} V ${y2}`;
     const kind = edge.kinds[0] ? humanize(edge.kinds[0]) : "shared";
-    return { d, lx: (x1 + x2) / 2, ly: dropY + 16, label: `memory read · ${kind}` };
+    return { d, lx: (x1 + x2) / 2, ly: dropY + 16, label: `used its notes · ${kind.replace(/_/g, " ")}` };
   }, [memoryReads, posById]);
 
   const partitionCount = org ? new Set(org.cells.map((c) => c.partition_id)).size : 0;
