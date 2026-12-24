@@ -22,3 +22,4 @@ brand/audio/**/*.mp3
 brand/audio/**/*.wav
 .qa/
 ui/dist-prev/
+ui/.ssr/
