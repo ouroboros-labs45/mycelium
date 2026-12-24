@@ -2,7 +2,7 @@ import { helperName, ruleShown, placeName } from "./plain";
 import { useMemo } from "react";
 import type { Cell, DecisionRecord, EvolutionRecord, MemoryReads, OrgData } from "./types";
 import { fmtNum, humanize } from "./format";
-import { Card, Dot, Empty, Skeleton, Tag, type DotTone } from "./ui";
+import { Card, Dot, Empty, JudgeDetails, Skeleton, Tag, type DotTone } from "./ui";
 import { evoLabel } from "./EvolutionPanel";
 
 const NODE_W = 106;
@@ -235,7 +235,8 @@ export function OrgGraph({
       }
       foot={
         activeEvo ? (
-          <>
+          <JudgeDetails>
+            <div className="kv-inline">
             {activeEvo.metrics_before?.active_cells != null && activeEvo.metrics_after?.active_cells != null && (
               <span>
                 Active helpers{" "}
@@ -255,8 +256,9 @@ export function OrgGraph({
                 </span>
               </span>
             )}
-            <span style={{ marginLeft: "auto" }} className="mono-sm" title={activeEvo.id}>{"#" + activeEvo.id.slice(-4)}</span>
-          </>
+            <span className="mono-sm" title={activeEvo.id}>{"#" + activeEvo.id.slice(-4)}</span>
+</div>
+          </JudgeDetails>
         ) : (
           <span>The setting controls how much a helper may do alone. Your rules can still cap it.</span>
         )
@@ -301,7 +303,7 @@ export function OrgGraph({
 
               {uaeBoxes.map((b, i) => (
                 <div key={i} className="org-uae-box" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}>
-                  <span className="org-uae-lbl">UAE RESIDENCY</span>
+                  <span className="org-uae-lbl">UAE DATA</span>
                 </div>
               ))}
 

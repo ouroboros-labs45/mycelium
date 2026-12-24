@@ -2,7 +2,7 @@ import { helperName, plainText, ruleShown } from "./plain";
 import { useEffect } from "react";
 import type { Cell, CellMetrics, DecisionRecord, EvolutionRecord } from "./types";
 import { fmtNum, fmtPct, fmtTime, fmtUsd, humanize } from "./format";
-import { Card, Chip, Dot, Empty, StatusChip } from "./ui";
+import { Card, Chip, Dot, Empty, JudgeDetails, StatusChip } from "./ui";
 
 export const EVO_LABEL: Record<string, string> = {
   "cell.split": "Split",
@@ -19,6 +19,10 @@ export const evoLabel = (kind: string) => {
   const s = kind.replace(/^cell\./, "").replace(/[_.]/g, " ");
   return s ? s[0].toUpperCase() + s.slice(1) : s;
 };
+const FEDERATE_PLAIN =
+  "UAE data has to stay in the UAE, so the team suggests a separate local helper for the Karama shop. It only makes suggestions at first, and it needs your yes.";
+const isFederate = (rec: EvolutionRecord) => rec.kind === "control.federated" || rec.rule_id === "federate.v1";
+
 export const evoTone = (status: string) => (status === "applied" ? "violet" : status === "proposed" ? "amber" : "neutral");
 
 const SUBJECT_NOTE: Record<string, string> = { "cell.split": "split", "cell.merged": "merged" };
@@ -96,7 +100,7 @@ export function EvolutionBody({
   const bodyContent = (
     <>
       <div className="evo-reason">
-        <p>{plainText(rec.reason) || <span className="dim">No reason recorded.</span>}</p>
+        <p>{(isFederate(rec) ? FEDERATE_PLAIN : plainText(rec.reason)) || <span className="dim">No reason recorded.</span>}</p>
         <div className="chips">
           <StatusChip status={rec.status} />
           {rec.requires_owner && (
@@ -127,34 +131,41 @@ export function EvolutionBody({
         )}
       </div>
 
+      <div style={{ padding: "0 16px 12px" }}>
+        <JudgeDetails>
+          {isFederate(rec) && rec.reason && <p className="mono-sm wrap" title="Original wording from the backend">{rec.reason}</p>}
       {rec.checks.length > 0 && (
-        <div className="table-wrap">
-          <table className="tbl tbl-sm tbl-checks">
-            <thead>
-              <tr>
-                <th>Check</th>
-                <th className="num">Value</th>
-                <th className="num">Threshold</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rec.checks.map((c) => (
-                <tr key={c.name}>
-                  <td className="chk-name">
-                    <Dot tone={c.passed ? "accent" : "redline"} />
-                    <span title={c.name}>{plainText(humanize(c.name))}</span>
-                  </td>
-                  <td className="mono-sm num">{fmtCheck(c.value)}</td>
-                  <td className="mono-sm num dim">{fmtCheck(c.threshold)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+            <div className="table-wrap">
+              <table className="tbl tbl-sm tbl-checks">
+                <thead>
+                  <tr>
+                    <th>Check</th>
+                    <th className="num">Value</th>
+                    <th className="num">Threshold</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rec.checks.map((c) => (
+                    <tr key={c.name}>
+                      <td className="chk-name">
+                        <Dot tone={c.passed ? "accent" : "redline"} />
+                        <span title={c.name}>{plainText(humanize(c.name))}</span>
+                      </td>
+                      <td className="mono-sm num">{fmtCheck(c.value)}</td>
+                      <td className="mono-sm num dim">{fmtCheck(c.threshold)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
-      <div className="eyebrow evo-section-lbl">Before → after</div>
-      <MetricsTable rec={rec} cellName={cellName} />
+          <div className="eyebrow evo-section-lbl">Before → after</div>
+          <MetricsTable rec={rec} cellName={cellName} />
+
+          <span className="mono-sm dim" title={rec.id}>{"#" + rec.id.slice(-4)}</span>
+        </JudgeDetails>
+      </div>
 
       {!inline && (
         <div style={{ padding: "12px 16px" }}>
