@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, MOCK_FORECAST } from "./api";
-import type { BusEvent, Cell, CostSummary, DialName, Partition } from "./types";
+import type { BusEvent, Cell, DialName, Partition } from "./types";
 import { usePoll } from "./usePoll";
-import { fmtNum, fmtUsd } from "./format";
-import { Card, Chip, Dial, Dot, Empty, ReasonDialog, Tabs, Tag, Toasts, type TabItem, type Toast } from "./ui";
+import { Card, Dial, Dot, Empty, ReasonDialog, Tabs, Toasts, type TabItem, type Toast } from "./ui";
 import { Mark } from "./Mark";
 import { KpiStrip } from "./KpiStrip";
 import { OrgGraph } from "./OrgGraph";
@@ -74,20 +73,10 @@ function readInitialView(): ViewMode {
   const params = new URLSearchParams(location.search);
   const v = (params.get("view") ?? "").toLowerCase();
   if (v === "story") return "story";
-  if (v === "hood") return "hood";
+  if (v === "hood" || v === "details") return "hood";
   const rawTab = (params.get("tab") ?? "").toLowerCase();
   if (TAB_SET.has(rawTab) || params.has("replay")) return "hood";
   return "story";
-}
-
-function fmtSimHeader(iso: string | undefined | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  const datePart = d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
-  const timePart = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
-  const tz = iso.endsWith("+05:30") ? " IST" : "";
-  return `${datePart} ${timePart}${tz}`;
 }
 
 const CITY_NAME: Record<string, string> = { hyd: "Hyderabad", dubai: "Dubai", blr: "Bengaluru", bom: "Mumbai", del: "Delhi" };
@@ -107,84 +96,6 @@ function deriveOutlets(partitions?: Partition[]): string | null {
   return `${branches.length} outlet${branches.length === 1 ? "" : "s"}${breakdown ? ` · ${breakdown}` : ""}`;
 }
 
-type Backends = Record<string, { calls: number; tokens: number; cost_usd: number }>;
-const BACKEND_LABEL: Record<string, string> = {
-  agy: "agy (Google AI Pro)",
-  gemini: "Gemini free tier",
-  cache: "cache",
-  stub: "stub",
-  "world-engine-v0": "World Engine",
-};
-
-function CostMeter({ costs, cells, backends }: { costs?: CostSummary; cells: Cell[]; backends?: Backends }) {
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const entries = Object.entries(costs ?? {});
-  const tokens = entries.reduce((a, [, v]) => a + v.tokens, 0);
-  const usd = entries.reduce((a, [, v]) => a + v.cost_usd, 0);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    window.addEventListener("mousedown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("mousedown", onDown); window.removeEventListener("keydown", onKey); };
-  }, [open]);
-
-  return (
-    <div className="meter-wrap" ref={wrapRef}>
-      <button
-        type="button"
-        className="meter-trigger"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        title="Token + dollar spend per cell, from /api/costs"
-      >
-        <span>{entries.length > 0 ? fmtUsd(usd) : "$—"}</span>
-        <span className="faint" aria-hidden>▾</span>
-      </button>
-      {open && (
-        <div className="meter-pop" role="dialog" aria-label="Cost breakdown">
-          <div className="meter-total">
-            <span className="dim">Cost</span> <b>{fmtNum(tokens)}</b> tokens · <b>{fmtUsd(usd)}</b>
-          </div>
-          {backends && Object.keys(backends).length > 0 && (
-            <div className="meter-cells" title="Which backend served each call (from /api/costs/backends). agy and Gemini free tier log $0.">
-              <div className="eyebrow">Served by</div>
-              {Object.entries(backends).map(([b, v]) => (
-                <div key={b} className="meter-cell">
-                  <span>{BACKEND_LABEL[b] ?? b}</span>
-                  <span><b>{v.calls}</b> calls · {fmtUsd(v.cost_usd)}</span>
-                </div>
-              ))}
-            </div>
-          )}
-          {entries.length === 0 ? (
-            <div className="sub">No spend recorded yet.</div>
-          ) : (
-            <details className="meter-more" open>
-              <summary>per cell ({entries.length}) · {entries.filter(([, v]) => v.tokens === 0).length} deterministic</summary>
-              <div className="meter-cells">
-                {[...entries].sort((a, b) => b[1].tokens - a[1].tokens).map(([id, v]) => (
-                  <div key={id} className="meter-cell">
-                    <span>{cells.find((c) => c.id === id)?.name ?? id}</span>
-                    {v.tokens === 0
-                      ? <Chip tone="teal" title="No LLM calls: pure arithmetic">0 tok · deterministic</Chip>
-                      : <b>{fmtNum(v.tokens)} tok · {fmtUsd(v.cost_usd)}</b>}
-                  </div>
-                ))}
-              </div>
-            </details>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function App() {
   const [view, setViewState] = useState<ViewMode>(readInitialView);
   const [tab, setTabState] = useState<TabId>(readInitialTab);
@@ -192,7 +103,7 @@ export default function App() {
   const setView = useCallback((next: ViewMode) => {
     setViewState(next);
     const params = new URLSearchParams(location.search);
-    params.set("view", next);
+    params.set("view", next === "hood" ? "details" : next);
     if (next === "story") params.delete("tab");
     const qs = params.toString();
     history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
@@ -203,7 +114,7 @@ export default function App() {
     setTabState(next);
     setViewState("hood");
     const params = new URLSearchParams(location.search);
-    params.set("view", "hood");
+    params.set("view", "details");
     if (next === "decisions") params.delete("tab");
     else params.set("tab", next);
     const qs = params.toString();
@@ -216,7 +127,6 @@ export default function App() {
 
   const org = usePoll(api.org, POLL_MS);
   const costs = usePoll(api.costs, POLL_MS);
-  const backends = usePoll(api.costBackends, POLL_MS);
   const decisions = usePoll(api.decisions, POLL_MS);
   const forecast = usePoll(api.forecast, POLL_MS * 2);
   const evolution = usePoll(api.evolution, POLL_MS);
@@ -492,24 +402,8 @@ export default function App() {
           </div>
           <span className="top-spacer" />
           <div className="top-right">
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm back-story-btn"
-              onClick={() => setView("story")}
-            >
-              ← Story
-            </button>
-            <span className="simtime" title="Simulated company clock">
-              sim {fmtSimHeader(org.data?.sim_time)}
-            </span>
-            <span className="live-ind">
-              <Dot tone={offline ? "redline" : replaying ? "memory" : "accent"} />
-              <span>{offline ? "offline" : replaying ? "replay" : "running"}</span>
-            </span>
-            <CostMeter costs={costs.data} cells={cells} backends={backends.data} />
-            {(!org.data || org.data.company.synthetic) && (
-              <Tag title="All data in this demo is generated">SYNTHETIC DATA</Tag>
-            )}
+            <a className="btn btn-ghost btn-sm" href="./">Front page</a>
+            <span className="dim">Example shop, made-up orders</span>
           </div>
         </div>
       </header>
