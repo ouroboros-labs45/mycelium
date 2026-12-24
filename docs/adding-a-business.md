@@ -97,8 +97,8 @@ Do Path A's files, then add:
 
 - **New business-specific code: none.** No cell kind, generator, owner simulator or story script.
 - **New config:** a 58-line company file and a profile of about 270 lines, almost all of it the 15 invoices.
-- **New generic code, written once for every future business:** about 75 lines (seed discovery, a declared day-0
-  plan, a declared story).
+- **New generic code, written once for every future business:** about 120 new lines (seed discovery 48, a declared day-0 plan 17, a declared story 53, plus small edits; 
+  nothing in them names tailoring).
 - **What it does:** boots, loads its invoices, runs the existing customer-credit helper, and the shop's own "never
   chase a family friend" line blocks one reminder.
 - **What it does not do:** it never changes shape. The credit helper cannot be split, put to sleep or woken, because
