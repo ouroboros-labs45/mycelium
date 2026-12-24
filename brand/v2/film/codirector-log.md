@@ -25,3 +25,10 @@ Every external co-director note was verified against the live demo API (`http://
 | 5 | Shot 12: units ("29 meat jobs, 24 staples jobs"); "Both start by only suggesting." | USED | Bare numbers confused our fresh viewer too |
 | 6 | Shot 06: season clock = team changing shape, not a lit thread | USED | Our fresh viewer also lost "This season"; it now sets up the split |
 | 7 | Shots 13–15: one highlight + one caption each; cut the UAE boundary if needed | USED | Fresh viewer called them placeholders; keeping 2 screens if time is tight |
+
+## Round 3 (final text check, 24 Dec)
+- USED: shot 10 caption → "The drafted claim goes to a simulated outbox." (nothing is connected to a delivery app)
+- USED: shot 05 "This season." → "This month." (the split follows three weeks of quotes)
+- NOTED: "The Bargainer" — story mode uses this name; the hood view says "Procurement Haggler". Flag for task 8 / Minhaj to unify before a combined demo.
+- NOTED: order #0206 was placed 13:45 on 18 Dec; the "Tonight" shot shows the owner's close-of-day review, not the order time. OK.
+- All numbers verified by friend-a against seed 7, build 9e173e1.
