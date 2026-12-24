@@ -2,7 +2,7 @@
 
 **Target length:** 3 min 45 sec (fits the 3–4 min Zyrelyx technical walkthrough window; architecture/engineering depth is 35% of the score).
 **Disclosure rule:** State explicitly that both demo companies (*Dum & Co. Biryani* and *Noor Umrah Tours*) use **SYNTHETIC** operational data, mandi prices are **ASSUMED**, and the calibrated World Engine currently misses the 60% Referee bar.
-**Wording rule:** Always describe org growth as "It starts small and grows specialists when the work demands it."
+**Wording rule:** Always describe org growth as "It starts small and grows specialists when the work demands it", and always show the split (beat 2:10–2:35) in the same cut.
 
 ---
 
