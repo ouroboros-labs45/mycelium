@@ -131,7 +131,7 @@ curl -fsS http://127.0.0.1:8765/api/health
 #    Without Docker, run it once (~11 s in stub/cached mode):
 curl -fsS -X POST http://127.0.0.1:8765/api/demo/story
 
-# 3. Count the decisions the API returns (expect 100: the newest 100 of the 191 a fresh Biryani story records)
+# 3. Count the decisions the API returns (expect 191 for a fresh Biryani story; add ?status=rejected to see the 11 rejected ones)
 curl -fsS "http://127.0.0.1:8765/api/decisions" | python3 -c "import sys,json; print(len(json.load(sys.stdin)))"
 
 # 4. Inspect cross-cell memory reads (expect Ratings Sleuth -> Payout Reconciler, Payout Reconciler -> Council)
@@ -149,7 +149,7 @@ cd backend && ../.venv/bin/python -m pytest -q
 # (or with virtualenv activated: cd backend && python -m pytest -q)
 ```
 
-Expected result: **298 passed, 4 skipped** (the 4 live-Meko integration tests skip automatically unless a local Meko server and `MEKO_TOKEN` are present).
+Expected result: **300 passed, 4 skipped** (the 4 live-Meko integration tests skip automatically unless a local Meko server and `MEKO_TOKEN` are present).
 
 ---
 

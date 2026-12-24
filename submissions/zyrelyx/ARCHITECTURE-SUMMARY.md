@@ -59,7 +59,7 @@ Diagrams:
 | **Shared vs isolated memory (30 weeks, SQLite)** | Planted discrepancies caught | **365/365** (0 missed weeks) shared vs **295/365** (30 missed weeks) isolated; 0 false claims (12 weeks SQLite & Meko: **139/139** vs **115/139**; Meko without sidecar top-up: **136/139**) | [contextcon-evidence.md](../../docs/contextcon-evidence.md) |
 | **Shared memory token overhead** | Whole Biryani story (stub estimate) | **+0.17%** (+91 tokens: 52,064 → 52,155; USD 0.0897 → 0.0899 at assumed prices; `PayoutReconciler` uses 0 tokens; `Council` rises 701 → 792). No token saving claimed. | [contextcon-evidence.md](../../docs/contextcon-evidence.md) |
 | **World Engine vs 60% Referee bar** *(Dec 1–14 `n=68` / Dec 1–21 `n=102`, shocked excluded; fit Aug 24–Nov 30)* | MAE (portions) & paired win rate vs seasonal-naive stub (MAE 57.15 / 58.86) | **Raw:** 64.53 (41.2%) / 67.15 (39.7%) · **v0.1 (default):** 55.61 (55.9%) / 57.91 (51.0%) · **v0.2 (opt-in):** 54.03 (58.1%, 95% CI [45.6%, 69.1%]) / 56.21 (52.4%, CI [42.2%, 61.8%]) · **v0.3 (opt-in):** 53.05 (55.9%, CI [44.1%, 67.6%]) / 56.26 (51.0%, CI [41.2%, 60.8%]). **v0.1, v0.2, and v0.3 all MISS the 60% bar** — Router keeps `prep.quantity` in `SHADOW`. | [calibration.md](../../docs/research/calibration.md) |
-| **Automated test suite** | `cd backend && python -m pytest -q` | **298 passed, 4 skipped** *(the 4 live-Meko tests need a running Meko server; includes `test_separation.py`)* | `backend/tests/` |
+| **Automated test suite** | `cd backend && python -m pytest -q` | **300 passed, 4 skipped** *(the 4 live-Meko tests need a running Meko server; includes `test_separation.py`)* | `backend/tests/` |
 
 ---
 
