@@ -5,11 +5,11 @@ import { fmtNum, humanize } from "./format";
 import { Card, Dot, Empty, Skeleton, Tag, type DotTone } from "./ui";
 import { evoLabel } from "./EvolutionPanel";
 
-const NODE_W = 128;
+const NODE_W = 106;
 const NODE_H = 104;
-const COL_GAP = 10;
+const COL_GAP = 6;
 const ROW_GAP = 72;
-const PAD_X = 12;
+const PAD_X = 20;
 const PAD_TOP = 16;
 
 interface NodePos {
