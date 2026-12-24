@@ -1,7 +1,8 @@
+import { helperName, plainText, ruleShown } from "./plain";
 import { useEffect } from "react";
 import type { Cell, CellMetrics, DecisionRecord, EvolutionRecord } from "./types";
 import { fmtNum, fmtPct, fmtTime, fmtUsd, humanize } from "./format";
-import { Card, Chip, Dot, Empty, StatusChip } from "./ui";
+import { Card, Chip, Dot, Empty, JudgeDetails, StatusChip } from "./ui";
 
 export const EVO_LABEL: Record<string, string> = {
   "cell.split": "Split",
@@ -9,15 +10,19 @@ export const EVO_LABEL: Record<string, string> = {
   "cell.retired": "Retire",
   "cell.hibernated": "Hibernate",
   "cell.woken": "Wake",
-  "control.federated": "Federate",
+  "control.federated": "Keep UAE data in UAE",
   "control.reclaimed": "Reclaim",
-  "org.fission": "Fission",
+  "org.fission": "Split into two helpers",
 };
 export const evoLabel = (kind: string) => {
   if (EVO_LABEL[kind]) return EVO_LABEL[kind];
   const s = kind.replace(/^cell\./, "").replace(/[_.]/g, " ");
   return s ? s[0].toUpperCase() + s.slice(1) : s;
 };
+const FEDERATE_PLAIN =
+  "UAE data has to stay in the UAE, so the team suggests a separate local helper for the Karama shop. It only makes suggestions at first, and it needs your yes.";
+const isFederate = (rec: EvolutionRecord) => rec.kind === "control.federated" || rec.rule_id === "federate.v1";
+
 export const evoTone = (status: string) => (status === "applied" ? "violet" : status === "proposed" ? "amber" : "neutral");
 
 const SUBJECT_NOTE: Record<string, string> = { "cell.split": "split", "cell.merged": "merged" };
@@ -29,7 +34,7 @@ function MetricsTable({ rec, cellName }: { rec: EvolutionRecord; cellName: (id: 
   const ids = [...new Set([...rec.subject_cell_ids, ...rec.result_cell_ids, ...Object.keys(before), ...Object.keys(after)])]
     .filter((id) => (before[id]?.tasks ?? 0) > 0 || (after[id]?.tasks ?? 0) > 0);
   if (!rec.metrics_before && !rec.metrics_after) return <p className="sub" style={{ padding: "8px 16px" }}>No before/after metrics recorded.</p>;
-  if (ids.length === 0) return <p className="sub" style={{ padding: "8px 16px" }}>No cell handled tasks in either window.</p>;
+  if (ids.length === 0) return <p className="sub" style={{ padding: "8px 16px" }}>No helper handled tasks in either window.</p>;
   const val = (m: CellMetrics | undefined, f: (m: CellMetrics) => string) => (m && m.tasks > 0 ? f(m) : "—");
   const tone = (b?: CellMetrics, a?: CellMetrics) =>
     b?.override_rate != null && a?.override_rate != null
@@ -40,9 +45,9 @@ function MetricsTable({ rec, cellName }: { rec: EvolutionRecord; cellName: (id: 
       <table className="tbl tbl-sm tbl-evo">
         <thead>
           <tr>
-            <th>Cell</th>
+            <th title="cell">Helper</th>
             <th className="num">Tasks</th>
-            <th className="num">Override</th>
+            <th className="num">Owner fixes</th>
             <th className="num">Cost/day</th>
           </tr>
         </thead>
@@ -89,29 +94,23 @@ export function EvolutionBody({
   onOpenDecision: (id: string) => void;
   inline?: boolean;
 }) {
-  const cellName = (id: string) => cells.find((c) => c.id === id)?.name ?? id;
+  const cellName = (id: string) => helperName(cells.find((c) => c.id === id)?.name) || id;
   const canRevert = rec.status === "applied" && rec.kind === "cell.split";
 
   const bodyContent = (
     <>
       <div className="evo-reason">
-        <p>{rec.reason || <span className="dim">No reason recorded.</span>}</p>
+        <p>{(isFederate(rec) ? FEDERATE_PLAIN : plainText(rec.reason)) || <span className="dim">No reason recorded.</span>}</p>
         <div className="chips">
           <StatusChip status={rec.status} />
           {rec.requires_owner && (
-            <Chip tone="amber">{rec.approved_by ? "Owner approved" : "Owner gated"}</Chip>
+            <Chip tone="amber">{rec.approved_by ? "You said yes" : "Needs your yes"}</Chip>
           )}
           {rec.approved_by && <span className="sub">by {rec.approved_by}</span>}
           <span className="sub">{fmtTime(rec.applied_at ?? rec.created_at)}</span>
         </div>
-        {rec.est_reward_gain != null && (
-          <p className="sub">
-            Estimated gain {fmtNum(rec.est_reward_gain)}/day
-            {rec.est_added_cost_usd_per_day != null && <> · added cost {fmtUsd(rec.est_added_cost_usd_per_day)}/day</>}
-          </p>
-        )}
         <div className="evo-flow">
-          <span className="sub">Cells:</span>
+          <span className="sub" title="cells">Helpers:</span>
           {rec.subject_cell_ids.map((id) => <span key={id} className="cell-name">{cellName(id)}</span>)}
           <span className="arrow">→</span>
           {rec.result_cell_ids.length === 0
@@ -126,34 +125,47 @@ export function EvolutionBody({
         )}
       </div>
 
+      <div style={{ padding: "0 16px 12px" }}>
+        <JudgeDetails>
+        {rec.est_reward_gain != null && (
+          <p className="sub">
+            Estimated gain {fmtNum(rec.est_reward_gain)}/day
+            {rec.est_added_cost_usd_per_day != null && <> · added cost {fmtUsd(rec.est_added_cost_usd_per_day)}/day</>}
+          </p>
+        )}
+          {isFederate(rec) && rec.reason && <p className="mono-sm wrap" title="Original wording from the backend">{rec.reason}</p>}
       {rec.checks.length > 0 && (
-        <div className="table-wrap">
-          <table className="tbl tbl-sm tbl-checks">
-            <thead>
-              <tr>
-                <th>Check</th>
-                <th className="num">Value</th>
-                <th className="num">Threshold</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rec.checks.map((c) => (
-                <tr key={c.name}>
-                  <td className="chk-name">
-                    <Dot tone={c.passed ? "accent" : "redline"} />
-                    <span>{humanize(c.name)}</span>
-                  </td>
-                  <td className="mono-sm num">{fmtCheck(c.value)}</td>
-                  <td className="mono-sm num dim">{fmtCheck(c.threshold)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+            <div className="table-wrap">
+              <table className="tbl tbl-sm tbl-checks">
+                <thead>
+                  <tr>
+                    <th>Check</th>
+                    <th className="num">Value</th>
+                    <th className="num">Threshold</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rec.checks.map((c) => (
+                    <tr key={c.name}>
+                      <td className="chk-name">
+                        <Dot tone={c.passed ? "accent" : "redline"} />
+                        <span title={c.name}>{plainText(humanize(c.name))}</span>
+                      </td>
+                      <td className="mono-sm num">{fmtCheck(c.value)}</td>
+                      <td className="mono-sm num dim">{fmtCheck(c.threshold)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
-      <div className="eyebrow evo-section-lbl">Before → after</div>
-      <MetricsTable rec={rec} cellName={cellName} />
+          <div className="eyebrow evo-section-lbl">Before → after</div>
+          <MetricsTable rec={rec} cellName={cellName} />
+
+          <span className="mono-sm dim" title={rec.id}>{"#" + rec.id.slice(-4)}</span>
+        </JudgeDetails>
+      </div>
 
       {!inline && (
         <div style={{ padding: "12px 16px" }}>
@@ -196,7 +208,7 @@ export function EvolutionBody({
             <span>{evoLabel(rec.kind)}</span>
           </span>
         }
-        sub={<span className="mono-sm">{rec.rule_id}</span>}
+        sub={<span className="mono-sm" title={rec.rule_id}>{ruleShown(rec.rule_id)}</span>}
         right={
           canRevert ? (
             <button type="button" className="btn btn-danger btn-sm" disabled={busy} onClick={() => onRevert(rec.id)}>
@@ -253,12 +265,12 @@ export function EvolutionPanel({
   return (
     <>
       <div className="scrim" onClick={onClose} />
-      <aside className="panel panel-evo" aria-label="Org evolution detail">
+      <aside className="panel panel-evo" aria-label="Team change detail">
         <header className="panel-h">
           <div className="panel-h-title">
             <Dot tone="memory" />
-            <h2>{rec ? evoLabel(rec.kind) : "Evolution"}</h2>
-            {rec && <span className="mono-sm dim">{rec.rule_id}</span>}
+            <h2>{rec ? evoLabel(rec.kind) : "Team change"}</h2>
+            {rec && <span className="mono-sm dim" title={rec.rule_id}>{ruleShown(rec.rule_id)}</span>}
           </div>
           <div className="kv-inline">
             {canRevert && rec && (

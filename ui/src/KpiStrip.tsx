@@ -7,6 +7,7 @@ interface KpiTile {
   eyebrow: string;
   value: React.ReactNode;
   caption: React.ReactNode;
+  title?: string;
 }
 
 export function KpiStrip({
@@ -36,7 +37,8 @@ export function KpiStrip({
       const sum = disputes.reduce((acc, d) => acc + Number(d.proposed_action.amount?.amount ?? 0), 0);
       tiles.push({
         key: "disputes",
-        eyebrow: "DRAFTED DISPUTES",
+      title: "Drafted payout disputes",
+        eyebrow: "Money-back requests drafted",
         value: fmtInr(sum),
         caption: `${disputes.length} draft${disputes.length === 1 ? "" : "s"} · each linked to its evidence`,
       });
@@ -49,13 +51,14 @@ export function KpiStrip({
     const shareDigits = t.cross_cell_share > 0 && t.cross_cell_share < 0.1 ? 1 : 0;
     tiles.push({
       key: "memory",
-      eyebrow: "MEMORY READ ACROSS CELLS",
+      title: "Notes read between helpers",
+      eyebrow: "Notes read by other helpers",
       value: (
         <>
           {fmtNum(t.cross_cell_reads)} <span className="kpi-denom">/ {fmtNum(t.reads)}</span>
         </>
       ),
-      caption: `${fmtPct(t.cross_cell_share, shareDigits)} of reads · synthetic`,
+      caption: `${fmtPct(t.cross_cell_share, shareDigits)} of reads · example data`,
     });
   }
 
@@ -66,7 +69,7 @@ export function KpiStrip({
     const usd = costEntries.reduce((a, v) => a + v.cost_usd, 0);
     tiles.push({
       key: "spend",
-      eyebrow: "SPEND THIS RUN",
+      eyebrow: "Cost this run",
       value: fmtUsd(usd),
       caption: `${fmtNum(tokens)} tokens · estimated`,
     });
@@ -82,7 +85,8 @@ export function KpiStrip({
     const promoted = route ? route.acted_by === "world" : winRate >= bar;
     tiles.push({
       key: "world",
-      eyebrow: "WORLD ENGINE",
+      title: "Forecast check: win rate vs the bar it needs to earn trust",
+      eyebrow: "Forecast check",
       value: (
         <>
           {fmtPct(winRate)} <span className="kpi-denom">/ {fmtPct(bar)}</span>
@@ -91,12 +95,12 @@ export function KpiStrip({
       caption: promoted ? (
         <>
           <Dot tone="accent" />
-          <span>promoted</span>
+          <span>trusted to act</span>
         </>
       ) : (
         <>
           <Dot tone="idle" />
-          <span>below the bar, stays in shadow</span>
+          <span title="shadow">below the bar, so it stays in practice mode (not acting yet)</span>
         </>
       ),
     });
@@ -109,7 +113,7 @@ export function KpiStrip({
       <div className="kpis">
         {tiles.map((t) => (
           <div key={t.key} className="kpi">
-            <div className="eyebrow">{t.eyebrow}</div>
+            <div className="eyebrow" title={t.title}>{t.eyebrow}</div>
             <div className="kpi-val">{t.value}</div>
             <div className="kpi-cap">{t.caption}</div>
           </div>

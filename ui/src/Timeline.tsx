@@ -1,3 +1,4 @@
+import { helperName, plainText, placeName } from "./plain";
 import { useMemo, useState } from "react";
 import type { BusEvent, Cell } from "./types";
 import { fmtClock, fmtInr, short, summarizePayload } from "./format";
@@ -17,9 +18,9 @@ const GROUP_ITEMS: TabItem<keyof typeof GROUPS>[] = [
   { value: "all", label: "All" },
   { value: "decisions", label: "Decisions" },
   { value: "tasks", label: "Tasks" },
-  { value: "memory", label: "Memory" },
+  { value: "memory", label: "Shared notes" },
   { value: "cost", label: "Cost" },
-  { value: "evolution", label: "Evolution" },
+  { value: "evolution", label: "Team changes" },
 ];
 
 type LaneId = "Payouts" | "Kitchen" | "Customer" | "Owner";
@@ -56,6 +57,11 @@ function signalOf(e: BusEvent): { tone: "accent" | "wait" | "redline" | "memory"
   return { tone: "idle", css: "var(--color-idle)", chipTone: "neutral" };
 }
 
+function plainType(t: string): string {
+  const s = t.replace(/[._]/g, " ").replace("evolution", "team change").replace("council", "team review").replace("memory", "shared note").trim();
+  return s ? s[0].toUpperCase() + s.slice(1) : t;
+}
+
 function describe(e: BusEvent): string {
   const p = e.payload as Record<string, unknown>;
   switch (e.type) {
@@ -64,7 +70,7 @@ function describe(e: BusEvent): string {
     case "cost.recorded":
       return `${p.model} · ${Number(p.tokens_in ?? 0) + Number(p.tokens_out ?? 0)} tokens · ${p.purpose ?? ""}`;
     case "memory.written":
-      return `${p.kind} → ${p.partition_id}`;
+      return `${p.kind} → ${placeName(String(p.partition_id ?? ""))}`;
     default:
       if (String(e.type).startsWith("decision.")) {
         const amt = (p.amount as { amount?: string } | null | undefined)?.amount;
@@ -94,7 +100,7 @@ function simDayLabel(events?: BusEvent[]): string | undefined {
   const d = new Date(first.sim_time || first.wall_time);
   if (Number.isNaN(d.getTime())) return undefined;
   const day = d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
-  return `${day} · sim day`;
+  return `${day} · example day`;
 }
 
 const SVG_W = 1340;
@@ -121,7 +127,7 @@ export function Timeline({
 }) {
   const [group, setGroup] = useState<keyof typeof GROUPS>("all");
   const [hoverEv, setHoverEv] = useState<BusEvent | null>(null);
-  const cellName = (id: string | null) => (id ? cells.find((c) => c.id === id)?.name ?? id : "—");
+  const cellName = (id: string | null) => (id ? helperName(cells.find((c) => c.id === id)?.name) || id : "—");
   const rows = (events ?? []).filter((e) => GROUPS[group](e.type, e)).slice(0, 120);
 
   const { dots, nowX } = useMemo(() => {
@@ -175,13 +181,13 @@ export function Timeline({
       right={
         <div className="legend" aria-label="Legend">
           <span className="legend-item"><Dot tone="accent" />acted</span>
-          <span className="legend-item"><Dot tone="wait" />needs owner</span>
-          <span className="legend-item"><Dot tone="memory" />memory</span>
+          <span className="legend-item"><Dot tone="wait" />needs you</span>
+          <span className="legend-item"><Dot tone="memory" />shared notes</span>
         </div>
       }
       foot={
         <span>
-          {replaySeq != null ? `replay · up to event #${replaySeq}` : "live · polling every 3s"}
+          {replaySeq != null ? `replay · up to event #${replaySeq}` : "live · updates every 3 seconds"}
           {events ? ` · ${events.length} events` : ""}
         </span>
       }
@@ -189,7 +195,7 @@ export function Timeline({
       {!events ? (
         error ? <Empty>Can't load events: {error}</Empty> : <Skeleton lines={3} />
       ) : events.length === 0 ? (
-        <Empty>No events yet.</Empty>
+        <Empty>Nothing has happened yet.</Empty>
       ) : (
         <>
           <div className="tl-svg-wrap">
@@ -230,7 +236,7 @@ export function Timeline({
                     onMouseLeave={() => setHoverEv((cur) => (cur?.seq === e.seq ? null : cur))}
                     onClick={() => handleOpen(e)}
                   >
-                    <title>{`${fmtClock(e.sim_time || e.wall_time)} · ${cellName(e.source_cell_id)} · ${e.type}`}</title>
+                    <title>{`${fmtClock(e.sim_time || e.wall_time)} · ${cellName(e.source_cell_id)} · ${plainType(e.type)}`}</title>
                   </circle>
                 );
               })}
@@ -238,7 +244,7 @@ export function Timeline({
             {hoverEv && (
               <div className="tl-tip" role="status">
                 <span className="mono-sm dim">{fmtClock(hoverEv.sim_time || hoverEv.wall_time)}</span>
-                <Chip tone={signalOf(hoverEv).chipTone}>{hoverEv.type}</Chip>
+                <Chip tone={signalOf(hoverEv).chipTone} title={hoverEv.type}>{plainType(hoverEv.type)}</Chip>
                 <span className="cell-name">{cellName(hoverEv.source_cell_id)}</span>
                 <span className="dim">
                   {short(isEvoEvent(hoverEv) ? evoInfo(hoverEv, cellName).text : describe(hoverEv), 100)}
@@ -257,14 +263,14 @@ export function Timeline({
             </div>
             <div className="tl-list-wrap">
               {rows.length === 0 ? (
-                <Empty>No {group} events.</Empty>
+                <Empty>No {group === "evolution" ? "team change" : group === "memory" ? "shared note" : group} events.</Empty>
               ) : (
-                <table className="tbl tbl-sm">
+                <table className="tbl tbl-sm tbl-tl">
                   <thead>
                     <tr>
                       <th>Time</th>
                       <th>Event</th>
-                      <th>Cell</th>
+                      <th title="cell">Helper</th>
                       <th>Detail</th>
                     </tr>
                   </thead>
@@ -277,9 +283,9 @@ export function Timeline({
                       return (
                         <tr key={e.seq} className={open ? "row" : undefined} onClick={open}>
                           <td className="mono-sm dim nowrap">{fmtClock(e.sim_time || e.wall_time)}</td>
-                          <td className="nowrap"><Chip tone={sig.chipTone}>{e.type}</Chip></td>
+                          <td className="nowrap"><Chip tone={sig.chipTone} title={e.type}>{plainType(e.type)}</Chip></td>
                           <td className="nowrap cell-name">{cellName(e.source_cell_id)}</td>
-                          <td className="sec">{short(evo ? evo.text : describe(e), 110)}</td>
+                          <td className="sec">{plainText(short(evo ? evo.text : describe(e), 110))}</td>
                         </tr>
                       );
                     })}

@@ -1,4 +1,6 @@
+import { helperName, plainText } from "./plain";
 import type { Cell, DialName, HumanTouchLine, OrgData } from "./types";
+import { capName } from "./capNames";
 import { Card, Dial, Empty, Skeleton } from "./ui";
 
 type RawLine = HumanTouchLine & { capabilities?: string[]; tags?: string[] };
@@ -59,8 +61,8 @@ export function AutonomyPanel({
 
   return (
     <Card
-      title="Autonomy"
-      sub="two rejections drop a step"
+      title={<span title="autonomy dials">How much it may do alone</span>}
+      sub={<span title="two rejections drop a step">Two rejections with reasons in 7 days lower it one step</span>}
       flush
       foot={
         <>
@@ -70,18 +72,18 @@ export function AutonomyPanel({
             disabled={pendingCount === 0}
             onClick={onReviewWaiting}
           >
-            {pendingCount > 0 ? `Review ${pendingCount} waiting` : "No decisions waiting"}
+            {pendingCount > 0 ? `Review ${pendingCount} waiting for you` : "Nothing waiting for you"}
           </button>
           <button type="button" className="btn btn-ghost" onClick={onHistory}>
-            History
+            All decisions
           </button>
         </>
       }
     >
       {!org ? (
-        error ? <Empty>Can't load autonomy settings: {error}</Empty> : <Skeleton lines={4} />
+        error ? <Empty>Can't load these settings: {error}</Empty> : <Skeleton lines={4} />
       ) : rows.length === 0 ? (
-        <Empty>No capability dials configured.</Empty>
+        <Empty>No jobs set up yet.</Empty>
       ) : (
         <>
           <ul className="auto-list">
@@ -90,13 +92,13 @@ export function AutonomyPanel({
               return (
                 <li key={`${cell.id}:${cap}`} className="auto-row">
                   <div className="auto-info">
-                    <span className="auto-cap" title={cap}>{cap}</span>
+                    <span className="auto-cap" title={cap}>{capName(cap)}</span>
                     <span className="auto-meta">
-                      {cell.name}
+                      <span title={cell.name}>{helperName(cell.name)}</span>
                       {lock && (
                         <>
                           {" · "}
-                          <span className="t-redline">human only</span>
+                          <span className="t-redline" title="human only">only you</span>
                           {hint ? ` ${hint}` : ""}
                         </>
                       )}
@@ -115,12 +117,12 @@ export function AutonomyPanel({
           {lines.length > 0 && (
             <div className="auto-note">
               <p>
-                Human-touch lines are enforced in code.{" "}
+                The team drafts these. The rules about what needs your yes are fixed, and the team can't switch them off.{" "}
                 {(forbidOrHumanLines.length > 0 ? forbidOrHumanLines : lines).slice(0, 2).map((l, idx) => (
                   <span key={l.id}>
                     {idx > 0 && " "}
                     <span className={l.rule === "forbid" || l.rule === "human_only" ? "t-redline" : ""}>
-                      {l.description}
+                      {plainText(l.description)}
                     </span>
                   </span>
                 ))}

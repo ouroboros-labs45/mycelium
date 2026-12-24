@@ -1,3 +1,4 @@
+import { plainText, placeName } from "./plain";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import type { OrgData, WhatIfResult } from "./types";
@@ -183,18 +184,18 @@ export function WhatIfCard({ org }: { org?: OrgData }) {
   return (
     <Card
       title="What-if"
-      sub={`World Engine simulation for ${WHATIF_DAY}`}
+      sub={`Forecast check for ${WHATIF_DAY}`}
       className="whatif"
-      right={<Tag title="POST /api/whatif runs the World Engine only. No ledger row, memory, event or cost is written.">SIMULATION · WRITES NOTHING</Tag>}
+      right={<Tag title="POST /api/whatif runs the World Engine (forecast check) only. No ledger row, memory, event or cost is written.">Try-out only: saves nothing</Tag>}
     >
-      <p className="sub whatif-lead">Try a change on the World Engine and see the modelled result. Nothing is saved, proposed or sent.</p>
+      <p className="sub whatif-lead">Try a change on the forecast check and see the modelled result. Nothing is saved, proposed or sent.</p>
 
       <div className="form">
         <label className="field">
           <span className="lbl">Outlet</span>
           <select value={used} onChange={(e) => setOutlet(e.target.value)} disabled={outlets.length === 0}>
             {outlets.length === 0 && <option value="">loading…</option>}
-            {outlets.map((id) => <option key={id} value={id}>{id}</option>)}
+            {outlets.map((id) => <option key={id} value={id}>{placeName(id)}</option>)}
           </select>
         </label>
         <div className="field">
@@ -257,16 +258,16 @@ export function WhatIfCard({ org }: { org?: OrgData }) {
             {res.prediction.assumptions.length > 0 && (
               <>
                 <h3>Assumptions · {res.prediction.assumptions.length}</h3>
-                <ul className="reasons small">{res.prediction.assumptions.slice(0, 4).map((a, i) => <li key={i}>{a}</li>)}</ul>
+                <ul className="reasons small">{res.prediction.assumptions.slice(0, 4).map((a, i) => <li key={i}>{plainText(a)}</li>)}</ul>
                 {res.prediction.assumptions.length > 4 && (
                   <details className="more">
                     <summary>{res.prediction.assumptions.length - 4} more assumptions</summary>
-                    <ul className="reasons small">{res.prediction.assumptions.slice(4).map((a, i) => <li key={i}>{a}</li>)}</ul>
+                    <ul className="reasons small">{res.prediction.assumptions.slice(4).map((a, i) => <li key={i}>{plainText(a)}</li>)}</ul>
                   </details>
                 )}
               </>
             )}
-            {res.prediction.rationale && <p className="sub" style={{ marginTop: 8 }}>{res.prediction.rationale}</p>}
+            {res.prediction.rationale && <p className="sub" style={{ marginTop: 8 }}>{plainText(res.prediction.rationale)}</p>}
           </>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { placeName } from "./plain";
 import { useEffect, useState } from "react";
 import { Card, Chip, Empty, ResidencyChip, Tag } from "./ui";
 
@@ -110,7 +111,7 @@ function FissionReport({ rep }: { rep: Report }) {
                 <td>
                   <span className="cell-name">{p.kind}</span>{" "}
                   <ResidencyChip r={p.residency} />{" "}
-                  <span className="mono-sm dim">{p.partition_id}</span>
+                  <span className="mono-sm dim" title={p.partition_id}>{placeName(p.partition_id)}</span>
                 </td>
                 <td>
                   <span className="mono-sm">{p.action}</span>
@@ -129,10 +130,12 @@ function FissionReport({ rep }: { rep: Report }) {
 }
 
 /** Mount anywhere: renders null unless the API says the fission flag is on. */
-export function FissionGate() {
+export function FissionGate({ hasSplitRecords }: { hasSplitRecords: boolean }) {
   const [on, setOn] = useState(false);
   const [rep, setRep] = useState<Report | null>(null);
   useEffect(() => {
+    // Probing a backend without the split routes logs a 404 in the browser, so only probe when evolution records show it exists.
+    if (!hasSplitRecords) return;
     let live = true;
     (async () => {
       try {
@@ -146,11 +149,11 @@ export function FissionGate() {
       } catch { /* API down or flag off: show nothing */ }
     })();
     return () => { live = false; };
-  }, []);
+  }, [hasSplitRecords]);
   if (!on) return null;
   return (
-    <Card title="Memory fission" sub="dry run · read only" flush right={<Tag>V0.2 · FLAG ON</Tag>}>
-      {rep ? <FissionReport rep={rep} /> : <Empty>No fission plan available for this org.</Empty>}
+    <Card title={<span title="memory fission">Split into two helpers</span>} sub="preview only, nothing changes" flush right={<Tag>Preview</Tag>}>
+      {rep ? <FissionReport rep={rep} /> : <Empty>No split plan available for this team.</Empty>}
     </Card>
   );
 }

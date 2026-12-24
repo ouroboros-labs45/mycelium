@@ -1,0 +1,1296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Mycelium — Zyrelyx Architecture Motion Test</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+  /* Override @font-face relative paths from ../tokens.css (tokens.css is in brand/v2/,
+     so its fonts/ resolves to brand/v2/fonts/ already — keep clean fallbacks just in case) */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: var(--text-body);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #frame {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    background: var(--color-bg);
+    overflow: hidden;
+  }
+
+  /* ── TOP HEADER BAR (64px) ── */
+  #header {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 64px;
+    background: var(--color-panel);
+    border-bottom: 1px solid var(--color-border);
+    padding: 0 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 10;
+  }
+  .hdr-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .wordmark {
+    font-family: var(--font-sans);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--color-text);
+  }
+  .hdr-div {
+    width: 1px;
+    height: 18px;
+    background: var(--color-border-strong);
+    margin: 0 4px;
+  }
+  .hdr-title {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--color-text);
+  }
+  .hdr-sub {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+  }
+  .hdr-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .hdr-phase {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    letter-spacing: 0.04em;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+  .tag-sm {
+    height: 18px;
+    padding: 0 6px;
+    font-size: 10px;
+    border-radius: 4px;
+  }
+
+  /* ── MAIN STAGE (1920 x 904) ── */
+  #stage {
+    position: absolute;
+    top: 64px;
+    left: 0;
+    width: 1920px;
+    height: 904px;
+  }
+
+  #wires-svg {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 904px;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .section-bar {
+    position: absolute;
+    left: 56px;
+    right: 56px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    z-index: 3;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+  .section-note {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--color-text-faint);
+  }
+  .section-quote {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--color-text-body);
+  }
+
+  .section-rule {
+    position: absolute;
+    left: 56px;
+    right: 56px;
+    top: 516px;
+    height: 1px;
+    background: var(--color-border);
+    z-index: 1;
+  }
+
+  /* ── ARCHITECTURAL NODES (thin-line geometric cards) ── */
+  .node {
+    position: absolute;
+    background: var(--color-panel);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 4;
+    opacity: 0;
+    transform: translateY(8px);
+    will-change: opacity, transform, border-color;
+  }
+  .node.active {
+    border-color: var(--color-accent);
+  }
+  .node.wait {
+    border-color: var(--color-wait);
+  }
+  .node.memory-active {
+    border-color: var(--color-memory);
+  }
+  .node.dimmed {
+    border-color: var(--color-border);
+  }
+
+  .node-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .node-step {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+  .node-step.is-accent { color: var(--color-accent); }
+  .node-step.is-memory { color: var(--color-memory); }
+  .node-step.is-wait   { color: var(--color-wait); }
+
+  .node-meta-right {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--color-text-secondary);
+  }
+  .node-meta-right.is-accent { color: var(--color-accent); }
+  .node-meta-right.is-wait   { color: var(--color-wait); }
+  .node-meta-right.is-memory { color: var(--color-memory); }
+
+  .node-title {
+    font-family: var(--font-sans);
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--color-text);
+    line-height: 24px;
+  }
+  .node-title-mono {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--color-text);
+    line-height: 22px;
+  }
+  .node-sub {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--color-text-body);
+    line-height: 18px;
+  }
+  .node-sub-dim {
+    color: var(--color-text-secondary);
+  }
+  .node-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border-subtle);
+  }
+  .mono-line {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    line-height: 16px;
+  }
+  .mono-strong {
+    color: var(--color-text);
+  }
+  .mono-accent {
+    color: var(--color-accent);
+  }
+
+  /* 6px status dot + text (never filled pills, per ui-spec.md rule 3) */
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text);
+    white-space: nowrap;
+  }
+  .status-mono {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--color-idle);
+  }
+  .dot.accent { background: var(--color-accent); }
+  .dot.wait   { background: var(--color-wait); }
+  .dot.memory { background: var(--color-memory); }
+  .dot.red    { background: var(--color-redline); }
+
+  /* ── POLICYGUARD 5-STEP CHECKS ── */
+  .pg-steps {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: nowrap;
+    margin: 2px 0;
+  }
+  .pg-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-text-faint);
+  }
+  .pg-step.ok {
+    color: var(--color-text);
+  }
+  .pg-step .pdot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--loam-4);
+  }
+  .pg-step.ok .pdot {
+    background: var(--color-accent);
+  }
+
+  /* ── AUTONOMY DIAL (exact ui-spec.md §6.5) ── */
+  .dial {
+    display: inline-flex;
+    height: 24px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--color-bg);
+  }
+  .dial-opt {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 9px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: var(--color-text-faint);
+    border-right: 1px solid var(--color-border);
+  }
+  .dial-opt:last-child { border-right: 0; }
+  .dial-opt.on {
+    background: var(--color-primary-bg);
+    color: var(--color-primary-fg);
+  }
+
+  /* ── DRAFT AMOUNT ROW ── */
+  .draft-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .amount {
+    font-family: var(--font-sans);
+    font-size: 24px;
+    font-weight: 600;
+    font-stretch: 112%;
+    letter-spacing: -0.02em;
+    color: var(--color-text);
+    line-height: 28px;
+  }
+
+  /* ── HIVEMIND RESIDENCY CONTAINER ── */
+  #hivemind-box {
+    position: absolute;
+    left: 56px;
+    top: 286px;
+    width: 820px;
+    height: 192px;
+    border: 1px dashed var(--color-border-strong);
+    border-radius: 8px;
+    background: #100f0c;
+    padding: 12px 18px;
+    z-index: 1;
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  .hm-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* ── EVIDENCE LIST (EXPORT WHY) ── */
+  .ev-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 2px;
+  }
+  .ev-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-faint);
+    line-height: 16px;
+  }
+  .ev-item.lit {
+    color: var(--color-text-body);
+  }
+  .ev-item .ev-k {
+    color: var(--color-text-secondary);
+  }
+  .ev-item.lit .ev-k {
+    color: var(--color-accent);
+  }
+
+  /* ── SPLIT.V1 CHECKS TABLE ── */
+  .checks-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 20px;
+    margin: 4px 0;
+  }
+  .chk-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-faint);
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+  .chk-row.pass {
+    color: var(--color-text-body);
+  }
+  .chk-lhs {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .chk-val {
+    color: var(--color-text-faint);
+  }
+  .chk-row.pass .chk-val {
+    color: var(--color-text);
+  }
+  .chk-row.pass .dot {
+    background: var(--color-accent);
+  }
+
+  /* ── SPECIALIST CHILD CARD (HORIZONTAL) ── */
+  .child-node {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+  }
+  .child-left {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .child-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  /* ── WIRE LABELS (SVG) ── */
+  .wire-label {
+    font-family: "Monaspace Neon", ui-monospace, monospace;
+    font-size: 11px;
+    fill: #8a8478;
+    letter-spacing: 0.03em;
+  }
+  .wire-label.lit {
+    fill: #8ef0a7;
+  }
+
+  /* ── BOTTOM NARRATION BEAT BAR (112px) ── */
+  #narration {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 112px;
+    background: var(--color-panel);
+    border-top: 1px solid var(--color-border);
+    padding: 0 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 40px;
+    z-index: 10;
+  }
+  .nar-left {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-width: 1460px;
+  }
+  .nar-beat {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+  .nar-text {
+    font-family: var(--font-sans);
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    color: var(--color-text);
+    line-height: 26px;
+  }
+  .nar-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    flex: none;
+  }
+  .prog-track {
+    width: 240px;
+    height: 2px;
+    background: var(--loam-4);
+    position: relative;
+  }
+  .prog-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0%;
+    background: var(--color-accent);
+  }
+  .timecode {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    letter-spacing: 0.03em;
+  }
+</style>
+</head>
+<body>
+<div id="frame">
+
+  <!-- TOP CHROME -->
+  <header id="header">
+    <div class="hdr-left">
+      <!-- Logo B "Thread" (exact Hilbert curve from brand/v2/logo/marks.py) -->
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="mycelium">
+        <path d="M3 21L6 21A3 3 0 0 0 9 18L9 18A3 3 0 0 0 6 15L6 15A3 3 0 0 1 3 12L3 6A3 3 0 0 1 6 3L6 3A3 3 0 0 1 9 6L9 6A3 3 0 0 0 12 9L12 9A3 3 0 0 0 15 6L15 6A3 3 0 0 1 18 3L18 3A3 3 0 0 1 21 6L21 12A3 3 0 0 1 18 15L18 15A3 3 0 0 0 15 18L15 18A3 3 0 0 0 18 21L21 21"
+              fill="none" stroke="#ece7dc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="3" cy="21" r="3" fill="#8ef0a7"/>
+      </svg>
+      <span class="wordmark">mycelium</span>
+      <span class="hdr-div"></span>
+      <span class="hdr-title">Architecture walkthrough</span>
+      <span class="hdr-sub">Dum &amp; Co. Biryani · 5 outlets · Hyderabad 4, Dubai 1</span>
+    </div>
+    <div class="hdr-right">
+      <span id="hdr-phase" class="hdr-phase">WALKTHROUGH · 0:00–0:20</span>
+      <span class="tag">SYNTHETIC DATA</span>
+    </div>
+  </header>
+
+  <!-- MAIN ARCHITECTURE STAGE -->
+  <main id="stage">
+
+    <!-- SVG LAYER: subtle 1px reference crosshairs + all orthogonal hairlines + live foxfire paths -->
+    <svg id="wires-svg" viewBox="0 0 1920 904" xmlns="http://www.w3.org/2000/svg">
+      <g id="ref-grid" stroke="rgba(236,231,220,0.05)" stroke-width="1"></g>
+
+      <!-- BASE 1px HAIRLINES (appear with architecture skeleton) -->
+      <g id="base-wires" fill="none" stroke="rgba(236,231,220,0.18)" stroke-width="1" stroke-linecap="square">
+        <path id="b-w12" d="M 424 132 L 500 132"/>
+        <path id="b-w23" d="M 876 132 L 952 132"/>
+        <path id="b-w34" d="M 1376 132 L 1452 132"/>
+        <path id="b-whm" d="M 416 391 L 484 391"/>
+        <path id="b-wmr" d="M 688 324 L 688 216"/>
+        <path id="b-w45" d="M 1658 216 L 1658 250 Q 1658 256 1652 256 L 1170 256 Q 1164 256 1164 262 L 1164 310"/>
+        <path id="b-w56" d="M 1376 394 L 1452 394"/>
+        <!-- Split theater wires -->
+        <path id="b-wsp" d="M 464 718 L 536 718"/>
+        <path id="b-wf1" d="M 1064 718 L 1112 718 Q 1118 718 1118 712 L 1118 654 Q 1118 648 1124 648 L 1180 648"/>
+        <path id="b-wf2" d="M 1064 718 L 1112 718 Q 1118 718 1118 724 L 1118 782 Q 1118 788 1124 788 L 1180 788"/>
+      </g>
+
+      <!-- BASE CHEVRON ARROWHEADS (1px crisp geometric) -->
+      <g id="base-arrows" fill="none" stroke="rgba(236,231,220,0.30)" stroke-width="1.25" stroke-linecap="square">
+        <path id="ba-w12" d="M 493 127 L 499 132 L 493 137" opacity="0"/>
+        <path id="ba-w23" d="M 945 127 L 951 132 L 945 137" opacity="0"/>
+        <path id="ba-w34" d="M 1445 127 L 1451 132 L 1445 137" opacity="0"/>
+        <path id="ba-whm" d="M 477 386 L 483 391 L 477 396" opacity="0"/>
+        <path id="ba-wmr" d="M 683 223 L 688 217 L 693 223" opacity="0"/>
+        <path id="ba-w45" d="M 1159 303 L 1164 309 L 1169 303" opacity="0"/>
+        <path id="ba-w56" d="M 1445 389 L 1451 394 L 1445 399" opacity="0"/>
+        <path id="ba-wsp" d="M 529 713 L 535 718 L 529 723" opacity="0"/>
+        <path id="ba-wf1" d="M 1173 643 L 1179 648 L 1173 653" opacity="0"/>
+        <path id="ba-wf2" d="M 1173 783 L 1179 788 L 1173 793" opacity="0"/>
+      </g>
+
+      <!-- LIVE FOXFIRE PATHS (single accent #8ef0a7, zero glow, 1.5px precise) -->
+      <g id="live-wires" fill="none" stroke="#8ef0a7" stroke-width="1.5" stroke-linecap="square">
+        <path id="l-w12" d="M 424 132 L 500 132"/>
+        <path id="l-w23" d="M 876 132 L 952 132"/>
+        <path id="l-w34" d="M 1376 132 L 1452 132"/>
+        <path id="l-whm" d="M 416 391 L 484 391"/>
+        <path id="l-wmr" d="M 688 324 L 688 216"/>
+        <path id="l-w45" d="M 1658 216 L 1658 250 Q 1658 256 1652 256 L 1170 256 Q 1164 256 1164 262 L 1164 310"/>
+        <path id="l-w56" d="M 1376 394 L 1452 394"/>
+        <!-- Split live paths -->
+        <path id="l-wsp" d="M 464 718 L 536 718"/>
+        <path id="l-wf1" d="M 1064 718 L 1112 718 Q 1118 718 1118 712 L 1118 654 Q 1118 648 1124 648 L 1180 648"/>
+        <path id="l-wf2" d="M 1064 718 L 1112 718 Q 1118 718 1118 724 L 1118 782 Q 1118 788 1124 788 L 1180 788"/>
+      </g>
+
+      <!-- LIVE FOXFIRE CHEVRON ARROWHEADS -->
+      <g id="live-arrows" fill="none" stroke="#8ef0a7" stroke-width="1.5" stroke-linecap="square">
+        <path id="la-w12" d="M 493 127 L 499 132 L 493 137" opacity="0"/>
+        <path id="la-w23" d="M 945 127 L 951 132 L 945 137" opacity="0"/>
+        <path id="la-w34" d="M 1445 127 L 1451 132 L 1445 137" opacity="0"/>
+        <path id="la-whm" d="M 477 386 L 483 391 L 477 396" opacity="0"/>
+        <path id="la-wmr" d="M 683 223 L 688 217 L 693 223" opacity="0"/>
+        <path id="la-w45" d="M 1159 303 L 1164 309 L 1169 303" opacity="0"/>
+        <path id="la-w56" d="M 1445 389 L 1451 394 L 1445 399" opacity="0"/>
+        <path id="la-wsp" d="M 529 713 L 535 718 L 529 723" opacity="0"/>
+        <path id="la-wf1" d="M 1173 643 L 1179 648 L 1173 653" opacity="0"/>
+        <path id="la-wf2" d="M 1173 783 L 1179 788 L 1173 793" opacity="0"/>
+      </g>
+
+      <!-- GEOMETRIC SIGNAL PACKET MARKERS (crisp 6x6 square, no glow) -->
+      <rect id="pkt-main" width="6" height="6" rx="1" fill="#8ef0a7" stroke="#0d0c0a" stroke-width="1" opacity="0"/>
+      <rect id="pkt-fork" width="6" height="6" rx="1" fill="#8ef0a7" stroke="#0d0c0a" stroke-width="1" opacity="0"/>
+
+      <!-- WIRE LABELS -->
+      <text id="lbl-w12" class="wire-label" x="462" y="122" text-anchor="middle" opacity="0">route</text>
+      <text id="lbl-w23" class="wire-label" x="914" y="122" text-anchor="middle" opacity="0">propose</text>
+      <text id="lbl-w34" class="wire-label" x="1414" y="122" text-anchor="middle" opacity="0">verdict</text>
+      <text id="lbl-whm" class="wire-label" x="450" y="381" text-anchor="middle" opacity="0">write</text>
+      <text id="lbl-wmr" class="wire-label" x="702" y="258" text-anchor="start" opacity="0">memory read</text>
+      <text id="lbl-w45" class="wire-label" x="1412" y="247" text-anchor="middle" opacity="0">owner clicks Approve</text>
+      <text id="lbl-w56" class="wire-label" x="1414" y="384" text-anchor="middle" opacity="0">audit</text>
+      <text id="lbl-wsp" class="wire-label" x="500" y="708" text-anchor="middle" opacity="0">window</text>
+      <text id="lbl-wf"  class="wire-label" x="1149" y="722" text-anchor="middle" opacity="0">split</text>
+    </svg>
+
+    <!-- SECTION 1 HEADER -->
+    <div id="sec1-bar" class="section-bar" style="top: 18px; opacity: 0;">
+      <span class="eyebrow">DECISION PIPELINE · END-TO-END FLOW</span>
+      <span class="section-note">PROPOSAL SEPARATED FROM SIDE EFFECTS · FROZEN PYDANTIC CONTRACTS</span>
+    </div>
+
+    <!-- NODE 01: EVENT -->
+    <section id="n-event" class="node" style="left: 56px; top: 48px; width: 368px; height: 168px;">
+      <div class="node-head">
+        <span id="step-event" class="node-step">01 · EVENT</span>
+        <span class="tag tag-sm">SYNTHETIC</span>
+      </div>
+      <div>
+        <div class="node-title-mono">payout.reconcile_week</div>
+        <div class="node-sub node-sub-dim" style="margin-top: 4px;">Organism.submit() → Organism.route()</div>
+      </div>
+      <div class="node-foot">
+        <span class="status status-mono"><span id="dot-event" class="dot"></span>dept:finance</span>
+        <span class="mono-line">Swiggy · Zomato wk</span>
+      </div>
+    </section>
+
+    <!-- NODE 02: CELL -->
+    <section id="n-cell" class="node" style="left: 500px; top: 48px; width: 376px; height: 168px;">
+      <div class="node-head">
+        <span id="step-cell" class="node-step">02 · CELL</span>
+        <span id="meta-cell" class="node-meta-right">0 LLM TOKENS</span>
+      </div>
+      <div>
+        <div class="node-title">Payout Reconciler</div>
+        <div class="node-sub" style="margin-top: 4px;">Exact Python <span style="font-family:var(--font-mono);font-size:12px;">Decimal</span> · proposal-only</div>
+      </div>
+      <div class="node-foot">
+        <span class="status status-mono"><span id="dot-cell" class="dot"></span>handle() → DecisionRecord</span>
+        <span class="mono-line">IN</span>
+      </div>
+    </section>
+
+    <!-- NODE 03: POLICYGUARD + AUTONOMY DIAL -->
+    <section id="n-policy" class="node" style="left: 952px; top: 48px; width: 424px; height: 168px;">
+      <div class="node-head">
+        <span id="step-policy" class="node-step">03 · POLICYGUARD</span>
+        <span id="meta-policy" class="node-meta-right">CODE · NOT PROMPTS</span>
+      </div>
+      <div>
+        <div class="node-title-mono">PolicyGuard.evaluate()</div>
+        <div class="pg-steps" style="margin-top: 7px;">
+          <span id="pg-1" class="pg-step"><span class="pdot"></span>status</span>
+          <span id="pg-2" class="pg-step"><span class="pdot"></span>cap</span>
+          <span id="pg-3" class="pg-step"><span class="pdot"></span>residency</span>
+          <span id="pg-4" class="pg-step"><span class="pdot"></span>lines</span>
+          <span id="pg-5" class="pg-step"><span class="pdot"></span>min(dial,cap)</span>
+        </div>
+      </div>
+      <div class="node-foot">
+        <span class="mono-line">Autonomy dial</span>
+        <div class="dial" aria-label="Autonomy dial">
+          <span class="dial-opt">SUGGEST</span>
+          <span id="dial-approve" class="dial-opt">APPROVE</span>
+          <span class="dial-opt">AUTO</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- NODE 04: DRAFT -->
+    <section id="n-draft" class="node" style="left: 1452px; top: 48px; width: 412px; height: 168px;">
+      <div class="node-head">
+        <span id="step-draft" class="node-step">04 · DRAFT</span>
+        <span class="tag tag-sm">SYNTHETIC</span>
+      </div>
+      <div>
+        <div class="draft-row">
+          <span class="node-title-mono">payout.raise_dispute</span>
+          <span class="amount">₹686.00</span>
+        </div>
+        <div class="node-sub node-sub-dim" style="margin-top: 3px;">Zomato order 0256 · external cap: APPROVE</div>
+      </div>
+      <div class="node-foot">
+        <span id="draft-status" class="status"><span id="dot-draft" class="dot"></span><span id="draft-status-txt">Proposed</span></span>
+        <span id="draft-badge" class="mono-line">PENDING</span>
+      </div>
+    </section>
+
+    <!-- HIVEMIND RESIDENCY CONTAINER (ROW 2 LEFT) -->
+    <div id="hivemind-box">
+      <div class="hm-head">
+        <span class="eyebrow">SHARED HIVEMIND · IN RESIDENCY · READLOGGINGHIVEMIND</span>
+        <span class="mono-line">SQLite / Meko</span>
+      </div>
+    </div>
+
+    <!-- SUB-NODE A: RATINGS SLEUTH -->
+    <section id="n-sleuth" class="node" style="left: 76px; top: 324px; width: 340px; height: 134px;">
+      <div class="node-head">
+        <span id="step-sleuth" class="node-step">AUTHOR CELL · DEPT:CUSTOMER</span>
+      </div>
+      <div>
+        <div class="node-title" style="font-size:16px;line-height:22px;">Ratings Sleuth</div>
+        <div class="node-sub node-sub-dim" style="margin-top: 2px;">Triages support tickets → writes cause</div>
+      </div>
+      <div class="node-foot" style="padding-top: 8px;">
+        <span class="status status-mono"><span id="dot-sleuth" class="dot"></span>Memory written</span>
+        <span class="mono-line">refund_cause</span>
+      </div>
+    </section>
+
+    <!-- SUB-NODE B: MEMORY READ -->
+    <section id="n-mem" class="node" style="left: 484px; top: 324px; width: 372px; height: 134px;">
+      <div class="node-head">
+        <span id="step-mem" class="node-step">MEMORY READ · LOGGED</span>
+        <span id="meta-mem" class="node-meta-right">memory_reads</span>
+      </div>
+      <div>
+        <div class="node-title-mono" style="font-size:15px;">refund_cause · rider_fault</div>
+        <div class="node-sub node-sub-dim" style="margin-top: 2px;">Shared vs isolated ablation (synthetic wk)</div>
+      </div>
+      <div class="node-foot" style="padding-top: 8px;">
+        <span id="mem-recall" class="mono-line">14/14 vs 10/14 recall</span>
+        <span class="mono-line">+0.17% tokens</span>
+      </div>
+    </section>
+
+    <!-- NODE 05: OWNER APPROVAL -->
+    <section id="n-approve" class="node" style="left: 952px; top: 310px; width: 424px; height: 168px;">
+      <div class="node-head">
+        <span id="step-approve" class="node-step">05 · OWNER APPROVAL</span>
+        <span id="meta-approve" class="node-meta-right">NO STALE STATE</span>
+      </div>
+      <div>
+        <div class="node-title-mono">Organism.approve()</div>
+        <div class="node-sub" style="margin-top: 4px;">Re-checks live cell status &amp; PolicyGuard before apply</div>
+      </div>
+      <div class="node-foot">
+        <div class="pg-steps" style="gap: 14px; margin: 0;">
+          <span id="ap-1" class="pg-step"><span class="pdot"></span>cell active</span>
+          <span id="ap-2" class="pg-step"><span class="pdot"></span>PolicyGuard</span>
+          <span id="ap-3" class="pg-step"><span class="pdot"></span>cell.apply()</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- NODE 06: EXPORT WHY -->
+    <section id="n-why" class="node" style="left: 1452px; top: 310px; width: 412px; height: 168px;">
+      <div class="node-head">
+        <span id="step-why" class="node-step">06 · EXPORT WHY</span>
+        <span class="node-meta-right">GET /api/decisions/{id}/why</span>
+      </div>
+      <div class="ev-list">
+        <div id="ev-1" class="ev-item"><span class="ev-k">01</span><span>zomato · order 0256 · payout row</span></div>
+        <div id="ev-2" class="ev-item"><span class="ev-k">02</span><span>refund_cause ← Ratings Sleuth</span></div>
+        <div id="ev-3" class="ev-item"><span class="ev-k">03</span><span>platform_terms · rider-fault clause</span></div>
+      </div>
+      <div class="node-foot">
+        <span class="status status-mono"><span id="dot-why" class="dot"></span>Standalone Markdown audit</span>
+        <span id="why-verdict" class="mono-line">VERIFIED</span>
+      </div>
+    </section>
+
+    <!-- HORIZONTAL RULE DIVIDER -->
+    <div id="sec2-rule" class="section-rule" style="opacity: 0;"></div>
+
+    <!-- SECTION 2 HEADER -->
+    <div id="sec2-bar" class="section-bar" style="top: 534px; opacity: 0;">
+      <span class="eyebrow">AXIS 1 · RULE-DRIVEN CELL SPLIT · SPLIT.V1</span>
+      <span class="section-quote">“It starts small and grows specialists when the work demands it.”</span>
+    </div>
+
+    <!-- SPLIT PARENT: PROCUREMENT HAGGLER -->
+    <section id="n-proc" class="node" style="left: 56px; top: 626px; width: 408px; height: 184px;">
+      <div class="node-head">
+        <span id="step-proc" class="node-step">DEPT:PROCUREMENT · WORKER</span>
+        <span class="tag tag-sm">SYNTHETIC</span>
+      </div>
+      <div>
+        <div class="node-title">Procurement Haggler</div>
+        <div id="proc-sub" class="node-sub" style="margin-top: 4px;">53 tasks in window · meat &amp; staples colliding</div>
+      </div>
+      <div class="node-foot">
+        <span id="proc-status" class="status"><span id="dot-proc" class="dot wait"></span><span id="proc-status-txt">Override jump +37.9 pts</span></span>
+        <span id="proc-meta" class="mono-line">21% override</span>
+      </div>
+    </section>
+
+    <!-- SPLIT RULE GATE: split.v1 -->
+    <section id="n-split" class="node" style="left: 536px; top: 594px; width: 528px; height: 248px;">
+      <div class="node-head">
+        <span id="step-split" class="node-step">EVOLUTIONRECORD · SPLIT.V1</span>
+        <span id="meta-split" class="node-meta-right">0 / 8 CHECKS</span>
+      </div>
+      <div class="checks-grid">
+        <div id="ck-1" class="chk-row"><span class="chk-lhs"><span class="dot"></span>tasks in window</span><span class="chk-val">53 ≥ 40</span></div>
+        <div id="ck-2" class="chk-row"><span class="chk-lhs"><span class="dot"></span>top-2 clusters</span><span class="chk-val">45.3% ≥ 30%</span></div>
+        <div id="ck-3" class="chk-row"><span class="chk-lhs"><span class="dot"></span>sustained prev</span><span class="chk-val">42.9% ≥ 30%</span></div>
+        <div id="ck-4" class="chk-row"><span class="chk-lhs"><span class="dot"></span>override jump</span><span class="chk-val">+37.9 ≥ 15pt</span></div>
+        <div id="ck-5" class="chk-row"><span class="chk-lhs"><span class="dot"></span>gain / cost</span><span class="chk-val">2.51 ≥ 1.5</span></div>
+        <div id="ck-6" class="chk-row"><span class="chk-lhs"><span class="dot"></span>caps &amp; cooldown</span><span class="chk-val">10≤12 · 99≥2</span></div>
+      </div>
+      <div class="node-foot">
+        <span class="mono-line">Axis 1 (structure) ≠ Axis 2 (control)</span>
+        <span class="mono-line">reversible via revert</span>
+      </div>
+    </section>
+
+    <!-- SPECIALIST CHILD 1: PROCUREMENT · MEAT -->
+    <section id="n-meat" class="node child-node" style="left: 1180px; top: 594px; width: 684px; height: 108px;">
+      <div class="child-left">
+        <span class="node-step is-accent">SPECIALIST · SCOPED CAPABILITY</span>
+        <div class="node-title" style="display:flex;align-items:center;gap:10px;">
+          <span class="dot accent"></span>Procurement · meat
+        </div>
+        <div class="mono-line">29 tasks · procurement.meat · override 21% → 0%</div>
+      </div>
+      <div class="child-right">
+        <div class="dial">
+          <span class="dial-opt on">SUGGEST</span>
+          <span class="dial-opt">APPROVE</span>
+          <span class="dial-opt">AUTO</span>
+        </div>
+        <span class="mono-line">starts at SUGGEST</span>
+      </div>
+    </section>
+
+    <!-- SPECIALIST CHILD 2: PROCUREMENT · STAPLES -->
+    <section id="n-staples" class="node child-node" style="left: 1180px; top: 734px; width: 684px; height: 108px;">
+      <div class="child-left">
+        <span class="node-step is-accent">SPECIALIST · SCOPED CAPABILITY</span>
+        <div class="node-title" style="display:flex;align-items:center;gap:10px;">
+          <span class="dot accent"></span>Procurement · staples
+        </div>
+        <div class="mono-line">24 tasks · procurement.staples · override 21% → 0%</div>
+      </div>
+      <div class="child-right">
+        <div class="dial">
+          <span class="dial-opt on">SUGGEST</span>
+          <span class="dial-opt">APPROVE</span>
+          <span class="dial-opt">AUTO</span>
+        </div>
+        <span class="mono-line">starts at SUGGEST</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NARRATION BAR (112px) -->
+  <footer id="narration">
+    <div class="nar-left">
+      <div class="nar-beat">
+        <span class="dot accent"></span>
+        <span id="nar-beat">0:00–0:20 · ARCHITECTURE OVERVIEW</span>
+      </div>
+      <div id="nar-text" class="nar-text">Mycelium is an AI operating system for multi-branch businesses. Every worker is a typed cell behind frozen Pydantic contracts.</div>
+    </div>
+    <div class="nar-right">
+      <div class="prog-track"><div id="prog-fill" class="prog-fill"></div></div>
+      <div id="timecode" class="timecode">00:00.0 / 00:18.0</div>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(() => {
+  const DURATION = 18.0;
+
+  // Build subtle architectural crosshair grid (+ marks every 120px)
+  const grid = document.getElementById("ref-grid");
+  for (let x = 120; x < 1920; x += 120) {
+    for (let y = 120; y < 900; y += 120) {
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", `M ${x - 4} ${y} L ${x + 4} ${y} M ${x} ${y - 4} L ${x} ${y + 4}`);
+      grid.appendChild(p);
+    }
+  }
+
+  // Math helpers — Linear/tokens.css cubic-bezier(0.2, 0, 0, 1) ease-out, zero bounce
+  const clamp01 = (v) => (v <= 0 ? 0 : v >= 1 ? 1 : v);
+  const seg = (t, t0, t1) => clamp01((t - t0) / (t1 - t0));
+  const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+  const easeInOut = (x) => {
+    x = clamp01(x);
+    return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  };
+
+  // Pre-measure every SVG wire path
+  const wireIds = ["w12", "w23", "w34", "whm", "wmr", "w45", "w56", "wsp", "wf1", "wf2"];
+  const wires = {};
+  for (const id of wireIds) {
+    const base = document.getElementById("b-" + id);
+    const live = document.getElementById("l-" + id);
+    const len = base.getTotalLength();
+    base.style.strokeDasharray = `${len}`;
+    base.style.strokeDashoffset = `${len}`;
+    live.style.strokeDasharray = `${len}`;
+    live.style.strokeDashoffset = `${len}`;
+    wires[id] = {
+      base,
+      live,
+      len,
+      ba: document.getElementById("ba-" + id),
+      la: document.getElementById("la-" + id),
+    };
+  }
+
+  function setWire(id, baseP, liveP, liveOpacity = 1) {
+    const w = wires[id];
+    const bp = easeOut(baseP);
+    const lp = easeInOut(liveP);
+    w.base.style.strokeDashoffset = `${w.len * (1 - bp)}`;
+    w.ba.style.opacity = bp > 0.92 ? 1 : 0;
+    w.live.style.strokeDashoffset = `${w.len * (1 - lp)}`;
+    w.live.style.opacity = lp > 0.001 ? liveOpacity : 0;
+    w.la.style.opacity = lp > 0.94 ? liveOpacity : 0;
+  }
+
+  function placePacket(pktEl, wireId, progress) {
+    if (progress <= 0.01 || progress >= 0.99) {
+      pktEl.setAttribute("opacity", "0");
+      return;
+    }
+    const w = wires[wireId];
+    const pt = w.live.getPointAtLength(easeInOut(progress) * w.len);
+    pktEl.setAttribute("x", (pt.x - 3).toFixed(1));
+    pktEl.setAttribute("y", (pt.y - 3).toFixed(1));
+    pktEl.setAttribute("opacity", "1");
+  }
+
+  function reveal(el, p, dy = 8) {
+    const e = easeOut(p);
+    el.style.opacity = e.toFixed(3);
+    el.style.transform = `translateY(${((1 - e) * dy).toFixed(2)}px)`;
+  }
+
+  // DOM refs
+  const $ = (id) => document.getElementById(id);
+  const pktMain = $("pkt-main");
+  const pktFork = $("pkt-fork");
+
+  const BEATS = [
+    [0.0,  "WALKTHROUGH · 0:00–0:20", "0:00–0:20 · ARCHITECTURE OVERVIEW",
+     "Mycelium is an AI operating system for multi-branch businesses. Every worker is a typed cell behind frozen Pydantic contracts."],
+    [1.4,  "WALKTHROUGH · 0:00–0:20", "0:00–0:20 · SHARED HIVEMIND",
+     "Cells only propose DecisionRecords; all cells share one residency-partitioned Hivemind with logged cross-cell reads."],
+    [2.8,  "WALKTHROUGH · 1:00–1:25", "1:00–1:25 · DETERMINISTIC GUARDRAILS",
+     "Before any side effect runs, deterministic Python code—not prompts—evaluates PolicyGuard and the owner's autonomy dial."],
+    [4.0,  "WALKTHROUGH · 1:25–1:45", "1:25–1:45 · APPROVAL & AUDIT",
+     "Approvals re-check live cell state and PolicyGuard before execution, then export a standalone Markdown audit trail."],
+    [5.2,  "WALKTHROUGH · 0:40–1:00", "0:40–1:00 · LIVE PATH · TASK ENTRY",
+     "payout.reconcile_week enters Organism.submit(), routes to Payout Reconciler — 0 LLM tokens, exact Python Decimal arithmetic."],
+    [6.6,  "WALKTHROUGH · 1:45–2:10", "1:45–2:10 · LIVE PATH · MEMORY READ",
+     "Ratings Sleuth wrote refund_cause memories; Payout Reconciler reads them via ReadLoggingHivemind — 14/14 vs 10/14 recall."],
+    [8.2,  "WALKTHROUGH · 1:00–1:25", "1:00–1:25 · LIVE PATH · POLICYGUARD & DIAL",
+     "PolicyGuard.evaluate() runs five checks and min(dial, cap). External disputes cap at APPROVE and pause PENDING for the owner."],
+    [9.8,  "WALKTHROUGH · 1:25–1:45", "1:25–1:45 · LIVE PATH · OWNER APPROVAL",
+     "Owner clicks Approve. Organism.approve() re-checks active status and PolicyGuard before calling cell.apply() → EXECUTED."],
+    [11.2, "WALKTHROUGH · 1:25–1:45", "1:25–1:45 · LIVE PATH · EXPORT WHY",
+     "Export why renders /api/decisions/{id}/why — linking the exact order row, Ratings Sleuth memory, and platform contract clause."],
+    [12.6, "WALKTHROUGH · 2:10–2:35", "2:10–2:35 · CELL SPLIT · OVERRIDE SPIKE",
+     "It starts small and grows specialists when the work demands it. Owner overrides on Procurement Haggler jumped +37.9 points."],
+    [14.0, "WALKTHROUGH · 2:10–2:35", "2:10–2:35 · CELL SPLIT · SPLIT.V1 CHECKS",
+     "split.v1 verifies volume (53 ≥ 40), two sustained clusters ≥ 30%, override jump, caps, cooldown, and gain/cost ≥ 1.5."],
+    [15.6, "WALKTHROUGH · 2:10–2:35", "2:10–2:35 · CELL SPLIT · MEAT + STAPLES",
+     "Parent becomes passive DeptHead; meat (29) and staples (24) specialists spawn at SUGGEST. Replayable and reversible via revert."],
+  ];
+
+  function renderAt(t) {
+    t = Math.max(0, Math.min(DURATION, t));
+
+    // Beat caption + header phase + progress bar
+    let beat = BEATS[0];
+    for (const b of BEATS) {
+      if (t >= b[0]) beat = b;
+    }
+    $("hdr-phase").textContent = beat[1];
+    $("nar-beat").textContent = beat[2];
+    $("nar-text").textContent = beat[3];
+    $("prog-fill").style.width = `${((t / DURATION) * 100).toFixed(2)}%`;
+    $("timecode").textContent = `00:${t.toFixed(1).padStart(4, "0")} / 00:${DURATION.toFixed(1).padStart(4, "0")}`;
+
+    // When Phase 3 (split) takes focus at t>=12.6, gently calm upper live wires to 0.42 opacity
+    const upperCalm = 1 - 0.58 * easeOut(seg(t, 12.6, 13.4));
+
+    // ── PHASE 1: SKELETON REVEALS ON BEATS (0.0 -> 5.2s) ──
+    $("sec1-bar").style.opacity = easeOut(seg(t, 0.0, 0.5)).toFixed(3);
+    reveal($("n-event"),   seg(t, 0.15, 0.70));
+    reveal($("n-cell"),    seg(t, 0.55, 1.10));
+    reveal($("hivemind-box"), seg(t, 1.40, 1.95));
+    reveal($("n-sleuth"),  seg(t, 1.65, 2.20));
+    reveal($("n-mem"),     seg(t, 1.95, 2.50));
+    reveal($("n-policy"),  seg(t, 2.80, 3.35));
+    reveal($("n-draft"),   seg(t, 3.25, 3.80));
+    reveal($("n-approve"), seg(t, 4.00, 4.55));
+    reveal($("n-why"),     seg(t, 4.45, 5.00));
+
+    // Base wire draws
+    const b12 = seg(t, 0.65, 1.15);
+    const bhm = seg(t, 2.05, 2.45);
+    const bmr = seg(t, 2.30, 2.75);
+    const b23 = seg(t, 2.95, 3.40);
+    const b34 = seg(t, 3.40, 3.85);
+    const b45 = seg(t, 4.10, 4.65);
+    const b56 = seg(t, 4.55, 5.00);
+
+    // ── PHASE 2: LIVE FOXFIRE PATH (5.2 -> 12.6s) ──
+    // 2a: Event -> Cell (5.2 -> 6.6)
+    const l12 = seg(t, 5.45, 6.20);
+    // 2b: Memory read Sleuth -> Hivemind -> Cell (6.6 -> 8.2)
+    const lhm = seg(t, 6.75, 7.25);
+    const lmr = seg(t, 7.25, 7.95);
+    // 2c: Cell -> PolicyGuard -> Draft (8.2 -> 9.8)
+    const l23 = seg(t, 8.25, 8.70);
+    const l34 = seg(t, 9.10, 9.55);
+    // 2d: Draft -> Owner Approval (9.8 -> 11.2)
+    const l45 = seg(t, 9.90, 10.60);
+    // 2e: Owner Approval -> Export why (11.2 -> 12.6)
+    const l56 = seg(t, 11.30, 11.85);
+
+    setWire("w12", b12, l12, upperCalm);
+    setWire("whm", bhm, lhm, upperCalm);
+    setWire("wmr", bmr, lmr, upperCalm);
+    setWire("w23", b23, l23, upperCalm);
+    setWire("w34", b34, l34, upperCalm);
+    setWire("w45", b45, l45, upperCalm);
+    setWire("w56", b56, l56, upperCalm);
+
+    // Wire labels
+    const setLbl = (id, baseP, liveP) => {
+      const el = $(id);
+      el.style.opacity = baseP > 0.7 ? (liveP > 0.5 ? upperCalm : 0.75) : 0;
+      el.classList.toggle("lit", liveP > 0.5);
+    };
+    setLbl("lbl-w12", b12, l12);
+    setLbl("lbl-whm", bhm, lhm);
+    setLbl("lbl-wmr", bmr, lmr);
+    setLbl("lbl-w23", b23, l23);
+    setLbl("lbl-w34", b34, l34);
+    setLbl("lbl-w45", b45, l45);
+    setLbl("lbl-w56", b56, l56);
+
+    // Node active states (Phase 2)
+    const inUpper = t < 12.6;
+    const evOn = t >= 5.20;
+    const cellOn = t >= 6.15;
+    const sleuthOn = t >= 6.65;
+    const memOn = t >= 7.20;
+    const polOn = t >= 8.65;
+    const draftOn = t >= 9.50;
+    const approveOn = t >= 10.55;
+    const executed = t >= 10.95;
+    const whyOn = t >= 11.80;
+
+    $("n-event").className   = "node" + (evOn && inUpper ? " active" : "");
+    $("step-event").className = "node-step" + (evOn ? " is-accent" : "");
+    $("dot-event").className = "dot" + (evOn ? " accent" : "");
+
+    $("n-cell").className    = "node" + (cellOn && inUpper ? " active" : "");
+    $("step-cell").className = "node-step" + (cellOn ? " is-accent" : "");
+    $("meta-cell").className = "node-meta-right" + (cellOn ? " is-accent" : "");
+    $("dot-cell").className  = "dot" + (cellOn ? " accent" : "");
+
+    $("n-sleuth").className   = "node" + (sleuthOn && inUpper ? " active" : "");
+    $("step-sleuth").className = "node-step" + (sleuthOn ? " is-memory" : "");
+    $("dot-sleuth").className = "dot" + (sleuthOn ? " memory" : "");
+
+    $("n-mem").className     = "node" + (memOn && inUpper ? " active" : "");
+    $("step-mem").className  = "node-step" + (memOn ? " is-accent" : "");
+    $("meta-mem").className  = "node-meta-right" + (memOn ? " is-accent" : "");
+    $("mem-recall").className = "mono-line" + (memOn ? " mono-accent" : "");
+
+    $("n-policy").className  = "node" + (polOn && inUpper ? " active" : "");
+    $("step-policy").className = "node-step" + (polOn ? " is-accent" : "");
+    $("meta-policy").className = "node-meta-right" + (polOn ? " is-accent" : "");
+    $("pg-1").classList.toggle("ok", t >= 8.70);
+    $("pg-2").classList.toggle("ok", t >= 8.78);
+    $("pg-3").classList.toggle("ok", t >= 8.86);
+    $("pg-4").classList.toggle("ok", t >= 8.94);
+    $("pg-5").classList.toggle("ok", t >= 9.02);
+    $("dial-approve").classList.toggle("on", t >= 8.98);
+
+    // Draft transitions: idle -> wait (PENDING) -> executed (EXECUTED)
+    if (executed) {
+      $("n-draft").className = "node" + (inUpper ? " active" : "");
+      $("step-draft").className = "node-step is-accent";
+      $("dot-draft").className = "dot accent";
+      $("draft-status-txt").textContent = "Executed via cell.apply()";
+      $("draft-badge").textContent = "EXECUTED";
+      $("draft-badge").className = "mono-line mono-accent";
+    } else if (draftOn) {
+      $("n-draft").className = "node wait";
+      $("step-draft").className = "node-step is-wait";
+      $("dot-draft").className = "dot wait";
+      $("draft-status-txt").textContent = "Waiting on owner";
+      $("draft-badge").textContent = "PENDING";
+      $("draft-badge").className = "mono-line";
+      $("draft-badge").style.color = "var(--color-wait)";
+    } else {
+      $("n-draft").className = "node";
+      $("step-draft").className = "node-step";
+      $("dot-draft").className = "dot";
+      $("draft-status-txt").textContent = "Proposed";
+      $("draft-badge").textContent = "PENDING";
+      $("draft-badge").className = "mono-line";
+      $("draft-badge").style.color = "";
+    }
+    if (executed) $("draft-badge").style.color = "";
+
+    $("n-approve").className = "node" + (approveOn && inUpper ? " active" : "");
+    $("step-approve").className = "node-step" + (approveOn ? " is-accent" : "");
+    $("meta-approve").className = "node-meta-right" + (approveOn ? " is-accent" : "");
+    $("ap-1").classList.toggle("ok", t >= 10.62);
+    $("ap-2").classList.toggle("ok", t >= 10.76);
+    $("ap-3").classList.toggle("ok", t >= 10.90);
+
+    $("n-why").className = "node" + (whyOn && inUpper ? " active" : "");
+    $("step-why").className = "node-step" + (whyOn ? " is-accent" : "");
+    $("dot-why").className = "dot" + (whyOn ? " accent" : "");
+    $("ev-1").classList.toggle("lit", t >= 11.86);
+    $("ev-2").classList.toggle("lit", t >= 12.00);
+    $("ev-3").classList.toggle("lit", t >= 12.14);
+    $("why-verdict").className = "mono-line" + (t >= 12.14 ? " mono-accent" : "");
+
+    // ── PHASE 3: CELL SPLIT (Procurement -> meat + staples, 12.6 -> 18.0s) ──
+    // Show quiet starter generalist on Row 3 from t=4.6s ("starts small") so lower canvas is balanced
+    const sec2P = easeOut(seg(t, 4.55, 5.10));
+    $("sec2-rule").style.opacity = sec2P.toFixed(3);
+    $("sec2-bar").style.opacity  = (sec2P * (t >= 12.6 ? 1 : 0.55)).toFixed(3);
+
+    reveal($("n-proc"),  seg(t, 4.65, 5.15));
+    reveal($("n-split"), seg(t, 13.15, 13.70));
+
+    const bsp = seg(t, 13.10, 13.60);
+    const lsp = seg(t, 13.70, 14.15);
+
+    const splitFired = t >= 15.60;
+    const bf1 = seg(t, 15.55, 16.25);
+    const lf1 = seg(t, 15.60, 16.35);
+
+    setWire("wsp", bsp, lsp, 1);
+    setWire("wf1", bf1, lf1, 1);
+    setWire("wf2", bf1, lf1, 1);
+
+    setLbl("lbl-wsp", bsp, lsp);
+    const lblWf = $("lbl-wf");
+    lblWf.style.opacity = lf1 > 0.35 ? 1 : 0;
+    lblWf.classList.toggle("lit", lf1 > 0.35);
+
+    // Split.v1 sequential checks (14.15 -> 15.40)
+    const cTimes = [14.18, 14.36, 14.54, 14.72, 14.90, 15.08];
+    let passed = 0;
+    for (let i = 0; i < 6; i++) {
+      const ok = t >= cTimes[i];
+      if (ok) passed++;
+      $(`ck-${i + 1}`).classList.toggle("pass", ok);
+    }
+    const checkCount = passed === 6 ? 8 : Math.min(7, Math.round((passed / 6) * 8));
+    $("meta-split").textContent = `${checkCount} / 8 CHECKS`;
+    $("meta-split").className = "node-meta-right" + (passed === 6 ? " is-accent" : "");
+    $("n-split").className = "node" + (t >= 14.15 ? " active" : "");
+    $("step-split").className = "node-step" + (t >= 14.15 ? " is-accent" : "");
+
+    // Parent states: quiet generalist (4.6..12.6) -> override spike (12.6..15.6) -> passive DeptHead (15.6+)
+    if (splitFired) {
+      $("n-proc").className = "node memory-active";
+      $("step-proc").textContent = "DEPT_HEAD · PASSIVE";
+      $("step-proc").className = "node-step is-memory";
+      $("proc-sub").textContent = "Parent becomes passive DeptHead · reversible";
+      $("dot-proc").className = "dot memory";
+      $("proc-status-txt").textContent = "Split applied";
+      $("proc-meta").textContent = "active cells 8 → 10";
+      $("proc-meta").className = "mono-line mono-strong";
+    } else if (t >= 12.60) {
+      $("n-proc").className = "node wait";
+      $("step-proc").textContent = "DEPT:PROCUREMENT · WORKER";
+      $("step-proc").className = "node-step is-wait";
+      $("proc-sub").textContent = "53 tasks in window · meat & staples colliding";
+      $("dot-proc").className = "dot wait";
+      $("proc-status-txt").textContent = "Override jump +37.9 pts";
+      $("proc-meta").textContent = "21% override";
+      $("proc-meta").className = "mono-line";
+    } else {
+      $("n-proc").className = "node";
+      $("step-proc").textContent = "DEPT:PROCUREMENT · GENERALIST";
+      $("step-proc").className = "node-step";
+      $("proc-sub").textContent = "Starts small: one generalist handles all suppliers";
+      $("dot-proc").className = "dot";
+      $("proc-status-txt").textContent = "Active · steady";
+      $("proc-meta").textContent = "splittable = true";
+      $("proc-meta").className = "mono-line";
+    }
+
+    // Specialist children spawn on fork arrival
+    const childP = seg(t, 16.15, 16.75);
+    reveal($("n-meat"),    childP, 6);
+    reveal($("n-staples"), childP, 6);
+    $("n-meat").className    = "node child-node" + (childP > 0.6 ? " active" : "");
+    $("n-staples").className = "node child-node" + (childP > 0.6 ? " active" : "");
+
+    // Signal packet riding active wire
+    pktMain.setAttribute("opacity", "0");
+    pktFork.setAttribute("opacity", "0");
+    if (l12 > 0 && l12 < 1)      placePacket(pktMain, "w12", l12);
+    else if (lhm > 0 && lhm < 1) placePacket(pktMain, "whm", lhm);
+    else if (lmr > 0 && lmr < 1) placePacket(pktMain, "wmr", lmr);
+    else if (l23 > 0 && l23 < 1) placePacket(pktMain, "w23", l23);
+    else if (l34 > 0 && l34 < 1) placePacket(pktMain, "w34", l34);
+    else if (l45 > 0 && l45 < 1) placePacket(pktMain, "w45", l45);
+    else if (l56 > 0 && l56 < 1) placePacket(pktMain, "w56", l56);
+    else if (lsp > 0 && lsp < 1) placePacket(pktMain, "wsp", lsp);
+    else if (lf1 > 0 && lf1 < 1) {
+      placePacket(pktMain, "wf1", lf1);
+      placePacket(pktFork, "wf2", lf1);
+    }
+  }
+
+  // Expose deterministic frame API for headless Playwright render
+  window.DURATION = DURATION;
+  window.renderAt = renderAt;
+
+  // Interactive playback when opened in a normal browser (disabled in ?capture=1)
+  const params = new URLSearchParams(location.search);
+  const capture = params.has("capture");
+  const startT = parseFloat(params.get("t") || "0");
+  renderAt(startT);
+
+  if (!capture && !params.has("t")) {
+    let paused = false;
+    let cur = 0;
+    let last = performance.now();
+    const tick = (now) => {
+      const dt = (now - last) / 1000;
+      last = now;
+      if (!paused) {
+        cur = (cur + dt) % DURATION;
+        renderAt(cur);
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") { paused = !paused; e.preventDefault(); }
+      else if (e.key === "r" || e.key === "R") { cur = 0; renderAt(0); }
+      else if (e.key === "ArrowRight") { paused = true; cur = Math.min(DURATION, cur + 0.5); renderAt(cur); }
+      else if (e.key === "ArrowLeft")  { paused = true; cur = Math.max(0, cur - 0.5); renderAt(cur); }
+    });
+  }
+})();
+</script>
+</body>
+</html>

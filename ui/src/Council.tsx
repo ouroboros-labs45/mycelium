@@ -1,3 +1,4 @@
+import { helperName, plainText, placeName } from "./plain";
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import type { Cell, CouncilPosition, CouncilSession, MemoryCard } from "./types";
@@ -62,18 +63,23 @@ function PositionRow({
         <b>{cellName}</b>
         <span className="sub">{sentenceCase(lens)} · {verdict || p.stance}</span>
       </div>
-      <p>{p.argument}</p>
-      {p.evidence_memory_ids.length > 0 && (
-        <div className="pos-ev" aria-label="Evidence">
-          {p.evidence_memory_ids.map((id) => (
-            <button key={id} type="button" className="ev-id" title={`Open ${id}`} onClick={() => onEvidence(id, p.cell_id)}>
-              <Dot tone="memory" />
-              <span>{id.replace(/^mem_/, "").slice(0, 8)}</span>
-            </button>
-          ))}
-        </div>
+      <p>{plainText(p.argument)}</p>
+      {(p.evidence_memory_ids.length > 0 || p.world_sim_id) && (
+        <details className="pos-evd">
+          <summary>See the evidence</summary>
+          {p.evidence_memory_ids.length > 0 && (
+            <div className="pos-ev" aria-label="Evidence">
+              {p.evidence_memory_ids.map((id) => (
+                <button key={id} type="button" className="ev-id" title={`Open ${id}`} onClick={() => onEvidence(id, p.cell_id)}>
+                  <Dot tone="memory" />
+                  <span>{id.replace(/^mem_/, "").slice(0, 8)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {p.world_sim_id && <div className="sub mono-sm">Forecast check run {p.world_sim_id}</div>}
+        </details>
       )}
-      {p.world_sim_id && <div className="sub mono-sm" style={{ paddingLeft: 14 }}>World Engine run {p.world_sim_id}</div>}
     </li>
   );
 }
@@ -89,12 +95,12 @@ function Session({
   onOpenDecision: (id: string) => void;
   onEvidence: (id: string, cellId: string) => void;
 }) {
-  const name = (id: string) => cells.find((c) => c.id === id)?.name ?? id;
+  const name = (id: string) => helperName(cells.find((c) => c.id === id)?.name) || id;
   const rounds = [...new Set(s.positions.map((p) => p.round))].sort((a, b) => a - b);
   return (
     <div className="session">
       <div>
-        <h3 className="q">{s.question}</h3>
+        <h3 className="q">{plainText(s.question)}</h3>
         <p className="sub">
           Chair: {name(s.chair_cell_id)} · members: {s.member_cell_ids.map(name).join(", ")}
           {s.created_at && <> · {fmtTime(s.created_at)}</>}
@@ -118,15 +124,15 @@ function Session({
 
       <div className="reco-block">
         <div className="eyebrow">Recommendation</div>
-        <p className="reco">{s.recommendation}</p>
+        <p className="reco">{plainText(s.recommendation)}</p>
       </div>
 
       <div className="dissent-block">
-        <div className="eyebrow t-wait">Dissent · {s.dissent.length}</div>
+        <div className="eyebrow t-wait">Who disagreed · {s.dissent.length}</div>
         {s.dissent.length === 0 ? (
-          <p className="sub">No member dissented from the recommendation.</p>
+          <p className="sub">Nobody disagreed with the suggestion.</p>
         ) : (
-          <ul className="dissent">{s.dissent.map((d, i) => <li key={i}>{d}</li>)}</ul>
+          <ul className="dissent">{s.dissent.map((d, i) => <li key={i}>{plainText(d)}</li>)}</ul>
         )}
       </div>
 
@@ -134,7 +140,7 @@ function Session({
         <div className="session-dec">
           {s.decision_status && <StatusChip status={s.decision_status} />}
           <button type="button" className="link" onClick={() => onOpenDecision(s.decision_id!)}>
-            Open in ledger <span className="mono-sm dim">{s.decision_id.slice(0, 14)}…</span>
+            Open in decisions
           </button>
           {s.decision_status === "pending" && <span className="sub">waiting for a human: pricing is human-only</span>}
         </div>
@@ -173,19 +179,19 @@ export function CouncilCard({
     <div className="grid">
       <div className="col-main">
         <Card
-          title="Council"
-          sub="evidence-backed debate with dissent preserved"
+          title={<span title="council">Team review</span>}
+          sub="Helpers give their view, including who disagreed"
           className="council"
           right={
-            <Chip tone="amber" title="Convening creates a real PENDING decision in the ledger. It never executes without a human.">
+            <Chip tone="amber" title="Starting a team review creates a real decision that waits for your yes. Nothing happens without you.">
               {openCount > 0 ? `${openCount} open` : "Writes a pending decision"}
             </Chip>
           }
         >
           {!sessions ? (
-            error ? <Empty>Can't load council sessions: {error}</Empty> : <Skeleton lines={4} />
+            error ? <Empty>Can't load team reviews: {error}</Empty> : <Skeleton lines={4} />
           ) : !latest ? (
-            <Empty>No council sessions yet. Convene one on the right.</Empty>
+            <Empty>No team reviews yet. Start one on the right.</Empty>
           ) : (
             <>
               <Session s={latest} cells={cells} onOpenDecision={onOpenDecision} onEvidence={openEv} />
@@ -205,15 +211,15 @@ export function CouncilCard({
       </div>
 
       <div className="col-side">
-        <Card title="Convene council" sub="propose a price change">
+        <Card title="Start a team review" sub="propose a price change">
           <p className="sub" style={{ marginBottom: 12 }}>
-            Finance, kitchen and procurement argue a price change from evidence, the chair scores the options, and dissent is kept.
+            Finance, kitchen and procurement argue a price change from evidence, the chair scores the options, and anyone who disagreed is kept on record.
           </p>
           <div className="council-form">
             <label className="field">
               <span className="lbl">Outlet</span>
               <select value={used} onChange={(e) => setOutlet(e.target.value)} disabled={partitions.length === 0}>
-                {partitions.map((id) => <option key={id} value={id}>{id}</option>)}
+                {partitions.map((id) => <option key={id} value={id}>{placeName(id)}</option>)}
               </select>
             </label>
             <label className="field">
@@ -235,7 +241,7 @@ export function CouncilCard({
               disabled={busy || !used}
               onClick={() => onConvene(used, item, pct)}
             >
-              {busy ? "Working…" : "Convene"}
+              {busy ? "Working…" : "Start team review"}
             </button>
           </div>
         </Card>

@@ -1,4 +1,6 @@
+import { plainText, placeName, appName, orderShort } from "./plain";
 import { useEffect, useState } from "react";
+import { capName } from "./capNames";
 import { api } from "./api";
 import type { Cell, DecisionDetail, Finding, HumanTouchLine, MemoryCard, OrgData, SharedClaim } from "./types";
 import { fmtInr, fmtMoney, fmtNum, fmtTime, humanize, short } from "./format";
@@ -36,7 +38,7 @@ function Findings({ findings, total }: { findings: Finding[]; total?: string }) 
           {findings.map((f, i) => (
             <tr key={`${f.order_id}-${i}`} title={f.note}>
               <td className="mono-sm">{f.order_id}</td>
-              <td>{sentenceCase(f.kind)}{f.note && <div className="sub">{f.note}</div>}</td>
+              <td>{sentenceCase(f.kind)}{f.note && <div className="sub">{plainText(f.note)}</div>}</td>
               <td className="mono-sm num nowrap">{fmtInr(f.claim_inr)}</td>
             </tr>
           ))}
@@ -78,10 +80,10 @@ export function Evidence({ m, asPartition }: { m: MemoryCard; asPartition: strin
       <div className="ev-top">
         <Dot tone="memory" />
         <span className="ev-title">{sentenceCase(card.kind)}</span>
-        {card.synthetic && <Tag>SYNTHETIC</Tag>}
+        {card.synthetic && <Tag title="synthetic">Made-up data</Tag>}
       </div>
       <div className="ev-src">
-        {card.partition_id} · <ResidencyChip r={card.residency} />
+        <span title={card.partition_id}>{placeName(card.partition_id)}</span> · <ResidencyChip r={card.residency} />
         {card.source_ref && <> · {card.source_ref}</>}
       </div>
       <div className="ev-body">
@@ -112,11 +114,11 @@ export function Evidence({ m, asPartition }: { m: MemoryCard; asPartition: strin
 function subjectSummary(d: DecisionDetail["decision"]): string {
   const p = d.proposed_action.params ?? {};
   const parts: string[] = [];
-  if (typeof p.platform === "string") parts.push(p.platform);
-  if (typeof p.order_id === "string") parts.push(`order ${p.order_id}`);
-  else if (typeof p.outlet_id === "string") parts.push(p.outlet_id);
+  if (typeof p.platform === "string") parts.push(appName(p.platform));
+  if (typeof p.order_id === "string") parts.push(orderShort(p.order_id));
+  else if (typeof p.outlet_id === "string") parts.push(placeName(p.outlet_id));
   else if (typeof p.client === "string") parts.push(p.client);
-  else parts.push(d.partition_id.replace(/^branch:/, ""));
+  else parts.push(placeName(d.partition_id));
   return parts.join(" · ");
 }
 
@@ -179,7 +181,7 @@ export function DetailPanel({
           <div className="panel-h-title">
             {d && <Dot tone={statusDot(d.approval_status, isHumanOnly)} />}
             <h2>{d ? sentenceCase(d.decision_type) : "Decision"}</h2>
-            {d && <span className="mono-sm dim">{d.capability}</span>}
+            {d && <span className="mono-sm dim" title={d.capability}>{capName(d.capability)}</span>}
           </div>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>Close</button>
         </header>
@@ -205,18 +207,18 @@ export function DetailPanel({
                 )}
               </div>
 
-              <p className="detail-rationale">
-                {d.rationale || <span className="dim">No rationale recorded.</span>}
+              <p className="detail-rationale" data-plain>
+                {plainText(d.rationale) || <span className="dim">No rationale recorded.</span>}
               </p>
-              {d.route_rationale && <p className="sub">Router: {d.route_rationale}</p>}
+              {d.route_rationale && <p className="sub">Router: {plainText(d.route_rationale)}</p>}
 
               <dl className="kv">
                 <div>
-                  <dt>Cell</dt>
-                  <dd>{nameOf(d.cell_id)} <span className="mono-sm dim">· {d.partition_id}</span></dd>
+                  <dt title="cell">Helper</dt>
+                  <dd>{nameOf(d.cell_id)} <span className="mono-sm dim" title={d.partition_id}>· {placeName(d.partition_id)}</span></dd>
                 </div>
                 <div>
-                  <dt>Dial</dt>
+                  <dt title="dial">How much it may do alone</dt>
                   <dd>
                     {hasDial ? (
                       <Dial
@@ -291,7 +293,7 @@ export function DetailPanel({
                       </div>
                     ))}
                   </dl>
-                  {d.actual_outcome.note && <p className="sub">{d.actual_outcome.note}</p>}
+                  {d.actual_outcome.note && <p className="sub">{plainText(d.actual_outcome.note)}</p>}
                 </>
               )}
 
@@ -299,7 +301,7 @@ export function DetailPanel({
                 <>
                   <div className="eyebrow">Policy details</div>
                   {d.policy.reasons.length > 0 && (
-                    <ul className="reasons">{d.policy.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
+                    <ul className="reasons">{d.policy.reasons.map((r, i) => <li key={i}>{plainText(r)}</li>)}</ul>
                   )}
                   {d.policy.matched_line_ids.length > 0 && (
                     <ul className="lines">
@@ -330,7 +332,7 @@ export function DetailPanel({
                     <li className="ev">
                       <div className="ev-top">
                         <Dot tone="memory" />
-                        <span className="ev-title">Learned from another cell</span>
+                        <span className="ev-title">Learned from another helper</span>
                         <span className="mono-sm dim">{fmtInr(shared.reduce((a, s) => a + Number(s.claim_inr), 0))}</span>
                       </div>
                       <div className="ev-src">

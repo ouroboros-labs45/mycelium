@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useRef } from "react";
+import { helperName, ruleShown, placeName } from "./plain";
+import { useMemo } from "react";
 import type { Cell, DecisionRecord, EvolutionRecord, MemoryReads, OrgData } from "./types";
 import { fmtNum, humanize } from "./format";
-import { Card, Dot, Empty, Skeleton, Tag, type DotTone } from "./ui";
+import { Card, Dot, Empty, JudgeDetails, Skeleton, Tag, type DotTone } from "./ui";
 import { evoLabel } from "./EvolutionPanel";
 
 const NODE_W = 106;
-const NODE_H = 92;
-const COL_GAP = 8;
+const NODE_H = 104;
+const COL_GAP = 6;
 const ROW_GAP = 72;
-const PAD_X = 12;
+const PAD_X = 20;
 const PAD_TOP = 16;
 
 interface NodePos {
@@ -174,12 +175,6 @@ export function OrgGraph({
   }, [org, memoryReads]);
 
   const layout = useMemo(() => layoutTree(roots, kids), [roots, kids]);
-  // On narrow screens the tree is wider than the card: start scrolled to the middle so the root is in view.
-  const wrapRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const w = wrapRef.current;
-    if (w && w.scrollWidth > w.clientWidth && w.scrollLeft === 0) w.scrollLeft = (w.scrollWidth - w.clientWidth) / 2;
-  }, [layout.width]);
   const posById = useMemo(() => new Map(layout.nodes.map((n) => [n.cell.id, n])), [layout.nodes]);
 
   // UAE residency bounding boxes
@@ -210,7 +205,7 @@ export function OrgGraph({
     const dropY = Math.max(y1, y2) + 26;
     const d = `M ${x1} ${y1} V ${dropY - 6} Q ${x1} ${dropY} ${x1 + (x2 > x1 ? 6 : -6)} ${dropY} H ${x2 + (x2 > x1 ? -6 : 6)} Q ${x2} ${dropY} ${x2} ${dropY - 6} V ${y2}`;
     const kind = edge.kinds[0] ? humanize(edge.kinds[0]) : "shared";
-    return { d, lx: (x1 + x2) / 2, ly: dropY + 16, label: `memory read · ${kind}` };
+    return { d, lx: (x1 + x2) / 2, ly: dropY + 16, label: `used its notes · ${kind.replace(/_/g, " ")}` };
   }, [memoryReads, posById]);
 
   const partitionCount = org ? new Set(org.cells.map((c) => c.partition_id)).size : 0;
@@ -218,32 +213,33 @@ export function OrgGraph({
 
   const sublabel = (c: Cell) => {
     const part = org?.partitions.find((p) => p.id === c.partition_id);
-    if (part?.residency === "UAE") return `UAE · ${c.partition_id.replace(/^branch:dubai-/, "").replace(/^branch:/, "")}`;
+    if (part?.residency === "UAE") return placeName(c.partition_id);
     const afterTasks = activeEvo?.metrics_after?.cells?.[c.id]?.tasks;
     if (newIds.has(c.id) && afterTasks != null) return `${afterTasks} tasks`;
-    return c.partition_id.replace(/^dept:/, "").replace(/^branch:/, "");
+    return placeName(c.partition_id);
   };
 
   return (
     <Card
-      title="Org"
-      sub={org ? `${org.cells.length} cells · ${partitionCount} partitions` : undefined}
+      title="Team"
+      sub={org ? `${org.cells.length} helpers · ${partitionCount} data areas` : undefined}
       flush
       right={
         <div className="legend">
           {replayLabel && <Tag className="tag-memory">{replayLabel}</Tag>}
           <span className="legend-item"><Dot tone="accent" />acting</span>
-          <span className="legend-item"><Dot tone="wait" />waiting on owner</span>
-          <span className="legend-item"><Dot tone="redline" />red line hit</span>
+          <span className="legend-item"><Dot tone="wait" />waiting on you</span>
+          <span className="legend-item"><Dot tone="redline" />blocked by a rule</span>
           <span className="legend-item"><Dot tone="memory" />changed</span>
         </div>
       }
       foot={
         activeEvo ? (
-          <>
+          <JudgeDetails>
+            <div className="kv-inline">
             {activeEvo.metrics_before?.active_cells != null && activeEvo.metrics_after?.active_cells != null && (
               <span>
-                Active cells{" "}
+                Active helpers{" "}
                 <span className="mono-sm t-accent">
                   {activeEvo.metrics_before.active_cells} → {activeEvo.metrics_after.active_cells}
                 </span>
@@ -251,7 +247,7 @@ export function OrgGraph({
             )}
             {activeEvo.metrics_before?.org_tokens_per_day != null && (
               <span>
-                Org tokens/day{" "}
+                AI usage per day{" "}
                 <span className="mono-sm" style={{ color: "var(--color-text)" }}>
                   {fmtNum(activeEvo.metrics_before.org_tokens_per_day)} →{" "}
                   {activeEvo.metrics_after?.org_tokens_per_day != null
@@ -260,20 +256,42 @@ export function OrgGraph({
                 </span>
               </span>
             )}
-            <span style={{ marginLeft: "auto" }} className="mono-sm">{activeEvo.id}</span>
-          </>
+            <span className="mono-sm" title={activeEvo.id}>{"#" + activeEvo.id.slice(-4)}</span>
+</div>
+          </JudgeDetails>
         ) : (
-          <span>Dials set how much a cell may do alone. Policy lines can still cap them.</span>
+          <span>The setting controls how much a helper may do alone. Your rules can still cap it.</span>
         )
       }
     >
       {!org ? (
         error ? <Empty>Can't reach the API: {error}</Empty> : <Skeleton lines={4} />
       ) : roots.length === 0 ? (
-        <Empty>No cells yet.</Empty>
+        <Empty>No helpers yet.</Empty>
       ) : (
         <>
-          <div className="org-canvas-wrap" ref={wrapRef}>
+          <ul className="org-list" aria-label="Helpers">
+            {(() => {
+              const TONE_WORD: Record<string, string> = { accent: "acting", wait: "waiting on you", redline: "blocked by a rule", memory: "changed" };
+              const out: JSX.Element[] = [];
+              const walk = (c: Cell, depth: number) => {
+                const tone = cellDotTone(c, decisions, changedIds, newIds);
+                out.push(
+                  <li key={c.id} style={{ paddingLeft: 12 + depth * 18 }} className={depth ? "is-child" : ""}>
+                    <button type="button" className="org-list-btn" onClick={() => onSelectCell?.(c.id)}>
+                      <Dot tone={tone} />
+                      <span className="org-list-name">{depth ? "↳ " : ""}{helperName(c.name)}</span>
+                      <span className="org-list-sub">{placeName(c.partition_id)}{TONE_WORD[tone] ? ` · ${TONE_WORD[tone]}` : ""}</span>
+                    </button>
+                  </li>,
+                );
+                (kids.get(c.id) ?? []).forEach((k) => walk(k, depth + 1));
+              };
+              roots.forEach((r) => walk(r, 0));
+              return out;
+            })()}
+          </ul>
+          <div className="org-canvas-wrap">
             <div className="org-canvas" style={{ width: layout.width, height: layout.height }}>
               <svg className="org-svg" width={layout.width} height={layout.height} aria-hidden>
                 {layout.nodes.map((n) => {
@@ -306,7 +324,7 @@ export function OrgGraph({
 
               {uaeBoxes.map((b, i) => (
                 <div key={i} className="org-uae-box" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}>
-                  <span className="org-uae-lbl">UAE RESIDENCY</span>
+                  <span className="org-uae-lbl">UAE DATA</span>
                 </div>
               ))}
 
@@ -326,7 +344,7 @@ export function OrgGraph({
                         className={`org-node-edgebtn ${edgeRec.status === "reverted" ? "dead" : edgeRec.status === "proposed" ? "prop" : ""}`}
                         style={{ left: n.x + NODE_W / 2, top: n.y - 20 }}
                         onClick={() => onOpenEvolution(edgeRec.id)}
-                        title={`${evoLabel(edgeRec.kind)} (${edgeRec.status}) · ${edgeRec.rule_id}`}
+                        title={`${evoLabel(edgeRec.kind)} (${edgeRec.status}) · ${ruleShown(edgeRec.rule_id) || edgeRec.rule_id}`}
                       >
                         {evoLabel(edgeRec.kind).toLowerCase()}
                         {edgeRec.status === "reverted" ? " · reverted" : ""}
@@ -340,13 +358,13 @@ export function OrgGraph({
                         if (edgeRec) onOpenEvolution(edgeRec.id);
                         else onSelectCell?.(c.id);
                       }}
-                      title={`${c.name} · ${c.role} · ${c.partition_id}`}
+                      title={`${helperName(c.name)} (${c.name}) · ${c.role} · ${placeName(c.partition_id)}`}
                     >
                       <div className="org-node-head">
                         <Dot tone={dot} />
-                        <span>{c.name}</span>
+                        <span>{helperName(c.name)}</span>
                       </div>
-                      <div className="org-node-sub">{sublabel(c)}</div>
+                      <div className="org-node-sub" title={sublabel(c)}>{sublabel(c)}</div>
                     </button>
                   </div>
                 );

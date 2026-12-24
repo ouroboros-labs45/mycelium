@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mycelium front page</title>
+<meta name="claude:search" content="Front page for Mycelium, a team of AI helpers for a shop. A biryani bill on turmeric yellow has a torn red strip showing 29.80 rupees missing; tap to ask for it back. A thick thread runs through the page and links the 14 wrong orders out of 5,528. Example shop, made-up orders.">
+<style>
+/*FONTS*/
+:root{--y:#F7B50C;--ink:#2A0A1F;--red:#D9290F;--w:#fff}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}
+body{font:500 21px/1.38 Arch,sans-serif;color:var(--ink);background:var(--y);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}[hidden]{display:none!important}
+:focus-visible{outline:3px solid currentColor;outline-offset:5px}
+.w{max-width:1320px;margin:0 auto;padding:0 48px}
+h1,h2,h3,.big{font-family:Arch,sans-serif;font-weight:880;font-stretch:116%;letter-spacing:-.045em;line-height:.93;text-wrap:balance}
+nav{display:flex;align-items:center;gap:40px;padding:30px 0;font-weight:600;font-size:19px;position:relative;z-index:3}
+.logo{display:flex;align-items:center;gap:13px;margin-right:auto;font:800 27px/1 Arch;font-stretch:118%;letter-spacing:-.05em}
+.go{border-bottom:3px solid;padding-bottom:1px}
+.hero{overflow:hidden;position:relative}
+.st{display:grid;grid-template-columns:1.12fr .88fr;gap:56px;align-items:center;min-height:720px;padding-bottom:70px}
+h1{font-size:clamp(50px,6.5vw,100px)}
+.lead{font-size:25px;line-height:1.36;margin:30px 0 38px;max-width:23em}
+.act{display:flex;gap:30px;align-items:center;min-height:78px;flex-wrap:wrap}
+.yes{background:var(--ink);color:#fff;font-weight:600;font-size:24px;padding:23px 38px;transition:background .15s,transform .08s}.yes:hover{background:#4a1436}.yes:active{transform:scale(.97)}
+.no,.said button{font-weight:600;font-size:22px;border-bottom:2px solid;padding-bottom:1px}.said{font-weight:600;font-size:22px}.said button{margin-left:14px}
+.bw{position:relative;width:min(430px,100%);margin:0 auto;z-index:1}
+.thr{position:absolute;left:-90px;top:-150px;width:1000px;height:1120px;z-index:-1;overflow:visible}
+.thr path{fill:none;stroke:var(--ink);stroke-width:30;stroke-linecap:round}
+.bill{transform:rotate(3deg)}
+.sh{filter:drop-shadow(0 3px 2px #7a45003b) drop-shadow(0 30px 28px #7a450066)}
+.pp{position:relative;background:#FBFAF6;padding:44px 38px 40px;clip-path:polygon(/*TEAR*/)}
+.pp:after,.bit .in:after{content:"";position:absolute;inset:0;background-image:url("/*NOISE*/");background-size:420px;mix-blend-mode:multiply;opacity:.5;pointer-events:none}
+.pp .big{font-size:33px;line-height:1}.pp small{display:block;font-size:18px;opacity:.72;margin:6px 0 26px}
+.ln{display:flex;justify-content:space-between;font-size:20px;padding:6px 0}
+.sum{display:flex;justify-content:space-between;align-items:baseline;font-size:21px;font-weight:600;padding-top:12px}.sum b{font:850 33px/1 Arch;font-stretch:104%;letter-spacing:-.04em}
+hr{border:0;border-top:2px dashed #2a0a1f55;margin:20px 0 10px}
+.bit{position:relative;margin-top:14px;transform:rotate(-4.500deg) translate(9px,2px)}
+.bit .in{position:relative;background:var(--red);color:#fff;padding:36px 38px 28px;display:flex;justify-content:space-between;align-items:center;font-size:23px;font-weight:600;clip-path:polygon(/*TEAR2*/)}
+.bit b{font:850 50px/1 Arch;font-stretch:112%;letter-spacing:-.045em;letter-spacing:-.02em}
+.stamp{position:absolute;right:26px;bottom:-4px;font:850 48px/1 Arch;font-stretch:112%;letter-spacing:-.045em;color:#fff;background:var(--red);padding:18px 24px;transform:rotate(-7deg);opacity:0}
+.done .stamp{opacity:1}.done .bit{visibility:hidden}
+.jobs{background:#fff;padding:120px 0 130px;position:relative;overflow:hidden}.jobs .top{display:flex;justify-content:space-between;align-items:end;gap:60px;margin-bottom:64px}.jobs h2{flex:none}.jobs .top p{font-size:22px;max-width:13em;padding-bottom:8px}.jb{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:46px 34px;list-style:none;padding:0}.jb svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.jb path{fill:none;stroke:var(--red);stroke-width:22;stroke-linecap:round;stroke-linejoin:round}.jb li{position:relative;background:var(--ink);color:#fff;padding:30px 28px;min-height:196px;font-size:20px;line-height:1.3}.jb b{display:block;font:850 clamp(24px,2.2vw,31px)/1 Arch;font-stretch:112%;letter-spacing:-.04em;margin-bottom:14px}
+.cnt{background:var(--ink);color:#fff;padding:120px 0 0;position:relative;overflow:hidden}
+.cnt .top{display:flex;justify-content:space-between;align-items:end;gap:60px;margin-bottom:64px;position:relative;z-index:2}
+h2{font-size:clamp(42px,6.5vw,100px)}.cnt p{font-size:24px;max-width:18em;padding-bottom:10px}
+#c{display:block;width:100%;height:620px}
+.duo{display:grid;grid-template-columns:1fr 1fr}
+.duo>div{min-height:780px;padding:72px 56px 64px max(48px,calc(50vw - 612px));position:relative;overflow:hidden}
+h3{font-size:clamp(35px,3.9vw,58px)}.duo p{font-size:23px;margin-top:18px;max-width:19em}
+.cook{background:#fff}#r{position:absolute;width:116%;left:-8%;top:330px;aspect-ratio:1}
+.duo>.hag{padding-left:56px}.hag{background:var(--red);color:#fff;display:flex;flex-direction:column}
+.q{font:850 clamp(44px,5.2vw,82px)/.92 Arch;font-stretch:112%;letter-spacing:-.045em;letter-spacing:-.02em;margin-top:auto;padding-top:50px}.q+small{font-size:23px;margin-top:22px}
+.who{padding-top:130px;padding-bottom:90px}.who h2{margin-bottom:60px;max-width:9em}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:30px;border-top:3px solid;padding:24px 0;font-size:clamp(23px,2.6vw,36px);font-weight:500;line-height:1.15}.row b{font:850 clamp(20px,2.5vw,36px)/1 Arch;font-stretch:112%;letter-spacing:-.045em;text-align:right}.row.n b{color:#B51B05}
+footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:0 0 46px;font-size:19px}
+@media(max-width:920px){body{font-size:19px}.w{padding:0 22px}nav{padding:20px 0;gap:20px}.l{display:none}.logo{font-size:25px}
+.st{grid-template-columns:minmax(0,1fr);gap:44px;padding:14px 0 90px;min-height:0}.lead{font-size:21px;margin:20px 0 26px}h1{font-size:clamp(42px,12.6vw,84px)}.yes{padding:20px 28px;font-size:22px}.act{gap:22px}
+.bw{width:min(370px,90%)}.thr{left:-70px;top:-60px;width:800px;height:1000px}.pp{padding:34px 28px 34px}.pp .big{font-size:28px}.bit .in{padding:32px 28px 22px}.bit b{font-size:42px}.sum b{font-size:28px}
+.jobs{padding:76px 0 84px}.jobs .top{display:block;margin-bottom:38px}.jobs .top p{font-size:20px;margin-top:18px}.jb{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px}.jb li{padding:20px 16px;min-height:158px;font-size:16.500px}.jb b{font-size:21px;margin-bottom:9px}.jb path{stroke-width:14}.cnt{padding-top:80px}.cnt .top{display:block;margin-bottom:36px}.cnt p{font-size:20px;margin-top:22px}#c{height:460px}
+.duo{grid-template-columns:minmax(0,1fr)}.duo>div,.duo>.hag{min-height:560px;padding:50px 22px}#r{top:225px}.duo p{font-size:20px}.who{padding-top:80px;padding-bottom:60px}.who h2{margin-bottom:36px}.row{padding:18px 0;gap:16px}}
+</style></head><body>
+<header class="hero"><div class="w"><nav><a class="logo" href="#"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M3 21L6 21A3 3 0 0 0 9 18A3 3 0 0 0 6 15A3 3 0 0 1 3 12L3 6A3 3 0 0 1 6 3A3 3 0 0 1 9 6A3 3 0 0 0 12 9A3 3 0 0 0 15 6A3 3 0 0 1 18 3A3 3 0 0 1 21 6L21 12A3 3 0 0 1 18 15A3 3 0 0 0 15 18A3 3 0 0 0 18 21L21 21" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="3" cy="21" r="3" fill="#D9290F"/></svg><span>mycelium</span></a><a class="l" href="#jobs">What it does</a><a class="l" href="#who">Who decides</a><a class="go" href="#try">Try it</a></nav>
+<div class="st" id="try"><div><h1 id="h">A full back office, without hiring one.</h1><p class="lead" id="p">Mycelium is a team of AI helpers that runs your shop’s office work: payments, buying, complaints, tax. Right now it’s caught a delivery app paying you ₹29.80 less.</p>
+<div class="act"><button class="yes" id="y">Ask for it back</button><button class="no" id="n">Let it go</button><div class="said" id="s" aria-live="polite" hidden></div></div></div>
+<div class="bw"><svg class="thr" viewBox="0 0 1000 1120" aria-hidden="true"><path d="M1100 95H640A70 70 0 0 0 570 165V170A70 70 0 0 0 640 240H650A70 70 0 0 1 720 310V340A70 70 0 0 1 650 410H115A70 70 0 0 0 45 480V545A70 70 0 0 0 115 615H545A72 72 0 0 1 617 687V720A72 72 0 0 1 545 792H400A70 70 0 0 0 330 862V1300"/></svg>
+<div class="bill" id="b"><div class="sh"><div class="pp"><div class="big">Dum &amp; Co. Biryani</div><small>Tolichowki, 18 December</small><div class="ln">Mirchi ka salan<span>1</span></div><div class="ln">Veg dum biryani<span>1</span></div><div class="ln">Double ka meetha<span>2</span></div><hr><div class="sum">You should get<b>₹461.24</b></div><div class="sum">You got<b>₹431.44</b></div></div></div>
+<div class="bit sh" id="bit"><div class="in">Missing<b>₹29.80</b></div></div><div class="stamp" id="st">Asked.</div></div></div>
+</div></div></header>
+<main><section class="jobs" id="jobs"><div class="w"><div class="top"><h2>Eight office jobs.<br>One team.</h2><p>They share one memory. When one helper learns something, the others know it too.</p></div><ul class="jb" id="jb"><svg aria-hidden="true"><path id="jp"/></svg>
+<li><b>Payments</b>Checked 5,528 orders. Found 14 mistakes.</li><li><b>Kitchen</b>Suggests how much to cook tomorrow.</li><li><b>Complaints</b>Finds out what really went wrong.</li><li><b>Prices</b>Suggests a change. You decide.</li><li><b>Credit</b>Wrote 14 reminders. You send them.</li><li><b>Tax</b>Got the Dubai shop’s tax return ready.</li><li><b>Meat</b>Drafted replies to 29 supplier quotes.</li><li><b>Rice &amp; dal</b>Drafted 24 more.</li></ul></div></section>
+<section class="cnt" id="check"><div class="w"><div class="top"><h2>5,528 orders.<br>14 were wrong.</h2><p>Every dot is one order from last week. Nobody checks that by hand at closing time. Your helpers do.</p></div></div><canvas id="c" role="img" aria-label="5,528 dots, one for each order, with a thread joining the 14 wrong ones"></canvas></section>
+<section class="duo"><div class="cook"><h3>How much to cook tomorrow</h3><p>It’s still learning your shop, so it suggests and you decide.</p><canvas id="r" aria-hidden="true"></canvas></div>
+<div class="hag"><h3>Better prices from suppliers</h3><p>One helper for meat, one for rice and dal. They draft the message. You send it.</p><div class="q">“Bhaiya, thoda kam karo.”</div><small>Brother, come down a little.</small></div></section>
+<section class="who w" id="who"><h2>You’re still the boss.</h2><div class="row">Checking your money<b>Does it alone</b></div><div class="row">Asking for money back<b>Asks you first</b></div><div class="row n">Changing your menu prices<b>Only you</b></div><div class="row n">Money you lent to family<b>Only you</b></div></section></main>
+<footer class="w"><span>Example shop with made-up orders. Nothing is really sent.</span></footer>
+<script>{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,H=$('h').textContent,P=$('p').textContent;let busy=false;
+const reset=()=>{$('b').classList.remove('done');$('h').textContent=H;$('p').textContent=P;$('y').hidden=$('n').hidden=false;$('s').hidden=true;busy=false};
+const say=(h,p,t)=>{$('h').textContent=h;$('p').textContent=p;$('y').hidden=$('n').hidden=true;$('s').hidden=false;$('s').innerHTML=t+'<button id="ag">Start again</button>';$('ag').onclick=reset};
+$('y').onclick=async()=>{if(busy)return;busy=true;const b=$('b'),st=$('st'),T='rotate(-4.5deg) translate(9px,2px)';
+if(!calm)await $('bit').animate([{transform:T},{transform:'rotate(-10deg) translate(-4px,22px)',offset:.24,easing:'cubic-bezier(.6,0,.9,.4)'},{transform:'rotate(18deg) translate(760px,-520px)'}],{duration:640}).finished;
+b.classList.add('done');if(!calm){st.animate([{transform:'rotate(-7deg) scale(2)',opacity:0},{transform:'rotate(-7deg) scale(1)',opacity:1}],{duration:150,easing:'cubic-bezier(.7,0,1,.6)'});b.animate([{transform:'rotate(3deg)'},{transform:'rotate(1.8deg) translateY(8px)'},{transform:'rotate(3deg)'}],{duration:230,delay:140})}
+say('Done. We asked for it.','The message has the order, the bill and the cut you agreed on. You didn’t write a word of it.','4 more to look at.')};
+$('n').onclick=()=>say('Okay. Leaving it.','No message sent. It’s your shop, so it’s your call.','');
+const rnd=s=>()=>(s=Math.imul(s^s>>>15,2246822507)+0x9e3779b9|0,((s^s>>>13)>>>0)/4294967296);
+const fit=c=>{const d=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.scale(d,d);return[x,w,h]};
+const dots=()=>{const[x,w,h]=fit($('c')),N=5528,cols=Math.ceil(Math.sqrt(N*w/h)),rows=Math.ceil(N/cols),sx=w/cols,sy=(h-34)/rows,q=Math.min(sx,sy)*.27;x.fillStyle='#8B6A80';
+for(let i=0;i<N;i++){x.beginPath();x.arc((i%cols+.5)*sx,((i/cols|0)+.5)*sy,q,0,7);x.fill()}
+const f=[[.06,.12],[.2,.12],[.2,.4],[.09,.4],[.09,.78],[.31,.78],[.31,.26],[.46,.26],[.46,.62],[.62,.62],[.62,.14],[.78,.14],[.78,.74],[.93,.74]],p=f.map(([a,b])=>[(Math.round(a*cols)+.5)*sx,(Math.round(b*rows)+.5)*sy]),R=Math.min(w*.04,44),L=w<700?9:17;
+x.strokeStyle='#F7B50C';x.lineWidth=L;x.lineCap='round';x.beginPath();const s0=p[0];x.moveTo(-30,s0[1]);p.forEach((a,i)=>{const n=p[i+1];n?x.arcTo(a[0],a[1],n[0],n[1],R):x.lineTo(a[0],a[1])});x.stroke();
+p.forEach((a,i)=>{const pr=p[i-1]||[-30,s0[1]],m=i==13?a:[(pr[0]+a[0])/2,(pr[1]+a[1])/2];x.beginPath();x.arc(m[0],m[1],L*.98,0,7);x.fillStyle='#F7B50C';x.fill();x.beginPath();x.arc(m[0],m[1],L*.62,0,7);x.fillStyle='#D9290F';x.fill()})};
+const rice=()=>{const[x,w]=fit($('r')),R=w/2,k=rnd(7);x.translate(R,R);const ring=(r,a,b)=>{const g=x.createLinearGradient(-r,-r,r,r);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.beginPath();x.arc(0,0,r,0,7);x.fill()};
+ring(R*.99,'#F2C08A','#7A3410');ring(R*.93,'#6B2A0C','#B8682F');ring(R*.88,'#C98A2B','#A9660F');
+const n=w<520?5200:9000,l=R*.052;for(let i=0;i<n;i++){const a=k()*6.283,d=Math.sqrt(k())*R*.84,X=Math.cos(a)*d,Y=Math.sin(a)*d,s=Math.sin(X/R*5+1)+Math.cos(Y/R*6-X/R*3),lit=i/n;let c=s>.75?[238,138,20]:s>.1?[249,190,46]:[255,246,226];const m=.62+.38*lit;x.strokeStyle=`rgb(${c.map(v=>v*m|0)})`;x.lineWidth=l*.27;x.lineCap='round';const t=k()*3.142,u=Math.cos(t)*l/2,v=Math.sin(t)*l/2;x.beginPath();x.moveTo(X-u,Y-v);x.quadraticCurveTo(X+v*.3,Y-u*.3,X+u,Y+v);x.stroke()}};
+const link=()=>{const u=$('jb'),R=u.getBoundingClientRect(),L=[...u.querySelectorAll('li')].map(e=>{const q=e.getBoundingClientRect();return[q.left-R.left+q.width/2,q.top-R.top+q.height/2]}),rows=[];L.forEach(p=>{const k=rows.find(a=>Math.abs(a[0][1]-p[1])<20);k?k.push(p):rows.push([p])});const out=innerWidth<920?11:38,W=R.width;let d=`M${-R.left-40} ${rows[0][0][1]}`;rows.forEach((a,i)=>{const y=a[0][1],n=rows[i+1]&&rows[i+1][0][1],r=i%2===0,x=r?W-16:16,o=r?W+out:-out;if(!n){d+=`H${r?innerWidth:-R.left-40}`;return}const q=Math.min(out+16,(n-y)/2),s=r?1:0;d+=`H${o-(r?q:-q)}A${q} ${q} 0 0 ${s} ${o} ${y+q}V${n-q}A${q} ${q} 0 0 ${s} ${o-(r?q:-q)} ${n}`});$('jp').setAttribute('d',d)};document.fonts.ready.then(link);const draw=()=>{link();dots();rice()};let z;addEventListener('resize',()=>{clearTimeout(z);z=setTimeout(draw,120)});draw();
+}</script></body></html>

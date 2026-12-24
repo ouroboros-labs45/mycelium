@@ -1,0 +1,49 @@
+/* Identity checkpoint: shared fonts + the "Underground" palette (draft for review). */
+@font-face { font-family: "Bricolage Grotesque"; src: url(fonts/Bricolage-VF.ttf); font-weight: 200 800; font-stretch: 75% 100%; }
+@font-face { font-family: "Hanken Grotesk"; src: url(fonts/Hanken-VF.ttf); font-weight: 100 900; }
+@font-face { font-family: "JetBrains Mono"; src: url(fonts/JetBrainsMono-VF.ttf); font-weight: 100 800; }
+@font-face { font-family: "Mona Sans"; src: url(fonts/MonaSans-VF.ttf); font-weight: 200 900; font-stretch: 75% 125%; }
+@font-face { font-family: "Monaspace Neon"; src: url(fonts/MonaspaceNeon-VF.ttf); font-weight: 200 800; font-stretch: 100% 125%; }
+@font-face { font-family: "Fraunces"; src: url(fonts/Fraunces-VF.ttf); font-weight: 100 900; }
+@font-face { font-family: "Schibsted Grotesk"; src: url(fonts/Schibsted-VF.ttf); font-weight: 400 900; }
+@font-face { font-family: "IBM Plex Mono"; src: url(fonts/IBMPlexMono-Regular.ttf); font-weight: 400; }
+@font-face { font-family: "IBM Plex Mono"; src: url(fonts/IBMPlexMono-Medium.ttf); font-weight: 500; }
+
+:root {
+  /* Underground, dark ("loam"). Warm, faintly olive greys: soil, not slate. */
+  --loam-0: #0d0c0a;  /* page */
+  --loam-1: #141310;  /* panel */
+  --loam-2: #1b1a16;  /* raised, hover */
+  --loam-3: #25231e;  /* input, selected row */
+  --loam-4: #34312a;  /* strong border, track */
+  --loam-5: #57534a;  /* disabled, faint text */
+  --loam-6: #8a8478;  /* secondary text */
+  --loam-7: #bdb7aa;  /* body text on dark */
+  --loam-8: #ece7dc;  /* primary text: "hypha" */
+  /* the one accent: foxfire, the cold light some fungi make underground */
+  --foxfire: #8ef0a7;
+  --foxfire-ink: #157a43;  /* foxfire for text/lines on paper */
+  /* status, dots and text only */
+  --chanterelle: #f2ae4b;  /* a human decides */
+  --agaric: #f0634b;       /* red line, blocked */
+  --blewit: #b4a4f2;       /* memory, evidence (wood blewit, a lilac mushroom) */
+  /* poster-only supporting colours, never in product UI */
+  --rust: #b8532e;
+  --ochre: #c9a35a;
+  --lichen: #a3b08a;
+
+  /* light ("spore print") */
+  --paper-0: #f3efe6;
+  --paper-1: #faf8f3;
+  --paper-2: #ebe6db;
+  --paper-3: #e0dacd;
+  --ink-5: #a39c8e;
+  --ink-6: #6e685c;
+  --ink-7: #3f3b33;
+  --ink-8: #171612;
+  --chanterelle-ink: #a8620a;
+  --agaric-ink: #c3371f;
+  --blewit-ink: #6a4fc4;
+}
+* { box-sizing: border-box; margin: 0; }
+body { -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }

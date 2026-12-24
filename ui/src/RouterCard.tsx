@@ -1,3 +1,4 @@
+import { plainText, placeName } from "./plain";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "./api";
 import type { OrgData, RouterPrediction, RouterSideBySide } from "./types";
@@ -6,10 +7,10 @@ import { Card, Chip, Dot, Empty, Skeleton } from "./ui";
 
 const MODE: Record<string, { label: string; tone: string }> = {
   llm_only: { label: "Baseline only", tone: "neutral" },
-  shadow: { label: "Shadow: World watches", tone: "amber" },
+  shadow: { label: "Practice mode (not acting yet)", tone: "amber" },
   world_primary: { label: "World primary", tone: "green" },
 };
-const SRC: Record<string, string> = { llm: "Baseline (stub)", world: "World Engine" };
+const SRC: Record<string, string> = { llm: "Simple rule", world: "Forecast check" };
 
 function Side({ title, p, picked }: { title: string; p: RouterPrediction; picked: boolean }) {
   const o = p.outcomes;
@@ -36,7 +37,7 @@ function Side({ title, p, picked }: { title: string; p: RouterPrediction; picked
       </div>
       <details className="rt-assume">
         <summary>{p.assumptions.length} assumptions</summary>
-        <ul>{p.assumptions.map((a, i) => <li key={i}>{a}</li>)}</ul>
+        <ul>{p.assumptions.map((a, i) => <li key={i}>{plainText(a)}</li>)}</ul>
       </details>
     </div>
   );
@@ -71,13 +72,13 @@ function WinBar({ row, params }: { row: NonNullable<RouterSideBySide["scoreboard
   );
 }
 
-export function RouterCard({ org }: { org?: OrgData }) {
+export function RouterCard({ org, day: dayProp }: { org?: OrgData; day?: string }) {
   const outlets = useMemo(
     () => (org?.partitions ?? []).filter((p) => p.kind === "branch" && p.id.startsWith("branch:hyd-")).map((p) => p.id.slice("branch:".length)),
     [org],
   );
   const [outlet, setOutlet] = useState("");
-  const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
+  const [day, setDay] = useState(() => dayProp || new Date().toISOString().slice(0, 10));
   const used = outlet || outlets[0] || "";
   const [res, setRes] = useState<RouterSideBySide | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -104,12 +105,12 @@ export function RouterCard({ org }: { org?: OrgData }) {
         <div className="rt-pickers">
           <select value={used} onChange={(e) => setOutlet(e.target.value)} disabled={outlets.length === 0} aria-label="Outlet">
             {outlets.length === 0 && <option value="">loading…</option>}
-            {outlets.map((id) => <option key={id} value={id}>{id}</option>)}
+            {outlets.map((id) => <option key={id} value={id}>{placeName(id)}</option>)}
           </select>
-          <input type="date" value={day} onChange={(e) => setDay(e.target.value)} aria-label="Day" />
+          <input type="date" title="Day this comparison is for" value={day} onChange={(e) => setDay(e.target.value)} aria-label="Day" />
         </div>
       }
-      foot={res?.note ? <span>{res.note}</span> : undefined}
+      foot={res?.note ? <span>{plainText(res.note)}</span> : undefined}
     >
       <p className="sub whatif-lead">
         Same prep question, two forecasters. The router lets World act only after it has beaten the baseline (a stub standing in for an LLM) on scored days.
@@ -121,14 +122,14 @@ export function RouterCard({ org }: { org?: OrgData }) {
             <div className="rt-mid">
               <Chip tone={mode!.tone}>Picks {res.route.selected === "world" ? "World" : "Baseline"}</Chip>
               <div className="sub">{mode!.label}{res.route.explored && " · exploring"}</div>
-              <div className="sub">{res.route.rationale}</div>
+              <div className="sub">{plainText(res.route.rationale)}</div>
             </div>
             <Side title={SRC.world} p={res.world} picked={res.route.selected === "world"} />
           </div>
           {res.scoreboard_row ? (
             <WinBar row={res.scoreboard_row} params={res.params} />
           ) : (
-            <p className="sub" style={{ marginTop: 12 }}>No scoreboard yet for this decision type: run a backtest first.</p>
+            <p className="sub" style={{ marginTop: 12 }}>No scoreboard yet for this decision type: run a forecast check first.</p>
           )}
         </div>
       )}

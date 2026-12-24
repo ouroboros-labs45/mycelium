@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Mycelium — Hero v3 (1080p 2.39:1)</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #000000;
+    color: var(--loam-8);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #frame {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    background: #000000;
+    overflow: hidden;
+  }
+
+  /* Pure cinema 2.39:1 aperture (1920 × 804 centered inside 1920 × 1080) */
+  #aperture {
+    position: absolute;
+    left: 0;
+    top: 138px;
+    width: 1920px;
+    height: 804px;
+    background: #050708;
+    overflow: hidden;
+  }
+
+  #gl { position: absolute; inset: 0; width: 1920px; height: 804px; display: block; z-index: 1; }
+  #ink { position: absolute; inset: 0; width: 1920px; height: 804px; display: block; z-index: 2; pointer-events: none; }
+  #overlay { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+
+  #example-corner {
+    position: absolute;
+    right: 44px;
+    bottom: 24px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    color: rgba(236, 231, 220, 0.46);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+    z-index: 4;
+  }
+
+  .cinema-line {
+    position: absolute;
+    font-family: var(--font-sans);
+    font-stretch: 108%;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: rgba(236, 231, 220, 0.95);
+    text-shadow: 0 4px 28px rgba(0, 0, 0, 0.92), 0 1px 6px rgba(0, 0, 0, 0.85);
+  }
+
+  .shop-tag {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.015em;
+    color: rgba(236, 231, 220, 0.58);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div id="frame">
+  <div id="aperture">
+    <canvas id="gl" width="1920" height="804"></canvas>
+    <canvas id="ink" width="1920" height="804"></canvas>
+    <div id="overlay"></div>
+    <div id="example-corner">Example data.</div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from "./node_modules/three/build/three.module.min.js";
+
+const W = 1920, H = 804;
+const DUR = 9.5;
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const smoother = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * t * (t * (t * 6 - 15) + 10); };
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ── WebGL2 Renderer + Multi-Pass Optical Pipeline ──
+const glCanvas = document.getElementById("gl");
+const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.setClearColor(0x040708, 1);
+
+const rtOpts = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: THREE.UnsignedByteType };
+const rtScene = new THREE.WebGLRenderTarget(W, H, rtOpts);
+const rtDepth = new THREE.WebGLRenderTarget(W, H, rtOpts);
+const rtBloom1 = new THREE.WebGLRenderTarget(W >> 1, H >> 1, rtOpts);
+const rtBloom2 = new THREE.WebGLRenderTarget(W >> 1, H >> 1, rtOpts);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(34, W / H, 0.1, 260);
+
+// ── 1. Seamless Dark Nocturnal Ground Plane (NO center seam! Pure organic matte dark asphalt/loam) ──
+function makeSeamlessGroundTex() {
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#060706";
+  ctx.fillRect(0, 0, 512, 512);
+  const rng = mulberry32(5528);
+  for (let i = 0; i < 14000; i++) {
+    const v = 5 + Math.floor(rng() * 6);
+    ctx.fillStyle = `rgb(${v},${v},${v - 1})`;
+    ctx.fillRect(rng() * 512, rng() * 512, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(8, 6);
+  tex.anisotropy = 4;
+  return tex;
+}
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(240, 180),
+  new THREE.MeshBasicMaterial({ map: makeSeamlessGroundTex() })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.02;
+scene.add(ground);
+
+// ── 2. Legible Real Order #0206 Macro Receipt (Lit by its own warm window light, lifted exposure, rich blacks) ──
+// Verified values ONLY: Expected ₹461.24, Paid ₹431.44, 27% charged · 22% agreed · ₹29.80 short
+function makeOrder0206Texture() {
+  const c = document.createElement("canvas");
+  c.width = 1024; c.height = 1536;
+  const ctx = c.getContext("2d");
+
+  // Warm tungsten window-lit thermal paper gradient (lifted legible center, falling off into rich dark shadows)
+  const g = ctx.createRadialGradient(512, 740, 50, 512, 740, 860);
+  g.addColorStop(0.0, "#312b21");
+  g.addColorStop(0.45, "#221e17");
+  g.addColorStop(0.78, "#14120e");
+  g.addColorStop(1.0, "#0a0907");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1024, 1536);
+
+  // Subtle physical paper grain
+  const rng = mulberry32(206);
+  for (let i = 0; i < 8000; i++) {
+    ctx.fillStyle = rng() > 0.5 ? "rgba(244,236,220,0.032)" : "rgba(0,0,0,0.11)";
+    ctx.fillRect(rng() * 1024, rng() * 1536, 2 + rng() * 6, 1);
+  }
+
+  // Unreadable soft-blurred neighbor lines (zero made-up numbers!)
+  ctx.save();
+  ctx.filter = "blur(5px)";
+  ctx.fillStyle = "rgba(232, 224, 206, 0.16)";
+  for (let y = 110; y <= 410; y += 58) {
+    ctx.fillRect(88, y, 250 + rng() * 170, 12);
+    ctx.fillRect(760, y, 160, 12);
+  }
+  for (let y = 1090; y <= 1400; y += 58) {
+    ctx.fillRect(88, y, 240 + rng() * 180, 12);
+    ctx.fillRect(760, y, 160, 12);
+  }
+  ctx.restore();
+
+  // Crisp subtle paper dividers framing Order #0206
+  ctx.fillStyle = "rgba(236, 231, 220, 0.22)";
+  ctx.fillRect(76, 488, 872, 2);
+  ctx.fillRect(76, 1018, 872, 2);
+
+  // Soft, restrained warm window tint behind the key line (no heavy glow blow-out)
+  ctx.fillStyle = "rgba(245, 224, 178, 0.10)";
+  ctx.fillRect(76, 778, 872, 108);
+  ctx.strokeStyle = "rgba(242, 174, 75, 0.28)";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(76, 778, 872, 108);
+
+  // Real Order #0206 — Mona Sans for labels, Monaspace Neon for amounts
+  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(236, 231, 220, 0.72)";
+  ctx.font = '500 30px "Mona Sans", sans-serif';
+  ctx.fillText("Order #0206  ·  the delivery app", 96, 566);
+
+  ctx.fillStyle = "rgba(236, 231, 220, 0.88)";
+  ctx.font = '400 36px "Mona Sans", sans-serif';
+  ctx.fillText("Expected payout", 96, 650);
+  ctx.textAlign = "right";
+  ctx.font = '500 35px "Monaspace Neon", monospace';
+  ctx.fillText("₹461.24", 928, 650);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(236, 231, 220, 0.82)";
+  ctx.font = '400 36px "Mona Sans", sans-serif';
+  ctx.fillText("Paid", 96, 718);
+  ctx.textAlign = "right";
+  ctx.font = '500 35px "Monaspace Neon", monospace';
+  ctx.fillText("₹431.44", 928, 718);
+
+  // Key line: Mona Sans labels + Monaspace Neon tabular figures, soft legibility (no heavy glow)
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ece7dc";
+  ctx.font = '500 33px "Monaspace Neon", monospace';
+  ctx.fillText("27% charged · 22% agreed · ₹29.80 short", 512, 844);
+
+  // Subtle warm paper edge catchlight
+  ctx.strokeStyle = "rgba(236, 231, 220, 0.14)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(14, 14, 996, 1508);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 8;
+  return tex;
+}
+
+// ── 3. ORGANIC 4-DISTRICT NIGHT CITY (NO chocolate-bar rectangles! Varied blocks, diagonal streets, organic edges, stepped heights) ──
+// Exact verified delivery-app order counts (platform != "direct", seed 7, week 2026-12-14):
+//   Tolichowki: 1,274 app orders (6 wrong)
+//   Gachibowli: 1,542 app orders (6 wrong)
+//   Banjara:    1,316 app orders (2 wrong)
+//   Kondapur:   1,396 app orders (0 wrong — stays dark-clean!)
+//   Total:      5,528 app orders, 14 wrong
+// Widened dark arterial channels between the 4 districts so Kondapur (0) is unmistakably separated from Gachibowli!
+const DISTRICTS = [
+  { id: "tolichowki", label: "Tolichowki", orders: 1274, errors: 6, cx: -12.6, cz:  7.4, rx:  9.6, rz: 5.4, rot: -0.09, diagAngle:  0.42, labelOff: [-1.8,  6.2] },
+  { id: "gachibowli", label: "Gachibowli", orders: 1542, errors: 6, cx:  13.0, cz:  7.2, rx: 10.2, rz: 5.6, rot:  0.11, diagAngle: -0.36, labelOff: [ 2.4,  6.4] },
+  { id: "banjara",    label: "Banjara",    orders: 1316, errors: 2, cx: -12.2, cz: -9.4, rx:  9.4, rz: 5.2, rot:  0.14, diagAngle: -0.48, labelOff: [-9.8, -0.4] },
+  { id: "kondapur",   label: "Kondapur",   orders: 1396, errors: 0, cx:  12.8, cz: -9.4, rx:  9.8, rz: 5.4, rot: -0.12, diagAngle:  0.34, labelOff: [ 9.8, -0.4] },
+];
+
+const HERO_POS = new THREE.Vector3(-6.2, 0.08, 6.8);
+const rngCity = mulberry32(552803);
+
+// Organic neighborhood footprint test: smooth irregular blob + protruding street spurs (NEVER a square box!)
+function insideOrganicDistrict(d, lx, lz) {
+  const a = Math.atan2(lz, lx);
+  // Multi-harmonic irregular urban boundary unique per district
+  const seedPhase = d.cx * 0.37 + d.cz * 0.51;
+  const edgeMod = 1.0
+    + 0.16 * Math.sin(a * 2.0 + seedPhase)
+    + 0.12 * Math.cos(a * 3.0 - seedPhase * 1.4)
+    + 0.08 * Math.sin(a * 5.0 + seedPhase * 0.7);
+  const nx = lx / (d.rx * edgeMod);
+  const nz = lz / (d.rz * edgeMod);
+  return (nx * nx + nz * nz) <= 1.0;
+}
+
+// Irregular street-carving test: organic diagonal avenue + cross-street cutting through each district
+function onDiagonalStreet(d, lx, lz) {
+  const ca = Math.cos(d.diagAngle), sa = Math.sin(d.diagAngle);
+  const u = lx * ca - lz * sa;
+  const v = lx * sa + lz * ca;
+  // One main diagonal avenue + one curved cross-road
+  const mainDiag = Math.abs(v - Math.sin(u * 0.18) * 1.1) < 0.78;
+  const crossRoad = Math.abs(u + 1.8 - Math.cos(v * 0.22) * 0.9) < 0.62;
+  return mainDiag || crossRoad;
+}
+
+const blocks = [];
+for (const d of DISTRICTS) {
+  // Generate organic varied-size urban parcels inside each district using jittered multi-scale street packing
+  const cosR = Math.cos(d.rot), sinR = Math.sin(d.rot);
+  let rowZ = -d.rz * 1.18;
+  while (rowZ < d.rz * 1.18) {
+    const rowDepth = 0.85 + rngCity() * 1.35; // varied street-block depth!
+    let colX = -d.rx * 1.18;
+    while (colX < d.rx * 1.18) {
+      const colWidth = 0.82 + rngCity() * 1.55; // varied street-block width!
+      const lx = colX + colWidth * 0.5;
+      const lz = rowZ + rowDepth * 0.5;
+
+      if (insideOrganicDistrict(d, lx, lz) && !onDiagonalStreet(d, lx, lz)) {
+        // Occasional small dark courtyard/park cutout for real city texture
+        if (rngCity() > 0.08) {
+          // Rotate district slightly so neighboring districts don't share one artificial Cartesian grid!
+          const wx = d.cx + lx * cosR - lz * sinR;
+          const wz = d.cz + lx * sinR + lz * cosR;
+          // Keep clean space for the macro #0206 receipt slip
+          if (Math.hypot(wx - HERO_POS.x, wz - HERO_POS.z) > 1.38) {
+            const bw = colWidth * (0.72 + rngCity() * 0.14);
+            const bd = rowDepth * (0.72 + rngCity() * 0.14);
+            // Distinct stepped skyline height variation (low bazaar roofs up to taller mid-rise blocks)
+            const distFromCenter = Math.hypot(lx / d.rx, lz / d.rz);
+            const bh = 0.07 + Math.pow(rngCity(), 1.65) * lerp(0.68, 0.22, clamp(distFromCenter));
+            const localRot = d.rot + (rngCity() - 0.5) * 0.09;
+            blocks.push({ dId: d.id, x: wx, z: wz, bw, bd, bh, rot: localRot, area: bw * bd, isHero: false });
+          }
+        }
+      }
+      colX += colWidth + 0.18 + rngCity() * 0.24; // varied street widths
+    }
+    rowZ += rowDepth + 0.18 + rngCity() * 0.26;
+  }
+}
+
+// Add the hero #0206 block as a real Tolichowki parcel so its sibling windows blend seamlessly in the wide hold
+blocks.push({ dId: "tolichowki", x: HERO_POS.x, z: HERO_POS.z, bw: 1.50, bd: 2.24, bh: 0.09, rot: 0, area: 3.36, isHero: true });
+
+// Instanced dark matte charcoal city blocks (lit ONLY by their own windows + soft street glow!)
+const blockGeo = new THREE.BoxGeometry(1, 1, 1);
+const blockMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const blockMesh = new THREE.InstancedMesh(blockGeo, blockMat, blocks.length);
+const dum = new THREE.Object3D();
+const tmpCol = new THREE.Color();
+
+blocks.forEach((b, i) => {
+  dum.position.set(b.x, b.bh * 0.5, b.z);
+  dum.scale.set(b.bw, b.bh, b.bd);
+  dum.rotation.set(0, b.rot, 0);
+  dum.updateMatrix();
+  blockMesh.setMatrixAt(i, dum.matrix);
+  const sh = 0.032 + rngCity() * 0.024 + b.bh * 0.025;
+  tmpCol.setRGB(sh * 1.04, sh * 1.01, sh * 0.96);
+  blockMesh.setColorAt(i, tmpCol);
+});
+blockMesh.instanceMatrix.needsUpdate = true;
+blockMesh.instanceColor.needsUpdate = true;
+scene.add(blockMesh);
+
+// Subtle warm light pools cast onto dark avenues beneath each occupied city block
+const poolGeo = new THREE.PlaneGeometry(1, 1);
+poolGeo.rotateX(-Math.PI / 2);
+function makePoolTex() {
+  const c = document.createElement("canvas"); c.width = 64; c.height = 64;
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0.0, "rgba(235, 198, 138, 0.22)");
+  g.addColorStop(0.55, "rgba(210, 168, 108, 0.07)");
+  g.addColorStop(1.0, "rgba(0, 0, 0, 0.0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+const poolMesh = new THREE.InstancedMesh(
+  poolGeo,
+  new THREE.MeshBasicMaterial({ map: makePoolTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+  blocks.length
+);
+blocks.forEach((b, i) => {
+  dum.position.set(b.x, 0.005, b.z);
+  dum.scale.set(b.bw * 1.65, 1, b.bd * 1.65);
+  dum.rotation.set(0, b.rot, 0);
+  dum.updateMatrix();
+  poolMesh.setMatrixAt(i, dum.matrix);
+});
+poolMesh.instanceMatrix.needsUpdate = true;
+scene.add(poolMesh);
+
+// Hero macro #0206 receipt slip resting on top of the hero parcel; dissolves seamlessly into city scale
+const heroSlipMat = new THREE.MeshBasicMaterial({ map: makeOrder0206Texture(), transparent: true, opacity: 1.0 });
+const heroSlip = new THREE.Mesh(new THREE.PlaneGeometry(1.50, 2.24), heroSlipMat);
+heroSlip.rotation.x = -Math.PI / 2;
+heroSlip.position.set(HERO_POS.x, 0.098, HERO_POS.z);
+scene.add(heroSlip);
+// Rebuild receipt texture once Mona Sans & Monaspace Neon fonts finish loading (no DejaVu Sans fallback!)
+document.fonts.ready.then(() => {
+  if (heroSlipMat.map) heroSlipMat.map.dispose();
+  heroSlipMat.map = makeOrder0206Texture();
+  heroSlipMat.needsUpdate = true;
+});
+
+// ── 4. EXACT 5,528 ORDERED LIT SODIUM-TUNGSTEN WINDOWS (ONE PER DELIVERY-APP ORDER) ──
+// PM Addendum 2 + Round 3 Fix #4:
+//   - Start 100% identical warm sodium-tungsten across all 5,528 lights during wide hold.
+//   - AFTER each hand-drawn circle lands, that light turns unmistakable bright chanterelle & expands slightly!
+const TOTAL_APP_ORDERS = 5528;
+const winGeo = new THREE.PlaneGeometry(1, 1);
+winGeo.rotateX(-Math.PI / 2);
+
+const winBaseColors = new Float32Array(TOTAL_APP_ORDERS * 3);
+const winErrIndex   = new Float32Array(TOTAL_APP_ORDERS);
+
+const winMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: true,
+  uniforms: {
+    uCircleTimes: { value: new Float32Array(14).fill(99.0) },
+    uTime: { value: 0.0 },
+    uHeroWinAlpha: { value: 0.0 },
+    uHorizonFogColor: { value: new THREE.Color(0x0b181b) },
+  },
+  vertexShader: `
+    attribute vec3 aBaseColor;
+    attribute float aErrIdx;
+    varying vec3 vColor;
+    varying vec2 vUv;
+    varying float vDist;
+    varying float vAlpha;
+    varying float vLit;
+    uniform float uCircleTimes[14];
+    uniform float uTime;
+    uniform float uHeroWinAlpha;
+
+    void main() {
+      vUv = uv;
+      vAlpha = (aErrIdx < -1.5 || (aErrIdx >= -0.1 && aErrIdx < 0.25)) ? uHeroWinAlpha : 1.0;
+
+      // Smooth chanterelle reveal ONLY after each circle lands
+      float lit = 0.0;
+      if (aErrIdx >= 0.0) {
+        int idx = int(aErrIdx + 0.5);
+        for (int k = 0; k < 14; k++) {
+          if (k == idx) {
+            lit = smoothstep(uCircleTimes[k] + 0.05, uCircleTimes[k] + 0.28, uTime);
+          }
+        }
+      }
+      vLit = lit;
+
+      // Gently enlarge the circled window slightly after circling so all 14 are unmistakably findable!
+      vec3 scaledPos = position * mix(1.0, 2.35, lit);
+      vec4 worldPos = modelMatrix * instanceMatrix * vec4(scaledPos, 1.0);
+      worldPos.y += lit * 0.04;
+      vec4 mvPos = viewMatrix * worldPos;
+      vDist = -mvPos.z;
+
+      // True chanterelle #f2ae4b (RGB 0.949, 0.682, 0.294) pre-compensated for ACES so it never shifts yellow-green!
+      vec3 chanterelle = vec3(1.92, 1.06, 0.28);
+      vColor = mix(aBaseColor, chanterelle, lit);
+
+      gl_Position = projectionMatrix * mvPos;
+    }
+  `,
+  fragmentShader: `
+    varying vec3 vColor;
+    varying vec2 vUv;
+    varying float vDist;
+    varying float vAlpha;
+    varying float vLit;
+    uniform vec3 uHorizonFogColor;
+
+    void main() {
+      if (vAlpha < 0.01) discard;
+      vec2 edge = abs(vUv - 0.5) * 2.0;
+      float pane = smoothstep(1.0, 0.55, max(edge.x, edge.y));
+      vec3 col = vColor * (0.80 + 0.45 * pane);
+      // Distance atmospheric haze (diminished slightly on the 14 once lit so even far Banjara beacons read cleanly!)
+      float fogF = (1.0 - exp(-pow(vDist * 0.0155, 2.0))) * mix(0.74, 0.22, vLit);
+      col = mix(col, uHorizonFogColor, clamp(fogF, 0.0, 0.85));
+      gl_FragColor = vec4(col, vAlpha);
+    }
+  `,
+});
+
+const winMesh = new THREE.InstancedMesh(winGeo, winMat, TOTAL_APP_ORDERS);
+
+const blocksByDist = { tolichowki: [], gachibowli: [], banjara: [], kondapur: [] };
+blocks.forEach((b) => blocksByDist[b.dId].push(b));
+
+// 14 well-spaced wrong orders in 3 districts ONLY (Kondapur = 0 dark-clean!)
+const ERROR_TARGETS = {
+  tolichowki: [
+    { hero: true, x: HERO_POS.x + 0.08, y: 0.11, z: HERO_POS.z + 0.14 },
+    { bx: -18.2, bz: 5.2 }, { bx: -12.4, bz: 6.8 }, { bx: -9.6, bz: 3.6 }, { bx: -16.6, bz: 9.8 }, { bx: -7.6, bz: 10.8 },
+  ],
+  gachibowli: [
+    { bx: 6.4, bz: 4.4 }, { bx: 10.6, bz: 10.8 }, { bx: 14.8, bz: 5.8 }, { bx: 20.4, bz: 8.6 }, { bx: 8.2, bz: 7.8 }, { bx: 18.2, bz: 3.6 },
+  ],
+  banjara: [
+    { bx: -16.2, bz: -7.6 }, { bx: -8.2, bz: -11.4 },
+  ],
+  kondapur: [], // 0 wrong — dark-clean!
+};
+
+const ERROR_NODES = [];
+let wIdx = 0;
+let errCounter = 0;
+
+for (const d of DISTRICTS) {
+  const dBlocks = blocksByDist[d.id];
+  const errTargets = ERROR_TARGETS[d.id];
+  const normalCount = d.orders - d.errors;
+
+  // Allocate normal windows proportional to each organic city block's real footprint area
+  const totalArea = dBlocks.reduce((s, b) => s + b.area, 0);
+  const counts = dBlocks.map((b) => Math.max(2, Math.floor((b.area / totalArea) * normalCount)));
+  let assigned = counts.reduce((s, c) => s + c, 0);
+  let cursor = 0;
+  while (assigned < normalCount) { counts[cursor % counts.length]++; assigned++; cursor++; }
+  while (assigned > normalCount) {
+    const idx = cursor % counts.length;
+    if (counts[idx] > 1) { counts[idx]--; assigned--; }
+    cursor++;
+  }
+
+  for (let bi = 0; bi < dBlocks.length; bi++) {
+    const b = dBlocks[bi];
+    const count = counts[bi];
+    const aspect = b.bw / Math.max(0.2, b.bd);
+    const winCols = Math.max(2, Math.round(Math.sqrt(count * aspect)));
+    const winRows = Math.max(1, Math.ceil(count / winCols));
+    const padX = b.bw * 0.14, padZ = b.bd * 0.14;
+    const stepX = (b.bw - padX * 2) / Math.max(1, winCols - 1);
+    const stepZ = (b.bd - padZ * 2) / Math.max(1, winRows - 1);
+    const cosB = Math.cos(b.rot), sinB = Math.sin(b.rot);
+
+    for (let k = 0; k < count; k++) {
+      const wc = k % winCols;
+      const wr = Math.floor(k / winCols);
+      const lx = -b.bw / 2 + padX + (winCols === 1 ? (b.bw - padX * 2) * 0.5 : wc * stepX) + (rngCity() - 0.5) * 0.03;
+      const lz = -b.bd / 2 + padZ + (winRows === 1 ? (b.bd - padZ * 2) * 0.5 : wr * stepZ) + (rngCity() - 0.5) * 0.03;
+      const wx = b.x + lx * cosB - lz * sinB;
+      const wz = b.z + lx * sinB + lz * cosB;
+      const wy = b.bh + 0.014;
+
+      const sw = 0.095 + rngCity() * 0.055;
+      const sd = 0.044 + rngCity() * 0.022;
+      dum.position.set(wx, wy, wz);
+      dum.scale.set(sw, 1, sd);
+      dum.rotation.set(0, b.rot, 0);
+      dum.updateMatrix();
+      winMesh.setMatrixAt(wIdx, dum.matrix);
+
+      const lum = 0.30 + Math.pow(rngCity(), 1.85) * 0.78;
+      const temp = rngCity();
+      winBaseColors[wIdx * 3]     = lum * lerp(0.95, 1.04, temp);
+      winBaseColors[wIdx * 3 + 1] = lum * lerp(0.84, 0.89, temp);
+      winBaseColors[wIdx * 3 + 2] = lum * lerp(0.62, 0.72, temp);
+      winErrIndex[wIdx] = b.isHero ? -2.0 : -1.0;
+      wIdx++;
+    }
+  }
+
+  for (const et of errTargets) {
+    let wx, wy, wz, rot = 0;
+    if (et.hero) {
+      wx = et.x; wy = et.y; wz = et.z;
+    } else {
+      let best = dBlocks[0], bestDist = 1e9;
+      for (const b of dBlocks) {
+        if (b.isHero) continue;
+        const dist = Math.hypot(b.x - et.bx, b.z - et.bz);
+        if (dist < bestDist) { bestDist = dist; best = b; }
+      }
+      wx = best.x + (rngCity() - 0.5) * best.bw * 0.25;
+      wz = best.z + (rngCity() - 0.5) * best.bd * 0.25;
+      wy = best.bh + 0.018;
+      rot = best.rot;
+    }
+
+    dum.position.set(wx, wy, wz);
+    dum.scale.set(0.135, 1, 0.064);
+    dum.rotation.set(0, rot, 0);
+    dum.updateMatrix();
+    winMesh.setMatrixAt(wIdx, dum.matrix);
+
+    // Identical sodium-tungsten before circling!
+    winBaseColors[wIdx * 3]     = 0.88;
+    winBaseColors[wIdx * 3 + 1] = 0.76;
+    winBaseColors[wIdx * 3 + 2] = 0.56;
+    winErrIndex[wIdx] = errCounter;
+
+    ERROR_NODES.push({ pos: new THREE.Vector3(wx, wy, wz), district: d.id, seed: 306 + errCounter * 79 });
+    errCounter++;
+    wIdx++;
+  }
+}
+
+winMesh.instanceMatrix.needsUpdate = true;
+winGeo.setAttribute("aBaseColor", new THREE.InstancedBufferAttribute(winBaseColors, 3));
+winGeo.setAttribute("aErrIdx", new THREE.InstancedBufferAttribute(winErrIndex, 1));
+scene.add(winMesh);
+
+// Exact reveal schedule: wide hold (4.7..6.15 s) -> Circle #1 at 6.15 s -> 0.7 s pause -> other 13 faster (7.15..8.55 s)
+const CIRCLE_TIMES = new Float32Array(14);
+CIRCLE_TIMES[0] = 6.15;
+for (let i = 1; i < 14; i++) {
+  const f = (i - 1) / 12;
+  CIRCLE_TIMES[i] = 7.15 + Math.pow(f, 0.88) * 1.40;
+}
+winMat.uniforms.uCircleTimes.value = CIRCLE_TIMES;
+
+// ── 5. LINEAR DEPTH PASS (Seamless plane, zero seams!) ──
+const depthScene = new THREE.Scene();
+const depthGround = new THREE.Mesh(
+  new THREE.PlaneGeometry(240, 180),
+  new THREE.ShaderMaterial({
+    vertexShader: `varying float vD; void main(){ vec4 mv=viewMatrix*modelMatrix*vec4(position,1.0); vD=-mv.z; gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `varying float vD; void main(){ float d=clamp(vD/85.0,0.0,1.0); gl_FragColor=vec4(d,fract(d*255.0),0.0,1.0); }`,
+  })
+);
+depthGround.rotation.x = -Math.PI / 2;
+depthScene.add(depthGround);
+
+// ── 6. SEPARABLE OPTICAL BLOOM + HALATION ──
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const quadGeo = new THREE.PlaneGeometry(2, 2);
+
+const bloomHScene = new THREE.Scene();
+bloomHScene.add(new THREE.Mesh(quadGeo, new THREE.ShaderMaterial({
+  uniforms: { tSrc: { value: rtScene.texture }, uPx: { value: new THREE.Vector2(1 / W, 1 / H) } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tSrc; uniform vec2 uPx; varying vec2 vUv;
+    void main() {
+      vec3 acc = vec3(0.0); float wsum = 0.0;
+      for (int i = -8; i <= 8; i++) {
+        float fi = float(i); float w = exp(-fi * fi * 0.055);
+        vec3 s = texture2D(tSrc, vUv + vec2(fi * 3.0 * uPx.x, 0.0)).rgb;
+        float lum = dot(s, vec3(0.299, 0.587, 0.114));
+        vec3 bright = max(s - vec3(0.22), vec3(0.0)) * smoothstep(0.20, 0.62, lum);
+        acc += bright * w; wsum += w;
+      }
+      gl_FragColor = vec4(acc / wsum, 1.0);
+    }
+  `,
+})));
+
+const bloomVScene = new THREE.Scene();
+bloomVScene.add(new THREE.Mesh(quadGeo, new THREE.ShaderMaterial({
+  uniforms: { tSrc: { value: rtBloom1.texture }, uPx: { value: new THREE.Vector2(2 / W, 2 / H) } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tSrc; uniform vec2 uPx; varying vec2 vUv;
+    void main() {
+      vec3 acc = vec3(0.0); float wsum = 0.0;
+      for (int i = -6; i <= 6; i++) {
+        float fi = float(i); float w = exp(-fi * fi * 0.09);
+        acc += texture2D(tSrc, vUv + vec2(0.0, fi * 2.2 * uPx.y)).rgb * w;
+        wsum += w;
+      }
+      gl_FragColor = vec4(acc / wsum, 1.0);
+    }
+  `,
+})));
+
+// ── 7. FINAL CINEMA COMPOSITE SHADER (Seamless Teal-Black Horizon Haze, True Optical Bokeh, CA, Halation, 35mm Grain, Vignette) ──
+const finalScene = new THREE.Scene();
+const finalMat = new THREE.ShaderMaterial({
+  uniforms: {
+    tScene: { value: rtScene.texture },
+    tDepth: { value: rtDepth.texture },
+    tBloom: { value: rtBloom2.texture },
+    uRes: { value: new THREE.Vector2(W, H) },
+    uFocusDist: { value: 3.0 },
+    uAperture: { value: 1.0 },
+    uMacroLift: { value: 0.0 },
+    uTime: { value: 0.0 },
+  },
+  vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tScene;
+    uniform sampler2D tDepth;
+    uniform sampler2D tBloom;
+    uniform vec2 uRes;
+    uniform float uFocusDist;
+    uniform float uAperture;
+    uniform float uMacroLift;
+    uniform float uTime;
+    varying vec2 vUv;
+
+    float hash12(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.x + p3.y) * p3.z);
+    }
+
+    vec3 aces(vec3 x) {
+      return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    }
+
+    void main() {
+      vec2 px = 1.0 / uRes;
+
+      // 1. True physical Circle-of-Confusion from linear depth
+      float dSample = texture2D(tDepth, vUv).r;
+      float linDepth = (dSample > 0.001) ? (dSample * 85.0) : 84.0;
+      float coc = abs(linDepth - uFocusDist) / max(3.5, linDepth);
+      float blurR = clamp(coc * 14.2 * uAperture, 0.0, 9.5);
+
+      // 2. Subtle radial chromatic aberration at outer anamorphic lens edges
+      vec2 fromCenter = vUv - 0.5;
+      float r2 = dot(fromCenter, fromCenter);
+      vec2 caShift = fromCenter * r2 * 0.0046;
+
+      vec3 sharp;
+      sharp.r = texture2D(tScene, vUv + caShift).r;
+      sharp.g = texture2D(tScene, vUv).g;
+      sharp.b = texture2D(tScene, vUv - caShift).b;
+
+      // 3. 18-tap Vogel-disk optical bokeh
+      vec3 col = sharp;
+      if (blurR > 0.45) {
+        vec3 acc = sharp; float wsum = 1.0;
+        const float GOLDEN = 2.39996323;
+        for (int i = 1; i <= 18; i++) {
+          float fi = float(i);
+          float r = sqrt(fi / 18.0) * blurR;
+          float a = fi * GOLDEN;
+          vec2 off = vec2(cos(a) * r * px.x, sin(a) * r * 1.28 * px.y);
+          vec3 s = texture2D(tScene, clamp(vUv + off, 0.001, 0.999)).rgb;
+          float w = 1.0 + dot(s, vec3(0.4, 0.4, 0.2)) * 1.4;
+          acc += s * w; wsum += w;
+        }
+        col = acc / wsum;
+      }
+
+      // 4. Separable optical bloom + red-orange film halation fringe
+      vec3 bloom = texture2D(tBloom, vUv).rgb;
+      vec3 halation = texture2D(tBloom, vUv + vec2(2.0 * px.x, 0.0)).rgb * vec3(1.0, 0.36, 0.14);
+      col += bloom * 1.38 + halation * 0.25;
+
+      // 5. Completely seamless continuous teal-black atmospheric horizon haze (ZERO vertical seam!)
+      float farHaze = smoothstep(32.0, 74.0, linDepth) * smoothstep(0.28, 0.96, vUv.y);
+      float xDome = 0.85 + 0.15 * exp(-pow((vUv.x - 0.5) * 1.6, 2.0));
+      vec3 horizonTeal = mix(vec3(0.056, 0.106, 0.118), vec3(0.014, 0.028, 0.034), smoothstep(0.56, 1.0, vUv.y)) * xDome;
+      col = mix(col, horizonTeal + bloom * 0.40, clamp(farHaze * 0.82, 0.0, 0.86));
+      float mistBand = exp(-pow((vUv.y - 0.74) / 0.15, 2.0)) * smoothstep(26.0, 56.0, linDepth);
+      col += vec3(0.026, 0.050, 0.056) * mistBand * xDome;
+
+      // 6. Loam / cool-foxfire shadow grade (protect warm chanterelle amber highlights from any green shift!)
+      float lum = dot(col, vec3(0.299, 0.587, 0.114));
+      float warmAmber = smoothstep(0.08, 0.45, col.r - col.b);
+      vec3 gradeTint = mix(vec3(0.92, 1.01, 1.00), vec3(1.06, 0.96, 0.90), max(smoothstep(0.06, 0.42, lum), warmAmber));
+      col *= gradeTint;
+      float exposure = 1.24 + uMacroLift * 0.28;
+      col = aces(col * exposure);
+
+      // 7. Gentle optical vignette
+      vec2 vc = fromCenter * vec2(1.16, 1.02);
+      float vig = smoothstep(0.94, 0.28, length(vc));
+      col *= mix(0.46, 1.0, vig);
+
+      // 8. Authentic fine 1080p 35mm halide grain
+      float frameIdx = floor(uTime * 24.0);
+      float g1 = hash12(gl_FragCoord.xy + vec2(frameIdx * 17.3, frameIdx * 11.1)) - 0.5;
+      float g2 = hash12(gl_FragCoord.xy * 0.5 + vec2(frameIdx * 31.7, frameIdx * 5.9)) - 0.5;
+      float grainMask = mix(0.035, 0.015, smoothstep(0.05, 0.65, lum));
+      col += (g1 * 0.72 + g2 * 0.28) * grainMask;
+
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }
+  `,
+});
+finalScene.add(new THREE.Mesh(quadGeo, finalMat));
+
+// ── 8. HAND-DRAWN GREASE-PENCIL CIRCLES (~20%+ thicker stroke, wider organic pressure variation, natural overshoot) ──
+const inkCanvas = document.getElementById("ink");
+const inkCtx = inkCanvas.getContext("2d");
+const overlay = document.getElementById("overlay");
+
+function drawGreasePencilCircle(ctx, cx, cy, baseR, progress, seed) {
+  if (progress <= 0.005) return;
+  const rng = mulberry32(seed);
+
+  const tilt = (rng() - 0.5) * 1.15;
+  const rx = baseR * (1.14 + (rng() - 0.5) * 0.28);
+  const ry = baseR * (0.82 + (rng() - 0.5) * 0.24);
+  const startA = -Math.PI * 0.78 + (rng() - 0.5) * 1.2;
+  const sweepA = Math.PI * (2.22 + rng() * 0.24);
+
+  const N = 56;
+  const h1 = (rng() - 0.5) * 0.14, p1 = rng() * 6.28;
+  const h2 = (rng() - 0.5) * 0.09, p2 = rng() * 6.28;
+  const h3 = (rng() - 0.5) * 0.05, p3 = rng() * 6.28;
+  const driftX = (rng() - 0.5) * baseR * 0.24;
+  const driftY = (rng() - 0.5) * baseR * 0.22;
+
+  const pts = [];
+  for (let i = 0; i <= N; i++) {
+    const f = i / N;
+    const a = startA + f * sweepA;
+    const spiral = 1.0 + (f - 0.5) * 0.18;
+    const wobble = 1.0 + h1 * Math.sin(a * 2.0 + p1) + h2 * Math.cos(a * 3.0 + p2) + h3 * Math.sin(a * 5.0 + p3);
+    const lx = Math.cos(a) * rx * wobble * spiral + driftX * f;
+    const ly = Math.sin(a) * ry * wobble * spiral + driftY * f;
+    const x = cx + lx * Math.cos(tilt) - ly * Math.sin(tilt);
+    const y = cy + lx * Math.sin(tilt) + ly * Math.cos(tilt);
+    // Pronounced hand-pressure variation: heavy press on downstroke & turn, lighter fast sweep, crisp tapered exit tail
+    const pCurve = 0.58 + 0.72 * Math.sin(f * Math.PI) + 0.36 * Math.cos(a * 2.0 + p1) - smooth(0.80, 1.0, f) * 0.78;
+    pts.push({ x, y, w: clamp(pCurve, 0.26, 1.62) });
+  }
+
+  const maxIdx = Math.max(1, Math.floor(N * clamp(progress)));
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  // Pass A: single continuous soft ink seat (zero per-segment beads)
+  ctx.strokeStyle = "rgba(4, 5, 5, 0.48)";
+  ctx.lineWidth = 6.8;
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x + 1.3, pts[0].y + 1.8);
+  for (let i = 1; i <= maxIdx; i++) ctx.lineTo(pts[i].x + 1.3, pts[i].y + 1.8);
+  ctx.stroke();
+
+  // Pass B: ~24% thicker variable-pressure chanterelle grease-pencil stroke
+  for (let i = 1; i <= maxIdx; i++) {
+    const a = pts[i - 1], b = pts[i];
+    const segW = 3.35 * b.w;
+    ctx.strokeStyle = `rgba(242, 174, 75, ${(0.86 + 0.13 * clamp(b.w, 0, 1)).toFixed(3)})`;
+    ctx.lineWidth = segW;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+
+    if (b.w > 0.62) {
+      ctx.strokeStyle = "rgba(252, 230, 184, 0.36)";
+      ctx.lineWidth = Math.max(0.8, segW * 0.34);
+      ctx.beginPath(); ctx.moveTo(a.x - 0.45, a.y - 0.35); ctx.lineTo(b.x - 0.45, b.y - 0.35); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// ── 9. WEIGHTED CAMERA + LEGIBLE MACRO OPENING + FOCUS PULL ──
+window.renderAt = function renderAt(t) {
+  // Hold crisp on #0206 receipt through 0..0.9 s, then weighted ease-in pull-back to wide aerial at 5.35 s
+  const moveP = smoother(0.35, 5.40, t);
+  const floatP = smooth(4.7, DUR, t);
+
+  const swayX = Math.sin(t * 0.72) * 0.14 + Math.cos(t * 1.28) * 0.05;
+  const swayY = Math.cos(t * 0.58) * 0.09 + Math.sin(t * 1.15) * 0.03;
+  const roll  = Math.sin(t * 0.48 + 0.6) * 0.0085 * (1.0 - 0.35 * moveP);
+
+  // Macro opens right over the center of the #0206 receipt (fill center-frame cleanly, zero dark empty void!)
+  const camX = lerp(HERO_POS.x + 0.04, 0.25, moveP) + swayX * lerp(0.10, 1.0, moveP) + floatP * 0.45;
+  const camY = Math.exp(lerp(Math.log(1.36), Math.log(19.2), moveP)) + swayY * lerp(0.08, 0.85, moveP) + floatP * 0.75;
+  const camZ = HERO_POS.z + 1.52 + (33.2 - (HERO_POS.z + 1.52)) * Math.pow(moveP, 1.14) + floatP * 1.0;
+
+  const lookX = lerp(HERO_POS.x, 0.1, moveP) + swayX * 0.22;
+  const lookY = lerp(0.08, 0.45, moveP);
+  const lookZ = lerp(HERO_POS.z + 0.02, -2.5, moveP);
+
+  camera.position.set(camX, camY, camZ);
+  camera.lookAt(lookX, lookY, lookZ);
+  camera.rotateZ(roll);
+  camera.updateMatrixWorld();
+
+  // Keep #0206 receipt crystal-clear through 0..2.0 s, then blend seamlessly into matching city lights before wide hold!
+  heroSlipMat.opacity = 1.0 - smooth(2.05, 3.85, t);
+  winMat.uniforms.uHeroWinAlpha.value = smooth(2.15, 3.55, t);
+
+  const focusBase = lerp(2.05, 35.0, moveP);
+  const focusPullOvershoot = Math.sin(smooth(3.9, 5.65, t) * Math.PI) * 5.6;
+  const focusDist = focusBase + focusPullOvershoot;
+  const apertureStrength = lerp(1.08, 0.82, moveP);
+
+  winMat.uniforms.uTime.value = t;
+
+  renderer.setRenderTarget(rtScene);
+  renderer.render(scene, camera);
+
+  renderer.setRenderTarget(rtDepth);
+  renderer.render(depthScene, camera);
+
+  renderer.setRenderTarget(rtBloom1);
+  renderer.render(bloomHScene, postCam);
+  renderer.setRenderTarget(rtBloom2);
+  renderer.render(bloomVScene, postCam);
+
+  finalMat.uniforms.uFocusDist.value = focusDist;
+  finalMat.uniforms.uAperture.value = apertureStrength;
+  finalMat.uniforms.uMacroLift.value = 1.0 - smooth(1.6, 3.6, t);
+  finalMat.uniforms.uTime.value = t;
+  renderer.setRenderTarget(null);
+  renderer.render(finalScene, postCam);
+
+  // Hand-drawn circles (Circle #1 at 6.15 s, beat of nothing, then 13 faster 7.15..8.55 s)
+  inkCtx.clearRect(0, 0, W, H);
+  const proj = new THREE.Vector3();
+  for (let i = 0; i < ERROR_NODES.length; i++) {
+    const t0 = CIRCLE_TIMES[i];
+    const drawDur = i === 0 ? 0.34 : 0.22;
+    const dp = smooth(t0, t0 + drawDur, t);
+    if (dp > 0.005) {
+      proj.copy(ERROR_NODES[i].pos).project(camera);
+      const sx = (proj.x * 0.5 + 0.5) * W;
+      const sy = (-proj.y * 0.5 + 0.5) * H;
+      drawGreasePencilCircle(inkCtx, sx, sy, 28, dp, ERROR_NODES[i].seed);
+    }
+  }
+
+  // ONE line at a time, Mona Sans only
+  const line1Op = smooth(0.18, 0.58, t) * (1 - smooth(2.05, 2.50, t));
+  const line2On = t >= 8.35;
+
+  let html = "";
+  if (line1Op > 0.01) {
+    html += `<div class="cinema-line" style="left:86px;top:68px;font-size:56px;opacity:${line1Op.toFixed(3)};">It's always only.</div>`;
+  } else if (line2On) {
+    html += `<div class="cinema-line" style="left:86px;top:64px;font-size:66px;font-weight:500;">5,528 orders. <span style="color:#f2ae4b;">14 wrong.</span></div>`;
+    const shopOp = smooth(8.45, 8.85, t);
+    for (const d of DISTRICTS) {
+      // Place each label beside its own district (Kondapur beside its dark-clean right edge, never above Gachibowli!)
+      proj.set(d.cx + d.labelOff[0], 0.2, d.cz + d.labelOff[1]).project(camera);
+      const sx = (proj.x * 0.5 + 0.5) * W;
+      const sy = (-proj.y * 0.5 + 0.5) * H;
+      html += `<div class="shop-tag" style="left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;opacity:${(shopOp * (d.errors === 0 ? 0.62 : 0.80)).toFixed(3)};">${d.label}</div>`;
+    }
+  }
+  overlay.innerHTML = html;
+};
+
+window.renderAt(9.1);
+</script>
+</body>
+</html>

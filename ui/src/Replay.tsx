@@ -127,7 +127,7 @@ export function ReplayBar({
             className="btn btn-ghost btn-sm"
             onClick={jump}
             disabled={nextKey === undefined}
-            title="Next split, council or control change"
+            title="Next split, team review or change in what a helper may do"
           >
             Next key moment →
           </button>
@@ -194,7 +194,7 @@ export function StoryModal({ state, onClose }: { state: StoryState; onClose: () 
           <ul className="steps">
             <li className="step run">
               <i className="dot dot-wait pulse-dot" aria-hidden />
-              <span>Building the synthetic company's week…</span>
+              <span>Building an example shop's week…</span>
             </li>
           </ul>
         )}

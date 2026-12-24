@@ -1,14 +1,16 @@
+import { helperName, plainText, placeName, ruleShown } from "./plain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cleanShopName } from "./story/storyData";
+import { capName } from "./capNames";
 import { api, ApiError, MOCK_FORECAST } from "./api";
-import type { BusEvent, Cell, CostSummary, DialName, Partition } from "./types";
+import type { BusEvent, Cell, DialName, Partition } from "./types";
 import { usePoll } from "./usePoll";
-import { fmtNum, fmtUsd } from "./format";
-import { Card, Chip, Dial, Dot, Empty, ReasonDialog, Tabs, Tag, Toasts, type TabItem, type Toast } from "./ui";
-import { Mark } from "./Mark";
+import { Card, Dial, Dot, Empty, JudgeDetails, ReasonDialog, Tabs, Toasts, DIAL_WORD, type TabItem, type Toast } from "./ui";
 import { KpiStrip } from "./KpiStrip";
 import { OrgGraph } from "./OrgGraph";
 import { MemoryTraces } from "./MemoryTraces";
-import { Ledger, type LedgerFilter } from "./Ledger";
+import { Ledger, subjectOf, detailLine, type LedgerFilter } from "./Ledger";
+import { fmtMoney } from "./format";
 import { AutonomyPanel, findLockLine } from "./AutonomyPanel";
 import { DetailPanel } from "./DetailPanel";
 import { ForecastCard } from "./ForecastCard";
@@ -21,33 +23,61 @@ import { CouncilCard } from "./Council";
 import { RouterCard } from "./RouterCard";
 import { ReplayBar, StoryModal, type StoryState } from "./Replay";
 import { cellsAt, evoRecord, isEvoEvent, proposedSeq } from "./replay";
+import { StoryView } from "./story/StoryView";
 
 const POLL_MS = 3000;
 const USE_MOCK = new URLSearchParams(location.search).has("mock");
 
+type ViewMode = "story" | "hood";
 type TabId = "decisions" | "org" | "memory" | "forecast" | "council";
 const TABS: readonly TabItem<TabId>[] = [
-  { value: "decisions", label: "Decisions" },
-  { value: "org", label: "Org" },
-  { value: "memory", label: "Memory" },
-  { value: "forecast", label: "Forecast" },
-  { value: "council", label: "Council" },
+  { value: "decisions", label: <span title="ledger">Decisions</span> },
+  { value: "org", label: <span title="org structure">Team</span> },
+  { value: "memory", label: <span title="memory">Shared notes</span> },
+  { value: "forecast", label: <span title="forecast / World Engine">Forecast check</span> },
+  { value: "council", label: <span title="council">Team reviews</span> },
 ];
 const TAB_SET = new Set<string>(TABS.map((t) => t.value));
+
+const TAB_GUIDE: Record<TabId, { title: string; term: string; what: string }> = {
+  decisions: {
+    title: "Decisions",
+    term: "ledger",
+    what: "Every action the team took or drafted, who asked for it, and what is waiting for your yes.",
+  },
+  org: {
+    title: "Team",
+    term: "org",
+    what: "Who is on the team, how much each helper may do alone, and when a busy helper split into two.",
+  },
+  memory: {
+    title: "Shared notes",
+    term: "memory",
+    what: "Which helpers read notes written by another helper, so nobody misses what a teammate already caught.",
+  },
+  forecast: {
+    title: "Forecast check",
+    term: "forecast / World Engine",
+    what: "How many portions the kitchen planner expects tomorrow, and whether its forecasts beat a simple rule of thumb.",
+  },
+  council: {
+    title: "Team reviews",
+    term: "council",
+    what: "Big calls like menu price changes, where several helpers weigh in before a draft reaches you.",
+  },
+};
 
 function readInitialTab(): TabId {
   const raw = (new URLSearchParams(location.search).get("tab") ?? "").toLowerCase();
   return TAB_SET.has(raw) ? (raw as TabId) : "decisions";
 }
 
-function fmtSimHeader(iso: string | undefined | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  const datePart = d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
-  const timePart = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
-  const tz = iso.endsWith("+05:30") ? " IST" : "";
-  return `${datePart} ${timePart}${tz}`;
+function readInitialView(): ViewMode {
+  const params = new URLSearchParams(location.search);
+  const v = (params.get("view") ?? "").toLowerCase();
+  if (v === "story") return "story";
+  if (v === "hood" || v === "details") return "hood";
+  return "hood";
 }
 
 const CITY_NAME: Record<string, string> = { hyd: "Hyderabad", dubai: "Dubai", blr: "Bengaluru", bom: "Mumbai", del: "Delhi" };
@@ -67,102 +97,37 @@ function deriveOutlets(partitions?: Partition[]): string | null {
   return `${branches.length} outlet${branches.length === 1 ? "" : "s"}${breakdown ? ` · ${breakdown}` : ""}`;
 }
 
-type Backends = Record<string, { calls: number; tokens: number; cost_usd: number }>;
-const BACKEND_LABEL: Record<string, string> = {
-  agy: "agy (Google AI Pro)",
-  gemini: "Gemini free tier",
-  cache: "cache",
-  stub: "stub",
-  "world-engine-v0": "World Engine",
-};
-
-function CostMeter({ costs, cells, backends }: { costs?: CostSummary; cells: Cell[]; backends?: Backends }) {
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const entries = Object.entries(costs ?? {});
-  const tokens = entries.reduce((a, [, v]) => a + v.tokens, 0);
-  const usd = entries.reduce((a, [, v]) => a + v.cost_usd, 0);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    window.addEventListener("mousedown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("mousedown", onDown); window.removeEventListener("keydown", onKey); };
-  }, [open]);
-
-  return (
-    <div className="meter-wrap" ref={wrapRef}>
-      <button
-        type="button"
-        className="meter-trigger"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        title="Token + dollar spend per cell, from /api/costs"
-      >
-        <span>{entries.length > 0 ? fmtUsd(usd) : "$—"}</span>
-        <span className="faint" aria-hidden>▾</span>
-      </button>
-      {open && (
-        <div className="meter-pop" role="dialog" aria-label="Cost breakdown">
-          <div className="meter-total">
-            <span className="dim">Cost</span> <b>{fmtNum(tokens)}</b> tokens · <b>{fmtUsd(usd)}</b>
-          </div>
-          {backends && Object.keys(backends).length > 0 && (
-            <div className="meter-cells" title="Which backend served each call (from /api/costs/backends). agy and Gemini free tier log $0.">
-              <div className="eyebrow">Served by</div>
-              {Object.entries(backends).map(([b, v]) => (
-                <div key={b} className="meter-cell">
-                  <span>{BACKEND_LABEL[b] ?? b}</span>
-                  <span><b>{v.calls}</b> calls · {fmtUsd(v.cost_usd)}</span>
-                </div>
-              ))}
-            </div>
-          )}
-          {entries.length === 0 ? (
-            <div className="sub">No spend recorded yet.</div>
-          ) : (
-            <details className="meter-more" open>
-              <summary>per cell ({entries.length}) · {entries.filter(([, v]) => v.tokens === 0).length} deterministic</summary>
-              <div className="meter-cells">
-                {[...entries].sort((a, b) => b[1].tokens - a[1].tokens).map(([id, v]) => (
-                  <div key={id} className="meter-cell">
-                    <span>{cells.find((c) => c.id === id)?.name ?? id}</span>
-                    {v.tokens === 0
-                      ? <Chip tone="teal" title="No LLM calls: pure arithmetic">0 tok · deterministic</Chip>
-                      : <b>{fmtNum(v.tokens)} tok · {fmtUsd(v.cost_usd)}</b>}
-                  </div>
-                ))}
-              </div>
-            </details>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function App() {
+  const [view, setViewState] = useState<ViewMode>(readInitialView);
   const [tab, setTabState] = useState<TabId>(readInitialTab);
+
+  const setView = useCallback((next: ViewMode) => {
+    setViewState(next);
+    const params = new URLSearchParams(location.search);
+    params.set("view", next === "hood" ? "details" : next);
+    if (next === "story") params.delete("tab");
+    const qs = params.toString();
+    history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
+    window.scrollTo({ top: 0 });
+  }, []);
+
   const setTab = useCallback((next: TabId) => {
     setTabState(next);
+    setViewState("hood");
     const params = new URLSearchParams(location.search);
+    params.set("view", "details");
     if (next === "decisions") params.delete("tab");
     else params.set("tab", next);
     const qs = params.toString();
     history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
   }, []);
 
+  const [showAllNeeds, setShowAllNeeds] = useState(false);
   const [replayOpen, setReplayOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [ledgerFilter, setLedgerFilter] = useState<LedgerFilter>("all");
 
   const org = usePoll(api.org, POLL_MS);
   const costs = usePoll(api.costs, POLL_MS);
-  const backends = usePoll(api.costBackends, POLL_MS);
   const decisions = usePoll(api.decisions, POLL_MS);
   const forecast = usePoll(api.forecast, POLL_MS * 2);
   const evolution = usePoll(api.evolution, POLL_MS);
@@ -256,6 +221,11 @@ export default function App() {
   };
 
   const onApprove = async (id: string) => { setBusyId(id); await run("Approved", async () => { await api.approve(id); }); setBusyId(null); };
+  const onRejectWithReason = async (id: string, reason: string) => {
+    setBusyId(id);
+    await run("Held off", async () => { await api.reject(id, reason); });
+    setBusyId(null);
+  };
   const doReject = async (reason: string) => {
     const id = rejectAsk!;
     setRejectAsk(null); setBusyId(id);
@@ -265,42 +235,42 @@ export default function App() {
   const doDial = async (reason: string) => {
     const a = dialAsk!;
     setDialAsk(null);
-    await run(`${a.cap} → ${a.level.toLowerCase()}`, async () => { await api.dial(a.cell.id, a.cap, a.level, reason); });
+    await run(`${capName(a.cap)} → ${DIAL_WORD[a.level].toLowerCase()}`, async () => { await api.dial(a.cell.id, a.cap, a.level, reason); });
   };
-  const onApproveEvo = async (id: string) => { setEvoBusy(true); await run("Approved", async () => { await api.approveEvolution(id); return "Restructure approved and applied"; }); setEvoBusy(false); };
+  const onApproveEvo = async (id: string) => { setEvoBusy(true); await run("Approved", async () => { await api.approveEvolution(id); return "Team change approved and applied"; }); setEvoBusy(false); };
   const doRejectEvo = async (reason: string) => {
     const id = evoRejectAsk!;
     setEvoRejectAsk(null); setEvoBusy(true);
-    await run("Rejected", async () => { await api.rejectEvolution(id, reason); return "Restructure rejected"; });
+    await run("Rejected", async () => { await api.rejectEvolution(id, reason); return "Team change rejected"; });
     setEvoBusy(false);
   };
   const doRevertEvo = async (reason: string) => {
     const id = revertAsk!;
     setRevertAsk(null); setEvoBusy(true);
-    await run("Reverted", async () => { await api.revertEvolution(id, reason); return "Split reverted: the specialists merged back"; });
+    await run("Reverted", async () => { await api.revertEvolution(id, reason); return "Split undone: the two helpers joined back"; });
     setEvoBusy(false);
   };
   const convene = async (outlet: string, item: string, pct: number) => {
     setConvening(true);
-    await run("Council", async () => {
+    await run("Team review", async () => {
       const r = await api.convene({ outlet_id: outlet, item, price_delta_pct: pct });
-      return r.session ? "Council resolved: decision is pending your approval" : "Council convened";
+      return r.session ? "Team review done: the decision is waiting for your yes" : "Team review started";
     });
     setConvening(false);
   };
   const backtest = async () => {
     setBacktesting(true);
-    await run("Backtest", async () => {
+    await run("Forecast check", async () => {
       const r = await api.backtest(14);
       const n = r.run?.n_scored, fresh = r.run?.n_new;
-      return `Backtest done${typeof n === "number" ? `: ${n} days scored${typeof fresh === "number" ? `, ${fresh} new` : ""}` : ""}`;
+      return `Forecast check done${typeof n === "number" ? `: ${n} days scored${typeof fresh === "number" ? `, ${fresh} new` : ""}` : ""}`;
     });
     setBacktesting(false);
   };
-  const seed = async () => { setBusyAction("seed"); await run("Seeded", async () => { const r = await api.seedWeek(); return `Loaded synthetic week (${r.ingested} items)`; }); setBusyAction(null); };
+  const seed = async () => { setBusyAction("seed"); await run("Example week", async () => { const r = await api.seedWeek(); return `Loaded an example week (${r.ingested} items)`; }); setBusyAction(null); };
   const reconcile = async () => {
     setBusyAction("reconcile");
-    await run("Reconciled", async () => { const r = await api.reconcile(); return `Weekly reconciliation done: ${r.length} decisions`; });
+    await run("Weekly check", async () => { const r = await api.reconcile(); return `Weekly check done: ${r.length} decisions`; });
     setBusyAction(null);
   };
 
@@ -327,7 +297,7 @@ export default function App() {
     return s;
   }, [curEvent]);
   const timelineEvents = replaying && events ? events.filter((e) => e.seq <= replaySeq) : events;
-  const nameOf = useCallback((id: string | null) => (id ? liveCells.find((c) => c.id === id)?.name ?? id : "—"), [liveCells]);
+  const nameOf = useCallback((id: string | null) => (id ? helperName(liveCells.find((c) => c.id === id)?.name) || id : "—"), [liveCells]);
 
   const runStory = async () => {
     if (story) return;
@@ -360,100 +330,92 @@ export default function App() {
   const isFood = !org.data || org.data.company.id === "co_dum_pukht_demo";
   const outletSummary = useMemo(() => deriveOutlets(org.data?.partitions), [org.data?.partitions]);
 
-  const actionButtons = (onDone?: () => void) => (
-    <>
-      <button
-        type="button"
-        className="btn btn-ghost"
-        onClick={() => { setReplayOpen((o) => !o); onDone?.(); }}
-      >
-        Replay
-      </button>
-      <button
-        type="button"
-        className="btn btn-ghost"
-        disabled={busyAction !== null}
-        onClick={() => { void seed(); onDone?.(); }}
-      >
-        {busyAction === "seed" ? "Loading…" : "Load synthetic week"}
-      </button>
-      <button
-        type="button"
-        className="btn"
-        disabled={!!story}
-        onClick={() => { void runStory(); onDone?.(); }}
-        title="Seed the synthetic week, reconcile, split, council… then replay it"
-      >
-        Run the story
-      </button>
-      <button
-        type="button"
-        className="btn btn-primary"
-        disabled={busyAction !== null}
-        onClick={() => { void reconcile(); onDone?.(); }}
-      >
-        {busyAction === "reconcile" ? "Running…" : "Run weekly reconciliation"}
-      </button>
-    </>
-  );
+  const demoRef = useRef<HTMLDetailsElement>(null);
+  const closeDemo = () => { if (demoRef.current) demoRef.current.open = false; };
+  const pendingList = (decisions.data ?? []).filter((d) => d.approval_status === "pending");
+  const reviewWaiting = () => {
+    const first = pendingList[0];
+    if (first) setSelected(first.id);
+  };
+
+  if (view === "story") {
+    return (
+      <>
+        <StoryView
+          org={org.data}
+          orgError={org.error}
+          decisions={decisions.data}
+          evolution={evolution.data}
+          memoryReads={memoryReads.data}
+          scoreboard={scoreboard.data}
+          busyId={busyId}
+          onApprove={onApprove}
+          onReject={onRejectWithReason}
+          onOpenHood={() => setView("hood")}
+          onRetry={refreshAll}
+        />
+        <Toasts toasts={toasts} dismiss={dismiss} />
+      </>
+    );
+  }
+
+  const tabGuide = TAB_GUIDE[tab];
 
   return (
     <div className="app">
       <header className="top">
         <div className="top-in">
-          <div className="brand">
-            <Mark size={20} />
+          <a className="brand" href="./" title="Back to the front page">
+            <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21L6 21A3 3 0 0 0 9 18A3 3 0 0 0 6 15A3 3 0 0 1 3 12L3 6A3 3 0 0 1 6 3A3 3 0 0 1 9 6A3 3 0 0 0 12 9A3 3 0 0 0 15 6A3 3 0 0 1 18 3A3 3 0 0 1 21 6L21 12A3 3 0 0 1 18 15A3 3 0 0 0 15 18A3 3 0 0 0 18 21L21 21" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /><circle cx="3" cy="21" r="3" fill="#D9290F" /></svg>
             <span className="wordmark">mycelium</span>
-            <span className="top-sep" aria-hidden />
-            <span className="company-name">{org.data?.company.name ?? "Loading…"}</span>
-            {outletSummary && <span className="company-outlets">{outletSummary}</span>}
-          </div>
+          </a>
+          <Tabs items={TABS} value={tab} onChange={setTab} label="Dashboard views" className="top-tabs" />
           <span className="top-spacer" />
           <div className="top-right">
-            <span className="simtime" title="Simulated company clock">
-              sim {fmtSimHeader(org.data?.sim_time)}
-            </span>
-            <span className="live-ind">
-              <Dot tone={offline ? "redline" : replaying ? "memory" : "accent"} />
-              <span>{offline ? "offline" : replaying ? "replay" : "running"}</span>
-            </span>
-            <CostMeter costs={costs.data} cells={cells} backends={backends.data} />
-            {(!org.data || org.data.company.synthetic) && (
-              <Tag title="All data in this demo is generated">SYNTHETIC DATA</Tag>
-            )}
+            <details className="demo-menu" ref={demoRef}>
+              <summary className="btn btn-ghost btn-sm" title="Buttons for showing the demo">Demo controls</summary>
+              <div className="demo-pop" role="group" aria-label="Demo controls">
+                <button type="button" className="btn btn-ghost" onClick={() => { setReplayOpen((o) => !o); closeDemo(); }}>
+                  Replay what happened
+                </button>
+                <button type="button" className="btn btn-ghost" disabled={busyAction !== null} onClick={() => { void seed(); closeDemo(); }}>
+                  {busyAction === "seed" ? "Loading…" : "Load an example week"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={!!story}
+                  onClick={() => { void runStory(); closeDemo(); }}
+                  title="Load an example week, run the weekly check, split a helper, hold a team review, then replay it"
+                >
+                  Run the story
+                </button>
+                <button type="button" className="btn btn-ghost" disabled={busyAction !== null} onClick={() => { void reconcile(); closeDemo(); }} title="weekly reconciliation">
+                  {busyAction === "reconcile" ? "Running…" : "Run weekly check"}
+                </button>
+              </div>
+            </details>
+            <button type="button" className="btn btn-primary" disabled={pendingList.length === 0} onClick={reviewWaiting}>
+              {pendingList.length > 0 ? <>Review {pendingList.length}<span className="hide-narrow"> waiting for you</span></> : <>Nothing<span className="hide-narrow"> waiting for you</span></>}
+            </button>
           </div>
         </div>
       </header>
 
-      <nav className="tabbar" aria-label="Primary">
-        <div className="tabbar-in">
-          <Tabs items={TABS} value={tab} onChange={setTab} label="Dashboard views" />
-          <div className="tabbar-actions">{actionButtons()}</div>
-          <div className="tabbar-menu-wrap">
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              aria-expanded={menuOpen}
-              aria-label="Actions"
-              onClick={() => setMenuOpen((o) => !o)}
-            >
-              ⋯
-            </button>
-            {menuOpen && (
-              <div className="tabbar-menu-pop">
-                {actionButtons(() => setMenuOpen(false))}
-              </div>
-            )}
-          </div>
+      <div className="subbar">
+        <div className="subbar-in">
+          <span className="company-name">{org.data ? cleanShopName(org.data.company.name) : "Loading…"}</span>
+          {outletSummary && <span className="company-outlets">{outletSummary}</span>}
+          <span className="example-note">Example shop, made-up orders</span>
         </div>
-      </nav>
+      </div>
 
       {offline && (
         <div className="banner" role="alert">
           <div className="banner-in">
             <span className="banner-msg">
               <Dot tone="redline" />
-              <span>Can't reach the API ({org.error}). Is it running on 127.0.0.1:8765? Retrying…</span>
+              <span>Can't reach the API ({org.error}). Is it running? Retrying…</span>
             </span>
             <button type="button" className="btn btn-ghost btn-sm" onClick={refreshAll}>Retry</button>
           </div>
@@ -476,25 +438,58 @@ export default function App() {
       )}
 
       <main className="page">
+        <div className="hood-intro">
+          <h1 className="hood-intro-title">
+            <span title={tabGuide.term}>{tabGuide.title}</span>
+          </h1>
+          <p className="hood-intro-sub">{tabGuide.what}</p>
+        </div>
         {tab === "decisions" && (
           <>
-            <KpiStrip
-              decisions={decisions.data}
-              memoryReads={memoryReads.data}
-              costs={costs.data}
-              forecast={live}
-              scoreboard={scoreboard.data}
-            />
-            <Timeline
-              replaySeq={replaySeq}
-              events={timelineEvents}
-              cells={cells}
-              error={evError}
-              onOpenDecision={setSelected}
-              onOpenEvolution={setEvoSel}
-            />
             <div className="grid">
               <div className="col-main">
+                <section className={`card needs ${pendingList.length ? "needs-on" : ""}`} aria-label="What needs you now">
+                  <header className="card-h">
+                    <div className="card-h-l">
+                      <h2>{pendingList.length ? `Needs you now (${pendingList.length})` : "Needs you now"}</h2>
+                      <span className="card-sub">things the team won't do without your yes</span>
+                    </div>
+                  </header>
+                  {!decisions.data ? (
+                    <Empty>{decisions.error ? `Can't load decisions: ${decisions.error}` : "Loading…"}</Empty>
+                  ) : pendingList.length === 0 ? (
+                    <Empty>Nothing needs you right now. The team is working on its own within the limits you set.</Empty>
+                  ) : (
+                    <ul className="needs-list">
+                      {(showAllNeeds ? pendingList : pendingList.slice(0, 8)).map((d) => {
+                        const cell = cells.find((c) => c.id === d.cell_id);
+                        return (
+                          <li key={d.id} className="needs-row">
+                            <button type="button" className="needs-main" onClick={() => setSelected(d.id)} title={d.capability}>
+                              <span className="needs-cap">{capName(d.capability)}</span>
+                              <span className="needs-meta">
+                                <span title={cell?.name}>{cell ? helperName(cell.name) : d.cell_id}</span> · {plainText(subjectOf(d))}
+                              </span>
+                              {detailLine(d) && <span className="needs-sub">{detailLine(d)}</span>}
+                            </button>
+                            {d.proposed_action.amount && <span className="num needs-amt">{fmtMoney(d.proposed_action.amount)}</span>}
+                            <span className="actions">
+                              <button type="button" className="btn btn-primary" disabled={busyId === d.id} onClick={() => void onApprove(d.id)}>Approve</button>
+                              <button type="button" className="btn" disabled={busyId === d.id} onClick={() => setRejectAsk(d.id)}>Reject</button>
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  {pendingList.length > 8 && (
+                    <div className="needs-more">
+                      <button type="button" className="btn btn-ghost" onClick={() => setShowAllNeeds((v) => !v)}>
+                        {showAllNeeds ? "Show fewer" : `Show all ${pendingList.length}`}
+                      </button>
+                    </div>
+                  )}
+                </section>
                 <Ledger
                   decisions={decisions.data}
                   error={decisions.error}
@@ -515,17 +510,31 @@ export default function App() {
                 <AutonomyPanel
                   org={viewOrg}
                   error={org.error}
-                  pendingCount={(decisions.data ?? []).filter((d) => d.approval_status === "pending").length}
+                  pendingCount={pendingList.length}
                   onDial={(cell, cap, level) => setDialAsk({ cell, cap, level })}
                   onReviewWaiting={() => {
-                    const first = (decisions.data ?? []).find((d) => d.approval_status === "pending");
-                    if (first) setSelected(first.id);
+                    if (pendingList[0]) setSelected(pendingList[0].id);
                     else setLedgerFilter("pending");
                   }}
                   onHistory={() => setLedgerFilter("all")}
                 />
               </div>
             </div>
+            <KpiStrip
+              decisions={decisions.data}
+              memoryReads={memoryReads.data}
+              costs={costs.data}
+              forecast={live}
+              scoreboard={scoreboard.data}
+            />
+            <Timeline
+              replaySeq={replaySeq}
+              events={timelineEvents}
+              cells={cells}
+              error={evError}
+              onOpenDecision={setSelected}
+              onOpenEvolution={setEvoSel}
+            />
           </>
         )}
 
@@ -538,7 +547,7 @@ export default function App() {
               <div className="col-main">
                 <OrgGraph
                   hl={hl}
-                  replayLabel={replaying ? `REPLAY #${replaySeq}` : undefined}
+                  replayLabel={replaying ? `Replay #${replaySeq}` : undefined}
                   org={viewOrg}
                   error={org.error}
                   decisions={decisions.data}
@@ -550,7 +559,7 @@ export default function App() {
                   onOpenEvolution={(id) => { setOrgCellId(null); setOrgEvoId(id); }}
                 />
                 {evoList.length > 0 && (
-                  <Card title="Evolution" sub={`${evoList.length} record${evoList.length === 1 ? "" : "s"}`} flush>
+                  <Card title={<span title="evolution">Team changes</span>} sub={`${evoList.length} record${evoList.length === 1 ? "" : "s"}`} flush>
                     <ul className="evo-list">
                       {evoList.map((r) => (
                         <li key={r.id}>
@@ -562,7 +571,7 @@ export default function App() {
                             <span className="evo-list-l">
                               <Dot tone={r.status === "proposed" ? "wait" : r.status === "applied" ? "memory" : "idle"} />
                               <span className="cell-name">{evoLabel(r.kind)}</span>
-                              <span className="mono-sm dim">{r.rule_id}</span>
+                              <span className="mono-sm dim" title={r.rule_id}>{ruleShown(r.rule_id)}</span>
                               <span className="sub">
                                 {r.subject_cell_ids.map(nameOf).join(", ")} → {r.result_cell_ids.map(nameOf).join(", ") || "—"}
                               </span>
@@ -578,8 +587,8 @@ export default function App() {
               <div className="col-side">
                 {selCell ? (
                   <Card
-                    title={selCell.name}
-                    sub={<span className="mono-sm">{selCell.partition_id}</span>}
+                    title={<span title={selCell.name}>{helperName(selCell.name)}</span>}
+                    sub={<span title={selCell.partition_id}>{placeName(selCell.partition_id)}</span>}
                     flush
                     right={
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOrgCellId(null)}>
@@ -593,10 +602,10 @@ export default function App() {
                         return (
                           <li key={cap} className="auto-row">
                             <div className="auto-info">
-                              <span className="auto-cap">{cap}</span>
+                              <span className="auto-cap" title={cap}>{capName(cap)}</span>
                               <span className="auto-meta">
                                 {selCell.role.replace("_", " ")}
-                                {lock && <> · <span className="t-redline">human only</span></>}
+                                {lock && <> · <span className="t-redline" title="human only">only you</span></>}
                               </span>
                             </div>
                             <Dial
@@ -623,8 +632,8 @@ export default function App() {
                     onOpenDecision={setSelected}
                   />
                 ) : (
-                  <Card title="Org structure" sub="select a cell to adjust its dials">
-                    <Empty>No evolution records yet. Click any cell in the graph to inspect its dials.</Empty>
+                  <Card title="Team" sub="pick a helper to see what it may do alone">
+                    <Empty>No team changes yet. Click any helper in the chart to see its jobs.</Empty>
                   </Card>
                 )}
               </div>
@@ -641,25 +650,30 @@ export default function App() {
               decisions={decisions.data}
               onOpenDecision={setSelected}
             />
-            <FissionGate />
+            <FissionGate hasSplitRecords={(evolution.data ?? []).some((r) => String(r.kind).includes("fission"))} />
           </div>
         )}
 
         {tab === "forecast" && (
           <div className="stack">
-            {isFood && (
-              <div className="grid-6-6">
-                {live && <ForecastCard forecast={live} mock={!forecast.data} onOpen={setSelected} />}
-                <RouterCard org={org.data} />
+            {isFood && live && <ForecastCard forecast={live} mock={!forecast.data} onOpen={setSelected} />}
+            <JudgeDetails label="Show how the forecast is checked">
+              <div className="stack">
+                {isFood && (
+                  <p className="sub">
+                    The suggestion above is for the service day {String(live?.decision.proposed_action.params.day ?? "")}, forecast on {String(live?.decision.created_at ?? "").slice(0, 10)}. The comparison below starts on that same day.
+                  </p>
+                )}
+                {isFood && <RouterCard org={org.data} day={String(live?.decision.proposed_action.params.day ?? "") || undefined} />}
+                <ScoreboardCard
+                  data={scoreboard.data}
+                  error={scoreboard.error}
+                  running={backtesting}
+                  onRun={() => void backtest()}
+                />
+                {isFood && <WhatIfCard org={org.data} />}
               </div>
-            )}
-            <ScoreboardCard
-              data={scoreboard.data}
-              error={scoreboard.error}
-              running={backtesting}
-              onRun={() => void backtest()}
-            />
-            {isFood && <WhatIfCard org={org.data} />}
+            </JudgeDetails>
           </div>
         )}
 
@@ -677,8 +691,8 @@ export default function App() {
                 .map((p) => p.id.slice(7))}
             />
           ) : (
-            <Card title="Council">
-              <Empty>Council is only active for food-business demo seeds.</Empty>
+            <Card title={<span title="council">Team reviews</span>}>
+              <Empty>Team reviews are only active for the food-shop example.</Empty>
             </Card>
           )
         )}
@@ -714,38 +728,38 @@ export default function App() {
       )}
       {dialAsk && (
         <ReasonDialog
-          title={`Set ${dialAsk.cap} to ${dialAsk.level.toLowerCase()}`}
-          confirmLabel="Set dial"
+          title={`How much may it do alone for "${capName(dialAsk.cap)}"?`}
+          confirmLabel="Save"
           onCancel={() => setDialAsk(null)}
           onConfirm={doDial}
           body={
             <p>
-              <b>{dialAsk.cell.name}</b> goes from{" "}
-              <b>{["suggest", "approve", "auto"][dialAsk.cell.autonomy[dialAsk.cap] ?? 0]}</b> to{" "}
-              <b>{dialAsk.level.toLowerCase()}</b>.
+              <b>{helperName(dialAsk.cell.name)}</b> goes from{" "}
+              <b>{DIAL_WORD[(["SUGGEST", "APPROVE", "AUTO"] as DialName[])[dialAsk.cell.autonomy[dialAsk.cap] ?? 0]].toLowerCase()}</b> to{" "}
+              <b>{DIAL_WORD[dialAsk.level].toLowerCase()}</b>.
             </p>
           }
         />
       )}
       {revertAsk && (
         <ReasonDialog
-          title="Revert this split"
+          title="Undo this split"
           tone="danger"
-          confirmLabel="Revert"
+          confirmLabel="Undo split"
           onCancel={() => setRevertAsk(null)}
           onConfirm={doRevertEvo}
-          body={<p>The specialists merge back into their parent. This is logged as its own record. <code>{revertAsk}</code></p>}
+          body={<p>The two helpers join back into one. This is logged as its own record. <code>{revertAsk}</code></p>}
         />
       )}
       {evoRejectAsk && (
         <ReasonDialog
-          title="Reject this restructure"
+          title="Reject this team change"
           tone="danger"
           confirmLabel="Reject"
           optional
           onCancel={() => setEvoRejectAsk(null)}
           onConfirm={doRejectEvo}
-          body={<p>Nothing changes in the org. <code>{evoRejectAsk}</code></p>}
+          body={<p>Nothing changes in the team. <code>{evoRejectAsk}</code></p>}
         />
       )}
       {rejectAsk && (

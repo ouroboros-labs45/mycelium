@@ -1,6 +1,7 @@
+import { plainText, placeName } from "./plain";
 import type { Driver, Forecast, PrepRoute } from "./types";
-import { fmtInr, fmtNum, fmtTime, humanize } from "./format";
-import { Card, Chip, StatusChip, Tag } from "./ui";
+import { fmtInr, fmtNum, humanize } from "./format";
+import { Card, Chip, JudgeDetails, StatusChip, Tag } from "./ui";
 
 const driverTip = (x: Driver) =>
   `${x.driver} = ${fmtNum(x.value)} ${x.unit}\n${x.real ? "REAL" : "ASSUMED"} · ${x.location} · ${x.day}\n${x.source_ref}`;
@@ -8,7 +9,7 @@ const driverTip = (x: Driver) =>
 /** One REAL / ASSUMED driver badge (shared by Prediction and What-if). */
 export const DriverChip = ({ x }: { x: Driver }) => (
   <Chip tone={x.real ? "green" : "amber"} title={driverTip(x)}>
-    <span className="mono-sm dim">{x.real ? "real" : "assumed"}</span> {x.label}
+    <span className="mono-sm dim">{x.real ? "real" : "assumed"}</span> {plainText(x.label)}
   </Chip>
 );
 
@@ -30,6 +31,23 @@ const earned = (r: PrepRoute) =>
     ? `${r.samples} scored pairs, needs ${r.needed_samples}`
     : `${Math.round(r.world_win_rate * 100)}% of ${r.samples}, needs ${Math.round(r.needed_win_rate * 100)}%`;
 
+const dayWords = (iso: string) => {
+  const t = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(t.getTime()) ? iso : t.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+};
+
+/** One honest line. A "win" = the new forecast's error was smaller than the simple rule's on a test day (a tie counts half; days with unusual events are left out). */
+export function honestLine(r: PrepRoute): string {
+  if (r.world_win_rate == null) return "The new forecast has not been tested against the simple rule yet, so the simple rule decides.";
+  const have = Math.round(r.world_win_rate * 100);
+  const need = Math.round(r.needed_win_rate * 100);
+  const head = `The new forecast was closer than the simple rule on ${have}% of ${r.samples} test days (a tie counts as half).`;
+  if (r.samples < r.needed_samples) return `${head} It needs at least ${r.needed_samples} test days before it may act, so the simple rule still decides.`;
+  return have >= need
+    ? `${head} That is above the ${need}% it needed, so it may act.`
+    : `${head} It needs ${need}% before it may act, so the simple rule still decides.`;
+}
+
 export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; mock: boolean; onOpen: (id: string) => void }) {
   const { prediction: p, decision: d, drivers } = forecast;
   const o = p.outcomes;
@@ -44,30 +62,34 @@ export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; m
 
   return (
     <Card
-      title="Prediction"
-      sub={!mock ? `${String(params.outlet_id ?? "")} · ${String(params.day ?? "")}` : undefined}
+      title="Suggested portions"
+      sub={!mock ? placeName(String(params.outlet_id ?? "")) : undefined}
       right={mock ? <Tag>MOCK DATA</Tag> : undefined}
-      foot={<span>{fmtTime(d.created_at)} · prep sits at suggest: a human does the prep.</span>}
+      foot={<span>Forecast made {new Date(d.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}. It only suggests: your kitchen decides how much to cook.</span>}
     >
       <div className="prep-head">
         <div>
-          <div className="eyebrow">Chosen prep</div>
+          <div className="eyebrow">Suggested for {dayWords(String(params.day ?? ""))}</div>
           <div className="prep-n">{fmtNum(prep)} <span className="dim">portions</span></div>
         </div>
         <button type="button" className="link" onClick={() => onOpen(d.id)} title="Open the decision">
           <StatusChip status={d.approval_status} />
         </button>
       </div>
-
+      <p className="fc-range">
+        Most likely between <b>{fmtNum(Math.round(o.portions_p10))}</b> and <b>{fmtNum(Math.round(o.portions_p90))}</b> portions.
+      </p>
+      {route && <p className="sub fc-honest">{honestLine(route)}</p>}
+      <JudgeDetails>
       {route && (
         <div className="chips" title={d.route_rationale}>
           <Chip tone={shadow ? "amber" : "green"}>
-            {shadow ? "Baseline" : "World Engine"} {d.approval_status === "denied" ? "picked, then blocked" : "acted"}
-            {shadow && " (stub)"}
+            {shadow ? "Simple rule" : "Forecast check"} {d.approval_status === "denied" ? "picked, then blocked" : "acted"}
+            {shadow && ""}
           </Chip>
           {shadow && (
             <span className="sub">
-              World hasn't earned it yet: {earned(route)}. In shadow it would prep {fmtNum(route.world_portions)}.
+              The forecast check has not earned your trust yet: {earned(route)}. In practice mode it would prep {fmtNum(route.world_portions)}.
             </span>
           )}
         </div>
@@ -97,7 +119,7 @@ export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; m
 
       <div className="conf" aria-label={`confidence ${pct}%`}>
         <div className="conf-l">
-          <span>{shadow ? "World Engine confidence (shadow)" : "Confidence"}</span>
+          <span>{shadow ? "Forecast check confidence (practice mode)" : "Confidence"}</span>
           <b>{pct}%</b>
         </div>
         <div className="bar"><div className="bar-f" style={{ width: `${pct}%` }} /></div>
@@ -108,10 +130,11 @@ export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; m
       {p.assumptions.length > 0 && (
         <>
           <h3>Assumptions</h3>
-          <ul className="reasons small">{p.assumptions.map((a, i) => <li key={i}>{a}</li>)}</ul>
+          <ul className="reasons small">{p.assumptions.map((a, i) => <li key={i}>{plainText(a)}</li>)}</ul>
         </>
       )}
-      {p.rationale && <p className="sub" style={{ marginTop: 8 }}>{humanize(p.source)} model · {p.rationale}</p>}
+      {p.rationale && <p className="sub" style={{ marginTop: 8 }}>{humanize(p.source)} model · {plainText(p.rationale)}</p>}
+      </JudgeDetails>
     </Card>
   );
 }
