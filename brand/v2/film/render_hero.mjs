@@ -1,28 +1,41 @@
-// Renders the 7.0 s 1080p (1920x1080, 2.39:1 aperture) final-look hero shot: brand/v2/film/hero.mp4
-// Plus optional 3 verification stills (--check) and measures true wall-clock render time + 90 s estimate.
-// Strictly uses real licensed foley (paper slide + soft typewriter ticks on each of the 14 hand-drawn circles).
+// Renders hero.mp4 v2 (9.5 s @ 1080p 24fps, 2.39:1 inside 16:9, true optical DOF/bloom/halation/grain)
+// and exports 4 1080p review stills to out/brand/film-review/hero-v2-*.png.
+// Audio: pure real silence (PM Addendum 2: licensed pen/marker scratch or silence if none licensed;
+// verified no pen/marker scratch exists in brand/audio/foley/).
+// Usage:
+//   nice -n 19 node brand/v2/film/render_hero.mjs --stills   # renders 4 stills in out/brand/film-review/
+//   nice -n 19 node brand/v2/film/render_hero.mjs            # renders 4 stills + hero.mp4 v2 with timing
 import { createRequire } from "node:module";
-import { spawn, execFileSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import http from "node:http";
-import { readdirSync, existsSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
+import { readdirSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BRAND_V2 = path.resolve(HERE, "..");
+const REPO = path.resolve(HERE, "../../..");
+const REVIEW_DIR = path.join(REPO, "out/brand/film-review");
 const req = createRequire(import.meta.url);
 const { chromium } = req(path.resolve(HERE, "../../node_modules/playwright-core"));
 
 const FFMPEG = "/home/herd/work/projects/two-voices/film/remotion/node_modules/@remotion/compositor-linux-arm64-gnu/ffmpeg";
 const OUT_MP4 = path.join(HERE, "hero.mp4");
-const HERO_WAV = path.join(HERE, ".hero-mix.wav");
 
 const WIDTH = 1920;
 const HEIGHT = 1080;
 const FPS = 24;
-const DURATION = 7.0;
-const TOTAL_FRAMES = Math.round(DURATION * FPS); // 168 frames
+const DURATION = 9.5;
+const TOTAL_FRAMES = Math.round(DURATION * FPS); // 228 frames
+
+// 4 key narrative stills for PM / lead visual review at 1080p
+const REVIEW_STILLS = [
+  { name: "hero-v2-1-macro.png",      t: 0.75, note: "Macro order #0206 + 'It's always only.'" },
+  { name: "hero-v2-2-wide-hold.png",  t: 5.50, note: "Wide hold: all 5,528 lights look identical" },
+  { name: "hero-v2-3-first-mark.png", t: 6.75, note: "First hand-drawn circle landed + beat of nothing" },
+  { name: "hero-v2-4-reveal.png",     t: 9.10, note: "All 14 circled + '5,528 orders. 14 wrong.' + Kondapur dark-clean" },
+];
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -57,9 +70,10 @@ function chromiumPath() {
   }
 }
 
-const checkOnly = process.argv.includes("--check");
+const stillsOnly = process.argv.includes("--stills");
 
 async function main() {
+  mkdirSync(REVIEW_DIR, { recursive: true });
   const { server, baseUrl } = await startStaticServer(BRAND_V2);
   const browser = await chromium.launch({
     executablePath: chromiumPath(),
@@ -80,23 +94,20 @@ async function main() {
     page.on("pageerror", (e) => console.error("PAGE ERROR:", e));
     await page.goto(`${baseUrl}/film/hero.html`, { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(250);
     const cdp = await context.newCDPSession(page);
 
-    if (checkOnly) {
-      for (const [name, ts] of [[".hero-check-1.png", 0.5], [".hero-check-2.png", 3.6], [".hero-check-3.png", 6.4]]) {
-        await page.evaluate((x) => window.renderAt(x), ts);
-        const { data } = await cdp.send("Page.captureScreenshot", { format: "png" });
-        writeFileSync(path.join(HERE, name), Buffer.from(data, "base64"));
-        console.log(`Wrote ${name} (t=${ts}s)`);
-      }
-      return;
+    for (const s of REVIEW_STILLS) {
+      await page.evaluate((x) => window.renderAt(x), s.t);
+      const { data } = await cdp.send("Page.captureScreenshot", { format: "png" });
+      const dest = path.join(REVIEW_DIR, s.name);
+      writeFileSync(dest, Buffer.from(data, "base64"));
+      console.log(`Wrote out/brand/film-review/${s.name} (t=${s.t.toFixed(2)}s) — ${s.note}`);
     }
 
-    // Build licensed foley mix for hero.mp4
-    execFileSync("python3", [path.join(HERE, "mix_hero_audio.py")], { stdio: "inherit" });
+    if (stillsOnly) return;
 
-    console.log(`Rendering hero.mp4: ${TOTAL_FRAMES} frames (${DURATION}s @ ${FPS}fps, 1920x1080, 2.39:1 aperture, ffmpeg -threads 2)...`);
+    console.log(`Rendering hero.mp4 v2: ${TOTAL_FRAMES} frames (${DURATION}s @ ${FPS}fps, 1920x1080, 2.39:1 inside 16:9, silent, ffmpeg -threads 2)...`);
     const tStart = Date.now();
     const ff = spawn(FFMPEG, [
       "-y",
@@ -104,16 +115,11 @@ async function main() {
       "-vcodec", "png",
       "-framerate", String(FPS),
       "-i", "-",
-      "-i", HERO_WAV,
-      "-map", "0:v:0",
-      "-map", "1:a:0",
+      "-an",
       "-c:v", "libx264",
       "-preset", "medium",
       "-crf", "16",
       "-pix_fmt", "yuv420p",
-      "-c:a", "aac",
-      "-b:a", "192k",
-      "-shortest",
       "-threads", "2",
       "-movflags", "+faststart",
       OUT_MP4,
@@ -134,17 +140,17 @@ async function main() {
       if (!ff.stdin.write(buf)) {
         await new Promise((r) => ff.stdin.once("drain", r));
       }
-      if ((f + 1) % 42 === 0 || f === TOTAL_FRAMES - 1) {
-        console.log(`  hero frame ${f + 1}/${TOTAL_FRAMES} (${((Date.now() - tStart) / 1000).toFixed(1)}s)`);
+      if ((f + 1) % 57 === 0 || f === TOTAL_FRAMES - 1) {
+        console.log(`  hero v2 frame ${f + 1}/${TOTAL_FRAMES} (${((Date.now() - tStart) / 1000).toFixed(1)}s)`);
       }
     }
     ff.stdin.end();
     await ffDone;
     const elapsedSec = (Date.now() - tStart) / 1000;
+    const est75sMin = ((elapsedSec / DURATION) * 75.0) / 60.0;
     const est90sMin = ((elapsedSec / DURATION) * 90.0) / 60.0;
-    console.log(`DONE hero.mp4: ${elapsedSec.toFixed(1)}s wall-clock for ${DURATION}s (${(elapsedSec / TOTAL_FRAMES).toFixed(3)}s/frame)`);
-    console.log(`ESTIMATE for full 90s @ 1080p 24fps (2,160 frames): ~${est90sMin.toFixed(1)} minutes`);
-    if (existsSync(HERO_WAV)) unlinkSync(HERO_WAV);
+    console.log(`DONE hero.mp4 v2: ${elapsedSec.toFixed(1)}s wall-clock for ${DURATION}s (${(elapsedSec / TOTAL_FRAMES).toFixed(3)}s/frame)`);
+    console.log(`ESTIMATE: 75s = ~${est75sMin.toFixed(1)} min | 90s = ~${est90sMin.toFixed(1)} min (at full hero multi-pass 1080p 24fps)`);
   } finally {
     await browser.close();
     server.close();

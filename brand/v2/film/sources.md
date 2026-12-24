@@ -10,13 +10,15 @@ All frames with numbers show `Example data.`. Where raw backend JSON names deliv
 
 Payouts are checked for the **4 Hyderabad outlets only** (`branch:dubai-karama` is not reconciled in `payout.reconcile`). Errors occur in **3 of the 4 shops** (`branch:hyd-kondapur` has **0** errors):
 
-| Branch (`partition_id`) | Unique Week Orders (`window_orders`) | Payout Lines Checked | Wrong Orders (`findings`) | Drafted Claim (`INR`) | Status in Film |
-|---|---:|---:|---:|---:|---|
-| `branch:hyd-tolichowki` | `1,786` | `1,218` (`587 + 631`) | **`6`** (`1 + 5`) | `₹841.50` (`₹29.80 + ₹811.70`) | 6 chanterelle lights circled; finding thread lit |
-| `branch:hyd-gachibowli` | `2,130` | `1,477` (`712 + 765`) | **`6`** (`2 + 4`) | `₹1,873.58` (`₹758.38 + ₹1,115.20`) | 6 chanterelle lights circled; finding thread lit |
-| `branch:hyd-banjara` | `1,756` | `1,259` (`589 + 670`) | **`2`** (`0 + 2`) | `₹1,292.20` (`₹0 + ₹1,292.20`) | 2 chanterelle lights circled; finding thread lit |
-| `branch:hyd-kondapur` | `1,912` | `1,337` (`648 + 689`) | **`0`** (`0 + 0`) | `₹0.00` | **Clean** — 0 chanterelle lights, 0 circles, stays quiet |
-| **Total (4 Hyderabad shops)** | **`7,584`** | **`5,291`** | **`14`** | **`₹4,007.28`** | **`7,584 orders. 14 wrong.`** |
+| Branch (`partition_id`) | Delivery-App Orders (`platform != "direct"`) | All Orders (`window_orders`, incl. direct) | Payout Lines Checked | Wrong Orders (`findings`) | Drafted Claims (`INR`) | Status in Film |
+|---|---:|---:|---:|---:|---:|---|
+| `branch:hyd-tolichowki` | **`1,274`** | `1,786` | `1,218` (`587 + 631`) | **`6`** (`1 + 5`) | `₹841.50` (`₹29.80 + ₹811.70`) | 6 circled (starts on `#0206` ₹29.80) |
+| `branch:hyd-gachibowli` | **`1,542`** | `2,130` | `1,477` (`712 + 765`) | **`6`** (`2 + 4`) | `₹1,873.58` (`₹758.38 + ₹1,115.20`) | 6 circled |
+| `branch:hyd-banjara` | **`1,316`** | `1,756` | `1,259` (`589 + 670`) | **`2`** (`0 + 2`) | `₹1,292.20` (`₹0 + ₹1,292.20`) | 2 circled |
+| `branch:hyd-kondapur` | **`1,396`** | `1,912` | `1,337` (`648 + 689`) | **`0`** (`0 + 0`) | `₹0.00` | **Dark-clean** — 0 circles |
+| **Total (4 Hyderabad shops)** | **`5,528`** | `7,584` (`2,056` direct) | **`5,291`** | **`14`** | `₹4,007.28` *(removed from film per PM Addendum 2)* | **`5,528 orders. 14 wrong.`** |
+
+*Order `#0206` (`ZOM-TOL-261218-0206`, verified via `generate_orders(Random("orders:7:2026-12-14"), date(2026,12,14), branches)` and `GET /api/decisions/dec_5e719c98deff4c4695fe`): gross `₹596.00`, packaging `₹15.00`, contracted commission `22%` (`₹131.12`), charged commission `27%` (`₹160.92`), expected payout `₹461.24`, paid `₹431.44`, gap `₹29.80`.*
 
 ---
 
