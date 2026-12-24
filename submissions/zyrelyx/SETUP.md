@@ -127,12 +127,12 @@ Run these against a live instance on `http://127.0.0.1:8765`:
 # 1. Health check (expect {"ok": true, "company": "co_dum_pukht_demo", "sim_time": ...})
 curl -fsS http://127.0.0.1:8765/api/health
 
-# 2. Run the full 11-step Biryani story (~11s in stub/cached mode). Docker has already run it, so completed steps are skipped;
-#    a 409 means the first-boot run has not finished yet
+# 2. Docker: the 11-step Biryani story runs by itself on first boot; wait ~20 s, then go to step 3.
+#    Without Docker, run it once (~11 s in stub/cached mode):
 curl -fsS -X POST http://127.0.0.1:8765/api/demo/story
 
-# 3. Inspect recorded decisions (expect 191 decisions on a fresh Biryani story)
-curl -fsS "http://127.0.0.1:8765/api/decisions?limit=5"
+# 3. Count the decisions the API returns (expect 100: the newest 100 of the 191 a fresh Biryani story records)
+curl -fsS "http://127.0.0.1:8765/api/decisions" | python3 -c "import sys,json; print(len(json.load(sys.stdin)))"
 
 # 4. Inspect cross-cell memory reads (expect Ratings Sleuth -> Payout Reconciler, Payout Reconciler -> Council)
 curl -fsS http://127.0.0.1:8765/api/memory-reads
