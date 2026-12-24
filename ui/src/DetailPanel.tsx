@@ -83,7 +83,7 @@ export function Evidence({ m, asPartition }: { m: MemoryCard; asPartition: strin
         {card.synthetic && <Tag title="synthetic">Made-up data</Tag>}
       </div>
       <div className="ev-src">
-        {card.partition_id} · <ResidencyChip r={card.residency} />
+        <span title={card.partition_id}>{placeName(card.partition_id)}</span> · <ResidencyChip r={card.residency} />
         {card.source_ref && <> · {card.source_ref}</>}
       </div>
       <div className="ev-body">
@@ -215,7 +215,7 @@ export function DetailPanel({
               <dl className="kv">
                 <div>
                   <dt title="cell">Helper</dt>
-                  <dd>{nameOf(d.cell_id)} <span className="mono-sm dim">· {d.partition_id}</span></dd>
+                  <dd>{nameOf(d.cell_id)} <span className="mono-sm dim" title={d.partition_id}>· {placeName(d.partition_id)}</span></dd>
                 </div>
                 <div>
                   <dt title="dial">How much it may do alone</dt>

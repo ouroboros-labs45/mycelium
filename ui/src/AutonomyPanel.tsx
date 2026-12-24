@@ -1,4 +1,4 @@
-import { helperName } from "./plain";
+import { helperName, plainText } from "./plain";
 import type { Cell, DialName, HumanTouchLine, OrgData } from "./types";
 import { capName } from "./capNames";
 import { Card, Dial, Empty, Skeleton } from "./ui";
@@ -117,12 +117,12 @@ export function AutonomyPanel({
           {lines.length > 0 && (
             <div className="auto-note">
               <p>
-                <span title="human-touch lines">Owner-only rules</span> are enforced in code.{" "}
+                The team drafts these. The rules about what needs your yes are fixed, and the team can't switch them off.{" "}
                 {(forbidOrHumanLines.length > 0 ? forbidOrHumanLines : lines).slice(0, 2).map((l, idx) => (
                   <span key={l.id}>
                     {idx > 0 && " "}
                     <span className={l.rule === "forbid" || l.rule === "human_only" ? "t-redline" : ""}>
-                      {l.description}
+                      {plainText(l.description)}
                     </span>
                   </span>
                 ))}

@@ -1,4 +1,4 @@
-import { plainText } from "./plain";
+import { plainText, placeName } from "./plain";
 import type { Driver, Forecast, PrepRoute } from "./types";
 import { fmtInr, fmtNum, fmtTime, humanize } from "./format";
 import { Card, Chip, StatusChip, Tag } from "./ui";
@@ -46,7 +46,7 @@ export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; m
   return (
     <Card
       title="Prediction"
-      sub={!mock ? `${String(params.outlet_id ?? "")} · ${String(params.day ?? "")}` : undefined}
+      sub={!mock ? `${placeName(String(params.outlet_id ?? ""))} · ${String(params.day ?? "")}` : undefined}
       right={mock ? <Tag>MOCK DATA</Tag> : undefined}
       foot={<span>{fmtTime(d.created_at)} · prep only suggests: a person does the prep.</span>}
     >

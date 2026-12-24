@@ -1,4 +1,4 @@
-import { helperName, plainText, ruleShown } from "./plain";
+import { helperName, plainText, placeName, ruleShown } from "./plain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cleanShopName } from "./story/storyData";
 import { capName } from "./capNames";
@@ -9,7 +9,7 @@ import { Card, Dial, Dot, Empty, ReasonDialog, Tabs, Toasts, DIAL_WORD, type Tab
 import { KpiStrip } from "./KpiStrip";
 import { OrgGraph } from "./OrgGraph";
 import { MemoryTraces } from "./MemoryTraces";
-import { Ledger, subjectOf, type LedgerFilter } from "./Ledger";
+import { Ledger, subjectOf, detailLine, type LedgerFilter } from "./Ledger";
 import { fmtMoney } from "./format";
 import { AutonomyPanel, findLockLine } from "./AutonomyPanel";
 import { DetailPanel } from "./DetailPanel";
@@ -122,6 +122,7 @@ export default function App() {
     history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
   }, []);
 
+  const [showAllNeeds, setShowAllNeeds] = useState(false);
   const [replayOpen, setReplayOpen] = useState(false);
   const [ledgerFilter, setLedgerFilter] = useState<LedgerFilter>("all");
 
@@ -460,7 +461,7 @@ export default function App() {
                     <Empty>Nothing needs you right now. The team is working on its own within the limits you set.</Empty>
                   ) : (
                     <ul className="needs-list">
-                      {pendingList.map((d) => {
+                      {(showAllNeeds ? pendingList : pendingList.slice(0, 8)).map((d) => {
                         const cell = cells.find((c) => c.id === d.cell_id);
                         return (
                           <li key={d.id} className="needs-row">
@@ -469,6 +470,7 @@ export default function App() {
                               <span className="needs-meta">
                                 <span title={cell?.name}>{cell ? helperName(cell.name) : d.cell_id}</span> · {plainText(subjectOf(d))}
                               </span>
+                              {detailLine(d) && <span className="needs-sub">{detailLine(d)}</span>}
                             </button>
                             {d.proposed_action.amount && <span className="num needs-amt">{fmtMoney(d.proposed_action.amount)}</span>}
                             <span className="actions">
@@ -479,6 +481,13 @@ export default function App() {
                         );
                       })}
                     </ul>
+                  )}
+                  {pendingList.length > 8 && (
+                    <div className="needs-more">
+                      <button type="button" className="btn btn-ghost" onClick={() => setShowAllNeeds((v) => !v)}>
+                        {showAllNeeds ? "Show fewer" : `Show all ${pendingList.length}`}
+                      </button>
+                    </div>
                   )}
                 </section>
                 <Ledger
@@ -579,7 +588,7 @@ export default function App() {
                 {selCell ? (
                   <Card
                     title={<span title={selCell.name}>{helperName(selCell.name)}</span>}
-                    sub={<span className="mono-sm">{selCell.partition_id}</span>}
+                    sub={<span title={selCell.partition_id}>{placeName(selCell.partition_id)}</span>}
                     flush
                     right={
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOrgCellId(null)}>

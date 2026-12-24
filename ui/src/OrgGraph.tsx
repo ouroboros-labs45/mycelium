@@ -335,7 +335,7 @@ export function OrgGraph({
                         if (edgeRec) onOpenEvolution(edgeRec.id);
                         else onSelectCell?.(c.id);
                       }}
-                      title={`${helperName(c.name)} (${c.name}) · ${c.role} · ${c.partition_id}`}
+                      title={`${helperName(c.name)} (${c.name}) · ${c.role} · ${placeName(c.partition_id)}`}
                     >
                       <div className="org-node-head">
                         <Dot tone={dot} />

@@ -1,3 +1,4 @@
+import { placeName } from "./plain";
 import { useEffect, useState } from "react";
 import { Card, Chip, Empty, ResidencyChip, Tag } from "./ui";
 
@@ -110,7 +111,7 @@ function FissionReport({ rep }: { rep: Report }) {
                 <td>
                   <span className="cell-name">{p.kind}</span>{" "}
                   <ResidencyChip r={p.residency} />{" "}
-                  <span className="mono-sm dim">{p.partition_id}</span>
+                  <span className="mono-sm dim" title={p.partition_id}>{placeName(p.partition_id)}</span>
                 </td>
                 <td>
                   <span className="mono-sm">{p.action}</span>

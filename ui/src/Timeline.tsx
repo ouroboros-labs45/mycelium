@@ -1,4 +1,4 @@
-import { helperName, plainText } from "./plain";
+import { helperName, plainText, placeName } from "./plain";
 import { useMemo, useState } from "react";
 import type { BusEvent, Cell } from "./types";
 import { fmtClock, fmtInr, short, summarizePayload } from "./format";
@@ -70,7 +70,7 @@ function describe(e: BusEvent): string {
     case "cost.recorded":
       return `${p.model} · ${Number(p.tokens_in ?? 0) + Number(p.tokens_out ?? 0)} tokens · ${p.purpose ?? ""}`;
     case "memory.written":
-      return `${p.kind} → ${p.partition_id}`;
+      return `${p.kind} → ${placeName(String(p.partition_id ?? ""))}`;
     default:
       if (String(e.type).startsWith("decision.")) {
         const amt = (p.amount as { amount?: string } | null | undefined)?.amount;

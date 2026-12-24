@@ -38,6 +38,33 @@ export function subjectOf(d: DecisionRecord): string {
   return placeName(d.partition_id);
 }
 
+const ISSUE_WORDS: Record<string, string> = {
+  missing_supplier_trn: "Supplier invoice has no tax number",
+  platform_statement_mismatch: "Delivery-app statement doesn't match our books",
+  refund_missing_credit_note: "Refund given without a credit note",
+};
+const PLATFORM = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+const tailNum = (id: string) => `#${id.split("-").pop() ?? id}`;
+
+/** One short second line that tells similar rows apart. Stored decision data only; null when there is nothing to add. */
+export function detailLine(d: DecisionRecord): string | null {
+  const p = (d.proposed_action.params ?? {}) as Record<string, unknown>;
+  if (d.capability === "payout.raise_dispute" && Array.isArray(p.order_ids) && p.order_ids.length) {
+    const ids = p.order_ids.map(String);
+    const who = typeof p.platform === "string" ? `${PLATFORM(p.platform)} · ` : "";
+    return ids.length === 1
+      ? `${who}Order ${tailNum(ids[0])} · 1 order`
+      : `${who}${ids.length} orders, starting with ${tailNum(ids[0])}`;
+  }
+  if (d.capability === "compliance.fix_issue" && typeof p.issue_type === "string") {
+    const what = ISSUE_WORDS[p.issue_type] ?? PLATFORM(p.issue_type.replace(/_/g, " "));
+    const ref = typeof p.ref_id === "string" ? ` · ${tailNum(p.ref_id)}` : "";
+    const amt = typeof p.amount_aed === "string" ? ` · AED ${p.amount_aed}` : "";
+    return `${what}${ref}${amt}`;
+  }
+  return null;
+}
+
 export function Ledger({
   decisions,
   error,
@@ -141,7 +168,7 @@ export function Ledger({
                     </td>
                     <td className="nowrap c-cap" title={d.capability}>{capName(d.capability)}</td>
                     <td className="c-cell cell-name" title={cell?.name}>{cell ? helperName(cell.name) : d.cell_id}</td>
-                    <td className="sec nowrap c-subj">{plainText(subjectOf(d))}</td>
+                    <td className="sec nowrap c-subj">{plainText(subjectOf(d))}{detailLine(d) && <div className="needs-sub">{detailLine(d)}</div>}</td>
                     <td className={`mono num nowrap c-amt ${d.proposed_action.amount ? "" : "faint"}`}>
                       {fmtMoney(d.proposed_action.amount)}
                     </td>
