@@ -75,9 +75,7 @@ function readInitialView(): ViewMode {
   const v = (params.get("view") ?? "").toLowerCase();
   if (v === "story") return "story";
   if (v === "hood" || v === "details") return "hood";
-  const rawTab = (params.get("tab") ?? "").toLowerCase();
-  if (TAB_SET.has(rawTab) || params.has("replay")) return "hood";
-  return "story";
+  return "hood";
 }
 
 const CITY_NAME: Record<string, string> = { hyd: "Hyderabad", dubai: "Dubai", blr: "Bengaluru", bom: "Mumbai", del: "Delhi" };
