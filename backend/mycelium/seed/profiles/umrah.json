@@ -19,7 +19,11 @@
     }
   },
   "task_names": {
-    "sales.inquiry": "new enquiry from a family"
+    "sales.inquiry": "new enquiry from a family",
+    "hotels.quote": "hotel offer",
+    "visa.check": "visa application",
+    "sales.cancellation": "cancellation",
+    "hotels.rooming_list": "rooming list"
   },
   "work_noun": "hotel jobs",
   "case": {

@@ -91,6 +91,10 @@ class MultiBusiness:
         def shape_story(business_id: str):
             return self._with_org(business_id, shape.shape_story)
 
+        @app.get("/api/businesses/{business_id}/growth-story")
+        def growth_story(business_id: str):
+            return self._with_org(business_id, shape.growth_story)
+
         @app.get("/api/businesses/{business_id}/front")
         def front(business_id: str):
             return self._with_org(business_id, shape.front)

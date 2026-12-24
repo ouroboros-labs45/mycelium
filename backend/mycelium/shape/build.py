@@ -94,7 +94,8 @@ class Roster:
 def _replay(org, profile: Profile):
     """Yield (record, roster_before, roster_after) in time order, plus the starting and final team."""
     records = sorted(OrgEvolution(org).records(), key=lambda r: (r.created_at, r.id))
-    children = {c for r in records if r.kind == EvolutionKind.SPLIT and r.status in APPLIED for c in r.result_cell_ids}
+    children = {c for r in records if r.kind in (EvolutionKind.SPLIT, EvolutionKind.GROW) and r.status in APPLIED
+                for c in r.result_cell_ids}
     roster = Roster(org, profile)
     for cid in org.cells:
         if cid not in children:
@@ -104,7 +105,7 @@ def _replay(org, profile: Profile):
     for r in records:
         before = roster.snapshot()
         if r.status in APPLIED:
-            if r.kind == EvolutionKind.SPLIT:
+            if r.kind in (EvolutionKind.SPLIT, EvolutionKind.GROW):
                 for cid in r.result_cell_ids:
                     if cid in org.cells:
                         roster.add(cid, "active")
@@ -153,6 +154,12 @@ def _cluster_split(record, profile: Profile) -> tuple[list[tuple[str, int]], flo
     return [(profile.cluster(k), n) for k, n in top], m.override_rate
 
 
+def arrived_phrase(profile: Profile, kind: str | None) -> str:
+    """'a supplier quote' for a task kind: the profile's plain phrase, else the kind's own words."""
+    name = profile.task_names.get((kind or ""), (kind or "new job").replace(".", " ").replace("_", " "))
+    return ("an " if name[:1] in "aeiou" else "a ") + name
+
+
 def _explain(record, profile: Profile, org, by_id: dict) -> tuple[str, str]:
     """(title, one plain sentence) for one stored record. The numbers in the sentence come from the record."""
     cell = org.cells.get(record.subject_cell_ids[0]) if record.subject_cell_ids else None
@@ -168,6 +175,12 @@ def _explain(record, profile: Profile, org, by_id: dict) -> tuple[str, str]:
             return (f"{job} split into {names[0]} and {names[1]}",
                     f"{job} was handling two kinds of work at once, {mix}{turned}, so it was split into one specialist for each.")
         return f"{job} was split", f"{job} was handling too many kinds of work at once, so it was split into specialists."
+    if record.kind == EvolutionKind.GROW:
+        arrived = arrived_phrase(profile, record.trigger_task_kind)
+        before, after = record.metrics_before.active_cells, record.metrics_after.active_cells
+        return (f"{job} joined the team",
+                f"{arrived[0].upper() + arrived[1:]} arrived and nobody on the team did that kind of work, so {job} was started; "
+                f"the team grew from {before} to {after} helper{'s' if after != 1 else ''}.")
     if record.kind == EvolutionKind.HIBERNATE:
         weeks = next((int(c.value) for c in record.checks if c.name == "idle_windows"), None)
         words = {1: "one", 2: "two", 3: "three", 4: "four"}
@@ -229,7 +242,7 @@ def shape_story(org, profile: Profile) -> dict:
     by_id = {r.id: r for r in records}
     events = _pushback_events(org, profile, records, start)
     kind_name = {EvolutionKind.SPLIT: "split", EvolutionKind.HIBERNATE: "sleep", EvolutionKind.WAKE: "wake",
-                 EvolutionKind.FEDERATE: "local_helper"}
+                 EvolutionKind.FEDERATE: "local_helper", EvolutionKind.GROW: "grew"}
     for r, before, after in steps:
         title, sentence = _explain(r, profile, org, by_id)
         when = _when(r) if r.status in APPLIED else r.created_at

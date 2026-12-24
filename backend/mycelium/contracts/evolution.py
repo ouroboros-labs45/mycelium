@@ -30,6 +30,7 @@ class EvolutionKind(StrEnum):
     DELEGATE = "control.changed"  # dial up one step (kind stays control.changed; direction in ControlChange)
     RECLAIM = "control.reclaimed"
     FEDERATE = "control.federated"  # a branch gets its own local control + partition
+    GROW = "cell.grown"  # additive: a helper that did not exist yet is started by the first task of its kind (grow.v1)
     ORG_FISSION = "org.fission"  # v0.2 additive: one org's Hivemind splits into two (docs/fission.md); owner-gated
 
 
@@ -104,6 +105,8 @@ class EvolutionRecord(Model):
     reverts_id: str | None = None
     created_at: datetime  # sim time
     applied_at: datetime | None = None
+    trigger_task_id: str | None = None  # additive (GROW): the task whose arrival started the helper
+    trigger_task_kind: str | None = None
 
 
 @runtime_checkable

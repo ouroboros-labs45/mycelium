@@ -30,6 +30,7 @@ class EventType(StrEnum):
     CELL_RETIRED = "cell.retired"
     CELL_HIBERNATED = "cell.hibernated"
     CELL_WOKEN = "cell.woken"  # v0.1 additive
+    CELL_GROWN = "cell.grown"  # additive: grow.v1 started a helper that was only in the profile
     CONTROL_CHANGED = "control.changed"
     COUNCIL_OPENED = "council.opened"
     COUNCIL_RESOLVED = "council.resolved"
