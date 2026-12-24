@@ -1,4 +1,4 @@
-import { plainText, placeName, appName, orderShort } from "./plain";
+import { plainText, placeName, appName, orderShort, maskApps, maskDeep } from "./plain";
 import { useEffect, useState } from "react";
 import { capName } from "./capNames";
 import { api } from "./api";
@@ -69,7 +69,7 @@ export function Evidence({ m, asPartition }: { m: MemoryCard; asPartition: strin
 
   async function load() {
     setLoading(true); setErr(null);
-    try { setFull(await api.memory(m.id, asPartition)); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setLoading(false); }
+    try { setFull(maskDeep(await api.memory(m.id, asPartition))); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setLoading(false); }
   }
 
   const report = parseReport(card);
@@ -151,7 +151,7 @@ export function DetailPanel({
   useEffect(() => {
     let live = true;
     api.decision(id)
-      .then((d) => { if (live) { setDetail(d); setError(null); } })
+      .then((d) => { if (live) { setDetail(maskDeep(d)); setError(null); } })
       .catch((e) => { if (live) setError(String(e.message ?? e)); });
     return () => { live = false; };
   }, [id, refreshKey]);
@@ -224,7 +224,7 @@ export function DetailPanel({
                       <Dial
                         level={cell!.autonomy[d.capability] ?? 0}
                         locked={isHumanOnly || Boolean(lockLine)}
-                        lockReason={lockLine?.description}
+                        lockReason={lockLine?.description && maskApps(lockLine.description)}
                         readOnly
                       />
                     ) : (
@@ -310,7 +310,7 @@ export function DetailPanel({
                         return (
                           <li key={lid} className="kv-inline">
                             <Tag>{lid}</Tag>
-                            <span className="body-text">{l?.description}</span>
+                            <span className="body-text">{l?.description && maskApps(l.description)}</span>
                           </li>
                         );
                       })}
@@ -388,6 +388,15 @@ export function DetailPanel({
                 <a
                   className="btn btn-ghost"
                   href={`api/decisions/${encodeURIComponent(d.id)}/why?download=1`}
+                  onClick={async (e) => {
+                    // Download the export with delivery-app names hidden (display only).
+                    e.preventDefault();
+                    const res = await fetch(`api/decisions/${encodeURIComponent(d.id)}/why?download=1`);
+                    const name = /filename="?([^";]+)/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? `${d.id}-why.md`;
+                    const url = URL.createObjectURL(new Blob([maskApps(await res.text())], { type: "text/markdown" }));
+                    const a = document.createElement("a"); a.href = url; a.download = name; a.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  }}
                   title="Download everything behind this decision as Markdown"
                 >
                   Export why
