@@ -1,3 +1,4 @@
+import { helperName } from "./plain";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "./api";
 import type { Cell, DecisionRecord, MemoryCard, MemoryReadEdge, MemoryReads, SharedClaim } from "./types";
@@ -257,7 +258,7 @@ export function MemoryTraces({
       m.set(e.reader_cell_id, e.reader);
       if (e.author_cell_id) m.set(e.author_cell_id, e.author);
     }
-    for (const c of cells) m.set(c.id, c.name);
+    for (const c of cells) m.set(c.id, helperName(c.name));
     return m;
   }, [cells, data?.edges]);
 

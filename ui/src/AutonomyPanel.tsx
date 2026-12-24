@@ -1,3 +1,4 @@
+import { helperName } from "./plain";
 import type { Cell, DialName, HumanTouchLine, OrgData } from "./types";
 import { capName } from "./capNames";
 import { Card, Dial, Empty, Skeleton } from "./ui";
@@ -93,7 +94,7 @@ export function AutonomyPanel({
                   <div className="auto-info">
                     <span className="auto-cap" title={cap}>{capName(cap)}</span>
                     <span className="auto-meta">
-                      {cell.name}
+                      <span title={cell.name}>{helperName(cell.name)}</span>
                       {lock && (
                         <>
                           {" · "}

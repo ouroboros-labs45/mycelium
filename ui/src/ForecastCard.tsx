@@ -1,3 +1,4 @@
+import { plainText } from "./plain";
 import type { Driver, Forecast, PrepRoute } from "./types";
 import { fmtInr, fmtNum, fmtTime, humanize } from "./format";
 import { Card, Chip, StatusChip, Tag } from "./ui";
@@ -111,7 +112,7 @@ export function ForecastCard({ forecast, mock, onOpen }: { forecast: Forecast; m
           <ul className="reasons small">{p.assumptions.map((a, i) => <li key={i}>{a}</li>)}</ul>
         </>
       )}
-      {p.rationale && <p className="sub" style={{ marginTop: 8 }}>{humanize(p.source)} model · {p.rationale}</p>}
+      {p.rationale && <p className="sub" style={{ marginTop: 8 }}>{humanize(p.source)} model · {plainText(p.rationale)}</p>}
     </Card>
   );
 }

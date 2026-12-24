@@ -1,3 +1,4 @@
+import { plainText } from "./plain";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import type { OrgData, WhatIfResult } from "./types";
@@ -266,7 +267,7 @@ export function WhatIfCard({ org }: { org?: OrgData }) {
                 )}
               </>
             )}
-            {res.prediction.rationale && <p className="sub" style={{ marginTop: 8 }}>{res.prediction.rationale}</p>}
+            {res.prediction.rationale && <p className="sub" style={{ marginTop: 8 }}>{plainText(res.prediction.rationale)}</p>}
           </>
         )}
       </div>

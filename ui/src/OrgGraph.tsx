@@ -1,3 +1,4 @@
+import { helperName } from "./plain";
 import { useMemo } from "react";
 import type { Cell, DecisionRecord, EvolutionRecord, MemoryReads, OrgData } from "./types";
 import { fmtNum, humanize } from "./format";
@@ -334,11 +335,11 @@ export function OrgGraph({
                         if (edgeRec) onOpenEvolution(edgeRec.id);
                         else onSelectCell?.(c.id);
                       }}
-                      title={`${c.name} · ${c.role} · ${c.partition_id}`}
+                      title={`${helperName(c.name)} (${c.name}) · ${c.role} · ${c.partition_id}`}
                     >
                       <div className="org-node-head">
                         <Dot tone={dot} />
-                        <span>{c.name}</span>
+                        <span>{helperName(c.name)}</span>
                       </div>
                       <div className="org-node-sub">{sublabel(c)}</div>
                     </button>

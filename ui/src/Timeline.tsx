@@ -1,3 +1,4 @@
+import { helperName } from "./plain";
 import { useMemo, useState } from "react";
 import type { BusEvent, Cell } from "./types";
 import { fmtClock, fmtInr, short, summarizePayload } from "./format";
@@ -126,7 +127,7 @@ export function Timeline({
 }) {
   const [group, setGroup] = useState<keyof typeof GROUPS>("all");
   const [hoverEv, setHoverEv] = useState<BusEvent | null>(null);
-  const cellName = (id: string | null) => (id ? cells.find((c) => c.id === id)?.name ?? id : "—");
+  const cellName = (id: string | null) => (id ? helperName(cells.find((c) => c.id === id)?.name) || id : "—");
   const rows = (events ?? []).filter((e) => GROUPS[group](e.type, e)).slice(0, 120);
 
   const { dots, nowX } = useMemo(() => {

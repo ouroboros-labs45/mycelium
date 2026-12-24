@@ -1,3 +1,4 @@
+import { plainText } from "./plain";
 import { useEffect, useState } from "react";
 import { capName } from "./capNames";
 import { api } from "./api";
@@ -37,7 +38,7 @@ function Findings({ findings, total }: { findings: Finding[]; total?: string }) 
           {findings.map((f, i) => (
             <tr key={`${f.order_id}-${i}`} title={f.note}>
               <td className="mono-sm">{f.order_id}</td>
-              <td>{sentenceCase(f.kind)}{f.note && <div className="sub">{f.note}</div>}</td>
+              <td>{sentenceCase(f.kind)}{f.note && <div className="sub">{plainText(f.note)}</div>}</td>
               <td className="mono-sm num nowrap">{fmtInr(f.claim_inr)}</td>
             </tr>
           ))}
@@ -206,10 +207,10 @@ export function DetailPanel({
                 )}
               </div>
 
-              <p className="detail-rationale">
-                {d.rationale || <span className="dim">No rationale recorded.</span>}
+              <p className="detail-rationale" data-plain>
+                {plainText(d.rationale) || <span className="dim">No rationale recorded.</span>}
               </p>
-              {d.route_rationale && <p className="sub">Router: {d.route_rationale}</p>}
+              {d.route_rationale && <p className="sub">Router: {plainText(d.route_rationale)}</p>}
 
               <dl className="kv">
                 <div>
@@ -292,7 +293,7 @@ export function DetailPanel({
                       </div>
                     ))}
                   </dl>
-                  {d.actual_outcome.note && <p className="sub">{d.actual_outcome.note}</p>}
+                  {d.actual_outcome.note && <p className="sub">{plainText(d.actual_outcome.note)}</p>}
                 </>
               )}
 

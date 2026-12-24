@@ -1,3 +1,4 @@
+import { helperName, plainText } from "./plain";
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import type { Cell, CouncilPosition, CouncilSession, MemoryCard } from "./types";
@@ -62,7 +63,7 @@ function PositionRow({
         <b>{cellName}</b>
         <span className="sub">{sentenceCase(lens)} · {verdict || p.stance}</span>
       </div>
-      <p>{p.argument}</p>
+      <p>{plainText(p.argument)}</p>
       {p.evidence_memory_ids.length > 0 && (
         <div className="pos-ev" aria-label="Evidence">
           {p.evidence_memory_ids.map((id) => (
@@ -89,12 +90,12 @@ function Session({
   onOpenDecision: (id: string) => void;
   onEvidence: (id: string, cellId: string) => void;
 }) {
-  const name = (id: string) => cells.find((c) => c.id === id)?.name ?? id;
+  const name = (id: string) => helperName(cells.find((c) => c.id === id)?.name) || id;
   const rounds = [...new Set(s.positions.map((p) => p.round))].sort((a, b) => a - b);
   return (
     <div className="session">
       <div>
-        <h3 className="q">{s.question}</h3>
+        <h3 className="q">{plainText(s.question)}</h3>
         <p className="sub">
           Chair: {name(s.chair_cell_id)} · members: {s.member_cell_ids.map(name).join(", ")}
           {s.created_at && <> · {fmtTime(s.created_at)}</>}
@@ -118,7 +119,7 @@ function Session({
 
       <div className="reco-block">
         <div className="eyebrow">Recommendation</div>
-        <p className="reco">{s.recommendation}</p>
+        <p className="reco">{plainText(s.recommendation)}</p>
       </div>
 
       <div className="dissent-block">
@@ -126,7 +127,7 @@ function Session({
         {s.dissent.length === 0 ? (
           <p className="sub">No member dissented from the recommendation.</p>
         ) : (
-          <ul className="dissent">{s.dissent.map((d, i) => <li key={i}>{d}</li>)}</ul>
+          <ul className="dissent">{s.dissent.map((d, i) => <li key={i}>{plainText(d)}</li>)}</ul>
         )}
       </div>
 

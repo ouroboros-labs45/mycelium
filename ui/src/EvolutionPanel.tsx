@@ -1,3 +1,4 @@
+import { helperName } from "./plain";
 import { useEffect } from "react";
 import type { Cell, CellMetrics, DecisionRecord, EvolutionRecord } from "./types";
 import { fmtNum, fmtPct, fmtTime, fmtUsd, humanize } from "./format";
@@ -89,7 +90,7 @@ export function EvolutionBody({
   onOpenDecision: (id: string) => void;
   inline?: boolean;
 }) {
-  const cellName = (id: string) => cells.find((c) => c.id === id)?.name ?? id;
+  const cellName = (id: string) => helperName(cells.find((c) => c.id === id)?.name) || id;
   const canRevert = rec.status === "applied" && rec.kind === "cell.split";
 
   const bodyContent = (

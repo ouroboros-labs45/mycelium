@@ -1,3 +1,4 @@
+import { plainText } from "./plain";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "./api";
 import type { OrgData, RouterPrediction, RouterSideBySide } from "./types";
@@ -109,7 +110,7 @@ export function RouterCard({ org }: { org?: OrgData }) {
           <input type="date" value={day} onChange={(e) => setDay(e.target.value)} aria-label="Day" />
         </div>
       }
-      foot={res?.note ? <span>{res.note}</span> : undefined}
+      foot={res?.note ? <span>{plainText(res.note)}</span> : undefined}
     >
       <p className="sub whatif-lead">
         Same prep question, two forecasters. The router lets World act only after it has beaten the baseline (a stub standing in for an LLM) on scored days.
@@ -121,7 +122,7 @@ export function RouterCard({ org }: { org?: OrgData }) {
             <div className="rt-mid">
               <Chip tone={mode!.tone}>Picks {res.route.selected === "world" ? "World" : "Baseline"}</Chip>
               <div className="sub">{mode!.label}{res.route.explored && " · exploring"}</div>
-              <div className="sub">{res.route.rationale}</div>
+              <div className="sub">{plainText(res.route.rationale)}</div>
             </div>
             <Side title={SRC.world} p={res.world} picked={res.route.selected === "world"} />
           </div>

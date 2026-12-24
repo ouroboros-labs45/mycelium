@@ -1,3 +1,4 @@
+import { helperName, plainText } from "./plain";
 import { useState } from "react";
 import { capName } from "./capNames";
 import type { Cell, DecisionRecord, HumanTouchLine, OrgData, PrepRoute } from "./types";
@@ -139,8 +140,8 @@ export function Ledger({
                       {fmtHHMM(d.created_at)}
                     </td>
                     <td className="nowrap c-cap" title={d.capability}>{capName(d.capability)}</td>
-                    <td className="nowrap c-cell cell-name">{cell?.name ?? d.cell_id}</td>
-                    <td className="sec nowrap c-subj">{subjectOf(d)}</td>
+                    <td className="cell-name" title={cell?.name}>{cell ? helperName(cell.name) : d.cell_id}</td>
+                    <td className="sec c-subj">{plainText(subjectOf(d))}</td>
                     <td className={`mono num nowrap c-amt ${d.proposed_action.amount ? "" : "faint"}`}>
                       {fmtMoney(d.proposed_action.amount)}
                     </td>

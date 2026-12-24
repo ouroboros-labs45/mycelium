@@ -1,3 +1,4 @@
+import { helperName, plainText } from "./plain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cleanShopName } from "./story/storyData";
 import { capName } from "./capNames";
@@ -295,7 +296,7 @@ export default function App() {
     return s;
   }, [curEvent]);
   const timelineEvents = replaying && events ? events.filter((e) => e.seq <= replaySeq) : events;
-  const nameOf = useCallback((id: string | null) => (id ? liveCells.find((c) => c.id === id)?.name ?? id : "—"), [liveCells]);
+  const nameOf = useCallback((id: string | null) => (id ? helperName(liveCells.find((c) => c.id === id)?.name) || id : "—"), [liveCells]);
 
   const runStory = async () => {
     if (story) return;
@@ -466,7 +467,7 @@ export default function App() {
                             <button type="button" className="needs-main" onClick={() => setSelected(d.id)} title={d.capability}>
                               <span className="needs-cap">{capName(d.capability)}</span>
                               <span className="needs-meta">
-                                {cell?.name ?? d.cell_id} · {subjectOf(d)}
+                                <span title={cell?.name}>{cell ? helperName(cell.name) : d.cell_id}</span> · {plainText(subjectOf(d))}
                               </span>
                             </button>
                             {d.proposed_action.amount && <span className="num needs-amt">{fmtMoney(d.proposed_action.amount)}</span>}
@@ -577,7 +578,7 @@ export default function App() {
               <div className="col-side">
                 {selCell ? (
                   <Card
-                    title={selCell.name}
+                    title={<span title={selCell.name}>{helperName(selCell.name)}</span>}
                     sub={<span className="mono-sm">{selCell.partition_id}</span>}
                     flush
                     right={
@@ -640,7 +641,7 @@ export default function App() {
               decisions={decisions.data}
               onOpenDecision={setSelected}
             />
-            <FissionGate />
+            <FissionGate hasSplitRecords={(evolution.data ?? []).some((r) => String(r.kind).includes("fission"))} />
           </div>
         )}
 
@@ -719,7 +720,7 @@ export default function App() {
           onConfirm={doDial}
           body={
             <p>
-              <b>{dialAsk.cell.name}</b> goes from{" "}
+              <b>{helperName(dialAsk.cell.name)}</b> goes from{" "}
               <b>{DIAL_WORD[(["SUGGEST", "APPROVE", "AUTO"] as DialName[])[dialAsk.cell.autonomy[dialAsk.cap] ?? 0]].toLowerCase()}</b> to{" "}
               <b>{DIAL_WORD[dialAsk.level].toLowerCase()}</b>.
             </p>
