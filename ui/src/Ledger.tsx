@@ -1,4 +1,4 @@
-import { helperName, plainText } from "./plain";
+import { helperName, plainText, placeName } from "./plain";
 import { useState } from "react";
 import { capName } from "./capNames";
 import type { Cell, DecisionRecord, HumanTouchLine, OrgData, PrepRoute } from "./types";
@@ -33,9 +33,9 @@ export function subjectOf(d: DecisionRecord): string {
   if (platform && orderId) return `${platform} · ${orderId}`;
   if (orderId) return orderId;
   if (typeof p.client === "string") return p.client;
-  if (typeof p.outlet_id === "string") return p.outlet_id;
+  if (typeof p.outlet_id === "string") return placeName(p.outlet_id);
   if (typeof p.item === "string") return p.item;
-  return d.partition_id.replace(/^branch:/, "");
+  return placeName(d.partition_id);
 }
 
 export function Ledger({

@@ -1,4 +1,4 @@
-import { helperName, plainText } from "./plain";
+import { helperName, plainText, placeName } from "./plain";
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import type { Cell, CouncilPosition, CouncilSession, MemoryCard } from "./types";
@@ -214,7 +214,7 @@ export function CouncilCard({
             <label className="field">
               <span className="lbl">Outlet</span>
               <select value={used} onChange={(e) => setOutlet(e.target.value)} disabled={partitions.length === 0}>
-                {partitions.map((id) => <option key={id} value={id}>{id}</option>)}
+                {partitions.map((id) => <option key={id} value={id}>{placeName(id)}</option>)}
               </select>
             </label>
             <label className="field">

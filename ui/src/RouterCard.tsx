@@ -1,4 +1,4 @@
-import { plainText } from "./plain";
+import { plainText, placeName } from "./plain";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "./api";
 import type { OrgData, RouterPrediction, RouterSideBySide } from "./types";
@@ -105,7 +105,7 @@ export function RouterCard({ org }: { org?: OrgData }) {
         <div className="rt-pickers">
           <select value={used} onChange={(e) => setOutlet(e.target.value)} disabled={outlets.length === 0} aria-label="Outlet">
             {outlets.length === 0 && <option value="">loading…</option>}
-            {outlets.map((id) => <option key={id} value={id}>{id}</option>)}
+            {outlets.map((id) => <option key={id} value={id}>{placeName(id)}</option>)}
           </select>
           <input type="date" value={day} onChange={(e) => setDay(e.target.value)} aria-label="Day" />
         </div>

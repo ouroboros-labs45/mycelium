@@ -62,7 +62,7 @@ export function AutonomyPanel({
   return (
     <Card
       title={<span title="autonomy dials">How much it may do alone</span>}
-      sub={<span title="two rejections drop a step">Two rejections and it asks you first again</span>}
+      sub={<span title="two rejections drop a step">Two rejections with reasons in 7 days lower it one step</span>}
       flush
       foot={
         <>

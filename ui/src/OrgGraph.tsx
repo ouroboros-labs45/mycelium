@@ -1,4 +1,4 @@
-import { helperName, ruleShown } from "./plain";
+import { helperName, ruleShown, placeName } from "./plain";
 import { useMemo } from "react";
 import type { Cell, DecisionRecord, EvolutionRecord, MemoryReads, OrgData } from "./types";
 import { fmtNum, humanize } from "./format";
@@ -213,10 +213,10 @@ export function OrgGraph({
 
   const sublabel = (c: Cell) => {
     const part = org?.partitions.find((p) => p.id === c.partition_id);
-    if (part?.residency === "UAE") return `UAE · ${c.partition_id.replace(/^branch:dubai-/, "").replace(/^branch:/, "")}`;
+    if (part?.residency === "UAE") return placeName(c.partition_id);
     const afterTasks = activeEvo?.metrics_after?.cells?.[c.id]?.tasks;
     if (newIds.has(c.id) && afterTasks != null) return `${afterTasks} tasks`;
-    return c.partition_id.replace(/^dept:/, "").replace(/^branch:/, "");
+    return placeName(c.partition_id);
   };
 
   return (

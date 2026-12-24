@@ -1,3 +1,4 @@
+import { capName } from "./capNames";
 /** Display-only plain wording. Never feed these results back to the API: ids, types and values stay raw. */
 
 const NAMES: Record<string, string> = {
@@ -52,10 +53,34 @@ const swaps: [RegExp, string | ((m: string) => string)][] = [
   [/(\d+) partitions?/g, (m) => m.replace(/partitions?/, "data areas")],
 ];
 
+const AREAS: Record<string, string> = {
+  "hyd-banjara": "Banjara Hills", "hyd-gachibowli": "Gachibowli",
+  "hyd-tolichowki": "Tolichowki", "hyd-kondapur": "Kondapur", "dubai-karama": "Karama, Dubai",
+};
+const CITY: Record<string, string> = { hyd: "Hyderabad", dubai: "Dubai" };
+const DEPTS: Record<string, string> = { finance: "Accounts", kitchen: "Kitchen", procurement: "Buying", customer: "Customers", compliance: "Tax and rules" };
+const cap = (w: string) => (w ? w[0].toUpperCase() + w.slice(1) : w);
+/** Plain place name for a partition / outlet id: "branch:dubai-karama" → "Dubai, Karama". */
+export function placeName(id: string | null | undefined): string {
+  if (!id) return "";
+  const raw = id.trim();
+  if (raw === "global") return "All shops";
+  const dept = raw.match(/^dept:(.+)$/);
+  if (dept) return DEPTS[dept[1]] ?? cap(dept[1].replace(/[-_]/g, " "));
+  const slug = raw.replace(/^branch:/, "").toLowerCase();
+  if (AREAS[slug]) return AREAS[slug];
+  const [city, ...rest] = slug.split("-");
+  if (CITY[city] && rest.length) return city === "hyd" ? rest.map(cap).join(" ") : `${rest.map(cap).join(" ")}, ${CITY[city]}`;
+  return raw.startsWith("branch:") ? rest.length ? rest.map(cap).join(" ") : cap(slug) : raw;
+}
+
 /** Careful word swap for free text shown to people. */
 export function plainText(s: string | null | undefined): string {
   if (!s) return s ?? "";
   let out = helperName(s);
   for (const [re, to] of swaps) out = out.replace(re, to as string);
+  out = out.replace(/\[?branch:([a-z]+-[a-z-]+)\]?/g, (_m, slug: string) => placeName(`branch:${slug}`));
+  out = out.replace(/\b(?:hyd|dubai)-[a-z]+\b/g, (m) => placeName(m));
+  out = out.replace(/\b(?:prep|payout|udhaar|procurement|ratings|compliance|price|vat|pricing)\.[a-z_]+\b/g, (m) => `“${capName(m)}”`);
   return out;
 }

@@ -1,4 +1,4 @@
-import { plainText } from "./plain";
+import { plainText, placeName } from "./plain";
 import { useEffect, useState } from "react";
 import { capName } from "./capNames";
 import { api } from "./api";
@@ -116,9 +116,9 @@ function subjectSummary(d: DecisionDetail["decision"]): string {
   const parts: string[] = [];
   if (typeof p.platform === "string") parts.push(p.platform);
   if (typeof p.order_id === "string") parts.push(`order ${p.order_id}`);
-  else if (typeof p.outlet_id === "string") parts.push(p.outlet_id);
+  else if (typeof p.outlet_id === "string") parts.push(placeName(p.outlet_id));
   else if (typeof p.client === "string") parts.push(p.client);
-  else parts.push(d.partition_id.replace(/^branch:/, ""));
+  else parts.push(placeName(d.partition_id));
   return parts.join(" · ");
 }
 

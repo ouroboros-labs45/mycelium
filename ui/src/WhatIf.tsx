@@ -1,4 +1,4 @@
-import { plainText } from "./plain";
+import { plainText, placeName } from "./plain";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import type { OrgData, WhatIfResult } from "./types";
@@ -195,7 +195,7 @@ export function WhatIfCard({ org }: { org?: OrgData }) {
           <span className="lbl">Outlet</span>
           <select value={used} onChange={(e) => setOutlet(e.target.value)} disabled={outlets.length === 0}>
             {outlets.length === 0 && <option value="">loading…</option>}
-            {outlets.map((id) => <option key={id} value={id}>{id}</option>)}
+            {outlets.map((id) => <option key={id} value={id}>{placeName(id)}</option>)}
           </select>
         </label>
         <div className="field">
