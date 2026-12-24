@@ -20,7 +20,8 @@ from ..contracts.common import Currency, Money, Residency, new_id
 from ..contracts.decision import DecisionRecord, Outcome, OutcomeSource, ProposedAction
 from ..contracts.hivemind import MemoryItem, Modality
 from ..kb import cite
-from ..domain.platform_terms import CANCEL_COMPENSATION_SHARE, COMMISSION_RATE, PLATFORM_FAULT_REASONS, PLATFORMS, q2
+from ..domain.platform_terms import (CANCEL_COMPENSATION_SHARE, COMMISSION_RATE, PG_FEE_RATE, PLATFORM_FAULT_REASONS, PLATFORMS,
+                                      TCS_RATE, TDS_RATE, q2)
 from .base import BaseCell
 
 D = Decimal
@@ -57,8 +58,11 @@ def reconcile_statement(stmt: dict, orders: dict[str, dict]) -> list[dict]:
         if o["platform"] != platform or o["branch_id"] != branch:
             continue
         if o["status"] == "delivered" and oid not in in_stmt:
-            # what the line would have paid us, approximated by gross + packaging - contracted commission
-            owed = D(o["gross"]) + D(o["packaging"]) - q2(D(o["gross"]) * rate) - D(o["discount_restaurant"])
+            # the net the line would have paid us under the contracted terms (same deductions as a settlement line)
+            gross, pack, d_rest = D(o["gross"]), D(o["packaging"]), D(o["discount_restaurant"])
+            taxable = gross - D(o.get("discount_platform", 0)) - d_rest + pack
+            owed = (gross + pack - q2(gross * rate) - q2(gross * PG_FEE_RATE[platform])
+                    - q2(taxable * TCS_RATE) - q2(taxable * TDS_RATE) - d_rest)
             add("missing_order", oid, owed, D(0), "delivered order missing from the payout statement")
         if o["status"] == "cancelled_after_prep" and oid not in comp_for:
             add("uncompensated_cancel_after_prep", oid, q2(D(o["gross"]) * CANCEL_COMPENSATION_SHARE), D(0),

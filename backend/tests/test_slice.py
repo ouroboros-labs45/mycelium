@@ -45,8 +45,9 @@ def test_reconciler_finds_exactly_the_planted_discrepancies(setup):
         if d.decision_type == "payout.reconcile":
             rid = d.proposed_action.params["report_memory_id"]
             rep = json.loads(org.hivemind.read(rid, "dept:finance").content)
-            found |= {(f["kind"], f["order_id"]) for f in rep["findings"]}
-    assert found == {(k.kind.value, k.order_id) for k in week.answer_key}
+            found |= {(f["kind"], f["order_id"], Decimal(f["claim_inr"])) for f in rep["findings"]}
+    # same orders AND the same amounts as the held-out answer key (claims must not over- or under-state the loss)
+    assert found == {(k.kind.value, k.order_id, k.loss_inr) for k in week.answer_key}
 
 
 def test_policy_gates_disputes(setup):

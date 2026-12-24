@@ -35,7 +35,7 @@ The three shapes are split, federate and hibernate. Every change appears on a li
 - **Shared memory catches what silos miss.** Order data has no refund reasons; those live in the ratings cell's triage of support tickets. Only when the payout cell can read that memory does it see platform-fault refunds:
   - 12 weeks: **115/139 → 139/139** discrepancies caught.
   - 30 weeks: 295/365 → 365/365.
-  - Demo week: INR 2,641 claimed in drafted disputes, with each claim pointing back to the memory it came from.
+  - Demo week: INR 2,641 in claims found only through shared memory (INR 3,992.56 across all five drafted disputes), with each claim pointing back to the memory it came from.
 - **It costs about the same.** Shared memory adds +0.17% estimated tokens (91 tokens over the whole story). The payout cell does plain arithmetic and uses no LLM at all.
 - **The simulator is honest about itself.** It is 11–17% off on held-out demand. It beats a seasonal-naive baseline by only a little (MAE 55.6 vs 57.2 portions, 56% of paired days), which is under our 60% bar. So the system **does not** trust it yet, and the screen says so.
 - **What we don't claim:**
