@@ -1,6 +1,7 @@
 // Live numbers for the front page, all read from the existing API (no backend changes).
 import { api, ApiError } from "../api";
 import type { DecisionRecord, OrgData } from "../types";
+import { SEED } from "./seed";
 import { cleanShopName, formatAreaFromSlug, loadOrderMismatch } from "../story/storyData";
 
 export interface FrontData {
@@ -57,6 +58,12 @@ export function openClaimsLeft(decisions: DecisionRecord[], exceptId: string): n
   return decisions.filter((d) => isDispute(d) && d.approval_status === "pending" && d.id !== exceptId).length;
 }
 
+/** Run `f` over `xs`, at most `n` at once. */
+async function pool<T>(xs: T[], f: (x: T) => Promise<void>, n = 6): Promise<void> {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, xs.length) }, async () => { while (i < xs.length) await f(xs[i++]); }));
+}
+
 async function retry<T>(f: () => Promise<T>): Promise<T> {
   try { return await f(); } catch { await new Promise((r) => setTimeout(r, 300)); return f(); }
 }
@@ -66,31 +73,34 @@ async function countAppOrders(decisions: DecisionRecord[]): Promise<number | nul
   try {
     const recs = decisions.filter((d) => d.decision_type === "payout.reconcile");
     if (recs.length === 0) return null;
-    // One request at a time: the demo backend answers concurrent reads unreliably (seen: 404/422/500 under load).
+    // A few requests at a time (the concurrent-read 500s were fixed in 97590dd; retry covers the rest).
     const batches = new Map<string, string>();
-    for (const d of recs) {
+    await pool(recs, async (d) => {
       const det = await retry(() => api.decision(d.id));
       det.evidence.forEach((e) => { if (e.kind === "order_batch" && !batches.has(e.id)) batches.set(e.id, d.partition_id); });
-    }
+    });
     let total = 0;
-    for (const [id, part] of batches) {
+    await pool([...batches], async ([id, part]) => {
       const card = await retry(() => api.memory(id, part));
       const j = JSON.parse(card.content ?? "{}") as { orders?: { order_id?: string }[] };
       total += (j.orders ?? []).filter((o) => o.order_id && !o.order_id.startsWith("DIR")).length;
-    }
+    });
     return total;
   } catch {
     return null;
   }
 }
 
-export async function loadFront(): Promise<FrontData> {
+export async function loadFront(onOrders?: (count: () => Promise<number | null>) => void): Promise<FrontData> {
   const [org, decisions] = await Promise.all([api.org(), api.decisions()]) as [OrgData, DecisionRecord[]];
   const claim = pickClaim(decisions);
   if (!claim) throw new ApiError(404, "no claim to show");
   const mm = await loadOrderMismatch(claim);
-  const appOrders = await countAppOrders(decisions);
   if (!mm) throw new ApiError(404, "claim details missing");
+  // The order count reads every order batch (~3.5 MB uncompressed). It sits below the first screen,
+  // so the page keeps the seeded count and only re-counts when the reader scrolls towards it.
+  const appOrders = SEED.appOrders;
+  onOrders?.(() => countAppOrders(decisions));
 
   const cells = org.cells ?? [];
   const child = (re: RegExp) => cells.find((c) => re.test(c.name) && c.kind !== "dept_head" && /procurement/i.test(c.name));

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import "./front.css";
 import { api, ApiError } from "../api";
 import { inr, loadFront, num, openClaimsLeft, type FrontData } from "./frontData";
+import { SEED } from "./seed";
 
 type Said = { h: string; p: string; t: string } | null;
 
@@ -21,7 +22,9 @@ function trouble(e: unknown): Said {
 }
 
 export function FrontPage() {
-  const [data, setData] = useState<FrontData | null>(null);
+  // First paint uses the seeded values (also baked into index.html); live data replaces them quietly.
+  const [data, setData] = useState<FrontData>(SEED);
+  const live = useRef<Promise<FrontData | null> | null>(null);
   const [loadErr, setLoadErr] = useState<Said>(null);
   const [said, setSaid] = useState<Said>(null);
   const busy = useRef(false);
@@ -30,7 +33,24 @@ export function FrontPage() {
   useEffect(() => {
     document.title = "Mycelium";
     document.documentElement.style.colorScheme = "light";
-    loadFront().then(setData).catch((e) => setLoadErr(trouble(e)));
+    document.documentElement.dataset.ready = "1"; // buttons are wired from here on
+    let io: IntersectionObserver | null = null;
+    live.current = loadFront((count) => {
+      const run = () => { io?.disconnect(); void count().then((n) => { if (n != null) setData((d) => ({ ...d, appOrders: n })); }); };
+      const jobs = document.getElementById("check");
+      if (!jobs || !("IntersectionObserver" in window)) return run();
+      io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) run(); }, { rootMargin: "200px" });
+      io.observe(jobs);
+    })
+      .then((d) => {
+        setData((cur) => ({ ...d, appOrders: cur.appOrders }));
+        // Which seeded values differed from live (front-qa expects none; update seed.ts if the demo data changes).
+        const diff = (Object.keys(SEED) as (keyof FrontData)[]).filter((k) => k !== "disputeId" && k !== "disputeStatus" && k !== "appOrders" && JSON.stringify(SEED[k]) !== JSON.stringify(d[k]));
+        Object.assign(document.documentElement.dataset, { live: "1", seedDiff: diff.join(",") });
+        return d;
+      })
+      .catch((e) => { setLoadErr(trouble(e)); return null; });
+    return () => io?.disconnect();
   }, []);
 
   useEffect(() => { if (said) again.current?.focus(); }, [said]);
@@ -96,8 +116,13 @@ export function FrontPage() {
 
   const reset = () => { document.getElementById("b")?.classList.remove("done"); setSaid(null); busy.current = false; };
 
+  /** Buttons work from the first paint: a click waits for the live claim if it hasn't arrived yet. */
+  const liveData = async (): Promise<FrontData | null> => (data.disputeId ? data : (await live.current) ?? null);
+
   const yes = async () => {
-    if (busy.current || !data) return; busy.current = true;
+    if (busy.current) return; busy.current = true;
+    const data = await liveData();
+    if (!data) { busy.current = false; setSaid(loadErr ?? trouble(null)); return; }
     try {
       await api.approve(data.disputeId);
     } catch (e) {
@@ -123,7 +148,9 @@ export function FrontPage() {
   };
 
   const no = async () => {
-    if (busy.current || !data) return; busy.current = true;
+    if (busy.current) return; busy.current = true;
+    const data = await liveData();
+    if (!data) { busy.current = false; setSaid(loadErr ?? trouble(null)); return; }
     try {
       await api.reject(data.disputeId, "Owner chose to let it go (front page)");
       setSaid({ h: "Okay. Leaving it.", p: "No message was sent. You can come back to it any time.", t: "" });
@@ -138,23 +165,13 @@ export function FrontPage() {
   };
 
   const H = "A full back office, without hiring one.";
-  const P = data
-    ? `Mycelium is a team of AI helpers that runs your shop’s office work: payments, buying, complaints, tax. Right now it’s caught a delivery app paying you ${inr(data.gap)} less.`
-    : "";
+  const P = `Mycelium is a team of AI helpers that runs your shop’s office work: payments, buying, complaints, tax. Right now it’s caught a delivery app paying you ${inr(data.gap)} less.`;
 
   const nav = (
     <nav><a className="logo" href="#"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21L6 21A3 3 0 0 0 9 18A3 3 0 0 0 6 15A3 3 0 0 1 3 12L3 6A3 3 0 0 1 6 3A3 3 0 0 1 9 6A3 3 0 0 0 12 9A3 3 0 0 0 15 6A3 3 0 0 1 18 3A3 3 0 0 1 21 6L21 12A3 3 0 0 1 18 15A3 3 0 0 0 15 18A3 3 0 0 0 18 21L21 21" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /><circle cx="3" cy="21" r="3" fill="#D9290F" /></svg><span>mycelium</span></a><a className="l" href="#jobs">What it does</a><a className="l" href="#who">Who decides</a><a className="l" href="?view=grow">Run a different business</a><a className="go" href="#try">Try it</a></nav>
   );
 
-  if (!data) {
     return (
-      <header className="hero"><div className="w">{nav}
-        {loadErr && <div className="st" id="try"><div><h1 id="h">{loadErr.h}</h1><p className="lead" id="p">{loadErr.p}</p></div></div>}
-      </div></header>
-    );
-  }
-
-  return (
     <>
       <header className="hero"><div className="w">{nav}
         <div className="st" id="try"><div><h1 id="h">{said ? said.h : H}</h1><p className="lead" id="p">{said ? said.p : P}</p>
