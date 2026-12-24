@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { capName } from "./capNames";
 import { api, ApiError, MOCK_FORECAST } from "./api";
 import type { BusEvent, Cell, DialName, Partition } from "./types";
 import { usePoll } from "./usePoll";
@@ -234,7 +235,7 @@ export default function App() {
   const doDial = async (reason: string) => {
     const a = dialAsk!;
     setDialAsk(null);
-    await run(`${a.cap} → ${a.level.toLowerCase()}`, async () => { await api.dial(a.cell.id, a.cap, a.level, reason); });
+    await run(`${capName(a.cap)} → ${a.level.toLowerCase()}`, async () => { await api.dial(a.cell.id, a.cap, a.level, reason); });
   };
   const onApproveEvo = async (id: string) => { setEvoBusy(true); await run("Approved", async () => { await api.approveEvolution(id); return "Restructure approved and applied"; }); setEvoBusy(false); };
   const doRejectEvo = async (reason: string) => {
@@ -582,7 +583,7 @@ export default function App() {
                         return (
                           <li key={cap} className="auto-row">
                             <div className="auto-info">
-                              <span className="auto-cap">{cap}</span>
+                              <span className="auto-cap" title={cap}>{capName(cap)}</span>
                               <span className="auto-meta">
                                 {selCell.role.replace("_", " ")}
                                 {lock && <> · <span className="t-redline">human only</span></>}
@@ -703,7 +704,7 @@ export default function App() {
       )}
       {dialAsk && (
         <ReasonDialog
-          title={`Set ${dialAsk.cap} to ${dialAsk.level.toLowerCase()}`}
+          title={`Set "${capName(dialAsk.cap)}" to ${dialAsk.level.toLowerCase()}`}
           confirmLabel="Set dial"
           onCancel={() => setDialAsk(null)}
           onConfirm={doDial}

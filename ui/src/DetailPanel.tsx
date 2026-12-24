@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { capName } from "./capNames";
 import { api } from "./api";
 import type { Cell, DecisionDetail, Finding, HumanTouchLine, MemoryCard, OrgData, SharedClaim } from "./types";
 import { fmtInr, fmtMoney, fmtNum, fmtTime, humanize, short } from "./format";
@@ -179,7 +180,7 @@ export function DetailPanel({
           <div className="panel-h-title">
             {d && <Dot tone={statusDot(d.approval_status, isHumanOnly)} />}
             <h2>{d ? sentenceCase(d.decision_type) : "Decision"}</h2>
-            {d && <span className="mono-sm dim">{d.capability}</span>}
+            {d && <span className="mono-sm dim" title={d.capability}>{capName(d.capability)}</span>}
           </div>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>Close</button>
         </header>

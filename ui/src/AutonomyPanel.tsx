@@ -1,4 +1,5 @@
 import type { Cell, DialName, HumanTouchLine, OrgData } from "./types";
+import { capName } from "./capNames";
 import { Card, Dial, Empty, Skeleton } from "./ui";
 
 type RawLine = HumanTouchLine & { capabilities?: string[]; tags?: string[] };
@@ -90,7 +91,7 @@ export function AutonomyPanel({
               return (
                 <li key={`${cell.id}:${cap}`} className="auto-row">
                   <div className="auto-info">
-                    <span className="auto-cap" title={cap}>{cap}</span>
+                    <span className="auto-cap" title={cap}>{capName(cap)}</span>
                     <span className="auto-meta">
                       {cell.name}
                       {lock && (
