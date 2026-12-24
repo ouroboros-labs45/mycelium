@@ -2148,3 +2148,7 @@ details.more summary { cursor: pointer; margin: var(--space-1) 0; color: var(--c
 
 .fc-range { font: var(--text-body); font-size: 18px; margin: var(--space-2) 0; }
 .fc-honest { margin-bottom: var(--space-3); }
+
+.pos-evd { margin-top: var(--space-2); font: var(--text-caption); }
+.pos-evd > summary { cursor: pointer; color: var(--color-text-secondary); }
+.pos-evd[open] > summary { margin-bottom: var(--space-2); }

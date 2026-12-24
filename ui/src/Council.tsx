@@ -64,17 +64,22 @@ function PositionRow({
         <span className="sub">{sentenceCase(lens)} · {verdict || p.stance}</span>
       </div>
       <p>{plainText(p.argument)}</p>
-      {p.evidence_memory_ids.length > 0 && (
-        <div className="pos-ev" aria-label="Evidence">
-          {p.evidence_memory_ids.map((id) => (
-            <button key={id} type="button" className="ev-id" title={`Open ${id}`} onClick={() => onEvidence(id, p.cell_id)}>
-              <Dot tone="memory" />
-              <span>{id.replace(/^mem_/, "").slice(0, 8)}</span>
-            </button>
-          ))}
-        </div>
+      {(p.evidence_memory_ids.length > 0 || p.world_sim_id) && (
+        <details className="pos-evd">
+          <summary>See the evidence</summary>
+          {p.evidence_memory_ids.length > 0 && (
+            <div className="pos-ev" aria-label="Evidence">
+              {p.evidence_memory_ids.map((id) => (
+                <button key={id} type="button" className="ev-id" title={`Open ${id}`} onClick={() => onEvidence(id, p.cell_id)}>
+                  <Dot tone="memory" />
+                  <span>{id.replace(/^mem_/, "").slice(0, 8)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {p.world_sim_id && <div className="sub mono-sm">Forecast check run {p.world_sim_id}</div>}
+        </details>
       )}
-      {p.world_sim_id && <div className="sub mono-sm" style={{ paddingLeft: 14 }}>Forecast check run {p.world_sim_id}</div>}
     </li>
   );
 }
@@ -135,7 +140,7 @@ function Session({
         <div className="session-dec">
           {s.decision_status && <StatusChip status={s.decision_status} />}
           <button type="button" className="link" onClick={() => onOpenDecision(s.decision_id!)}>
-            Open in decisions <span className="mono-sm dim">{s.decision_id.slice(0, 14)}…</span>
+            Open in decisions
           </button>
           {s.decision_status === "pending" && <span className="sub">waiting for a human: pricing is human-only</span>}
         </div>

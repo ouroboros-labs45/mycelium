@@ -50,6 +50,8 @@ const swaps: [RegExp, string | ((m: string) => string)][] = [
   [new RegExp(`${B}Orchestrator${E}`, "g"), "Coordinator"],
   [new RegExp(`${B}Udhaar${E}`, "g"), "Family credit"],
   [new RegExp(`${B}PolicyGuard${E}`, "g"), "the rules check"],
+  [/\bnet gross margin\b/gi, "gross margin"],
+  [/\bINR\s?(?=[\d])/g, "₹"],
   [/(\d+) partitions?/g, (m) => m.replace(/partitions?/, "data areas")],
 ];
 
