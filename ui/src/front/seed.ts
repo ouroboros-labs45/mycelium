@@ -1,6 +1,6 @@
 // Values shown on the very first paint (and baked into index.html at build time), taken from the
 // demo data the live site serves. The page quietly replaces them with live numbers as they arrive.
-// Refresh with: node brand/v3/qa/front-speed.mjs (prints a mismatch if live values drift from these).
+// If the demo data is regenerated, update these to match (front-qa fails if the first-paint values differ from the live data).
 import type { FrontData } from "./frontData";
 
 export const SEED: FrontData = {

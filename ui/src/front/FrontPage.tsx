@@ -42,7 +42,13 @@ export function FrontPage() {
       io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) run(); }, { rootMargin: "200px" });
       io.observe(jobs);
     })
-      .then((d) => { setData((cur) => ({ ...d, appOrders: cur.appOrders })); document.documentElement.dataset.live = "1"; return d; })
+      .then((d) => {
+        setData((cur) => ({ ...d, appOrders: cur.appOrders }));
+        // Which seeded values differed from live (front-qa expects none; update seed.ts if the demo data changes).
+        const diff = (Object.keys(SEED) as (keyof FrontData)[]).filter((k) => k !== "disputeId" && k !== "disputeStatus" && k !== "appOrders" && JSON.stringify(SEED[k]) !== JSON.stringify(d[k]));
+        Object.assign(document.documentElement.dataset, { live: "1", seedDiff: diff.join(",") });
+        return d;
+      })
       .catch((e) => { setLoadErr(trouble(e)); return null; });
     return () => io?.disconnect();
   }, []);
