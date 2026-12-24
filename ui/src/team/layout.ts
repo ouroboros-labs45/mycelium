@@ -1,0 +1,105 @@
+// One deterministic layout, in page pixels (y down). The DOM labels and the 3D scene both read it,
+// so a helper, its name and its line can never drift apart or overlap.
+export type Pt = { x: number; y: number };
+export type Slot = {
+  bar: Pt;                 // where the puppet hangs from (centre of its cross-bar)
+  join: Pt;                // where its branch leaves the main thread
+  side: -1 | 1;            // which side of the thread it sits on (phone)
+  label: { x: number; y: number; w: number; align: "left" | "center" };
+};
+export type Layout = {
+  mode: "phone" | "wide"; vw: number; vh: number; pageH: number; S: number;
+  cell: Pt & { r: number };
+  thread: Pt[];            // main thread, cell outwards
+  slots: Slot[];
+  head: { x: number; y: number; w: number };
+  focus: {                 // where the opened helper sits on screen (viewport px) and its zoom
+    bar: Pt; zoom: number;
+    name: { x: number; y: number; w: number; align: "left" | "center" };
+    strip: { x: number; y: number; w: number; h: number; origin: "top" | "left" };
+    hands: Pt;             // screen position of the hands, where the strip starts
+  };
+};
+
+export const PUPPET_DOWN = 1.63;   // puppet height below its bar, in units of S
+
+export function layout(vw: number, vh: number, n: number): Layout {
+  return vw >= 900 ? wide(vw, vh, n) : phone(vw, vh, n);
+}
+
+function phone(vw: number, vh: number, n: number): Layout {
+  const cx = vw / 2;
+  const S = Math.max(150, Math.min(190, vw * 0.44));
+  const H = Math.max(S * 3.1, vh * 0.68);                  // one helper per part of the screen
+  const first = 396;
+  const off = Math.min(vw * 0.27, 150);
+  const textW = Math.min(250, vw / 2 - 40);
+  const cell = { x: cx, y: 272, r: 34 };
+  const slots: Slot[] = [];
+  for (let i = 0; i < n; i++) {
+    const side: -1 | 1 = i % 2 === 0 ? -1 : 1;             // first helper on the left
+    const by = first + i * H;
+    const bx = cx + side * off;
+    slots.push({
+      bar: { x: bx, y: by }, join: { x: cx + Math.sin(i * 1.3) * 6, y: by - 74 }, side,
+      label: { x: side < 0 ? cx + 24 : cx - 24 - textW, y: by + S * 0.78, w: textW, align: "left" },
+    });
+  }
+  const end = first + (n - 1) * H + S * 2.2;
+  const thread: Pt[] = [{ x: cx, y: cell.y }, { x: cx - 4, y: cell.y + 70 }];
+  for (let i = 0; i < n; i++) thread.push({ x: cx + Math.sin(i * 1.3) * 6, y: first + i * H - 74 });
+  thread.push({ x: cx + 2, y: end });
+  const Z = vw < 500 ? (vh < 800 ? 0.78 : 0.92) : 1.15;
+  const fb = { x: Math.round(vw * 0.25), y: vh < 800 ? 46 : 64 };
+  const handsY = fb.y + (PUPPET_DOWN - 0.13) * S * Z;
+  const stripTop = Math.round(fb.y + PUPPET_DOWN * S * Z + 8);   // the paper starts just under the hem
+  return {
+    mode: "phone", vw, vh, pageH: end + 90, S, cell, thread, slots,
+    head: { x: 20, y: 28, w: vw - 40 },
+    focus: {
+      bar: fb, zoom: Z,
+      name: { x: Math.round(vw * 0.25 + 0.4 * S * Z) + 12, y: vh < 800 ? 78 : 96, w: vw - Math.round(vw * 0.25 + 0.4 * S * Z) - 12 - 12, align: "left" },
+      strip: { x: 12, y: stripTop, w: vw - 24, h: vh - stripTop - 34, origin: "top" },
+      hands: { x: fb.x, y: handsY },
+    },
+  };
+}
+
+function wide(vw: number, vh: number, n: number): Layout {
+  const k = Math.max(0.8, Math.min(1.1, vh / 900));
+  const S = 168 * k;
+  const left = 300;
+  const c = (vw - 28 - left) / (Math.max(1, n - 1) + 0.5);   // column width: the last label must fit on screen
+  const right = left + Math.max(1, n - 1) * c;
+  const cell = { x: 112, y: 372 * k, r: 40 };
+  const arc = (t: number) => cell.y - 72 * k * Math.sin(Math.PI * Math.min(1, Math.max(0, t)) * 0.9 + 0.12) * 1; // gentle rise then settle
+  const thread: Pt[] = [];
+  const steps = 16;
+  for (let i = 0; i <= steps; i++) { const t = i / steps; thread.push({ x: cell.x + (right + 40 - cell.x) * t, y: arc(t) }); }
+  const slots: Slot[] = [];
+  const colW = c;
+  for (let i = 0; i < n; i++) {
+    const x = left + i * colW;
+    const t = (x - cell.x) / (right + 40 - cell.x);
+    const ay = arc(t);
+    const by = ay + 66 * k;
+    slots.push({
+      bar: { x, y: by }, join: { x, y: ay }, side: 1,
+      label: { x: x - colW / 2 + 8, y: by + PUPPET_DOWN * S + 18 * k, w: colW - 16, align: "center" },
+    });
+  }
+  const Z = 1.4;
+  const fb = { x: 290, y: 118 * k };
+  const handsY = fb.y + (PUPPET_DOWN - 0.13) * S * Z;
+  const stripX = 520;
+  return {
+    mode: "wide", vw, vh, pageH: vh, S, cell, thread, slots,
+    head: { x: 56, y: 40, w: 560 },
+    focus: {
+      bar: fb, zoom: Z,
+      name: { x: fb.x - 150, y: fb.y + PUPPET_DOWN * S * Z + 22, w: 300, align: "center" },
+      strip: { x: stripX, y: 72 * k, w: Math.min(560, vw - stripX - 56), h: vh - 72 * k - 60, origin: "left" },
+      hands: { x: fb.x + 120, y: handsY - 90 * k },
+    },
+  };
+}

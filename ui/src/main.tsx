@@ -9,7 +9,9 @@ const wantsApp = ["details", "hood", "story"].includes(q.get("view") ?? "") ||
 
 const el = document.getElementById("root")!;
 
-if (q.get("view") === "grow") {
+if (q.get("view") === "team") {
+  void import("./team/Team").then(({ Team }) => createRoot(el).render(<StrictMode><Team /></StrictMode>));
+} else if (q.get("view") === "grow") {
   // The grow screen: its own small chunk (front CSS + grow CSS), no dashboard code.
   void import("./grow/Grow").then(({ Grow }) => createRoot(el).render(<StrictMode><Grow /></StrictMode>));
 } else if (wantsApp) {

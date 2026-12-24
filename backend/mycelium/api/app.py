@@ -18,6 +18,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -225,6 +226,7 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         log.exception("unhandled error %s on %s %s", ref, request.method, request.url.path)
         return _err(500, "internal", f"unexpected error (ref {ref}); see the server log", request)
 
+    app.add_middleware(GZipMiddleware, minimum_size=1000)   # /api/decisions is ~400 KB of JSON; a phone should not wait on that
     app.add_middleware(CORSMiddleware, allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
                        allow_methods=["*"], allow_headers=["*"])
 
