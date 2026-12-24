@@ -16,7 +16,13 @@ const srv = spawn("nice", [PY, "-m", "mycelium.api.run"], { cwd: "backend", stdi
 let up = false;
 for (let i = 0; i < 120 && !up; i++) { try { up = (await fetch(base + "/api/health")).ok; } catch {} if (!up) await new Promise((r) => setTimeout(r, 250)); }
 if (!up) { srv.kill(); throw new Error("backend did not start"); }
-const JARGON = /World Engine|\bcells?\b|\bshadow\b|\bdial\b|ledger|capabilit|synthetic|fission|council|two rejections drop/i;
+const JARGON = new RegExp([
+  "World Engine", "\\bcells?\\b", "\\bshadow\\b", "\\bdial\\b", "ledger", "capabilit", "synthetic", "fission", "council", "two rejections drop",
+  "hyd-[a-z]+", "dubai-[a-z]+", "dept:", "branch:", "organism", "enforced in code", "data-residency", "allow-listed",
+  "\\b(?:prep|payout|udhaar|procurement|ratings|compliance|price|vat)\\.[a-z_]+\\b",
+  "ingest", "AUTHORS", "READERS", "Memory graph", "\\bINR\\b", "sim_", "\\b[0-9a-f]{10,}\\b",
+  "p10", "p90", "MAE", "agmarknet", "Router", "baseline", "\\bstub\\b", "net gross",
+].join("|"), "i");
 const b = await chromium.launch({ executablePath: exe, args: ["--no-sandbox"] });
 const report = []; let fail = 0;
 const check = (n, ok, info = "") => { report.push(`${ok ? "PASS" : "FAIL"} ${n}${info ? " — " + info : ""}`); if (!ok) fail++; };
@@ -27,7 +33,14 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     p.on("console", (m) => m.type() === "error" && errs.push(m.text())); p.on("pageerror", (e) => errs.push(String(e))); p.on("response", (x) => x.status() >= 400 && errs.push(x.status() + " " + x.url()));
     await p.goto(`${base}/?view=details&tab=${tab}`, { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
     const r = await p.evaluate((src) => {
-      const re = new RegExp(src, "gi"); const txt = document.body.innerText;
+      const re = new RegExp(src, "gi");
+      // Technical wording is allowed inside "Show the details" and inside any closed <details>.
+      const box = document.createElement("div"); box.style.cssText = "position:fixed;left:-99999px;top:0;width:1200px";
+      const clone = document.body.cloneNode(true);
+      clone.querySelectorAll("script,style,details.judge-details").forEach((n) => n.remove());
+      clone.querySelectorAll("details:not([open])").forEach((n) => n.remove());
+      box.appendChild(clone); document.body.appendChild(box);
+      const txt = clone.innerText; box.remove();
       const hits = [...txt.matchAll(re)].map((m) => txt.slice(Math.max(0, m.index - 25), m.index + 30).replace(/\s+/g, " "));
       const wide = [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).slice(-3).map((e) => e.tagName + "." + String(e.className).slice(0, 40));
       return { sx: document.documentElement.scrollWidth - innerWidth, jargon: hits.join(" || "), wide: wide.join(", ") };

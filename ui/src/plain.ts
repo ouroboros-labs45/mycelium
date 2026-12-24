@@ -51,7 +51,7 @@ const swaps: [RegExp, string | ((m: string) => string)][] = [
   [new RegExp(`${B}Udhaar${E}`, "g"), "Family credit"],
   [new RegExp(`${B}PolicyGuard${E}`, "g"), "the rules check"],
   [/\bnet gross margin\b/gi, "gross margin"],
-  [/\bINR\s?(?=[\d])/g, "₹"],
+  [/\bINR\s?([+\-−]?)(?=\d)/g, (_m: string, sign?: string) => `${sign ?? ""}₹`],
   [/(\d+) partitions?/g, (m) => m.replace(/partitions?/, "data areas")],
 ];
 
