@@ -144,7 +144,7 @@ export function FrontPage() {
       st.animate([{ transform: "rotate(-7deg) scale(2)", opacity: 0 }, { transform: "rotate(-7deg) scale(1)", opacity: 1 }], { duration: 150, easing: "cubic-bezier(.7,0,1,.6)" });
       b.animate([{ transform: "rotate(3deg)" }, { transform: "rotate(1.8deg) translateY(8px)" }, { transform: "rotate(3deg)" }], { duration: 230, delay: 140 });
     }
-    setSaid({ h: "Done. We asked for it.", p: "The message has the order, the bill and the cut you agreed on. It’s ready for you to read.", t: left(await n) });
+    setSaid({ h: "Done. We asked for it.", p: "The message went out with the order, the bill and the cut you agreed on. This is an example, so it went to a practice inbox, not the real app.", t: left(await n) });
   };
 
   const no = async () => {
