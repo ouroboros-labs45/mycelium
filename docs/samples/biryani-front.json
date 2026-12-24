@@ -1,0 +1,162 @@
+{
+    "business": {
+        "id": "biryani",
+        "name": "Dum & Co. Biryani",
+        "description": "A biryani restaurant group with four outlets in Hyderabad and one in Dubai. Synthetic demo company.",
+        "synthetic": true
+    },
+    "numbers": [
+        {
+            "key": "decisions",
+            "label": "Decisions the team made",
+            "value": 191
+        },
+        {
+            "key": "waiting",
+            "label": "Waiting for the owner",
+            "value": 26
+        },
+        {
+            "key": "turned_down",
+            "label": "Turned down by the owner",
+            "value": 11
+        },
+        {
+            "key": "blocked",
+            "label": "Stopped by a safety rule",
+            "value": 6
+        },
+        {
+            "key": "helpers_active",
+            "label": "Helpers working",
+            "value": 10
+        },
+        {
+            "key": "helpers_asleep",
+            "label": "Helpers asleep",
+            "value": 0
+        },
+        {
+            "key": "helpers_proposed",
+            "label": "Helpers proposed",
+            "value": 1
+        },
+        {
+            "key": "shape_changes",
+            "label": "Changes to the team's shape",
+            "value": 1
+        }
+    ],
+    "helpers": [
+        {
+            "id": "cell_orchestrator",
+            "name": "Coordinator (team lead)",
+            "status": "active"
+        },
+        {
+            "id": "cell_payout_reconciler",
+            "name": "Delivery-app payouts",
+            "status": "active"
+        },
+        {
+            "id": "cell_prep_forecaster",
+            "name": "Daily cooking plan",
+            "status": "active"
+        },
+        {
+            "id": "cell_procurement_haggler",
+            "name": "Buying (team lead)",
+            "status": "active"
+        },
+        {
+            "id": "cell_council",
+            "name": "Menu pricing",
+            "status": "active"
+        },
+        {
+            "id": "cell_udhaar",
+            "name": "Customer credit",
+            "status": "active"
+        },
+        {
+            "id": "cell_ratings_sleuth",
+            "name": "Reviews and ratings",
+            "status": "active"
+        },
+        {
+            "id": "cell_dubai_compliance",
+            "name": "Dubai tax and rules",
+            "status": "active"
+        },
+        {
+            "id": "cell_cb7dd32a70424566867f",
+            "name": "Buying · Meat",
+            "status": "active"
+        },
+        {
+            "id": "cell_53488e1b44744430bc0e",
+            "name": "Buying · Staples",
+            "status": "active"
+        },
+        {
+            "id": "proposed:evo_a4d1cfc77bf4464a8633",
+            "name": "Local daily cooking plan helper at the Dubai outlet",
+            "status": "proposed"
+        }
+    ],
+    "shape_story": [
+        {
+            "id": "owner_no:evo_61f41caaf50348cdb563",
+            "kind": "owner_said_no",
+            "status": "applied",
+            "when": "2026-12-07T07:29:00+05:30",
+            "when_label": "7 Dec 2026",
+            "title": "The owner turned down Buying's offers",
+            "explanation": "Buying was working for both Meat and Staples as one generalist, and the owner turned down 11 of its offers before the team changed shape; the first was: “INR 690/kg for premium mutton is an insulting offer (fair is ~INR 860); we'd lose the supplier. Compare like with like.”",
+            "owner_decision_needed": false
+        },
+        {
+            "id": "evo_61f41caaf50348cdb563",
+            "kind": "split",
+            "status": "applied",
+            "when": "2026-12-14T00:00:00+05:30",
+            "when_label": "14 Dec 2026",
+            "title": "Buying split into Meat and Staples",
+            "explanation": "Buying was handling two kinds of work at once, Meat (54%) and Staples (45%), and the owner turned down 21% of its proposals, so it was split into one specialist for each.",
+            "owner_decision_needed": false
+        },
+        {
+            "id": "evo_a4d1cfc77bf4464a8633",
+            "kind": "local_helper",
+            "status": "proposed",
+            "when": "2026-12-21T01:00:00+05:30",
+            "when_label": "21 Dec 2026",
+            "title": "Proposal: a local helper at the Dubai outlet",
+            "explanation": "2 requests about the Dubai outlet were blocked because its data has to stay in the UAE, so the team proposes a small local helper there instead of moving the data. It is waiting for the owner's yes.",
+            "owner_decision_needed": true
+        }
+    ],
+    "time_note": "Dates come from the demo company's simulated calendar, not the real one.",
+    "headline_case": {
+        "rule": "The offer with the most money behind it that the owner turned down, shown next to the next offer to the same counterparty that the owner accepted after the team changed shape.",
+        "title": "Deccani Lamb Co. (young lamb, premium): the offer the owner turned down",
+        "money_at_stake": {
+            "amount": 52037.2,
+            "currency": "INR"
+        },
+        "before": {
+            "decision_id": "dec_800ea6b5a3814ec3bc06",
+            "when": "2026-12-10T11:04:00+05:30",
+            "when_label": "10 Dec 2026",
+            "sentence": "Deccani Lamb Co. (young lamb, premium) asked INR 925 per kg for premium mutton. The helper offered INR 685 per kg, which is 74% of the ask, judging it against all kinds of the item mixed together.",
+            "owner_said": "INR 685/kg for premium mutton is an insulting offer (fair is ~INR 860); we'd lose the supplier. Compare like with like."
+        },
+        "after": {
+            "decision_id": "dec_ba7c3c49beb64c06a12f",
+            "when": "2026-12-14T16:25:00+05:30",
+            "when_label": "14 Dec 2026",
+            "sentence": "Later, once buying was split into meat and staples, Deccani Lamb Co. (young lamb, premium) was offered INR 839 per kg against an ask of INR 916 per kg (92% of the ask), judged against the same item and the same grade. The owner said yes.",
+            "helper": "Buying · Meat"
+        }
+    }
+}

@@ -32,6 +32,13 @@
     "unit": "SAR {:,.0f} a night",
     "what": "a band {band} hotel in {city}",
     "before": "{counterparty} asked {asked} for {what}. The helper offered {offered}, only {pct}% of the ask, judging it against {basis}.",
-    "after": "Later, with a separate helper for each city, {counterparty} was offered {offered} against an ask of {asked} ({pct}% of the ask), judged against {basis}. The owner said yes."
+    "after": "Later, with a separate helper for each city, {counterparty} was offered {offered} against an ask of {asked} ({pct}% of the ask), judged against {basis}. The owner said yes.",
+    "basis_words": {
+      "all hotels (Makkah and Madinah)": "all hotels in both cities mixed together",
+      "city+distance band": "hotels in the same city and the same distance from the Haram"
+    },
+    "title_keys": [
+      "city"
+    ]
   }
 }

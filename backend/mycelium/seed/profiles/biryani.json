@@ -34,6 +34,10 @@
     "unit": "INR {:,.0f} per kg",
     "what": "{grade} {item}",
     "before": "{counterparty} asked {asked} for {what}. The helper offered {offered}, which is {pct}% of the ask, judging it against {basis}.",
-    "after": "Later, once buying was split into meat and staples, {counterparty} was offered {offered} against an ask of {asked} ({pct}% of the ask), judged against {basis}. The owner said yes."
+    "after": "Later, once buying was split into meat and staples, {counterparty} was offered {offered} against an ask of {asked} ({pct}% of the ask), judged against {basis}. The owner said yes.",
+    "basis_words": {
+      "item": "all kinds of the item mixed together",
+      "item+grade": "the same item and the same grade"
+    }
   }
 }

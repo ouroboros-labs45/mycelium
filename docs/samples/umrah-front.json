@@ -1,0 +1,162 @@
+{
+    "business": {
+        "id": "umrah",
+        "name": "Noor Umrah Tours",
+        "description": "A travel company that arranges Umrah for families and groups: it checks visa papers, books hotels in Makkah and Madinah, and sells packages. Synthetic demo company.",
+        "synthetic": true
+    },
+    "numbers": [
+        {
+            "key": "decisions",
+            "label": "Decisions the team made",
+            "value": 819
+        },
+        {
+            "key": "waiting",
+            "label": "Waiting for the owner",
+            "value": 143
+        },
+        {
+            "key": "turned_down",
+            "label": "Turned down by the owner",
+            "value": 24
+        },
+        {
+            "key": "blocked",
+            "label": "Stopped by a safety rule",
+            "value": 2
+        },
+        {
+            "key": "helpers_active",
+            "label": "Helpers working",
+            "value": 6
+        },
+        {
+            "key": "helpers_asleep",
+            "label": "Helpers asleep",
+            "value": 0
+        },
+        {
+            "key": "helpers_proposed",
+            "label": "Helpers proposed",
+            "value": 1
+        },
+        {
+            "key": "shape_changes",
+            "label": "Changes to the team's shape",
+            "value": 3
+        }
+    ],
+    "helpers": [
+        {
+            "id": "cell_orchestrator",
+            "name": "Coordinator (team lead)",
+            "status": "active"
+        },
+        {
+            "id": "cell_visa_desk",
+            "name": "Visa checks",
+            "status": "active"
+        },
+        {
+            "id": "cell_hotels_desk",
+            "name": "Hotel booking (team lead)",
+            "status": "active"
+        },
+        {
+            "id": "cell_seasonal_sales",
+            "name": "Package sales",
+            "status": "active"
+        },
+        {
+            "id": "cell_886c75dca4524d35a6ea",
+            "name": "Hotel booking · Makkah",
+            "status": "active"
+        },
+        {
+            "id": "cell_f941d054af1e4164948a",
+            "name": "Hotel booking · Madinah",
+            "status": "active"
+        },
+        {
+            "id": "proposed:evo_f18dbb59d89a4c28aefa",
+            "name": "Local hotel booking helper at the Makkah office",
+            "status": "proposed"
+        }
+    ],
+    "shape_story": [
+        {
+            "id": "owner_no:evo_e4f1b05b29bf44f086fd",
+            "kind": "owner_said_no",
+            "status": "applied",
+            "when": "2027-02-09T09:14:00+05:30",
+            "when_label": "9 Feb 2027",
+            "title": "The owner turned down Hotel booking's offers",
+            "explanation": "Hotel booking was working for both Makkah and Madinah as one generalist, and the owner turned down 24 of its offers before the team changed shape; the first was: “SAR 362 for a band-A Madinah hotel is an insulting offer (fair is ~SAR 590); they will stop answering us. Compare like with like: same city, same distance to the Haram.”",
+            "owner_decision_needed": false
+        },
+        {
+            "id": "evo_e4f1b05b29bf44f086fd",
+            "kind": "split",
+            "status": "applied",
+            "when": "2027-02-15T00:00:00+05:30",
+            "when_label": "15 Feb 2027",
+            "title": "Hotel booking split into Makkah and Madinah",
+            "explanation": "Hotel booking was handling two kinds of work at once, Makkah (50%) and Madinah (50%), and the owner turned down 50% of its proposals, so it was split into one specialist for each.",
+            "owner_decision_needed": false
+        },
+        {
+            "id": "evo_266aab8878ba4eb185b9",
+            "kind": "sleep",
+            "status": "applied",
+            "when": "2027-03-29T00:00:00+05:30",
+            "when_label": "29 Mar 2027",
+            "title": "Package sales went to sleep",
+            "explanation": "Package sales had no work for 2 weeks in a row, so it went to sleep; nothing was deleted and it costs nothing while it sleeps.",
+            "owner_decision_needed": false
+        },
+        {
+            "id": "evo_51bfe196ac024b5e837a",
+            "kind": "wake",
+            "status": "applied",
+            "when": "2027-03-31T13:39:00+05:30",
+            "when_label": "31 Mar 2027",
+            "title": "Package sales woke up",
+            "explanation": "A new enquiry from a family arrived after 2 days asleep, so Package sales woke up by itself and kept everything it had learned.",
+            "owner_decision_needed": false
+        },
+        {
+            "id": "evo_f18dbb59d89a4c28aefa",
+            "kind": "local_helper",
+            "status": "proposed",
+            "when": "2027-04-05T01:00:00+05:30",
+            "when_label": "5 Apr 2027",
+            "title": "Proposal: a local helper at the Makkah office",
+            "explanation": "2 requests about the Makkah office were blocked because its data has to stay in Saudi Arabia, so the team proposes a small local helper there instead of moving the data. It is waiting for the owner's yes.",
+            "owner_decision_needed": true
+        }
+    ],
+    "time_note": "Dates come from the demo company's simulated calendar, not the real one.",
+    "headline_case": {
+        "rule": "The offer with the most money behind it that the owner turned down, shown next to the next offer to the same counterparty that the owner accepted after the team changed shape.",
+        "title": "Nabawi Court Hotel: the offer the owner turned down",
+        "money_at_stake": {
+            "amount": 1545412.5,
+            "currency": "INR"
+        },
+        "before": {
+            "decision_id": "dec_efa2f185aa35441cb285",
+            "when": "2027-02-14T08:22:00+05:30",
+            "when_label": "14 Feb 2027",
+            "sentence": "Nabawi Court Hotel asked SAR 609 a night for a band A hotel in Madinah. The helper offered SAR 362 a night, only 59% of the ask, judging it against all hotels in both cities mixed together.",
+            "owner_said": "SAR 362 for a band-A Madinah hotel is an insulting offer (fair is ~SAR 590); they will stop answering us. Compare like with like: same city, same distance to the Haram."
+        },
+        "after": {
+            "decision_id": "dec_d33853cb5a7641e481d5",
+            "when": "2027-02-15T19:22:00+05:30",
+            "when_label": "15 Feb 2027",
+            "sentence": "Later, with a separate helper for each city, Nabawi Court Hotel was offered SAR 574 a night against an ask of SAR 599 a night (96% of the ask), judged against hotels in the same city and the same distance from the Haram. The owner said yes.",
+            "helper": "Hotel booking · Madinah"
+        }
+    }
+}

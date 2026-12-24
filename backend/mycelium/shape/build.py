@@ -232,7 +232,8 @@ def shape_story(org, profile: Profile) -> dict:
     for r, before, after in steps:
         title, sentence = _explain(r, profile, org, by_id)
         when = _when(r) if r.status in APPLIED else r.created_at
-        events.append({"id": r.id, "kind": kind_name.get(r.kind, r.kind.value), "status": r.status.value,
+        events.append({"id": r.id, "kind": kind_name.get(r.kind, r.kind.value), "status": "applied" if r.status == EvolutionStatus.REVERTED else r.status.value,
+                       "undone_later": r.status == EvolutionStatus.REVERTED,  # e.g. a sleep that a wake then undid
                        "when": when.isoformat(), "when_label": _day(when), "title": title, "explanation": sentence,
                        "owner_decision_needed": r.requires_owner and r.status == EvolutionStatus.PROPOSED,
                        "before": before, "after": after, "changed": _diff(before, after), "numbers": _numbers(r),
@@ -289,8 +290,9 @@ def headline_case(org, profile: Profile) -> dict | None:
         p = d.proposed_action.params
         money = lambda key: spec["unit"].format(float(p[key]))
         return {"counterparty": p[spec["counterparty_name"]], "asked": money(spec["asked"]), "offered": money(spec["offered"]),
-                "pct": f"{float(p[spec['offered']]) / float(p[spec['asked']]) * 100:.0f}", "basis": p.get(spec["basis"], "its usual prices"),
-                "what": spec["what"].format_map(_Safe(p))}
+                "pct": f"{float(p[spec['offered']]) / float(p[spec['asked']]) * 100:.0f}", "basis": spec.get("basis_words", {}).get(p.get(spec["basis"]), p.get(spec["basis"], "its usual prices")),
+                "what": spec["what"].format_map(_Safe({k: (v.title() if k in spec.get("title_keys", []) and isinstance(v, str) else v)
+                                                       for k, v in p.items()}))}
 
     cp = worst.proposed_action.params[spec["counterparty_id"]]
     splits = [r for r in OrgEvolution(org).records() if r.kind == EvolutionKind.SPLIT and r.status in APPLIED]
