@@ -7,8 +7,8 @@ const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftsha
 const ctx = await b.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: 1, hasTouch: +w < 900 });
 const p = await ctx.newPage();
 const errs = []; p.on("console", (m) => m.type() === "error" && errs.push(m.text())); p.on("pageerror", (e) => errs.push(String(e)));
-await p.goto("http://127.0.0.1:5199/?view=team" + (process.env.STILL ? "&still" : ""));
-await p.waitForSelector(".tm-lab", { timeout: 15000 }); await p.waitForTimeout(4500);
+await p.goto("http://127.0.0.1:5199/?view=team" + (process.env.B ? "&b=" + process.env.B : "") + (process.env.STILL ? "&still" : ""));
+await p.waitForSelector(process.env.B === undefined && process.env.CHOOSE ? ".tm-pick" : ".tm-lab", { timeout: 15000 }); await p.waitForTimeout(4500);
 async function shot(tag) {
   const f = `${OUT}/${name}-${tag}.jpg`;
   await p.screenshot({ path: f, type: "jpeg", quality: 72 });

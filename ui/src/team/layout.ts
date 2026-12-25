@@ -103,3 +103,20 @@ function wide(vw: number, vh: number, n: number): Layout {
     },
   };
 }
+
+/** The choosing screen: the cell alone, with two thread tips reaching towards two business names. */
+export type Choice = { layout: Layout; tips: Pt[][]; labels: { x: number; y: number; w: number; align: "left" | "center" }[] };
+export function chooseLayout(vw: number, vh: number): Choice {
+  const base = layout(vw, vh, 1);
+  const c = base.cell;
+  const L: Layout = { ...base, slots: [], thread: [{ x: c.x, y: c.y }, { x: c.x + 24, y: c.y }], pageH: vh };
+  if (L.mode === "phone") {
+    const half = vw / 2, y = 470;
+    const tip = (sd: number): Pt[] => [{ x: c.x, y: c.y }, { x: c.x + sd * 26, y: c.y + 90 }, { x: c.x + sd * 74, y: c.y + 150 }, { x: c.x + sd * 84, y: y - 14 }];
+    const w = half - 24;
+    return { layout: L, tips: [tip(-1), tip(1)], labels: [{ x: 12, y, w, align: "left" }, { x: half + 12, y, w, align: "left" }] };
+  }
+  const k = Math.max(0.8, Math.min(1.1, vh / 900));
+  const tip = (sd: number): Pt[] => [{ x: c.x, y: c.y }, { x: c.x + 170, y: c.y + sd * 14 * k }, { x: c.x + 340, y: c.y + sd * 120 * k }, { x: c.x + 430, y: c.y + sd * 150 * k }];
+  return { layout: L, tips: [tip(-1), tip(1)], labels: [{ x: c.x + 460, y: c.y - 150 * k - 28, w: 420, align: "left" }, { x: c.x + 460, y: c.y + 150 * k - 28, w: 420, align: "left" }] };
+}

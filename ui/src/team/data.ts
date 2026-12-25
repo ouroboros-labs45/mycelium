@@ -1,6 +1,6 @@
 // The team page's data: everything on screen comes from /api/org and /api/decisions.
 // A value the API does not give is left out (the line is hidden), never invented.
-import { api } from "../api";
+import { api, setBusiness } from "../api";
 import type { DecisionRecord, OrgData } from "../types";
 
 export type Helper = {
@@ -10,8 +10,11 @@ export type Helper = {
   came?: string; found?: string; suggests?: string; mayNot: string[];
   decisionId?: string; pending: boolean; amountText?: string;
   doneText?: string;       // shown after a yes
+  head?: string; why?: string;   // the paper's first two lines: the finding, then one line on why
+  order: number;           // growth order
 };
-export type Team = { company: string; helpers: Helper[] };
+export type Biz = { id: string; name: string; short: string; line: string; ready: boolean };
+export type Team = { id: string; company: string; helpers: Helper[]; order: string[] };
 
 const NAME: Record<string, { name: string; color: string; job: string; mayNot: string }> = {
   payout_reconciler: { name: "Payments", color: "#D9290F", job: "Checks every payout from the delivery app against what was sold.", mayNot: "" },
@@ -20,8 +23,12 @@ const NAME: Record<string, { name: string; color: string; job: string; mayNot: s
   procurement_haggler: { name: "Buying", color: "#9C2A62", job: "Haggles with suppliers for meat, rice and onions.", mayNot: "Commit to a supplier without the limit check." },
   udhaar: { name: "Credit", color: "#2E6B6B", job: "Keeps track of catering orders paid later.", mayNot: "Chase family clients for money." },
   dubai_compliance: { name: "Tax", color: "#B5451B", job: "Checks Dubai invoices before the tax return.", mayNot: "File the tax return. An accountant does that." },
+  visa_desk: { name: "Visas", color: "#2F6F8F", job: "Checks every traveller's papers before a visa application is filed.", mayNot: "File a visa application. A person always does that." },
+  hotels_desk: { name: "Hotels", color: "#A8642B", job: "Asks hotels in Makkah and Madinah for better room rates.", mayNot: "" },
+  seasonal_sales: { name: "Sales", color: "#4F8A5B", job: "Quotes packages to families and answers booking questions.", mayNot: "" },
   council: { name: "Prices", color: "#7A1B3E", job: "Asks the team before you change a menu price.", mayNot: "Change a price. Only you can." },
 };
+const ORDER_UMRAH = ["visa_desk", "hotels_desk", "seasonal_sales"];
 const ORDER = ["payout_reconciler", "ratings_sleuth", "prep_forecaster", "procurement_haggler", "udhaar", "dubai_compliance", "council"];
 
 const CUR: Record<string, string> = { INR: "₹", AED: "AED " };
@@ -41,13 +48,13 @@ const rupees = (s: string | number | undefined) => {
 const place = (id: unknown) => typeof id === "string" ? id.split("-").pop()!.replace(/^./, (c) => c.toUpperCase()) : undefined;
 const orderNo = (id: string) => id.split("-").pop()!;
 const day = (d: unknown) => { if (typeof d !== "string") return undefined; const t = new Date(d + "T00:00:00"); return isNaN(+t) ? undefined : t.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
-const plain = (s: string) => s.replace(/\bINR\s?([\d,.]+)/g, (_m, n) => "₹" + n)
+const plain = (s: string) => s.replace(/₹(\d[\d,]*\.\d)(?!\d)/g, "₹$10").replace(/\b[A-Z]{2,4}-[A-Z]{2,6}-\d{4}-\d+\b/g, "the invoice").replace(/\bINR\s?([\d,.]+)/g, (_m, n) => "₹" + n)
   .replace(/refund for ['"]?rider_issue['"]? \(platform fault\)/gi, "refund because the rider was late, which is the delivery app's fault").replace(/\brider_issue\b/g, "rider was late").replace(/\(platform fault\)/g, "(the delivery app's fault)");
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string): Helper | null {
   const meta = NAME[kind];
-  const mine = all.filter((d) => d.cell_id === cellId);   // API order: newest first
+  const mine = kind === "hotels_desk" ? all.filter((d) => d.decision_type.startsWith("hotels.")) : all.filter((d) => d.cell_id === cellId);   // API order: newest first
   if (!meta || !mine.length) return null;
   const pend = (t: string) => mine.find((d) => d.decision_type === t && d.approval_status === "pending");
   const any = (t: string) => mine.find((d) => d.decision_type === t);
@@ -57,7 +64,7 @@ function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string
   const floor = lines.find((h: any) => Number(h.min_amount) > 0);
   const own = kind === "payout_reconciler" ? (floor ? `Send a claim of ${rupees(floor.min_amount as string | number)} or more without your yes.` : "") : meta.mayNot;
   const mayNot = lines.filter((h: any) => !(kind === "payout_reconciler" && h === floor)).map((h: any) => plain(h.description)).concat(own ? [own] : []);
-  const h: Helper = { id: kind, cellId, name: meta.name, color: meta.color, job: meta.job, line: "", mayNot: [...new Set(mayNot)].slice(0, 2), pending: false };
+  const h: Helper = { id: kind, cellId, name: meta.name, color: meta.color, job: meta.job, line: "", mayNot: [...new Set(mayNot)].slice(0, 2), pending: false, order: 0 };
   const P = (d: DecisionRecord | undefined) => (d?.proposed_action.params ?? {}) as Record<string, any>;
   let main: DecisionRecord | undefined;
 
@@ -95,7 +102,7 @@ function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string
     const list = mine.filter((d) => d.decision_type === "procurement.counter_offer");
     main = list.find((d) => d.approval_status === "pending") ?? list[0];
     const p = P(main);
-    if (p.item && p.counter_price) h.line = `Countered ${p.item} at ${rupees(p.counter_price)} a kg`;
+    if (p.item && p.counter_price) h.line = `Countered ${p.item} at ${rupees(Number(p.counter_price).toFixed(2))} a kg`;
     h.came = `${list.length} supplier prices.`;
     if (main) h.found = plain(main.rationale).split(";")[0].replace(/^counter /, "A counter at ").replace(/\.$/, "") + ".";
     if (p.supplier_name && p.counter_price) h.suggests = `Send the counter-offer to ${p.supplier_name}.`;
@@ -115,11 +122,42 @@ function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string
     const fixes = mine.filter((d) => d.decision_type === "compliance.fix_issue");
     main = fixes.find((d) => d.approval_status === "pending") ?? fixes[0];
     const p = P(main);
-    if (p.ref_id) h.line = `Invoice ${p.ref_id} has no tax number`;
+    if (p.ref_id) h.line = "A Dubai invoice has no tax number";
     if (p.quarter) h.came = `Dubai invoices for ${p.quarter}.`;
     if (main) h.found = plain(main.rationale);
     h.suggests = "Hold it out of the return until it is fixed.";
     h.doneText = "Held out of the return.";
+  } else if (kind === "visa_desk") {
+    const waiting = mine.filter((d) => d.decision_type === "visa.next_step" && d.approval_status === "pending");
+    main = waiting[0] ?? any("visa.next_step");
+    const groups = new Set(mine.filter((d) => d.decision_type === "visa.check").map((d) => P(d).group_id)).size;
+    const g = /grp_(\d+) \((\d+) pilgrim/.exec(main?.rationale ?? "");
+    if (waiting.length) h.line = `${waiting.length} visa application${waiting.length === 1 ? "" : "s"} ready to file`;
+    if (groups) h.came = `Papers from ${groups} traveller groups, each checked for anything missing.`;
+    if (g) { h.found = `Group ${g[1]} has ${g[2]} traveller${g[2] === "1" ? "" : "s"}. All papers are in and the passports are valid.`; h.head = `Group ${g[1]} is ready to file`; h.why = "All papers are in and the passports are valid."; }
+    h.suggests = "Mark it ready, so you can file it with the visa office.";
+    h.doneText = "Marked ready. You file it with the visa office.";
+    h.mayNot = ["File a visa application. A person always does that."];
+  } else if (kind === "hotels_desk") {
+    main = any("hotels.rate_counter");
+    const p = P(main); const sar = (n: any) => (Number(n) ? "SAR " + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "");
+    const city = p.city === "madinah" ? "Madinah" : p.city === "makkah" ? "Makkah" : "";
+    if (p.vendor_name && city && sar(p.counter_rate_sar)) h.line = `Countered ${p.vendor_name} in ${city} at ${sar(p.counter_rate_sar)} a night`;
+    if (p.vendor_name && p.rooms && p.nights) h.came = `A quote from ${p.vendor_name}: ${p.rooms} rooms for ${p.nights} nights in ${city}.`;
+    const sv = /saves ~INR ([\d,]+)/.exec(main?.rationale ?? "");
+    if (sar(p.quote_rate_sar)) { h.head = `Asked ${p.vendor_name} for ${sar(p.counter_rate_sar)} a night`; h.why = `They quoted ${sar(p.quote_rate_sar)}. Earlier quotes nearby were ${sar(p.reference_rate_sar)}.`; h.found = `${h.why}${sv ? ` Over the stay that saves about ₹${sv[1]}.` : ""}`; }
+    h.mayNot = (org.human_touch_lines ?? []).filter((l: any) => (l.capabilities ?? []).some((c: string) => c.startsWith("hotels"))).map((l: any) => plain(l.description)).slice(0, 2);
+    if (!h.mayNot.length) h.mayNot = ["Book rooms without a limit check. Counter-offers stay within the rates you set."];
+  } else if (kind === "seasonal_sales") {
+    main = any("sales.quote"); const rf = any("sales.refund");
+    const p = P(main); const pk = p.package ? cap(String(p.package)) : "";
+    const per = rupees(p.per_head_inr);
+    if (per && pk) h.line = `Quoted ${per} a head for ${pk} packages`;
+    if (p.pax) h.came = `A booking enquiry for ${p.pax} traveller${p.pax === 1 ? "" : "s"}.`;
+    if (per) { h.head = `Quoted ${per} a head`; h.why = `${pk} package, ${String(p.season ?? "").replace(/_/g, " ")} rate.`; h.found = h.why; }
+    const rl = (org.human_touch_lines ?? []).filter((l: any) => (l.capabilities ?? []).some((c: string) => c.startsWith("sales")));
+    h.mayNot = rl.map((l: any) => plain(l.description)).slice(0, 2);
+    void rf;
   } else if (kind === "council") {
     main = pend("price.change") ?? any("price.change");
     const p = P(main);
@@ -155,26 +193,47 @@ export async function paymentsFinding(h: Helper, decisionId: string): Promise<vo
     const note = typeof f.note === "string" ? cap(f.note.replace(/\.$/, "").replace(/^refund for '?([a-z_]+)'? \(platform fault\)/i, (_m, r) => `refund because ${late(r)},`).replace(/,? was charged to us/, ", was charged to us")) : "";
     const took = rupees(f.actual_inr), should = rupees(f.expected_inr);
     h.found = `${note}${ord ? ` on order ${ord}` : ""}.${took && should ? ` It took ${took}; the contract says ${should}.` : ""}${all.length > 1 ? ` ${all.length - 1} more ${all.length === 2 ? "order has" : "orders have"} the same kind of mistake.` : ""}`;
+    const cm = /(\d+(?:\.\d+)?)% instead of the contracted (\d+(?:\.\d+)?)%/.exec(note);
+    const amt = h.amountText;
+    if (amt) h.head = all.length > 1 ? `${amt} owed across ${all.length} orders` : `${amt} short${ord ? ` on order ${ord}` : ""}`;
+    h.why = cm ? `They took ${cm[1]}%. Your contract says ${cm[2]}%.` : /rider was late/.test(note) ? "The rider was late. That is the delivery app's fault, so it should not charge you." : (took && should ? `They took ${took}. Your contract says ${should}.` : undefined);
   } catch { /* leave the line out */ }
 }
 
-export async function loadTeam(): Promise<Team> {
+export async function loadBusinesses(): Promise<Biz[] | null> {
+  try {
+    const r = await fetch("api/businesses"); if (!r.ok) return null;
+    const j = await r.json();
+    return (j.businesses as any[]).map((b) => ({ id: b.id, name: b.name, short: String(b.name).replace(/\s*\(.*\)\s*$/, ""), line: String(b.description ?? "").replace(/\s*Synthetic demo company\.?/i, "").split(/(?<=\.)\s/)[0], ready: b.ready !== false }));
+  } catch { return null; }
+}
+
+export async function loadTeam(biz = ""): Promise<Team> {
+  setBusiness(biz);
   const pre = (window as any).__pre as { org: Promise<OrgData>; dec: Promise<DecisionRecord[]> } | undefined;
   delete (window as any).__pre;
   const [org, decisions] = await Promise.all([
     (pre?.org ?? api.org()).catch(() => api.org()),
-    (pre?.dec ?? api.decisions()).catch(() => api.decisions()),
+    (pre?.dec ?? api.decisionsAll()).catch(() => api.decisionsAll()),
   ]);
   const orch = org.cells.find((c) => c.role === "orchestrator")?.id ?? "cell_orchestrator";
   const kids = org.cells.filter((c) => c.parent_id === orch && c.status === "active");
+  const umrah = kids.some((k) => k.kind === "visa_desk");
+  const kinds = umrah ? ORDER_UMRAH : ORDER;
+  // the order the team really grew in, when the company started from one cell
+  let grown: string[] = [];
+  try { if (biz) { const g = await (await fetch(`api/businesses/${biz}/growth-story`)).json(); grown = (g.events ?? []).filter((e: any) => e.kind === "grew").map((e: any) => String(e.helper_id)); } } catch { /* fixed order */ }
   const helpers: Helper[] = [];
-  for (const kind of ORDER) {
+  for (const kind of kinds) {
     const c = kids.find((k) => k.kind === kind || k.id === "cell_" + kind);
     if (!c) continue;
     const h = build(kind, org, decisions, c.id);
     if (h) helpers.push(h);
   }
-  return { company: org.company.name.replace(/\s*\(.*\)\s*$/, "").replace(/\s+Biryani$/, ""), helpers };
+  const rank = (h: Helper) => { const k = grown.findIndex((id) => id.includes(h.cellId) || h.cellId.includes(id)); return k < 0 ? 99 : k; };
+  if (grown.length) helpers.sort((a, b) => rank(a) - rank(b));
+  helpers.forEach((h, i) => (h.order = i));
+  return { id: biz, company: org.company.name.replace(/\s*\(.*\)\s*$/, "").replace(/\s+Biryani$/, ""), helpers, order: helpers.map((h) => h.id) };
 }
 
 export async function decide(h: Helper, yes: boolean, reason = "") {

@@ -97,6 +97,8 @@ export class Scene {
   private cellMesh!: THREE.Mesh; private cellMat!: THREE.ShaderMaterial;
   private thread!: THREE.Mesh; private threadMat: THREE.MeshStandardMaterial;
   private shoots?: THREE.Mesh; private shootN = 0;
+  private tipMeshes: { m: THREE.Mesh; n: number }[] = []; private tipHot = -1;
+  private tiltI = -1;
   private threadCount = 0; private threadRad = 6;
   private threadPts: THREE.Vector3[] = [];
   private tu = { value: 0 };
@@ -164,6 +166,9 @@ export class Scene {
     if (id === "ratings_sleuth") { bx(0.15, 0.26, 0.022, this.ink); bx(0.125, 0.22, 0.004, this.mat("scr", 0xffd9a0, 0.4, false, { emissive: 0xffb060 }), 0, 0, 0.013); bx(0.09, 0.012, 0.004, this.M("#E8701A"), 0, 0.04, 0.017); }
     else if (id === "prep_forecaster") { this.mesh(G.ball, this.mat("sack", 0xc9a064, 1), g, 0, -0.02, 0, [0.15, 0.13, 0.1]); this.mesh(G.ball, this.mat("sack", 0xc9a064, 1), g, 0, 0.1, 0, [0.05, 0.04, 0.04]); }
     else if (id === "procurement_haggler") { for (let i = 0; i < 4; i++) this.mesh(G.post, this.brass, g, 0, -0.07 + i * 0.045, 0, [0.085, 0.036, 0.085]); }
+    else if (id === "visa_desk") { bx(0.19, 0.26, 0.026, this.M("#1F3F6B")); this.mesh(G.ball, this.brass, g, 0, 0.03, 0.02, [0.045, 0.045, 0.008]); bx(0.1, 0.014, 0.006, this.brass, 0, -0.06, 0.016); bx(0.07, 0.01, 0.006, this.brass, 0, -0.085, 0.016); }
+    else if (id === "hotels_desk") { bx(0.22, 0.17, 0.05, this.cream, 0, -0.03, 0); const roof = bx(0.27, 0.07, 0.056, this.M("#A8642B"), 0, 0.08, 0); roof.rotation.z = 0; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) bx(0.03, 0.036, 0.006, this.ink, -0.06 + i * 0.06, -0.01 - j * 0.07, 0.028); bx(0.034, 0.05, 0.006, this.brass, 0, -0.095, 0.03); }
+    else if (id === "seasonal_sales") { bx(0.15, 0.27, 0.022, this.ink); bx(0.125, 0.23, 0.004, this.mat("scr2", 0xe4f1dc, 0.4, false, { emissive: 0x9ac08a }), 0, 0, 0.013); bx(0.07, 0.03, 0.004, this.M("#4F8A5B"), -0.018, 0.06, 0.017); bx(0.07, 0.03, 0.004, this.white, 0.018, 0.0, 0.017); bx(0.06, 0.03, 0.004, this.M("#4F8A5B"), -0.025, -0.06, 0.017); }
     else if (id === "udhaar") { bx(0.3, 0.22, 0.04, this.M("#2E6B6B")); bx(0.27, 0.2, 0.012, this.cream, 0.01, 0, 0.024); }
     else if (id === "council") { bx(0.22, 0.14, 0.02, this.cream); this.mesh(G.ball, this.ink, g, -0.075, 0, 0.012, 0.018); }
     else { const p = bx(0.34, 0.26, 0.012, this.white); (p.material as THREE.Material) && (p.material = new THREE.MeshStandardMaterial({ map: this.paper, roughness: 0.9 })); if (id === "dubai_compliance") this.mesh(G.post, this.mat("pencil", 0xf2b01e, 0.6, false), g, 0.12, 0.02, 0.02, [0.012, 0.22, 0.012]).rotation.z = 0.5; }
@@ -222,7 +227,8 @@ export class Scene {
   build(L: Layout, colors: string[], ids: string[] = []) {
     this.L = L; this.q = L.mode === "phone" ? 0 : 1; const q = this.q;
     for (const p of this.puppets) { this.sc.remove(p.g, p.branch); p.branch.geometry.dispose(); }
-    for (const o of [this.thread, this.cellMesh, this.shoots, (this as any).hookM as THREE.Mesh | undefined]) if (o) { this.sc.remove(o); o.geometry.dispose(); }
+    for (const o of [this.thread, this.cellMesh, this.shoots, (this as any).hookM as THREE.Mesh | undefined, ...this.tipMeshes.map((t) => t.m)]) if (o) { this.sc.remove(o); o.geometry.dispose(); }
+    this.tipMeshes = [];
     this.puppets = [];
     // main thread: a gentle live wobble around the layout path, thick and red
     const base = new THREE.CatmullRomCurve3(L.thread.map((p) => V(p)), false, "catmullrom", 0.5);
@@ -264,6 +270,21 @@ export class Scene {
     this.resize(L);
   }
 
+  /** the choosing screen: two thread tips grow from the cell towards the business names */
+  addTips(paths: Pt[][]) {
+    const row = this.threadRad * 6;
+    for (const path of paths) {
+      const t = this.tube(path.map((p) => V(p)), this.L.mode === "phone" ? 4.6 : 6.4, 60, this.threadRad);
+      const m = new THREE.Mesh(t.geo, this.threadMat); m.frustumCulled = false; this.sc.add(m);
+      this.tipMeshes.push({ m, n: Math.floor(t.total / row) * row });
+    }
+    if (this.still) this.frame(0);
+  }
+  resetGrow() { this.grown = 0; this.growTarget = 0; this.tipHot = -1; }
+  hotTip(i: number) { this.tipHot = i; this.tipMeshes.forEach((t, k) => (t.m.scale.setScalar(k === this.tipHot ? 1 : 1))); }
+  /** the helper tilts its head and listens (the No question) */
+  listen(i: number) { this.tiltI = i; }
+
   resize(L: Layout) {
     this.L = L; this.r.setSize(L.vw, L.vh, false);
     this.r.domElement.style.width = L.vw + "px"; this.r.domElement.style.height = L.vh + "px";
@@ -272,7 +293,7 @@ export class Scene {
 
   // ---------- state
   setScroll(y: number) { this.scrollY = y; if (this.still) this.frame(0); }
-  focus(i: number) { this.focusIdx = i; this.fzTarget = i >= 0 ? 1 : 0; if (this.still) { this.fz = this.fzTarget; this.frame(0); } }
+  focus(i: number) { if (i < 0) this.tiltI = -1; this.focusIdx = i; this.fzTarget = i >= 0 ? 1 : 0; if (this.still) { this.fz = this.fzTarget; this.frame(0); } }
   grow(to = 1) { this.growTarget = to; if (this.still) { this.grown = to; this.frame(0); } }
   pulse() { this.pulseT = 1; }
   /** the helper stamps the paper (called the moment you say yes) */
@@ -317,6 +338,8 @@ export class Scene {
     const br = idle ? Math.sin(now * 1.9 + p.phase) : 0;                    // breathing
     p.torso.scale.set(1 + br * 0.012, 1 + br * 0.018, 1 + br * 0.012);
     p.headG.position.y = 0.93 + br * 0.006; p.headG.rotation.x = 0.2; p.headG.rotation.y = idle ? Math.sin(now * 0.6 + p.phase) * 0.12 : 0;
+    const tl = focused && this.tiltI >= 0 ? 1 : 0; p.headG.rotation.z = (p.headG.rotation.z) + (tl * -0.3 - p.headG.rotation.z) * (dt === 0 ? 1 : 1 - Math.exp(-dt * 6));
+    if (tl) p.headG.rotation.x = 0.1;
     // blinking at different times per helper
     if (idle) { if (now > p.blinkAt) { p.blinkT = now; p.blinkAt = now + 2.2 + Math.random() * 3.8; } }
     const bl = p.blinkT >= 0 ? clamp01(1 - Math.abs((now - p.blinkT) / 0.08 - 1)) : 0; if (now - p.blinkT > 0.2) p.blinkT = -1;
@@ -362,6 +385,7 @@ export class Scene {
   }
 
   private frame(dt: number) {
+    if (!this.cellMat || !this.L) return;
     const now = (performance.now() - this.t0) / 1000;
     this.tu.value = now; this.cellMat.uniforms.t.value = now;
     const k = 1 - Math.exp(-dt * 6);
@@ -378,6 +402,7 @@ export class Scene {
     const row = this.threadRad * 6;
     this.thread.geometry.setDrawRange(0, Math.floor((this.threadCount * frac) / row) * row);
     this.shoots!.geometry.setDrawRange(0, Math.floor(this.shootN * frac) * 150);
+    this.tipMeshes.forEach((t) => { const g = ease(Math.min(1, this.grown)); t.m.geometry.setDrawRange(0, Math.floor(t.n * g / this.threadRad / 6) * this.threadRad * 6); });
     const f = ease(this.fz);
     const top = this.scrollY - 60, bot = this.scrollY + L.vh + 60;
     this.puppets.forEach((p, i) => {

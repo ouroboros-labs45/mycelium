@@ -74,3 +74,48 @@ mask:linear-gradient(#000,#000) top/100% calc(100% - 9px) no-repeat,url("data:im
 @media (prefers-reduced-motion:reduce){.tm-strip{animation:none;transition:none}}
 @media (max-height:800px){.tm.phone .tm-body{padding:14px 18px 4px}.tm.phone .tm-body p{font-size:15.5px;line-height:1.3}.tm.phone .tm-body>div{padding:8px 0}.tm.phone .tm-body h3{margin-bottom:4px;font-size:11.5px}.tm.phone .tm-foot{padding:9px 18px 12px}}
 .tm.wide .tm-body p{font-size:19px;line-height:1.38}.tm.wide .tm-body h3{font-size:13px}.tm.wide .tm-body>div{padding:16px 0}.tm.wide .tm-body{padding:26px 30px 8px}.tm.wide .tm-foot{padding:10px 30px 18px}
+
+/* checkpoint 2: finding first, readable sizes, choosing, No, switching */
+.tm-body{padding:20px 22px 6px}
+.tm-big{font:850 30px/1.08 Arch,ArchB,sans-serif;font-stretch:108%;letter-spacing:-.02em;color:var(--ink);text-wrap:balance;max-width:24ch}
+.tm.wide .tm-big{font-size:38px}
+.tm-why{margin-top:8px;font-size:18px;line-height:1.35;max-width:52ch;color:#2A0A1F}
+.tm-act{margin-top:10px;font-size:18px;line-height:1.35;max-width:52ch;font-weight:700;color:#2A0A1F}
+.tm-calm{margin-top:10px;font-size:17px;max-width:52ch;color:#2A0A1F}
+.tm-small{margin-top:14px;padding-top:10px;border-top:1px solid rgba(42,10,31,.18)}
+.tm-small>div{margin-top:6px}
+.tm-small h3{font:800 14px/1 Arch,ArchB,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#8a1808;margin-bottom:3px}
+.tm-small p{font-size:16px;line-height:1.34;max-width:56ch;color:#2A0A1F}
+.tm.wide .tm-small p{font-size:17px}
+.tm-body p,.tm-name,.tm-line{max-width:60ch}
+.tm-line{font-size:16px}
+.tm-foot{position:sticky;bottom:0;padding:8px 22px 14px;background:linear-gradient(180deg,rgba(243,231,200,0),#f3e7c8 38%)}
+.tm-yes,.tm-no,.tm-chip,.tm-switch,.tm-cta{min-height:48px}
+.tm-yes{box-shadow:0 0 0 0 rgba(217,41,15,.5);animation:tm-glow 2.2s ease-out infinite}
+.tm-cta{animation:tm-glow-y 2.4s ease-out infinite}
+@keyframes tm-glow{0%{box-shadow:0 0 0 0 rgba(217,41,15,.45)}70%,100%{box-shadow:0 0 0 14px rgba(217,41,15,0)}}
+@keyframes tm-glow-y{0%{box-shadow:0 0 0 0 rgba(253,182,26,.55)}70%,100%{box-shadow:0 0 0 14px rgba(253,182,26,0)}}
+.tm button:active{transform:scale(.97);filter:brightness(.92)}
+.tm button{transition:transform .08s,filter .08s}
+.tm-chips{display:flex;flex-wrap:wrap;gap:10px;padding:4px 22px 10px}
+.tm-noteline{display:block;width:calc(100% - 44px);margin:2px 22px 8px;font:inherit;font-size:17px;padding:12px 14px;min-height:48px;border:1.5px solid rgba(42,10,31,.45);border-radius:4px;background:rgba(255,255,255,.55);color:var(--ink)}
+.tm-whypaper .tm-big{font-size:26px}
+.tm-foot-note{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;opacity:1;color:#f1dcc6}
+.tm.wide .tm-foot-note{padding-right:36px}
+.tm-switch{font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:4px;padding:8px 6px;color:#fff1d6;white-space:nowrap}
+.tm-lab{transition:opacity .5s}
+.tm.is-leaving .tm-lab,.tm.is-leaving .tm-head{opacity:0;transition:opacity .5s}
+.tm-pick{cursor:pointer;padding:10px 0;min-height:48px}
+.tm-pick .tm-name{font-size:26px}
+.tm-pick .tm-line{font-size:16px;margin-top:6px}
+.tm-pick:hover .tm-name,.tm-pick:focus-visible .tm-name{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.tm-slot{position:absolute;z-index:3}
+@media (max-height:800px){.tm.phone .tm-body{padding:14px 18px 4px}.tm.phone .tm-big{font-size:26px}.tm.phone .tm-why,.tm.phone .tm-act{font-size:17px}.tm.phone .tm-small p{font-size:15.5px}}
+.tm-pick .tm-line{margin-inline:0;max-width:30ch;text-align:left}
+.tm.phone .tm-pick .tm-name{font-size:21px;line-height:1.05}
+.tm.phone .tm-pick .tm-line{font-size:16px}
+.tm-paper>.tm-small{margin:0;padding:12px 22px 16px}.tm-paper>.tm-small p+p{margin-top:6px}
+.tm-whypaper .tm-big,.tm-whypaper .tm-why{margin-inline:22px}.tm-whypaper .tm-big{margin-top:20px}
+.tm-noteline{display:flex;flex-direction:column;gap:6px;margin:4px 22px 8px;font-size:17px;font-weight:600;color:var(--ink);width:auto;padding:0;border:0;background:none;min-height:0}
+.tm-noteline input{font:inherit;font-weight:500;font-size:17px;padding:12px 14px;min-height:48px;border:1.5px solid rgba(42,10,31,.45);border-radius:4px;background:rgba(255,255,255,.6);color:var(--ink);width:100%}
+.tm-whypaper>.tm-no{margin:0 14px 12px}
