@@ -61,7 +61,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
       await p.addInitScript(() => { window.__flash = []; const tick = () => { const st = document.getElementById("st");
         if (st && !document.getElementById("b").classList.contains("done") && +getComputedStyle(st).opacity > 0.01) window.__flash.push("stamp visible before click");
         requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
-      await p.goto(base + "/", { waitUntil: "networkidle" });
+      await p.goto(base + "/?view=classic", { waitUntil: "networkidle" });
       await p.waitForSelector("#jb li"); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400);
       const txt = await p.evaluate(() => document.body.innerText);
       { const diff = await p.waitForFunction(() => document.documentElement.dataset.live === "1" && document.documentElement.dataset.seedDiff !== undefined, null, { timeout: 20000 }).then(() => p.evaluate(() => document.documentElement.dataset.seedDiff)).catch(() => "(live data never arrived)");

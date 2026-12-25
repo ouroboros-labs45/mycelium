@@ -40,7 +40,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
       };
       requestAnimationFrame(tick);
     }, H);
-    await p.goto(base + "/", { waitUntil: "commit" });
+    await p.goto(base + (process.env.QA_PATH ?? "/?view=classic"), { waitUntil: "commit" });
     await p.waitForFunction(() => window.__m.head && window.__m.bill && window.__m.btn, null, { timeout: 60000 }).catch(() => {});
     await p.waitForLoadState("networkidle", { timeout: 60000 }).catch(() => {});
     const m = await p.evaluate(() => window.__m);
