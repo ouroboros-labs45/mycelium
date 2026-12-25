@@ -66,7 +66,7 @@ export function Film() {
   const baseTeam = useRef<Team | null>(null); const sid = useRef("");
   const [, bump] = useState(0);
   const fmt = fmtOf(vp.w, vp.h);
-  const phone = vp.w < 700;
+  const phone = vp.w < 700 || fmt === "tall";
   const root = useRef<HTMLDivElement>(null), camEl = useRef<HTMLDivElement>(null);
   const pl = useRef<Player>();
   const clip = useRef("cell"); const lock = useRef(false); const still = useRef(wantStill());
@@ -253,9 +253,10 @@ export function Film() {
       const w = Math.floor(Math.min(base, (vp.w - 2 * M - G * (row.length - 1)) / row.length));
       const L = row.map((t) => Math.max(M, Math.min(vp.w - w - M, t.cx - w / 2)));
       for (let k = 1; k < L.length; k++) L[k] = Math.max(L[k], L[k - 1] + w + G);
+      L[L.length - 1] = Math.min(L[L.length - 1], vp.w - w - M);
       for (let k = L.length - 2; k >= 0; k--) L[k] = Math.min(L[k], L[k + 1] - w - G);
       row.forEach((t, k) => {
-        const an = a[key(t.h)]!; const off = fmt === "wide" ? fit.h * 0.045 : (an.feet[1] < 0.6 ? 0.012 : 0.01) * fit.h;
+        const an = a[key(t.h)]!; const off = fmt === "wide" ? fit.h * 0.045 : (an.feet[1] < 0.6 ? 0.022 : 0.034) * fit.h;
         out.push({ h: t.h, i: t.i, left: L[k], top: t.fy + off, w });
       });
     }

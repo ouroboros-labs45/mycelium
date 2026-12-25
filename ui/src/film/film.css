@@ -174,3 +174,6 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .fl.desk .fl-top>.fl-no{margin-top:30px;font-size:24px}
 .fl.phone .fl-chips button{font-size:17px;padding:10px 14px}
 .fl.scr-growing .fl-helper{pointer-events:none}
+.fl.desk .fl-helper b{font-size:24px}
+.fl.desk .fl-helper>.fl-l{font-size:18px;line-height:1.2}
+.fl-helper b{text-shadow:0 0 3px rgba(255,214,130,.95),0 0 7px rgba(255,214,130,.8)}
