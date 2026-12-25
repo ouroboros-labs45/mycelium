@@ -224,8 +224,8 @@ export function Team() {
 
       {choosing && bizList!.map((b, i) => (
         <button key={b.id} className="tm-lab tm-pick" data-label={i} style={{ left: C.labels[i].x, top: C.labels[i].y, width: C.labels[i].w, textAlign: C.labels[i].align }} onClick={() => pick(i)}>
-          <b className="tm-name" style={{ ["--c" as string]: i ? "#4F8A5B" : "#D9290F" }}>{b.short}</b>
-          <span className="tm-line">{firstSentence(b.line)}</span>
+          <span className="tm-card"><b className="tm-name" style={{ ["--c" as string]: i ? "#4F8A5B" : "#D9290F" }}>{b.short}</b>
+          <span className="tm-line">{firstSentence(b.line)}</span></span>
         </button>
       ))}
 
@@ -239,8 +239,8 @@ export function Team() {
             <button className={`tm-lab ${done[h.id] ? "is-done" : ""}`} data-label={i}
               style={{ left: s.label.x, top: s.label.y, width: s.label.w, textAlign: s.label.align }}
               onClick={() => openAt(i)}>
-              <b className="tm-name" style={{ ["--c" as string]: h.color }}>{h.name}</b>
-              <span className="tm-line">{done[h.id] ?? h.line}</span>
+              <span className="tm-card"><b className="tm-name" style={{ ["--c" as string]: h.color }}>{h.name}</b>
+              <span className="tm-line">{done[h.id] ?? h.line}</span></span>
             </button>
           </div>
         );

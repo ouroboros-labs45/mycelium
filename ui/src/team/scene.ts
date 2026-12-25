@@ -422,7 +422,7 @@ export class Scene {
     const f = ease(this.fz);
     const top = this.scrollY - 60, bot = this.scrollY + L.vh + 60;
     this.puppets.forEach((p, i) => {
-      const reached = this.grown > 0.55 && (!phone || p.join.y < reach - 40);
+      const reached = this.grown > 0.55 && (!phone || p.join.y < reach - 40 || i === this.focusIdx);
       p.budded += ((reached ? 1 : 0) - p.budded) * (dt === 0 ? 1 : 1 - Math.exp(-dt * 3));
       if (dt === 0 && reached) p.budded = 1;
       const b = ease(Math.min(1, p.budded));
@@ -446,6 +446,8 @@ export class Scene {
     if (this.divT) { this.divT.t += dt / 1.3; if (this.divT.t >= 1) { const d = this.divT; this.divT = undefined; d.swap(); } }
     this.threadMat.opacity = 1 - 0.65 * f;
     this.cellMat.uniforms.uA.value = 1 - 0.7 * f;
+    // when a paper is open the cell and the thread are only a dim backdrop: do not pay for them
+    const gone = this.focusIdx >= 0 && f > 0.97 && this.noteT < 0; this.cellMesh.visible = !gone; this.thread.visible = !gone; this.shoots!.visible = !gone;
     // the cell breathes and swells when it swallows a paper
     this.pulseT = Math.max(0, this.pulseT - dt * 0.9);
     this.hot = this.pulseT > 0 ? Math.sin(this.pulseT * Math.PI) : 0; this.cellMat.uniforms.hot.value = this.hot;
@@ -483,7 +485,7 @@ export class Scene {
       const dt = Math.min(0.12, (t - (this.last || t)) / 1000); this.last = t;
       // a phone that cannot hold ~24 fps keeps the thread alive and stops animating the puppets
       this.fpsN++; this.fpsT += dt;
-      if (this.fpsT > 2.5) { if (this.phone && !this.low && this.fpsN / this.fpsT < 24) this.low = true; this.fpsN = 0; this.fpsT = 0; }
+      if (this.fpsT > 2.5) { if (this.phone && !this.low && this.fpsN / this.fpsT < 24) { this.low = true; this.r.setPixelRatio(1); this.resize(this.L); } this.fpsN = 0; this.fpsT = 0; }
       if (this.low) { this.skip = (this.skip + 1) % 4; if (this.skip && this.noteT < 0 && this.focusIdx < 0 && Math.abs(this.fzTarget - this.fz) < 0.01) return; }
       if (cap && t - this.lastDraw < 1000 / cap - 2) return;
       this.lastDraw = t; this.frame(dt);
