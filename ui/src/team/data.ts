@@ -9,6 +9,7 @@ export type Helper = {
   job: string;             // one-line job
   came?: string; found?: string; suggests?: string; mayNot: string[];
   decisionId?: string; pending: boolean; amountText?: string;
+  did?: string;            // what it did, when nothing waits for a yes
   doneText?: string;       // shown after a yes
   head?: string; why?: string;   // the paper's first two lines: the finding, then one line on why
   order: number;           // growth order
@@ -49,7 +50,7 @@ const rupees = (s: string | number | undefined) => {
 const place = (id: unknown) => typeof id === "string" ? id.split("-").pop()!.replace(/^./, (c) => c.toUpperCase()) : undefined;
 const orderNo = (id: string) => id.split("-").pop()!;
 const day = (d: unknown) => { if (typeof d !== "string") return undefined; const t = new Date(d + "T00:00:00"); return isNaN(+t) ? undefined : t.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
-const plain = (s: string) => s.replace(/₹(\d[\d,]*\.\d)(?!\d)/g, "₹$10").replace(/\b[A-Z]{2,4}-[A-Z]{2,6}-\d{4}-\d+\b/g, "the invoice").replace(/\bINR\s?([\d,.]+)/g, (_m, n) => "₹" + n)
+const plain = (s: string) => s.replace(/\b[A-Z]{2,4}-[A-Z]{2,6}-\d{4}-\d+\b/g, "the invoice").replace(/\bINR\s?([\d,.]+)/g, (_m, n) => "₹" + n).replace(/₹(\d[\d,]*\.\d)(?!\d)/g, (_m, n) => "₹" + n + "0").replace(/[Pp]urchase invoice the invoice/g, "A purchase invoice").replace(/\/kg = /g, "/kg, ").replace(/\bTRN\b/g, "tax number")
   .replace(/refund for ['"]?rider_issue['"]? \(platform fault\)/gi, "refund because the rider was late, which is the delivery app's fault").replace(/\brider_issue\b/g, "rider was late").replace(/\(platform fault\)/g, "(the delivery app's fault)");
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -78,7 +79,7 @@ function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string
     if (amt) h.line = one ? `Found ${amt} owed on order ${one}` : `Found ${amt} owed across ${orders.length} orders`;
     const m = rec?.rationale.match(/Checked (\d[\d,]*) payout lines and (\d[\d,]*) of our/);
     if (m) h.came = `The delivery app's payout sheet for the week: ${m[1]} lines, checked against ${m[2]} of the kitchen's own orders.`;
-    h.suggests = amt ? `Send a claim to the delivery app for ${amt}, with the order line attached.` : undefined;
+    h.suggests = amt ? "Claim it back from the delivery app, with the order line attached." : undefined;
     h.doneText = amt ? `Claim for ${amt} sent to the delivery app.` : undefined;
   } else if (kind === "ratings_sleuth") {
     const rep = any("ratings.root_cause_report"); main = pend("ratings.reply_reviews") ?? any("ratings.reply_reviews");
@@ -106,7 +107,10 @@ function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string
     if (p.item && p.counter_price) h.line = `Countered ${p.item} at ${rupees(Number(p.counter_price).toFixed(2))} a kg`;
     h.came = `${list.length} supplier prices.`;
     if (main) h.found = plain(main.rationale).split(";")[0].replace(/^counter /, "A counter at ").replace(/\.$/, "") + ".";
-    if (p.supplier_name && p.counter_price) h.suggests = `Send the counter-offer to ${p.supplier_name}.`;
+    const sent = main && main.approval_status !== "pending";
+    if (p.supplier_name && p.counter_price) h.suggests = sent ? `Sent the counter-offer to ${p.supplier_name}.` : `Send the counter-offer to ${p.supplier_name}.`;
+    const bq = /(\d+)% under best earlier item quote (₹[\d,.]+)\/kg \((\d+) earlier quotes\)/.exec(h.found ?? "");
+    if (bq) { h.head = h.line; h.why = `That is ${bq[1]}% under the best of ${bq[3]} earlier quotes (${bq[2]} a kg).`; }
     h.doneText = "The counter-offer is sent.";
   } else if (kind === "udhaar") {
     main = pend("udhaar.hold") ?? pend("udhaar.reminder") ?? any("udhaar.hold");
@@ -117,7 +121,8 @@ function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string
     const s = sum?.rationale.match(/INR ([\d,]+) outstanding across (\d+) clients, INR ([\d,]+) overdue/);
     if (s) h.came = `${s[2]} catering clients: ₹${s[1]} owed, ₹${s[3]} of it overdue.`;
     if (main) h.found = plain(main.rationale);
-    h.suggests = main?.decision_type === "udhaar.hold" ? "New orders need advance payment until it is cleared." : "Send a polite reminder.";
+    h.suggests = main?.decision_type === "udhaar.hold" ? "Ask for advance payment on new orders until it is cleared." : "Send a polite reminder.";
+    if (main) h.why = plain(main.rationale).split(/\. Hold credit/)[0].replace(/\.$/, "") + ".";
     h.doneText = "Done. It is noted.";
   } else if (kind === "dubai_compliance") {
     const fixes = mine.filter((d) => d.decision_type === "compliance.fix_issue");
@@ -126,6 +131,7 @@ function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string
     if (p.ref_id) h.line = "A Dubai invoice has no tax number";
     if (p.quarter) h.came = `Dubai invoices for ${p.quarter}.`;
     if (main) h.found = plain(main.rationale);
+    { const vat = /(AED [\d,.]+) input VAT/.exec(main?.rationale ?? ""); h.why = vat ? `The supplier's tax number is missing, so ${vat[1]} of VAT cannot be claimed back.` : "The supplier's tax number is missing."; h.found = undefined; }
     h.suggests = "Hold it out of the return until it is fixed.";
     h.doneText = "Held out of the return.";
   } else if (kind === "visa_desk") {
@@ -147,6 +153,7 @@ function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string
     if (p.vendor_name && p.rooms && p.nights) h.came = `A quote from ${p.vendor_name}: ${p.rooms} rooms for ${p.nights} nights in ${city}.`;
     const sv = /saves ~INR ([\d,]+)/.exec(main?.rationale ?? "");
     if (sar(p.quote_rate_sar)) { h.head = `Asked ${p.vendor_name} for ${sar(p.counter_rate_sar)} a night`; h.why = `They quoted ${sar(p.quote_rate_sar)}. Earlier quotes nearby were ${sar(p.reference_rate_sar)}.`; h.found = `${h.why}${sv ? ` Over the stay that saves about ₹${sv[1]}.` : ""}`; }
+    if (main && main.approval_status !== "pending" && main.approval_status !== "rejected" && sar(p.counter_rate_sar)) h.suggests = `Sent a counter-offer of ${sar(p.counter_rate_sar)} a night.`;
     h.mayNot = (org.human_touch_lines ?? []).filter((l: any) => (l.capabilities ?? []).some((c: string) => c.startsWith("hotels"))).map((l: any) => plain(l.description)).slice(0, 2);
     if (!h.mayNot.length) h.mayNot = ["Book rooms without a limit check. Counter-offers stay within the rates you set."];
   } else if (kind === "seasonal_sales") {
@@ -155,7 +162,7 @@ function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string
     const per = rupees(p.per_head_inr);
     if (per && pk) h.line = `Quoted ${per} a head for ${pk} packages`;
     if (p.pax) h.came = `A booking enquiry for ${p.pax} traveller${p.pax === 1 ? "" : "s"}.`;
-    if (per) { h.head = `Quoted ${per} a head`; h.why = `${pk} package, ${String(p.season ?? "").replace(/_/g, " ")} rate.`; h.found = h.why; }
+    if (per) { h.head = `Quoted ${per} a head`; h.why = `${pk} package, ${String(p.season ?? "").replace(/_/g, " ")} rate.`; h.found = h.why; h.suggests = `Sent the ${pk.toLowerCase()} package quote.`; }
     const rl = (org.human_touch_lines ?? []).filter((l: any) => (l.capabilities ?? []).some((c: string) => c.startsWith("sales")));
     h.mayNot = rl.map((l: any) => plain(l.description)).slice(0, 2);
     void rf;
@@ -166,11 +173,13 @@ function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string
     if (p.item && p.asked_delta_pct) h.came = `You asked about +${p.asked_delta_pct}% on ${String(p.item).replace(/_/g, " ")} at ${place(p.outlet_id)}.`;
     if (main) h.found = plain(main.rationale).replace(/\*\*/g, "").split(/\n/)[0].replace(/^No[ —-]+/, "").replace(/^./, (c) => c.toUpperCase());
     if (p.price_delta_pct !== undefined) h.suggests = `Raise it by ${p.price_delta_pct}% instead.`;
+    { const lk = /₹([\d,]+) in identified weekly payout leakage/.exec(h.found ?? ""); if (p.asked_delta_pct && p.price_delta_pct !== undefined) h.why = `+${p.asked_delta_pct}% is too much.${lk ? ` +${p.price_delta_pct}% still wins back the ₹${lk[1]} lost in payouts.` : ""}`; }
     h.doneText = "Noted. Only you change the price.";
   }
   if (!h.line) return null;   // nothing real to say: the helper is not shown
   if (h.found === undefined && main) h.found = plain(main.rationale);
   if (kind === "payout_reconciler") h.found = undefined;   // filled from the reconciliation report
+  if (!h.suggests || main?.approval_status !== "pending") h.did = ({ procurement_haggler: () => `Sent the counter-offer${P(main).supplier_name ? " to " + P(main).supplier_name : ""}.`, hotels_desk: () => "Sent the counter-offer to the hotel.", seasonal_sales: () => "Sent the quote to the family." } as Record<string, (x: unknown) => string>)[kind]?.(0);
   h.decisionId = main?.approval_status === "pending" ? main.id : undefined;
   h.pending = !!h.decisionId;
   h.amountText = money(main?.proposed_action.amount);
@@ -197,7 +206,7 @@ export async function paymentsFinding(h: Helper, decisionId: string): Promise<vo
     const cm = /(\d+(?:\.\d+)?)% instead of the contracted (\d+(?:\.\d+)?)%/.exec(note);
     const amt = h.amountText;
     if (amt) h.head = all.length > 1 ? `${amt} owed across ${all.length} orders` : `${amt} short${ord ? ` on order ${ord}` : ""}`;
-    h.why = cm ? `They took ${cm[1]}%. Your contract says ${cm[2]}%.` : /rider was late/.test(note) ? "The rider was late. That is the delivery app's fault, so it should not charge you." : (took && should ? `They took ${took}. Your contract says ${should}.` : undefined);
+    h.why = cm ? `The delivery app took ${cm[1]}%. Your contract says ${cm[2]}%.` : /rider was late/.test(note) ? "The rider was late. That is the delivery app's fault, so it should not charge you." : (took && should ? `They took ${took}. Your contract says ${should}.` : undefined);
   } catch { /* leave the line out */ }
 }
 

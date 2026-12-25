@@ -78,8 +78,8 @@ mask:linear-gradient(#000,#000) top/100% calc(100% - 9px) no-repeat,url("data:im
 /* checkpoint 2: finding first, readable sizes, choosing, No, switching */
 .tm-body{padding:20px 22px 6px}
 .tm-big{font:850 30px/1.08 Arch,ArchB,sans-serif;font-stretch:108%;letter-spacing:-.02em;color:var(--ink);text-wrap:balance;max-width:24ch}
-.tm.wide .tm-big{font-size:38px}
-.tm-why{margin-top:8px;font-size:18px;line-height:1.35;max-width:52ch;color:#2A0A1F}
+.tm.wide .tm-big{font-size:38px}.tm.wide .tm-why,.tm.wide .tm-act{font-size:22px}
+.tm-why{margin-top:10px;font-size:20px;font-weight:600;line-height:1.35;max-width:52ch;color:#2A0A1F}
 .tm-act{margin-top:10px;font-size:18px;line-height:1.35;max-width:52ch;font-weight:700;color:#2A0A1F}
 .tm-calm{margin-top:10px;font-size:17px;max-width:52ch;color:#2A0A1F}
 .tm-small{margin-top:14px;padding-top:10px;border-top:1px solid rgba(42,10,31,.18)}
@@ -110,7 +110,7 @@ mask:linear-gradient(#000,#000) top/100% calc(100% - 9px) no-repeat,url("data:im
 .tm-pick .tm-line{font-size:16px;margin-top:6px}
 .tm-pick:hover .tm-name,.tm-pick:focus-visible .tm-name{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
 .tm-slot{position:absolute;z-index:3}
-@media (max-height:800px){.tm.phone .tm-body{padding:14px 18px 4px}.tm.phone .tm-big{font-size:26px}.tm.phone .tm-why,.tm.phone .tm-act{font-size:17px}.tm.phone .tm-small p{font-size:15.5px}}
+@media (max-height:800px){.tm.phone .tm-body{padding:14px 18px 4px}.tm.phone .tm-big{font-size:26px}.tm.phone .tm-why,.tm.phone .tm-act{font-size:18px}.tm.phone .tm-small p{font-size:15.5px}}
 .tm-pick .tm-line{margin-inline:0;max-width:30ch;text-align:left}
 .tm.phone .tm-pick .tm-name{font-size:21px;line-height:1.05}
 .tm.phone .tm-pick .tm-line{font-size:16px}
@@ -120,4 +120,4 @@ mask:linear-gradient(#000,#000) top/100% calc(100% - 9px) no-repeat,url("data:im
 .tm-noteline input{font:inherit;font-weight:500;font-size:17px;padding:12px 14px;min-height:48px;border:1.5px solid rgba(42,10,31,.45);border-radius:4px;background:rgba(255,255,255,.6);color:var(--ink);width:100%}
 .tm-whypaper>.tm-no{margin:0 14px 12px}
 /* ?film=1: the capture hides only the footnote bar and the pointer */
-.tm-film .tm-foot-note{display:none}.tm-film,.tm-film *{cursor:none!important}
+.tm-film .tm.phone .tm-foot-note{display:none}.tm-film .tm.wide .tm-foot-note span{visibility:hidden}.tm-film,.tm-film *{cursor:none!important}

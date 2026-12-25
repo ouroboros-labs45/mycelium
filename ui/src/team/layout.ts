@@ -31,10 +31,10 @@ function phone(vw: number, vh: number, n: number): Layout {
   const cx = vw / 2;
   const S = Math.max(172, Math.min(218, vw * 0.505));
   const H = Math.max(S * 3.1, vh * 0.68);                  // one helper per part of the screen
-  const first = 396;
+  const first = vh < 700 ? 340 : 396;
   const off = Math.min(vw * 0.27, 150, cx - 0.55 * S - 14);
   const textW = Math.min(250, vw / 2 - 40);
-  const cell = { x: cx, y: 272, r: 34 };
+  const cell = { x: cx, y: vh < 700 ? 250 : 272, r: 34 };
   const slots: Slot[] = [];
   for (let i = 0; i < n; i++) {
     const side: -1 | 1 = i % 2 === 0 ? -1 : 1;             // first helper on the left

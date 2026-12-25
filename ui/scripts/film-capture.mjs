@@ -6,9 +6,9 @@ import { chromium } from "playwright-core"; import fs from "node:fs"; import { s
 const clip = process.argv[2]; const BASE = process.argv[3] ?? "http://127.0.0.1:5197";
 const FF = process.env.FFMPEG ?? "/tmp/ffv/lib/python3.12/site-packages/imageio_ffmpeg/binaries/ffmpeg-linux-aarch64-v9.0.2";
 const OUT = "/home/herd/work/hackathons-hq/out/mycelium-site2/film"; fs.mkdirSync(OUT, { recursive: true });
-const FPS = 60, DT = 1000 / FPS;
+const FPS = +(process.env.FPS ?? 60), DT = 1000 / FPS;
 const CFG = {
-  phone_yes: { vw: 360, vh: 640, dsf: 3, url: "?view=team&b=biryani&film=1", secs: 8.5 },
+  phone_yes: { vw: 360, vh: 780, dsf: 3, url: "?view=team&b=biryani&film=1", secs: 30 },
   desk_switch: { vw: 1280, vh: 720, dsf: 1.5, url: "?view=team&b=biryani&film=1", secs: 6.5 },
   desk_split: { vw: 1280, vh: 720, dsf: 1.5, url: "?view=team&b=umrah&film=1", secs: 6.5 },
 }[clip];
@@ -41,10 +41,12 @@ const mark = (s) => console.log(`${(T / 1000).toFixed(2)}s ${s}`);
 
 if (clip === "phone_yes") {
   await upto(0.5); await p.click(".tm-cta"); mark("open Payments");
-  await upto(3.3); await p.waitForSelector(".tm-yes"); mark("hold done, pressing Yes");
+  await p.waitForSelector(".tm-yes"); const opened = T / 1000;
+  await upto(opened + 1.6 + 2.0); mark("paper held 2 s, pressing Yes");     // paper is fully unrolled about 1.6 s after the tap
   const rp = p.waitForResponse((r) => /decisions\/.*\/approve/.test(r.url()), { timeout: 20000 });
   await p.click(".tm-yes"); await rp; mark("approved");
-  await upto(CFG.secs);
+  let rode = false, landed = -1;                                  // run until the slip lands in the cell, then 1.6 s more (swell + 1 s)
+  while (T < 40000) { await frame(); const on = await p.evaluate(() => window.__team.scene.hasNote()); if (on) rode = true; if (rode && !on && landed < 0) { landed = T; mark("slip landed"); } if (landed >= 0 && T > landed + 1600) break; }
 } else if (clip === "desk_switch") {
   await upto(1.0); await p.click(".tm-switch"); mark("switch");
   await upto(CFG.secs);
@@ -54,8 +56,12 @@ if (clip === "phone_yes") {
 }
 console.log("frames", n, "errors", JSON.stringify(errs)); await b.close();
 const mp4 = `${OUT}/${clip}.mp4`;
-const crf = process.env.CRF ?? "17";
-const r = spawnSync(FF, ["-y", "-framerate", String(FPS), "-i", `${dir}/%05d.jpg`, "-c:v", "libx264", "-preset", "slow", "-crf", crf, "-pix_fmt", "yuv420p", "-profile:v", "high", "-an", "-movflags", "+faststart", mp4], { stdio: "ignore" });
-const size = fs.statSync(mp4).size; console.log("mp4", mp4, size, "ffmpeg", r.status);
+const LIMIT = 3.85e6;                                          // the reader stops at 4 MB: keep the base64 text under 3.9 MB
+let crf = +(process.env.CRF ?? 17), size = 0;
+for (;;) {
+  const r = spawnSync(FF, ["-y", "-framerate", String(FPS), "-i", `${dir}/%05d.jpg`, "-c:v", "libx264", "-preset", "slow", "-crf", String(crf), "-pix_fmt", "yuv420p", "-profile:v", "high", "-an", "-movflags", "+faststart", mp4], { stdio: "ignore" });
+  size = fs.statSync(mp4).size; console.log("crf", crf, "mp4", size, "ffmpeg", r.status);
+  if (Math.ceil(size / 3) * 4 <= LIMIT || crf >= 40) break; crf += 2;
+}
 fs.writeFileSync(`${OUT}/${clip}.b64`, fs.readFileSync(mp4).toString("base64"));
 console.log("b64 bytes", fs.statSync(`${OUT}/${clip}.b64`).size);

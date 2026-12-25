@@ -434,7 +434,7 @@ export class Scene {
     // the paper: folded by the helper, hooked on the thread, rides up to the cell
     if (this.noteT >= 0) {
       const pu = this.puppets[this.noteI], S = L.S;
-      this.noteT = Math.min(1, this.noteT + dt / 2.9); const t = this.noteT;
+      this.noteT = Math.min(1, this.noteT + dt / 3.8); const t = this.noteT;
       const hand = new THREE.Vector3(pu.bar.x, -pu.bar.y - (PUPPET_DOWN - 0.5) * S, 30);
       const join = V(pu.join, 30), pts = this.threadPts;
       let near = 0, bd = 1e9; pts.forEach((q, j) => { const d = Math.hypot(q.x - pu.join.x, -q.y - pu.join.y); if (d < bd) { bd = d; near = j; } });

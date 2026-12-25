@@ -11,8 +11,6 @@ const REASONS: Record<string, string[]> = {
   procurement_haggler: ["Not now", "Price too low", "I'll check first"], visa_desk: ["Not now", "Papers need a look", "I'll check first"],
   council: ["Not now", "Too big a change", "I'll check first"],
 };
-const norm = (x?: string) => (x ?? "").toLowerCase().replace(/[^a-z0-9₹.]+/g, " ").trim();
-const dup = (h: Helper) => { const f = norm(h.found); return !f || [h.head, h.why, h.line].some((x) => { const n = norm(x); return n && (f === n || f.includes(n) || n.includes(f)); }); };
 const reasonsFor = (id: string) => REASONS[id] ?? ["Not now", "I'll check first"];
 const firstSentence = (s: string) => { const m = /^(.{20,90}?[.!])(\s|$)/.exec(s); return m ? m[1] : s.length > 90 ? s.slice(0, 87) + "…" : s; };
 
@@ -216,7 +214,7 @@ export function Team() {
               <div className="tm-body">
                 <h2 className="tm-big">{cur.head ?? cur.line}</h2>
                 {(cur.why ?? cur.found) && <p className="tm-why">{cur.why ?? cur.found}</p>}
-                {cur.suggests && cur.pending && !done[cur.id] && <p className="tm-act"><b>Wants to:</b> {cur.suggests}</p>}
+                {cur.suggests && !done[cur.id] && <p className="tm-act"><b>{cur.pending ? "Wants to:" : "Did:"}</b> {cur.suggests}</p>}
               </div>
               {cur.pending && !done[cur.id] ? (
                 <footer className="tm-foot">
@@ -227,7 +225,6 @@ export function Team() {
               ) : <p className="tm-calm">{done[cur.id] ? done[cur.id] : "Nothing waits for you here."}</p>}
               <div className="tm-small">
                 {cur.came && <p><b>What came in.</b> {cur.came}</p>}
-                {cur.found && !dup(cur) && <p><b>What it found.</b> {cur.found}</p>}
                 {cur.mayNot.length > 0 && <p><b>It may not.</b> {cur.mayNot.join(" ")}</p>}
               </div>
               <div className="tm-stamp" aria-hidden="true">Yes</div>
