@@ -150,7 +150,7 @@ export function Team() {
     } catch { setFailed(true); setStep("idle"); return; }
     setFailed(false);
     const text = yes ? (h.doneText ?? "Done.") : `Held. Nothing was sent, and your reason is kept with it.`;
-    const land = () => { setDone((d) => ({ ...d, [h.id]: yes ? "You said yes. Done." : "You said no. Held." })); setToast(yes ? text + " Pretend: nothing leaves the demo." : text); };
+    const land = () => { setDone((d) => ({ ...d, [h.id]: yes ? "You said yes. Done." : "You said no. Held." })); setToast(yes ? text + " This is a demo, so nothing was really sent." : text); };
     if (!yes) { setStep("fold"); window.setTimeout(() => { closeNow(); land(); }, still ? 0 : 450); return; }
     setStep("stamp"); scene.current?.stamp(i);
     window.setTimeout(() => {

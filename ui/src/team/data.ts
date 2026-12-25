@@ -19,7 +19,7 @@ export type Team = { id: string; company: string; helpers: Helper[]; order: stri
 
 const NAME: Record<string, { name: string; color: string; job: string; mayNot: string }> = {
   payout_reconciler: { name: "Payments", color: "#6E2A55", job: "Checks every payout from the delivery app against what was sold.", mayNot: "" },
-  ratings_sleuth: { name: "Reviews", color: "#D9290F", job: "Reads customer reviews and works out why a rating fell.", mayNot: "Reply to customers on its own. Replies wait for you." },
+  ratings_sleuth: { name: "Complaints", color: "#D9290F", job: "Reads customer reviews and works out why a rating fell.", mayNot: "Reply to customers on its own. Replies wait for you." },
   prep_forecaster: { name: "Kitchen", color: "#F2B01E", job: "Suggests how many portions to cook tomorrow.", mayNot: "Set the prep plan. The kitchen manager does." },
   procurement_haggler: { name: "Buying", color: "#3E8A4A", job: "Haggles with suppliers for meat, rice and onions.", mayNot: "Commit to a supplier without the limit check." },
   udhaar: { name: "Credit", color: "#2E7E80", job: "Keeps track of catering orders paid later.", mayNot: "Chase family clients for money." },
@@ -64,7 +64,7 @@ function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string
   const caps = (cells?.capabilities ?? []).map((c: any) => (typeof c === "string" ? c : c.name ?? ""));
   const lines = (org.human_touch_lines ?? []).filter((h: any) => (h.capabilities ?? []).some((p: string) => caps.some((c: string) => c.startsWith(p))));
   const floor = lines.find((h: any) => Number(h.min_amount) > 0);
-  const own = kind === "payout_reconciler" ? (floor ? `Send a claim of ${rupees(floor.min_amount as string | number)} or more without your yes.` : "") : meta.mayNot;
+  const own = kind === "payout_reconciler" ? (floor ? "Send any claim without your yes." : "") : meta.mayNot;
   const mayNot = lines.filter((h: any) => !(kind === "payout_reconciler" && h === floor)).map((h: any) => plain(h.description)).concat(own ? [own] : []);
   const h: Helper = { id: kind, cellId, name: meta.name, color: meta.color, job: meta.job, line: "", mayNot: [...new Set(mayNot)].slice(0, 2), pending: false, order: 0 };
   const P = (d: DecisionRecord | undefined) => (d?.proposed_action.params ?? {}) as Record<string, any>;

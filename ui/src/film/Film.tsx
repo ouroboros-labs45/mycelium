@@ -14,6 +14,12 @@ const REASONS: Record<string, string[]> = {
   procurement_haggler: ["Not now", "Price too low", "I'll check first"], council: ["Not now", "Too big a change", "I'll check first"],
 };
 const reasonsFor = (id: string) => REASONS[id] ?? ["Not now", "I'll check first"];
+/** one short sentence for a name tag: cut by meaning, never with an ellipsis */
+const brief = (s: string) => s
+  .replace(/^Holding credit for (.+?), (₹[\d,.]+) overdue$/, "$1 owes $2")
+  .replace(/^Countered (.+?) in (\w+) at (SAR [\d,.]+) a night$/, "$1, $3 a night")
+  .replace(/^Suggests (\d+) portions for (.+)$/, "$1 portions for $2")
+  .replace(/ across (\d+) orders$/, " on $1 orders");
 const fmtOf = (w: number, h: number): Fmt => (w / h < 1.2 ? "tall" : "wide");
 const tilt = (i: number) => ((i * 37) % 5 - 2) * 0.45;
 
@@ -46,6 +52,7 @@ export function Film() {
   const [note, setNote] = useState("");
   const [failed, setFailed] = useState(false);
   const [snd, setSnd] = useState(false);
+  const [tick, setTick] = useState(0);
   const [, bump] = useState(0);
   const fmt = fmtOf(vp.w, vp.h);
   const phone = vp.w < 700;
@@ -147,7 +154,7 @@ export function Film() {
     try { await decide(h, yes, reason); } catch { setFailed(true); setStep("idle"); return; }
     setFailed(false);
     const text = yes ? (h.doneText ?? "Done.") : "Held. Nothing was sent, and your reason is kept with it.";
-    const land = () => { setDone((d) => ({ ...d, [h.id]: yes ? "You said yes. Done." : "You said no. Held." })); setToast(yes ? text + " Pretend: nothing leaves the demo." : text); };
+    const land = () => { setDone((d) => ({ ...d, [h.id]: yes ? "You said yes. Done." : "You said no. Held." })); setToast(yes ? text + " This is a demo, so nothing was really sent." : text); };
     if (yes) { setStep("stamp"); sound.play("stamp"); await sleep(still.current ? 0 : 700); setStep("fold"); await sleep(still.current ? 0 : 560); }
     else { setStep("fold"); await sleep(still.current ? 0 : 450); }
     land(); sound.play("coin");
@@ -164,6 +171,8 @@ export function Film() {
   const title = scr === "arrival" ? "Two businesses. Pick one." : team ? `${team.company.replace(/ & /g, "\u00A0&\u00A0").replace(/ (\S+)$/, "\u00A0$1")}\u00A0team` : "\u00A0";
   const sub = toast || (scr === "growing" ? "Your team is growing." : waiting ? `One team. ${waiting} thing${waiting === 1 ? "" : "s"} ${waiting === 1 ? "waits" : "wait"} for your yes.` : "One team. Nothing waits for you.");
   const bright = scr !== "arrival";
+  useEffect(() => { if (scr !== "team" || !phone || still.current) return; const id = setInterval(() => setTick((n) => n + 1), 4000); return () => clearInterval(id); }, [scr, phone]);
+  const liveH = hs.length ? hs[tick % hs.length] : undefined;
   const toggleSound = () => { sound.on = !sound.on; setSnd(sound.on); sound.play("thread"); };
 
   // names go exactly under the feet; in each row the tags are narrowed and pushed apart so none touches another or leaves the screen
@@ -172,7 +181,7 @@ export function Film() {
     const rows = new Map<number, { h: Helper; i: number; cx: number; fy: number }[]>();
     hs.forEach((h, i) => { const an = a[key(h)]; if (!an) return; const p = at(fit, an.feet); const r = Math.round(an.feet[1] * 20); (rows.get(r) ?? rows.set(r, []).get(r)!).push({ h, i, cx: p[0], fy: p[1] }); });
     const out: { h: Helper; i: number; left: number; top: number; w: number }[] = [];
-    const M = 6, G = 5, base = phone ? 128 : fmt === "wide" ? Math.min(fit.w * 0.128, 210) : Math.min(fit.w * 0.24, 210);
+    const M = phone ? 4 : 6, G = phone ? 2 : 5, base = phone ? 128 : fmt === "wide" ? Math.min(fit.w * 0.128, 210) : Math.min(fit.w * 0.24, 210);
     for (const row of rows.values()) {
       row.sort((x, y) => x.cx - y.cx);
       const w = Math.floor(Math.min(base, (vp.w - 2 * M - G * (row.length - 1)) / row.length));
@@ -212,9 +221,13 @@ export function Film() {
       {(scr === "team" || scr === "growing") && fit && tagBoxes.map(({ h, i, left, top, w }) => (
         <button key={h.id} className={`fl-tag fl-helper ${i < shown ? "in" : ""} ${done[h.id] ? "is-done" : ""}`} aria-hidden={i >= shown} tabIndex={i < shown ? 0 : -1}
           style={{ left, top, width: w, ["--r" as string]: `${tilt(i)}deg`, ["--c" as string]: h.color }} onClick={() => openAt(i)}>
-          <b>{h.name}</b><span>{done[h.id] ?? h.line}</span>
+          <b><span className="fl-nm">{h.name}{h.pending && !done[h.id] && <i className="fl-dot" aria-label="waits for you" />}</span></b><span className="fl-l">{brief(done[h.id] ?? h.line)}</span>
         </button>
       ))}
+
+      {scr === "team" && phone && liveH && (
+        <p className="fl-live" key={liveH.id + tick}><b>{liveH.name}</b> {brief(done[liveH.id] ?? liveH.line)}</p>
+      )}
 
       {cur && (
         <>
@@ -229,10 +242,11 @@ export function Film() {
                   {cur.suggests && !done[cur.id] && <p className="fl-act"><b>{cur.pending ? "Wants to:" : "Did:"}</b> <Words t={cur.suggests} d={0.9} step={0.035} /></p>}
                 </div>
                 {cur.pending && !done[cur.id]
-                  ? <div className="fl-btns">
+                  ? <div className={`fl-btns ${step === "stamp" || step === "fold" ? "stamping" : ""}`}>
                       <button className="fl-yes" disabled={step !== "idle"} onClick={() => answer(cur, true)}>{step === "busy" ? "Sending…" : "Yes, do it"}</button>
                       <button className="fl-no" disabled={step !== "idle"} onClick={() => setAsking(true)}>No</button>
                       {failed && <span className="fl-fail" role="alert">That did not go through. Try again.</span>}
+                      <div className={`fl-stamp ${step === "stamp" || step === "fold" ? "on" : ""}`} aria-hidden="true">Yes</div>
                     </div>
                   : <p className="fl-calm">{done[cur.id] ?? "Nothing waits for you here."}</p>}
                 <div className="fl-small">
@@ -246,7 +260,6 @@ export function Film() {
                 <label className="fl-note"><span>One line, if you like</span><input value={note} maxLength={140} onChange={(e) => setNote(e.target.value)} /></label>
                 <button className="fl-no" onClick={() => answer(cur, false, note.trim() || "Not now")}>Skip</button>
               </div>)}
-              <div className={`fl-stamp ${step === "stamp" || step === "fold" ? "on" : ""}`} aria-hidden="true">Yes</div>
             </div>
           </section>
         </>

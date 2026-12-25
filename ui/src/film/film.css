@@ -104,3 +104,45 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .fl.tall.scr-arrival .fl-head h1{font-size:34px}
 .fl-foot{font-weight:700}.fl.dark .fl-foot{color:#fff}
 .fl-helper b{white-space:nowrap}
+
+/* ---- round 2: no cards. Names, dots and lines are plain type on the film's own floor ---- */
+.fl-helper{background:none!important;clip-path:none!important;box-shadow:none!important;filter:none!important;padding:0!important;text-align:center;color:var(--ink);transform:none!important;min-height:44px}
+.fl-helper b{display:block;font:850 24px/1.05 Arch,ArchB,sans-serif;font-stretch:100%;letter-spacing:-.01em;color:var(--ink);white-space:nowrap}
+.fl-helper b::before{display:none!important}
+.fl-nm{position:relative;display:inline-block}
+.fl-dot{position:absolute;right:-.5em;top:-.18em;width:.4em;height:.4em;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px rgba(255,248,227,.9)}
+.fl-helper>.fl-l{display:block;margin-top:5px;font:600 18px/1.18 Arch,ArchB,sans-serif;color:var(--ink);-webkit-line-clamp:unset!important;-webkit-box-orient:unset!important;overflow:visible!important;display:block!important}
+.fl.phone .fl-helper b{font-size:15.5px;font-weight:850}
+.fl.phone .fl-helper>.fl-l{display:none!important}
+.fl-live{position:absolute;z-index:5;left:20px;right:20px;bottom:46px;margin:0;font:600 22px/1.2 Arch,ArchB,sans-serif;color:var(--ink);animation:fllive .5s cubic-bezier(.2,1.2,.4,1) both;max-height:5.6em}
+.fl-live b{font-weight:850;margin-right:.2em}
+.fl-live b::after{content:":"}
+@keyframes fllive{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+.fl.hold .fl-live,.fl.scr-helper .fl-live{opacity:0}
+
+/* ---- the paper fills its sheet: big type from the top, the stamp lands where the buttons were ---- */
+.fl.desk .fl-paper{justify-content:flex-start!important;padding:40px 48px 40px!important;gap:22px!important}
+.fl.desk .fl-top h2{font-size:clamp(44px,3.7vw,56px)!important;line-height:1.04}
+.fl.desk .fl-why,.fl.desk .fl-act{font-size:24px!important;line-height:1.3}
+.fl.desk .fl-small,.fl.desk .fl-small p{font-size:20px!important;line-height:1.3}
+.fl.desk .fl-small{margin-top:auto}
+.fl.desk .fl-name{font-size:19px!important}
+.fl.desk .fl-yes{font-size:26px!important;padding:16px 34px!important}.fl.desk .fl-no{font-size:22px!important}
+.fl.phone .fl-paper{padding:14px 18px 18px!important;gap:9px!important}
+.fl.phone .fl-top h2{font-size:27px!important;line-height:1.06}
+.fl.phone .fl-why,.fl.phone .fl-act{font-size:17px!important;line-height:1.25}
+.fl.phone .fl-small,.fl.phone .fl-small p{font-size:15px!important}
+.fl-btns{position:relative}
+.fl-btns>button{transition:opacity .15s}
+.fl-btns.stamping>button{opacity:0}
+.fl-btns .fl-stamp{position:absolute;left:0;right:auto;top:50%;margin-top:-34px;font-size:56px;padding:2px 18px}
+.fl.desk .fl-btns .fl-stamp{font-size:64px;margin-top:-40px}
+
+/* ---- desktop arrival: one block, centred in the free half ---- */
+.fl.desk.scr-arrival .fl-head{left:calc(75vw - min(640px,42vw)/2)!important;right:auto!important;width:min(640px,42vw)!important;top:max(24px,calc(50% - 330px))!important}
+.fl.desk.scr-arrival .fl-head h1{font-size:72px!important;line-height:1;font-stretch:100%;letter-spacing:-.03em}
+.fl.desk.scr-arrival .fl-head p{font-size:22px!important;margin-top:14px}
+.fl.desk.scr-arrival .fl-pick{left:calc(75vw - min(640px,42vw)/2)!important;right:auto!important;width:min(640px,42vw)!important;top:calc(50% + 20px)!important;transform:none!important}
+.fl.desk.scr-arrival .fl-biz{padding:22px 30px 24px!important}
+.fl.desk.scr-arrival .fl-biz b{font-size:56px!important;line-height:1.02}
+.fl.desk.scr-arrival .fl-biz>span:last-child,.fl.desk.scr-arrival .fl-biz>span.fl-bl{font-size:28px!important;line-height:1.2}

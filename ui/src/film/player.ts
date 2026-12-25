@@ -31,11 +31,11 @@ export class Player {
     for (const e of [l.img, l.v]) Object.assign(e.style, { left: f.l + "px", top: f.t + "px", width: f.w + "px", height: f.h + "px" });
     // the picture does not fill the screen (very tall phone: gap below; portrait tablet: gaps at the sides): it is shown whole, its edge fades out over 44 px,
     // and the gap is the picture's own edge pixels stretched and blurred, so it follows every change of light in the clip
-    const fade = f.gap === "y" ? "linear-gradient(#000 calc(100% - 44px), transparent)" : f.gap === "x" ? "linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent)" : "";
+    const fade = f.gap === "y" ? "linear-gradient(#000 calc(100% - 150px), transparent)" : f.gap === "x" ? "linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent)" : "";
     for (const e of [l.img, l.v]) { e.style.maskImage = fade; e.style.webkitMaskImage = fade; }
     l.gap = f.gap ?? ""; l.el.style.backgroundColor = "";
     const show = (c: HTMLCanvasElement | undefined, on: boolean, st: Partial<CSSStyleDeclaration>) => { if (!c) return; c.style.display = on ? "block" : "none"; if (on) Object.assign(c.style, st); };
-    show(l.c, f.gap === "y", { left: "0px", top: f.h - 24 + "px", width: this.W + "px", height: Math.max(0, this.H - f.h + 24) + "px" });
+    show(l.c, f.gap === "y", { left: "0px", top: f.h - 160 + "px", width: this.W + "px", height: Math.max(0, this.H - f.h + 160) + "px" });
     show(l.c2, f.gap === "x", { left: "0px", top: "0px", width: f.l + 24 + "px", height: this.H + "px" });
     show(l.c3, f.gap === "x", { left: f.l + f.w - 24 + "px", top: "0px", width: this.W - (f.l + f.w) + 24 + "px", height: this.H + "px" });
   }
