@@ -90,7 +90,7 @@ def reads(a):
 def copies(a):
     base = a.base; out = []; sids = []; ms = []; msgs = []
     for i in range(9):
-        b = ("umrah", "biryani")[i % 2]; kind = "grow" if i % 3 == 2 else "start"
+        b = ("umrah", "biryani")[i % 2]; kind = "start" if (b == "umrah" and i % 4 == 0) else "grow"   # the split game exists only for umrah
         c, t, d = req("POST", f"{base}/api/sandbox/{b}/{kind}", {}, ip=ipof(5000 + i), timeout=120); ms.append(d)
         try: j = json.loads(t)
         except Exception: j = {}
@@ -115,7 +115,7 @@ def race(a):
                 bar.wait(); res[kind] = req("POST", f"{base}/api/b/{b}/decisions/{did}/{kind}", {"reason": "stress race"} if kind == "reject" else {}, ip=ip)
             th = [threading.Thread(target=hit, args=(kd, ipof(7000 + 2 * k + j))) for j, kd in enumerate(("approve", "reject"))]; [x.start() for x in th]; [x.join() for x in th]
             ms += [res[x][2] for x in res]; ok = [x for x in res if 200 <= res[x][0] < 300]
-            st = (jget(base, f"/api/b/{b}/decisions/{did}") or {}).get("approval_status"); states.append(st)
+            st = ((jget(base, f"/api/b/{b}/decisions/{did}") or {}).get("decision") or {}).get("approval_status"); states.append(st)
             if len(ok) == 2: doubled += 1
             if not ok or st == "pending" or st is None: lost += 1
         out.append(row(f"approve + reject at the same moment, {b}, {len(ids)} decisions", ms, lost + doubled, f"lost {lost}, doubled {doubled} (want 0/0); final states {sorted(set(map(str, states)))}"))
@@ -167,7 +167,7 @@ def bad(a):
     p = pending(base, "biryani", 1)
     if p:
         rs = [req("POST", f"{D}/{p[0]}/approve", {}, ip=ipof(9500))[0] for _ in range(8)]; ms += [0]
-        st = (jget(base, f"/api/b/biryani/decisions/{p[0]}") or {}).get("approval_status"); codes = sorted(set(rs))
+        st = ((jget(base, f"/api/b/biryani/decisions/{p[0]}") or {}).get("decision") or {}).get("approval_status"); codes = sorted(set(rs))
         notes.append(f"8 repeated approves -> codes {codes}, final {st}")
         if any(c >= 500 or c == 0 for c in rs): errs += 1
     c, t, _ = req("GET", base + "/api/b/biryani/org", ip="10.9.9.9"); notes.append(f"site still up: {c}")
