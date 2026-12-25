@@ -197,3 +197,4 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
   .fl.phone .fl-links .fl-main{flex:0 0 100%;min-height:46px;margin:0 0 8px;padding-top:10px;padding-bottom:10px}
   .fl.phone .fl-links .fl-link{font-size:15px;min-height:36px;display:inline-flex;align-items:center}
 }
+.fl.scr-arrival .fl-head h1{white-space:normal}
