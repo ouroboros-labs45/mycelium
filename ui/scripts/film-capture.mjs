@@ -21,6 +21,7 @@ p.on("pageerror", (e) => errs.push(String(e))); p.on("console", (m) => m.type() 
 await p.clock.install({ time: new Date("2026-12-25T10:00:00") });
 await p.goto(`${BASE}/${CFG.url}`); await p.waitForSelector(".tm-lab", { timeout: 20000 }); await p.waitForTimeout(6500);   // let the team grow in real time
 await p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + 500));
+if (process.env.PREROLL ?? clip === "desk_split") await p.evaluate(() => { for (let i = 0; i < 240; i++) window.__filmStep(1 / 60); });   // the team is already grown when the clip starts
 let T = 0, n = 0;                                            // film time in ms, frames written
 const settle = () => p.waitForTimeout(8);
 async function step() {                                      // advance everything by exactly one frame

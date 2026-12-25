@@ -46,8 +46,8 @@ const probe = (NAMES) => {
   return { out, dup, over, n: items.length };
 };
 
-async function check(p, tag, size) {
-  const r = await p.evaluate(probe, NAMES);
+async function check(p, tag, size, names = NAMES) {
+  const r = await p.evaluate(probe, names);
   const bad = [...r.out, ...r.dup.map((d) => "name twice: " + d), ...(r.over ? ["horizontal scroll"] : [])];
   log(`${size.join("x")} ${tag}: ${bad.length ? "FAIL " + bad.slice(0, 4).join(" | ") : "ok"} (${r.n} text boxes)`);
   bad.forEach((x) => fails.push(`${size.join("x")} ${tag}: ${x}`));
@@ -93,6 +93,21 @@ for (const size of sizes) {
   await p.waitForSelector("#tm-shell-h, .tm-head h1", { state: "visible" }); const tw0 = Date.now() - t0; log(`  title + button readable at ${tw0} ms`); await p.waitForSelector(".tm-lab", { state: "visible" }); const tw = Date.now() - t0; log(`  words on screen at ${tw} ms`); await p.evaluate(() => document.fonts.ready);
   const t = tw0; log(`slow phone (4x CPU, 1.6 Mbit, 150 ms): first screen readable (title + button) at ${t} ms; first helper label at ${tw} ms`);
   if (t > 1500) fails.push(`slow phone first readable ${t} ms > 1500`);
+  await ctx.close();
+}
+// the choosing screen: the cell alone, two names, nothing cut off, touching one opens that team
+for (const size of sizes) {
+  const ctx = await b.newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: size[0] < 900 });
+  const p = await ctx.newPage(); const errs = [];
+  p.on("console", (m) => m.type() === "error" && errs.push(m.text())); p.on("pageerror", (e) => errs.push(String(e)));
+  await p.goto(`${BASE}/?view=team`); await p.waitForSelector(".tm-pick"); await p.waitForTimeout(4000);
+  const n = (await p.$$(".tm-pick")).length; if (n !== 2) fails.push(`${size.join("x")} choosing: ${n} names`);
+  await check(p, "choosing", size, ["Dum & Co. Biryani", "Noor Umrah Tours"]);
+  const cut = await p.evaluate(() => [...document.querySelectorAll(".tm-pick .tm-line")].filter((e) => /…|\.\.\./.test(e.textContent)).length); if (cut) fails.push(`${size.join("x")} choosing: text cut off`);
+  await p.click(".tm-pick >> nth=1"); await p.waitForSelector(".tm-lab:not(.tm-pick)", { timeout: 15000 }); await p.waitForTimeout(3500);
+  const url = p.url(); if (!/b=umrah/.test(url)) fails.push(`${size.join("x")} choosing: url ${url}`);
+  await p.goBack(); await p.waitForSelector(".tm-pick", { timeout: 8000 }).catch(() => fails.push(`${size.join("x")} choosing: browser back did not return`));
+  log(`${size.join("x")} choosing screen: ok=${!fails.some((f) => f.includes(size.join("x") + " choosing"))} errors ${errs.length}`); errs.forEach((e) => fails.push(`${size.join("x")} choosing console: ${e}`));
   await ctx.close();
 }
 await b.close();
