@@ -94,3 +94,5 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .fl.desk.scr-arrival .fl-head h1{font-size:clamp(38px,3.2vw,48px)}
 /* the made-up-data note must never sit on a tag */
 .fl.phone.scr-team .fl-foot span{font-size:11px}
+.fl.hold .fl-head,.fl.hold .fl-helper{opacity:0!important;transition:none!important}
+.fl-gapc{position:absolute;display:none;image-rendering:auto;filter:blur(14px);transform:scaleX(1.1)}

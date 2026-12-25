@@ -39,6 +39,7 @@ export function Film() {
   const [shown, setShown] = useState(0);            // how many helper tags have arrived
   const [done, setDone] = useState<Record<string, string>>({});
   const [toast, setToast] = useState("");
+  const [hold, setHold] = useState(false);   // while the yes clip plays, no words or tags sit on its picture
   const [step, setStep] = useState<Step>("idle");
   const [paperIn, setPaperIn] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -129,8 +130,8 @@ export function Film() {
     setOpen(-1); setScr("team"); document.body.classList.remove("fl-lock");
     const team = S("team");
     const settle = () => { const pt = back && p.fit ? at(p.fit, back.head) : [vp.w / 2, vp.h / 2] as Pt; camTo(cam(pt, pt, 1.22)); void camEl.current!.offsetWidth; camTo("none", still.current ? 0 : 550, "cubic-bezier(.2,.8,.2,1)"); };
-    if (viaClip) { await p.playThen(viaClip, team, () => { settle(); setShown(99); }); } else { await p.cut(team); settle(); }
-    clip.current = "team"; setShown(99); lock.current = false;
+    if (viaClip) { setHold(true); setShown(0); await p.playThen(viaClip, team, () => settle()); setHold(false); for (let i = 1; i <= 7; i++) setTimeout(() => setShown(i === 7 ? 99 : i), still.current ? 0 : i * 110); } else { await p.cut(team); settle(); }
+    clip.current = "team"; if (!viaClip) setShown(99); lock.current = false;
   };
   useEffect(() => {
     const pop = () => { if (open >= 0 && !(history.state?.open >= 0)) void closeToTeam(); };
@@ -186,14 +187,14 @@ export function Film() {
     return out;
   })();
   return (
-    <main className={`fl ${fmt} ${phone ? "phone" : "desk"} ${bright ? "bright" : "dark"} scr-${scr}`} style={{ height: "100dvh" }}>
+    <main className={`fl ${fmt} ${phone ? "phone" : "desk"} ${bright ? "bright" : "dark"} scr-${scr} ${hold ? "hold" : ""}`} style={{ height: "100dvh" }}>
       <div className="fl-cam" ref={camEl}><div className="fl-vid" ref={root} /></div>
 
       <header className={`fl-head ${scr === "helper" ? "off" : ""}`} key={scr + (toast ? "t" : "")}>
         {scr !== "helper" && <>
           <h1><Words t={title} /></h1>
           {scr === "arrival" && bizList !== undefined && <p role="status"><Words t="Each has its own team of helpers. The data is made up." d={0.5} step={0.045} /></p>}
-          {scr !== "arrival" && <p role="status" aria-live="polite"><Words t={sub} d={0.45} step={0.045} /></p>}
+          {scr !== "arrival" && <p role="status" aria-live="polite"><Words t={sub} d={scr === "growing" ? 1.5 : 0.45} step={0.045} /></p>}
           {scr === "team" && next >= 0 && <button className="fl-main" key={hs[next].id + waiting} onClick={() => openAt(next)}><Words t={`Open ${hs[next].name}`} d={0.9} /></button>}
         </>}
       </header>

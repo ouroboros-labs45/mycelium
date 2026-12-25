@@ -27,9 +27,15 @@ export const FILM_KEY: Record<string, string> = {
 export const HAS_SHOT = (key: string) => !!(imgs[`./clips/${key}_wide_0.jpg`] && imgs[`./clips/${key}_tall_0.jpg`]);
 
 /** how a video fills the window: cover, with fx/fy saying which part to keep when something is cropped */
-export function fit(fmt: Fmt, W: number, H: number, fx = 0.5, fy = 0.5) {
-  const [vw, vh] = SIZE[fmt]; const s = Math.max(W / vw, H / vh); const w = vw * s, h = vh * s;
+export function fit(fmt: Fmt, W: number, H: number, fx = 0.5, fy = 0.5): { w: number; h: number; l: number; t: number; gap?: boolean } {
+  const [vw, vh] = SIZE[fmt];
+  // a phone taller than the tall picture would cut helpers off at the sides: show the whole width, pinned to the top, and let the player fill the gap
+  if (fmt === "tall" && W / H < vw / vh) { const s = W / vw; return { w: W, h: vh * s, l: 0, t: 0, gap: true }; }
+  const s = Math.max(W / vw, H / vh); const w = vw * s, h = vh * s;
   return { w, h, l: (W - w) * fx, t: (H - h) * fy };
 }
 export type Fit = ReturnType<typeof fit>;
 export const at = (f: Fit, p: Pt): Pt => [f.l + p[0] * f.w, f.t + p[1] * f.h];
+
+/** colour of the bottom edge of a tall picture, used to fill the strip under it on very tall phones */
+export const bgOf = (clip: string, last = false): string => { const j = jsons[`./clips/${clip}_tall.json`] as any; return (last ? j?.bg1 : j?.bg) ?? "#E58A14"; };

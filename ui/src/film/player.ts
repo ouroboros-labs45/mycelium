@@ -1,6 +1,6 @@
 import { type Shot, type Fit, fit, isLoop, posterUrl, videoUrl } from "./manifest";
 
-type Lay = { el: HTMLDivElement; img: HTMLImageElement; v: HTMLVideoElement; shot?: Shot; mode: "vid" | "img" };
+type Lay = { c: HTMLCanvasElement; x: CanvasRenderingContext2D | null; gap: boolean; el: HTMLDivElement; img: HTMLImageElement; v: HTMLVideoElement; shot?: Shot; mode: "vid" | "img" };
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const raf = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
@@ -12,12 +12,13 @@ const raf = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 export class Player {
   private L: Lay[] = []; private cur = -1; W = 0; H = 0; still: boolean; failed = false;
   constructor(readonly root: HTMLElement, still: boolean) {
-    this.still = still;
+    this.still = still; requestAnimationFrame(this.feed);
     for (let i = 0; i < 2; i++) {
       const el = document.createElement("div"); el.className = "fl-lay";
       const img = document.createElement("img"); img.alt = ""; img.decoding = "async";
       const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.disablePictureInPicture = true;
-      el.append(img, v); root.append(el); this.L.push({ el, img, v, mode: "vid" });
+      const c = document.createElement("canvas"); c.width = 48; c.height = 1; c.className = "fl-gapc"; c.setAttribute("aria-hidden", "true");
+      el.append(c, img, v); root.append(el); this.L.push({ c, x: c.getContext("2d"), gap: false, el, img, v, mode: "vid" });
     }
   }
   get shot() { return this.cur < 0 ? undefined : this.L[this.cur].shot; }
@@ -26,7 +27,21 @@ export class Player {
   private place(l: Lay) {
     if (!l.shot) return; const f = fit(l.shot.fmt, this.W, this.H, l.shot.fx ?? 0.5);
     for (const e of [l.img, l.v]) Object.assign(e.style, { left: f.l + "px", top: f.t + "px", width: f.w + "px", height: f.h + "px" });
+    // very tall phone: the picture shows its whole width at the top; the strip under it takes the picture's own bottom colour, blended in over its last 44 px
+    const fade = f.gap ? "linear-gradient(#000 calc(100% - 44px), transparent)" : "";
+    for (const e of [l.img, l.v]) { e.style.maskImage = fade; e.style.webkitMaskImage = fade; }
+    l.gap = !!f.gap; l.el.style.backgroundColor = "";
+    Object.assign(l.c.style, { display: f.gap ? "block" : "none", left: "0px", top: f.h - 24 + "px", width: this.W + "px", height: Math.max(0, this.H - f.h + 24) + "px" });
   }
+  /** the strip under the picture is the picture's own bottom edge, stretched down and blurred: it follows every change of light in the clip */
+  private feed = () => {
+    for (const l of this.L) {
+      if (!l.gap || !l.x || !l.shot) continue; const src: CanvasImageSource = l.mode === "vid" && l.v.readyState >= 2 ? l.v : l.img;
+      const sw = src instanceof HTMLVideoElement ? src.videoWidth : (src as HTMLImageElement).naturalWidth, sh = src instanceof HTMLVideoElement ? src.videoHeight : (src as HTMLImageElement).naturalHeight;
+      if (sw && sh) try { l.x.drawImage(src, 0, sh - 3, sw, 3, 0, 0, 48, 1); } catch { /* not ready */ }
+    }
+    requestAnimationFrame(this.feed);
+  };
   /** get a shot ready in the layer that is not on show */
   async prepare(shot: Shot): Promise<Lay> {
     const l = this.L[this.cur < 0 ? 0 : 1 - this.cur];
