@@ -1,0 +1,335 @@
+{
+ "business_id": "umrah",
+ "name": "Noor Umrah Tours",
+ "synthetic": true,
+ "mode": "start_from_one",
+ "time_note": "Dates come from the demo company's simulated calendar, not the real one.",
+ "team_at_start": [
+  {
+   "id": "cell_orchestrator",
+   "name": "Coordinator",
+   "status": "active"
+  }
+ ],
+ "team_now": [
+  {
+   "id": "cell_orchestrator",
+   "name": "Coordinator (team lead)",
+   "status": "active"
+  },
+  {
+   "id": "cell_hotels_desk",
+   "name": "Hotel booking (team lead)",
+   "status": "active"
+  },
+  {
+   "id": "cell_seasonal_sales",
+   "name": "Package sales",
+   "status": "active"
+  },
+  {
+   "id": "cell_visa_desk",
+   "name": "Visa checks",
+   "status": "active"
+  },
+  {
+   "id": "cell_19e07bf36a68460198d4",
+   "name": "Hotel booking · Makkah",
+   "status": "active"
+  },
+  {
+   "id": "cell_2c7e735158e9468e8ae9",
+   "name": "Hotel booking · Madinah",
+   "status": "active"
+  },
+  {
+   "id": "proposed:evo_18e8bf72cac74d1fa0fe",
+   "name": "Local hotel booking helper at the Makkah office",
+   "status": "proposed"
+  }
+ ],
+ "events": [
+  {
+   "id": "evo_30431295ce6f4a838342",
+   "kind": "grew",
+   "when": "2027-01-25T08:20:00+05:30",
+   "when_label": "25 Jan 2027",
+   "day": 1,
+   "helper": "Hotel booking",
+   "helper_id": "cell_hotels_desk",
+   "trigger": {
+    "what_arrived": "a hotel offer",
+    "task_kind": "hotels.quote",
+    "task_id": "task_8496bb90c14b4f6e9711"
+   },
+   "team_size_before": 1,
+   "team_size": 2,
+   "explanation": "A hotel offer arrived and nobody on the team did that kind of work, so Hotel booking was started.",
+   "changed": {
+    "joined": [
+     "Hotel booking"
+    ],
+    "proposed": [],
+    "fell_asleep": [],
+    "woke_up": []
+   },
+   "before": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator",
+     "status": "active"
+    }
+   ],
+   "after": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_hotels_desk",
+     "name": "Hotel booking",
+     "status": "active"
+    }
+   ],
+   "source": {
+    "record_id": "evo_30431295ce6f4a838342",
+    "rule": "grow.v1",
+    "decision_ids": [
+     "dec_7a01178eb4a14bd08bbb"
+    ],
+    "memory_ids": [
+     "mem_24aa37ef4bc6579af850"
+    ],
+    "task_id": "task_8496bb90c14b4f6e9711"
+   }
+  },
+  {
+   "id": "evo_06ff1334ffb1499d84e1",
+   "kind": "grew",
+   "when": "2027-01-25T11:01:00+05:30",
+   "when_label": "25 Jan 2027",
+   "day": 1,
+   "helper": "Package sales",
+   "helper_id": "cell_seasonal_sales",
+   "trigger": {
+    "what_arrived": "a new enquiry from a family",
+    "task_kind": "sales.inquiry",
+    "task_id": "task_c0fddc5b5c5241a18580"
+   },
+   "team_size_before": 2,
+   "team_size": 3,
+   "explanation": "A new enquiry from a family arrived and nobody on the team did that kind of work, so Package sales was started.",
+   "changed": {
+    "joined": [
+     "Package sales"
+    ],
+    "proposed": [],
+    "fell_asleep": [],
+    "woke_up": []
+   },
+   "before": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_hotels_desk",
+     "name": "Hotel booking",
+     "status": "active"
+    }
+   ],
+   "after": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_hotels_desk",
+     "name": "Hotel booking",
+     "status": "active"
+    },
+    {
+     "id": "cell_seasonal_sales",
+     "name": "Package sales",
+     "status": "active"
+    }
+   ],
+   "source": {
+    "record_id": "evo_06ff1334ffb1499d84e1",
+    "rule": "grow.v1",
+    "decision_ids": [
+     "dec_5a4da5dd60dd49bab021"
+    ],
+    "memory_ids": [
+     "mem_ab834004be01f3f15257"
+    ],
+    "task_id": "task_c0fddc5b5c5241a18580"
+   }
+  },
+  {
+   "id": "evo_596e156d76344bac8d98",
+   "kind": "grew",
+   "when": "2027-01-28T17:23:00+05:30",
+   "when_label": "28 Jan 2027",
+   "day": 4,
+   "helper": "Visa checks",
+   "helper_id": "cell_visa_desk",
+   "trigger": {
+    "what_arrived": "a visa application",
+    "task_kind": "visa.check",
+    "task_id": "task_5c49137e2b604e2bb1f5"
+   },
+   "team_size_before": 3,
+   "team_size": 4,
+   "explanation": "A visa application arrived and nobody on the team did that kind of work, so Visa checks was started.",
+   "changed": {
+    "joined": [
+     "Visa checks"
+    ],
+    "proposed": [],
+    "fell_asleep": [],
+    "woke_up": []
+   },
+   "before": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_hotels_desk",
+     "name": "Hotel booking",
+     "status": "active"
+    },
+    {
+     "id": "cell_seasonal_sales",
+     "name": "Package sales",
+     "status": "active"
+    }
+   ],
+   "after": [
+    {
+     "id": "cell_orchestrator",
+     "name": "Coordinator (team lead)",
+     "status": "active"
+    },
+    {
+     "id": "cell_hotels_desk",
+     "name": "Hotel booking",
+     "status": "active"
+    },
+    {
+     "id": "cell_seasonal_sales",
+     "name": "Package sales",
+     "status": "active"
+    },
+    {
+     "id": "cell_visa_desk",
+     "name": "Visa checks",
+     "status": "active"
+    }
+   ],
+   "source": {
+    "record_id": "evo_596e156d76344bac8d98",
+    "rule": "grow.v1",
+    "decision_ids": [
+     "dec_db29a84ae074450ba60f",
+     "dec_0d019bca0d80450aac3a"
+    ],
+    "memory_ids": [
+     "mem_6be21f8270e06d22d113"
+    ],
+    "task_id": "task_5c49137e2b604e2bb1f5"
+   }
+  },
+  {
+   "id": "took:task_24ce02ad11fc458f951a",
+   "kind": "no_growth",
+   "when": "2027-02-18T15:34:00+05:30",
+   "when_label": "18 Feb 2027",
+   "day": 25,
+   "helper": "Package sales",
+   "helper_id": "cell_seasonal_sales",
+   "trigger": {
+    "what_arrived": "a cancellation",
+    "task_kind": "sales.cancellation",
+    "task_id": "task_24ce02ad11fc458f951a"
+   },
+   "team_size_before": 4,
+   "team_size": 4,
+   "explanation": "A cancellation arrived, but Package sales was already on the team and took it, so nothing new was started.",
+   "source": {
+    "task_id": "task_24ce02ad11fc458f951a",
+    "record_id": null,
+    "rule": "grow.v1",
+    "decision_ids": []
+   }
+  },
+  {
+   "id": "took:task_45958252fbaa48099ceb",
+   "kind": "no_growth",
+   "when": "2027-04-05T00:00:00+05:30",
+   "when_label": "5 Apr 2027",
+   "day": 71,
+   "helper": "Hotel booking",
+   "helper_id": "cell_19e07bf36a68460198d4",
+   "trigger": {
+    "what_arrived": "a rooming list",
+    "task_kind": "hotels.rooming_list",
+    "task_id": "task_45958252fbaa48099ceb"
+   },
+   "team_size_before": 4,
+   "team_size": 4,
+   "explanation": "A rooming list arrived, but Hotel booking was already on the team and took it, so nothing new was started.",
+   "source": {
+    "task_id": "task_45958252fbaa48099ceb",
+    "record_id": null,
+    "rule": "grow.v1",
+    "decision_ids": []
+   }
+  }
+ ],
+ "not_started": [],
+ "note": "Every kind of helper in this business's profile was needed by the work that arrived.",
+ "run": {
+  "steps": [
+   {
+    "id": "seed_data",
+    "ok": true
+   },
+   {
+    "id": "visa_checks",
+    "ok": true
+   },
+   {
+    "id": "hotels_split",
+    "ok": true
+   },
+   {
+    "id": "ramadan_pulse",
+    "ok": true
+   },
+   {
+    "id": "post_eid_hibernate",
+    "ok": true
+   },
+   {
+    "id": "wake",
+    "ok": true
+   },
+   {
+    "id": "federation",
+    "ok": true
+   },
+   {
+    "id": "summary",
+    "ok": true
+   }
+  ],
+  "seconds": 16.8,
+  "note": "Real run in start-from-one mode (stub text)."
+ }
+}

@@ -1,0 +1,49 @@
+{
+  "name": "Noor Umrah Tours",
+  "description": "A travel company that arranges Umrah for families and groups: it checks visa papers, books hotels in Makkah and Madinah, and sells packages. Synthetic demo company.",
+  "owner": "the owner",
+  "jobs": {
+    "Orchestrator": "Coordinator",
+    "Visa Desk": "Visa checks",
+    "Hotels Desk": "Hotel booking",
+    "Seasonal Sales": "Package sales"
+  },
+  "clusters": {
+    "makkah": "Makkah",
+    "madinah": "Madinah"
+  },
+  "branches": {
+    "branch:makkah-ops": {
+      "label": "the Makkah office",
+      "region": "Saudi Arabia"
+    }
+  },
+  "task_names": {
+    "sales.inquiry": "new enquiry from a family",
+    "hotels.quote": "hotel offer",
+    "visa.check": "visa application",
+    "sales.cancellation": "cancellation",
+    "hotels.rooming_list": "rooming list"
+  },
+  "work_noun": "hotel jobs",
+  "case": {
+    "decision_type": "hotels.rate_counter",
+    "counterparty_id": "vendor_id",
+    "counterparty_name": "vendor_name",
+    "asked": "quote_rate_sar",
+    "offered": "counter_rate_sar",
+    "basis": "reference_basis",
+    "unit": "SAR {:,.0f} a night",
+    "what": "a band {band} hotel in {city}",
+    "before": "{counterparty} asked {asked} for {what}. The helper offered {offered}, only {pct}% of the ask, judging it against {basis}.",
+    "after": "Later, with a separate helper for each city, {counterparty} was offered {offered} against an ask of {asked} ({pct}% of the ask), judged against {basis}. The owner said yes.",
+    "basis_words": {
+      "all hotels (Makkah and Madinah)": "all hotels in both cities mixed together",
+      "city+distance band": "hotels in the same city and the same distance from the Haram"
+    },
+    "title_keys": [
+      "city"
+    ],
+    "currency": "SAR"
+  }
+}

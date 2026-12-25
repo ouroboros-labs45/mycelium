@@ -1,0 +1,1841 @@
+{
+ "synthetic": true,
+ "note": "Real run against a public-mode server (cached LLM). ms = time the call took.",
+ "steps": [
+  {
+   "step": "start",
+   "request": "POST /api/sandbox/umrah/start",
+   "status": 200,
+   "ms": 45,
+   "response": {
+    "session": {
+     "id": "GHcYPruGWg3Ghfep",
+     "expires_in_s": 599,
+     "simulated_now": "Thu 11 Feb 2027, 15:20 (simulated)",
+     "simulated": true,
+     "note": "All times are simulated, not today's date. The offers and hotels are synthetic."
+    },
+    "team": [
+     {
+      "id": "cell_orchestrator",
+      "name": "Coordinator (team lead)",
+      "status": "active"
+     },
+     {
+      "id": "cell_visa_desk",
+      "name": "Visa checks",
+      "status": "active"
+     },
+     {
+      "id": "cell_hotels_desk",
+      "name": "Hotel booking",
+      "status": "active"
+     },
+     {
+      "id": "cell_seasonal_sales",
+      "name": "Package sales",
+      "status": "active"
+     }
+    ],
+    "rule": {
+     "state": "below_limit",
+     "window": {
+      "from": "Thu 04 Feb 2027, 15:21 (simulated)",
+      "to": "Thu 11 Feb 2027, 15:21 (simulated)",
+      "note": "The rule looks at the 7 days up to this simulated moment."
+     },
+     "sentence": "Fixing Madinah offers by hand costs you time, but not yet more than a specialist would cost.",
+     "main": {
+      "name": "gain_per_cost",
+      "label": "Owner time saved by a specialist, against what it costs",
+      "value": 1.14,
+      "limit": 1.5,
+      "passed": false
+     },
+     "city_counted": "Madinah",
+     "rejections_counted": 5,
+     "rejections_needed": 7,
+     "count_line": "5 rejected offers counted in Madinah, the rule needs 7",
+     "rejections_by_city": {
+      "Madinah": 5,
+      "Makkah": 3
+     },
+     "why_this_city": "The rule counts the city where the owner's overrides rose the most compared with last week.",
+     "history_note": "Recorded before you started: 5 in Madinah, 3 in Makkah earlier rejections are on record (simulated owner, up to Thu 11 Feb 2027, 15:20 (simulated)).",
+     "checks": [
+      {
+       "name": "tasks_in_window",
+       "label": "Jobs handled in the last 7 days",
+       "value": 35.0,
+       "limit": 30.0,
+       "passed": true
+      },
+      {
+       "name": "top2_min_cluster_share",
+       "label": "Smaller city's share of the work",
+       "value": 0.457,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "sustained_prev_window_share",
+       "label": "Both cities were big enough the week before",
+       "value": 0.471,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "quality_drop_worst_cluster",
+       "label": "Rise in how often the owner overrides it (worst city)",
+       "value": 0.263,
+       "limit": 0.15,
+       "passed": true
+      },
+      {
+       "name": "org_tokens_per_day_after",
+       "label": "Daily AI budget after splitting",
+       "value": 6012.8,
+       "limit": 2000000.0,
+       "passed": true
+      },
+      {
+       "name": "gain_per_cost",
+       "label": "Owner time saved by a specialist, against what it costs",
+       "value": 1.14,
+       "limit": 1.5,
+       "passed": false
+      },
+      {
+       "name": "active_cells_after",
+       "label": "Helpers after splitting (limit on team size)",
+       "value": 6.0,
+       "limit": 12.0,
+       "passed": true
+      },
+      {
+       "name": "windows_since_last_restructure",
+       "label": "Weeks since this helper last changed",
+       "value": 99.0,
+       "limit": 2.0,
+       "passed": true
+      }
+     ],
+     "details": {
+      "assumptions_marked": true,
+      "formula": "gain = rejected offers in the counted city x minutes per fix x INR per minute / 7 days; cost = 2 new helpers x INR per helper per day (+ their AI spend); the helper splits when gain / cost >= limit",
+      "assumptions": [
+       {
+        "name": "minutes the owner spends per fix",
+        "value": 6.0,
+        "assumed": true
+       },
+       {
+        "name": "value of the owner's time, INR per minute",
+        "value": 8.0,
+        "assumed": true
+       },
+       {
+        "name": "running cost of one helper, INR per day",
+        "value": 15.0,
+        "assumed": true
+       }
+      ],
+      "gain_inr_per_day": 34.29,
+      "cost_inr_per_day": 30.01,
+      "window_days": 7.0
+     }
+    },
+    "offers_waiting": 0,
+    "offers_left": 28,
+    "status": "ok",
+    "started_in_ms": 42,
+    "places": {
+     "in_use": 1,
+     "total": 8
+    },
+    "how_it_works": [
+     "You are the owner. Offers from hotels arrive one at a time; approve the fair ones and reject the weak ones.",
+     "The meter shows the real rule that decides whether the helper splits. You cannot change its limit.",
+     "Press 'End the week' to let the engine run its weekly check, as it does every 7 days in the real company."
+    ]
+   }
+  },
+  {
+   "step": "next offer",
+   "request": "GET /api/sandbox/GHcYPruGWg3Ghfep/offer",
+   "status": 200,
+   "ms": 53,
+   "response": {
+    "offer": {
+     "offer_id": "dec_79d823304e044d0693b0",
+     "when": "Thu 11 Feb 2027, 15:48 (simulated)",
+     "simulated": true,
+     "currency": "SAR",
+     "city": "Madinah",
+     "band": "A",
+     "distance": "within 300 m of the Haram",
+     "hotel_asked_per_night": 591.2,
+     "our_offer_per_night": 361.5,
+     "share_of_ask_pct": 61,
+     "from_helper": "Hotel booking",
+     "helper_id": "cell_hotels_desk",
+     "helper_name": "Hotels Desk",
+     "question": "Would you send this offer to the hotel?",
+     "answers": [
+      "approve",
+      "reject"
+     ]
+    },
+    "status": "new"
+   }
+  },
+  {
+   "step": "judge answers 1: approve",
+   "request": "POST /api/sandbox/GHcYPruGWg3Ghfep/answer {\"offer_id\": \"dec_79d823304e044d0693b0\", \"decision\": \"approve\", \"reason\": \"\"}",
+   "status": 200,
+   "ms": 129,
+   "response": {
+    "recorded": "approved",
+    "decision_id": "dec_79d823304e044d0693b0",
+    "simulated_now": "Thu 11 Feb 2027, 15:49 (simulated)",
+    "rule": {
+     "state": "below_limit",
+     "window": {
+      "from": "Thu 04 Feb 2027, 15:50 (simulated)",
+      "to": "Thu 11 Feb 2027, 15:50 (simulated)",
+      "note": "The rule looks at the 7 days up to this simulated moment."
+     },
+     "sentence": "Fixing Madinah offers by hand costs you time, but not yet more than a specialist would cost.",
+     "main": {
+      "name": "gain_per_cost",
+      "label": "Owner time saved by a specialist, against what it costs",
+      "value": 1.14,
+      "limit": 1.5,
+      "passed": false
+     },
+     "city_counted": "Madinah",
+     "rejections_counted": 5,
+     "rejections_needed": 7,
+     "count_line": "5 rejected offers counted in Madinah, the rule needs 7",
+     "rejections_by_city": {
+      "Madinah": 5,
+      "Makkah": 3
+     },
+     "why_this_city": "The rule counts the city where the owner's overrides rose the most compared with last week.",
+     "history_note": "Recorded before you started: 5 in Madinah, 3 in Makkah earlier rejections are on record (simulated owner, up to Thu 11 Feb 2027, 15:20 (simulated)).",
+     "checks": [
+      {
+       "name": "tasks_in_window",
+       "label": "Jobs handled in the last 7 days",
+       "value": 36.0,
+       "limit": 30.0,
+       "passed": true
+      },
+      {
+       "name": "top2_min_cluster_share",
+       "label": "Smaller city's share of the work",
+       "value": 0.444,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "sustained_prev_window_share",
+       "label": "Both cities were big enough the week before",
+       "value": 0.471,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "quality_drop_worst_cluster",
+       "label": "Rise in how often the owner overrides it (worst city)",
+       "value": 0.25,
+       "limit": 0.15,
+       "passed": true
+      },
+      {
+       "name": "org_tokens_per_day_after",
+       "label": "Daily AI budget after splitting",
+       "value": 6096.4,
+       "limit": 2000000.0,
+       "passed": true
+      },
+      {
+       "name": "gain_per_cost",
+       "label": "Owner time saved by a specialist, against what it costs",
+       "value": 1.14,
+       "limit": 1.5,
+       "passed": false
+      },
+      {
+       "name": "active_cells_after",
+       "label": "Helpers after splitting (limit on team size)",
+       "value": 6.0,
+       "limit": 12.0,
+       "passed": true
+      },
+      {
+       "name": "windows_since_last_restructure",
+       "label": "Weeks since this helper last changed",
+       "value": 99.0,
+       "limit": 2.0,
+       "passed": true
+      }
+     ],
+     "details": {
+      "assumptions_marked": true,
+      "formula": "gain = rejected offers in the counted city x minutes per fix x INR per minute / 7 days; cost = 2 new helpers x INR per helper per day (+ their AI spend); the helper splits when gain / cost >= limit",
+      "assumptions": [
+       {
+        "name": "minutes the owner spends per fix",
+        "value": 6.0,
+        "assumed": true
+       },
+       {
+        "name": "value of the owner's time, INR per minute",
+        "value": 8.0,
+        "assumed": true
+       },
+       {
+        "name": "running cost of one helper, INR per day",
+        "value": 15.0,
+        "assumed": true
+       }
+      ],
+      "gain_inr_per_day": 34.29,
+      "cost_inr_per_day": 30.01,
+      "window_days": 7.0
+     }
+    },
+    "team": [
+     {
+      "id": "cell_orchestrator",
+      "name": "Coordinator (team lead)",
+      "status": "active"
+     },
+     {
+      "id": "cell_visa_desk",
+      "name": "Visa checks",
+      "status": "active"
+     },
+     {
+      "id": "cell_hotels_desk",
+      "name": "Hotel booking",
+      "status": "active"
+     },
+     {
+      "id": "cell_seasonal_sales",
+      "name": "Package sales",
+      "status": "active"
+     }
+    ],
+    "meter_moved": {
+     "from": 1.14,
+     "to": 1.14,
+     "limit": 1.5,
+     "because": "your answer did not add a rejection to the counted city"
+    }
+   }
+  },
+  {
+   "step": "next offer",
+   "request": "GET /api/sandbox/GHcYPruGWg3Ghfep/offer",
+   "status": 200,
+   "ms": 54,
+   "response": {
+    "offer": {
+     "offer_id": "dec_28487811f33f423788af",
+     "when": "Thu 11 Feb 2027, 15:54 (simulated)",
+     "simulated": true,
+     "currency": "SAR",
+     "city": "Madinah",
+     "band": "B",
+     "distance": "farther from the Haram",
+     "hotel_asked_per_night": 375.4,
+     "our_offer_per_night": 361.5,
+     "share_of_ask_pct": 96,
+     "from_helper": "Hotel booking",
+     "helper_id": "cell_hotels_desk",
+     "helper_name": "Hotels Desk",
+     "question": "Would you send this offer to the hotel?",
+     "answers": [
+      "approve",
+      "reject"
+     ]
+    },
+    "status": "new"
+   }
+  },
+  {
+   "step": "judge answers 2: approve",
+   "request": "POST /api/sandbox/GHcYPruGWg3Ghfep/answer {\"offer_id\": \"dec_28487811f33f423788af\", \"decision\": \"approve\", \"reason\": \"\"}",
+   "status": 200,
+   "ms": 88,
+   "response": {
+    "recorded": "approved",
+    "decision_id": "dec_28487811f33f423788af",
+    "simulated_now": "Thu 11 Feb 2027, 15:55 (simulated)",
+    "rule": {
+     "state": "below_limit",
+     "window": {
+      "from": "Thu 04 Feb 2027, 15:56 (simulated)",
+      "to": "Thu 11 Feb 2027, 15:56 (simulated)",
+      "note": "The rule looks at the 7 days up to this simulated moment."
+     },
+     "sentence": "Fixing Madinah offers by hand costs you time, but not yet more than a specialist would cost.",
+     "main": {
+      "name": "gain_per_cost",
+      "label": "Owner time saved by a specialist, against what it costs",
+      "value": 1.14,
+      "limit": 1.5,
+      "passed": false
+     },
+     "city_counted": "Madinah",
+     "rejections_counted": 5,
+     "rejections_needed": 7,
+     "count_line": "5 rejected offers counted in Madinah, the rule needs 7",
+     "rejections_by_city": {
+      "Madinah": 5,
+      "Makkah": 3
+     },
+     "why_this_city": "The rule counts the city where the owner's overrides rose the most compared with last week.",
+     "history_note": "Recorded before you started: 5 in Madinah, 3 in Makkah earlier rejections are on record (simulated owner, up to Thu 11 Feb 2027, 15:20 (simulated)).",
+     "checks": [
+      {
+       "name": "tasks_in_window",
+       "label": "Jobs handled in the last 7 days",
+       "value": 37.0,
+       "limit": 30.0,
+       "passed": true
+      },
+      {
+       "name": "top2_min_cluster_share",
+       "label": "Smaller city's share of the work",
+       "value": 0.432,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "sustained_prev_window_share",
+       "label": "Both cities were big enough the week before",
+       "value": 0.471,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "quality_drop_worst_cluster",
+       "label": "Rise in how often the owner overrides it (worst city)",
+       "value": 0.238,
+       "limit": 0.15,
+       "passed": true
+      },
+      {
+       "name": "org_tokens_per_day_after",
+       "label": "Daily AI budget after splitting",
+       "value": 6179.4,
+       "limit": 2000000.0,
+       "passed": true
+      },
+      {
+       "name": "gain_per_cost",
+       "label": "Owner time saved by a specialist, against what it costs",
+       "value": 1.14,
+       "limit": 1.5,
+       "passed": false
+      },
+      {
+       "name": "active_cells_after",
+       "label": "Helpers after splitting (limit on team size)",
+       "value": 6.0,
+       "limit": 12.0,
+       "passed": true
+      },
+      {
+       "name": "windows_since_last_restructure",
+       "label": "Weeks since this helper last changed",
+       "value": 99.0,
+       "limit": 2.0,
+       "passed": true
+      }
+     ],
+     "details": {
+      "assumptions_marked": true,
+      "formula": "gain = rejected offers in the counted city x minutes per fix x INR per minute / 7 days; cost = 2 new helpers x INR per helper per day (+ their AI spend); the helper splits when gain / cost >= limit",
+      "assumptions": [
+       {
+        "name": "minutes the owner spends per fix",
+        "value": 6.0,
+        "assumed": true
+       },
+       {
+        "name": "value of the owner's time, INR per minute",
+        "value": 8.0,
+        "assumed": true
+       },
+       {
+        "name": "running cost of one helper, INR per day",
+        "value": 15.0,
+        "assumed": true
+       }
+      ],
+      "gain_inr_per_day": 34.29,
+      "cost_inr_per_day": 30.01,
+      "window_days": 7.0
+     }
+    },
+    "team": [
+     {
+      "id": "cell_orchestrator",
+      "name": "Coordinator (team lead)",
+      "status": "active"
+     },
+     {
+      "id": "cell_visa_desk",
+      "name": "Visa checks",
+      "status": "active"
+     },
+     {
+      "id": "cell_hotels_desk",
+      "name": "Hotel booking",
+      "status": "active"
+     },
+     {
+      "id": "cell_seasonal_sales",
+      "name": "Package sales",
+      "status": "active"
+     }
+    ],
+    "meter_moved": {
+     "from": 1.14,
+     "to": 1.14,
+     "limit": 1.5,
+     "because": "your answer did not add a rejection to the counted city"
+    }
+   }
+  },
+  {
+   "step": "next offer",
+   "request": "GET /api/sandbox/GHcYPruGWg3Ghfep/offer",
+   "status": 200,
+   "ms": 58,
+   "response": {
+    "offer": {
+     "offer_id": "dec_aed5a5ae20c64a2c90ad",
+     "when": "Thu 11 Feb 2027, 17:29 (simulated)",
+     "simulated": true,
+     "currency": "SAR",
+     "city": "Madinah",
+     "band": "A",
+     "distance": "within 300 m of the Haram",
+     "hotel_asked_per_night": 632.2,
+     "our_offer_per_night": 361.5,
+     "share_of_ask_pct": 57,
+     "from_helper": "Hotel booking",
+     "helper_id": "cell_hotels_desk",
+     "helper_name": "Hotels Desk",
+     "question": "Would you send this offer to the hotel?",
+     "answers": [
+      "approve",
+      "reject"
+     ]
+    },
+    "status": "new"
+   }
+  },
+  {
+   "step": "judge answers 3: approve",
+   "request": "POST /api/sandbox/GHcYPruGWg3Ghfep/answer {\"offer_id\": \"dec_aed5a5ae20c64a2c90ad\", \"decision\": \"approve\", \"reason\": \"\"}",
+   "status": 200,
+   "ms": 86,
+   "response": {
+    "recorded": "approved",
+    "decision_id": "dec_aed5a5ae20c64a2c90ad",
+    "simulated_now": "Thu 11 Feb 2027, 17:30 (simulated)",
+    "rule": {
+     "state": "below_limit",
+     "window": {
+      "from": "Thu 04 Feb 2027, 17:31 (simulated)",
+      "to": "Thu 11 Feb 2027, 17:31 (simulated)",
+      "note": "The rule looks at the 7 days up to this simulated moment."
+     },
+     "sentence": "Fixing Madinah offers by hand costs you time, but not yet more than a specialist would cost.",
+     "main": {
+      "name": "gain_per_cost",
+      "label": "Owner time saved by a specialist, against what it costs",
+      "value": 1.14,
+      "limit": 1.5,
+      "passed": false
+     },
+     "city_counted": "Madinah",
+     "rejections_counted": 5,
+     "rejections_needed": 7,
+     "count_line": "5 rejected offers counted in Madinah, the rule needs 7",
+     "rejections_by_city": {
+      "Madinah": 5,
+      "Makkah": 3
+     },
+     "why_this_city": "The rule counts the city where the owner's overrides rose the most compared with last week.",
+     "history_note": "Recorded before you started: 5 in Madinah, 3 in Makkah earlier rejections are on record (simulated owner, up to Thu 11 Feb 2027, 15:20 (simulated)).",
+     "checks": [
+      {
+       "name": "tasks_in_window",
+       "label": "Jobs handled in the last 7 days",
+       "value": 37.0,
+       "limit": 30.0,
+       "passed": true
+      },
+      {
+       "name": "top2_min_cluster_share",
+       "label": "Smaller city's share of the work",
+       "value": 0.405,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "sustained_prev_window_share",
+       "label": "Both cities were big enough the week before",
+       "value": 0.444,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "quality_drop_worst_cluster",
+       "label": "Rise in how often the owner overrides it (worst city)",
+       "value": 0.227,
+       "limit": 0.15,
+       "passed": true
+      },
+      {
+       "name": "org_tokens_per_day_after",
+       "label": "Daily AI budget after splitting",
+       "value": 6082.4,
+       "limit": 2000000.0,
+       "passed": true
+      },
+      {
+       "name": "gain_per_cost",
+       "label": "Owner time saved by a specialist, against what it costs",
+       "value": 1.14,
+       "limit": 1.5,
+       "passed": false
+      },
+      {
+       "name": "active_cells_after",
+       "label": "Helpers after splitting (limit on team size)",
+       "value": 6.0,
+       "limit": 12.0,
+       "passed": true
+      },
+      {
+       "name": "windows_since_last_restructure",
+       "label": "Weeks since this helper last changed",
+       "value": 99.0,
+       "limit": 2.0,
+       "passed": true
+      }
+     ],
+     "details": {
+      "assumptions_marked": true,
+      "formula": "gain = rejected offers in the counted city x minutes per fix x INR per minute / 7 days; cost = 2 new helpers x INR per helper per day (+ their AI spend); the helper splits when gain / cost >= limit",
+      "assumptions": [
+       {
+        "name": "minutes the owner spends per fix",
+        "value": 6.0,
+        "assumed": true
+       },
+       {
+        "name": "value of the owner's time, INR per minute",
+        "value": 8.0,
+        "assumed": true
+       },
+       {
+        "name": "running cost of one helper, INR per day",
+        "value": 15.0,
+        "assumed": true
+       }
+      ],
+      "gain_inr_per_day": 34.29,
+      "cost_inr_per_day": 30.01,
+      "window_days": 7.0
+     }
+    },
+    "team": [
+     {
+      "id": "cell_orchestrator",
+      "name": "Coordinator (team lead)",
+      "status": "active"
+     },
+     {
+      "id": "cell_visa_desk",
+      "name": "Visa checks",
+      "status": "active"
+     },
+     {
+      "id": "cell_hotels_desk",
+      "name": "Hotel booking",
+      "status": "active"
+     },
+     {
+      "id": "cell_seasonal_sales",
+      "name": "Package sales",
+      "status": "active"
+     }
+    ],
+    "meter_moved": {
+     "from": 1.14,
+     "to": 1.14,
+     "limit": 1.5,
+     "because": "your answer did not add a rejection to the counted city"
+    }
+   }
+  },
+  {
+   "step": "next offer",
+   "request": "GET /api/sandbox/GHcYPruGWg3Ghfep/offer",
+   "status": 200,
+   "ms": 51,
+   "response": {
+    "offer": {
+     "offer_id": "dec_ec88839e5f7446a1987b",
+     "when": "Thu 11 Feb 2027, 17:36 (simulated)",
+     "simulated": true,
+     "currency": "SAR",
+     "city": "Makkah",
+     "band": "A",
+     "distance": "within 300 m of the Haram",
+     "hotel_asked_per_night": 908.4,
+     "our_offer_per_night": 361.5,
+     "share_of_ask_pct": 40,
+     "from_helper": "Hotel booking",
+     "helper_id": "cell_hotels_desk",
+     "helper_name": "Hotels Desk",
+     "question": "Would you send this offer to the hotel?",
+     "answers": [
+      "approve",
+      "reject"
+     ]
+    },
+    "status": "new"
+   }
+  },
+  {
+   "step": "judge answers 4: approve",
+   "request": "POST /api/sandbox/GHcYPruGWg3Ghfep/answer {\"offer_id\": \"dec_ec88839e5f7446a1987b\", \"decision\": \"approve\", \"reason\": \"\"}",
+   "status": 200,
+   "ms": 124,
+   "response": {
+    "recorded": "approved",
+    "decision_id": "dec_ec88839e5f7446a1987b",
+    "simulated_now": "Thu 11 Feb 2027, 17:37 (simulated)",
+    "rule": {
+     "state": "below_limit",
+     "window": {
+      "from": "Thu 04 Feb 2027, 17:38 (simulated)",
+      "to": "Thu 11 Feb 2027, 17:38 (simulated)",
+      "note": "The rule looks at the 7 days up to this simulated moment."
+     },
+     "sentence": "Fixing Madinah offers by hand costs you time, but not yet more than a specialist would cost.",
+     "main": {
+      "name": "gain_per_cost",
+      "label": "Owner time saved by a specialist, against what it costs",
+      "value": 1.14,
+      "limit": 1.5,
+      "passed": false
+     },
+     "city_counted": "Madinah",
+     "rejections_counted": 5,
+     "rejections_needed": 7,
+     "count_line": "5 rejected offers counted in Madinah, the rule needs 7",
+     "rejections_by_city": {
+      "Madinah": 5,
+      "Makkah": 3
+     },
+     "why_this_city": "The rule counts the city where the owner's overrides rose the most compared with last week.",
+     "history_note": "Recorded before you started: 5 in Madinah, 3 in Makkah earlier rejections are on record (simulated owner, up to Thu 11 Feb 2027, 15:20 (simulated)).",
+     "checks": [
+      {
+       "name": "tasks_in_window",
+       "label": "Jobs handled in the last 7 days",
+       "value": 38.0,
+       "limit": 30.0,
+       "passed": true
+      },
+      {
+       "name": "top2_min_cluster_share",
+       "label": "Smaller city's share of the work",
+       "value": 0.421,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "sustained_prev_window_share",
+       "label": "Both cities were big enough the week before",
+       "value": 0.444,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "quality_drop_worst_cluster",
+       "label": "Rise in how often the owner overrides it (worst city)",
+       "value": 0.227,
+       "limit": 0.15,
+       "passed": true
+      },
+      {
+       "name": "org_tokens_per_day_after",
+       "label": "Daily AI budget after splitting",
+       "value": 6165.5,
+       "limit": 2000000.0,
+       "passed": true
+      },
+      {
+       "name": "gain_per_cost",
+       "label": "Owner time saved by a specialist, against what it costs",
+       "value": 1.14,
+       "limit": 1.5,
+       "passed": false
+      },
+      {
+       "name": "active_cells_after",
+       "label": "Helpers after splitting (limit on team size)",
+       "value": 6.0,
+       "limit": 12.0,
+       "passed": true
+      },
+      {
+       "name": "windows_since_last_restructure",
+       "label": "Weeks since this helper last changed",
+       "value": 99.0,
+       "limit": 2.0,
+       "passed": true
+      }
+     ],
+     "details": {
+      "assumptions_marked": true,
+      "formula": "gain = rejected offers in the counted city x minutes per fix x INR per minute / 7 days; cost = 2 new helpers x INR per helper per day (+ their AI spend); the helper splits when gain / cost >= limit",
+      "assumptions": [
+       {
+        "name": "minutes the owner spends per fix",
+        "value": 6.0,
+        "assumed": true
+       },
+       {
+        "name": "value of the owner's time, INR per minute",
+        "value": 8.0,
+        "assumed": true
+       },
+       {
+        "name": "running cost of one helper, INR per day",
+        "value": 15.0,
+        "assumed": true
+       }
+      ],
+      "gain_inr_per_day": 34.29,
+      "cost_inr_per_day": 30.02,
+      "window_days": 7.0
+     }
+    },
+    "team": [
+     {
+      "id": "cell_orchestrator",
+      "name": "Coordinator (team lead)",
+      "status": "active"
+     },
+     {
+      "id": "cell_visa_desk",
+      "name": "Visa checks",
+      "status": "active"
+     },
+     {
+      "id": "cell_hotels_desk",
+      "name": "Hotel booking",
+      "status": "active"
+     },
+     {
+      "id": "cell_seasonal_sales",
+      "name": "Package sales",
+      "status": "active"
+     }
+    ],
+    "meter_moved": {
+     "from": 1.14,
+     "to": 1.14,
+     "limit": 1.5,
+     "because": "your answer did not add a rejection to the counted city"
+    }
+   }
+  },
+  {
+   "step": "next offer",
+   "request": "GET /api/sandbox/GHcYPruGWg3Ghfep/offer",
+   "status": 200,
+   "ms": 51,
+   "response": {
+    "offer": {
+     "offer_id": "dec_728916592f5f4e7ead4b",
+     "when": "Fri 12 Feb 2027, 08:50 (simulated)",
+     "simulated": true,
+     "currency": "SAR",
+     "city": "Makkah",
+     "band": "A",
+     "distance": "within 300 m of the Haram",
+     "hotel_asked_per_night": 899.1,
+     "our_offer_per_night": 361.5,
+     "share_of_ask_pct": 40,
+     "from_helper": "Hotel booking",
+     "helper_id": "cell_hotels_desk",
+     "helper_name": "Hotels Desk",
+     "question": "Would you send this offer to the hotel?",
+     "answers": [
+      "approve",
+      "reject"
+     ]
+    },
+    "status": "new"
+   }
+  },
+  {
+   "step": "judge answers 5: approve",
+   "request": "POST /api/sandbox/GHcYPruGWg3Ghfep/answer {\"offer_id\": \"dec_728916592f5f4e7ead4b\", \"decision\": \"approve\", \"reason\": \"\"}",
+   "status": 200,
+   "ms": 91,
+   "response": {
+    "recorded": "approved",
+    "decision_id": "dec_728916592f5f4e7ead4b",
+    "simulated_now": "Fri 12 Feb 2027, 08:51 (simulated)",
+    "rule": {
+     "state": "below_limit",
+     "window": {
+      "from": "Fri 05 Feb 2027, 08:52 (simulated)",
+      "to": "Fri 12 Feb 2027, 08:52 (simulated)",
+      "note": "The rule looks at the 7 days up to this simulated moment."
+     },
+     "sentence": "Fixing Madinah offers by hand costs you time, but not yet more than a specialist would cost.",
+     "main": {
+      "name": "gain_per_cost",
+      "label": "Owner time saved by a specialist, against what it costs",
+      "value": 1.14,
+      "limit": 1.5,
+      "passed": false
+     },
+     "city_counted": "Madinah",
+     "rejections_counted": 5,
+     "rejections_needed": 7,
+     "count_line": "5 rejected offers counted in Madinah, the rule needs 7",
+     "rejections_by_city": {
+      "Madinah": 5,
+      "Makkah": 3
+     },
+     "why_this_city": "The rule counts the city where the owner's overrides rose the most compared with last week.",
+     "history_note": "Recorded before you started: 5 in Madinah, 3 in Makkah earlier rejections are on record (simulated owner, up to Thu 11 Feb 2027, 15:20 (simulated)).",
+     "checks": [
+      {
+       "name": "tasks_in_window",
+       "label": "Jobs handled in the last 7 days",
+       "value": 38.0,
+       "limit": 30.0,
+       "passed": true
+      },
+      {
+       "name": "top2_min_cluster_share",
+       "label": "Smaller city's share of the work",
+       "value": 0.447,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "sustained_prev_window_share",
+       "label": "Both cities were big enough the week before",
+       "value": 0.444,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "quality_drop_worst_cluster",
+       "label": "Rise in how often the owner overrides it (worst city)",
+       "value": 0.238,
+       "limit": 0.15,
+       "passed": true
+      },
+      {
+       "name": "org_tokens_per_day_after",
+       "label": "Daily AI budget after splitting",
+       "value": 6093.9,
+       "limit": 2000000.0,
+       "passed": true
+      },
+      {
+       "name": "gain_per_cost",
+       "label": "Owner time saved by a specialist, against what it costs",
+       "value": 1.14,
+       "limit": 1.5,
+       "passed": false
+      },
+      {
+       "name": "active_cells_after",
+       "label": "Helpers after splitting (limit on team size)",
+       "value": 6.0,
+       "limit": 12.0,
+       "passed": true
+      },
+      {
+       "name": "windows_since_last_restructure",
+       "label": "Weeks since this helper last changed",
+       "value": 99.0,
+       "limit": 2.0,
+       "passed": true
+      }
+     ],
+     "details": {
+      "assumptions_marked": true,
+      "formula": "gain = rejected offers in the counted city x minutes per fix x INR per minute / 7 days; cost = 2 new helpers x INR per helper per day (+ their AI spend); the helper splits when gain / cost >= limit",
+      "assumptions": [
+       {
+        "name": "minutes the owner spends per fix",
+        "value": 6.0,
+        "assumed": true
+       },
+       {
+        "name": "value of the owner's time, INR per minute",
+        "value": 8.0,
+        "assumed": true
+       },
+       {
+        "name": "running cost of one helper, INR per day",
+        "value": 15.0,
+        "assumed": true
+       }
+      ],
+      "gain_inr_per_day": 34.29,
+      "cost_inr_per_day": 30.02,
+      "window_days": 7.0
+     }
+    },
+    "team": [
+     {
+      "id": "cell_orchestrator",
+      "name": "Coordinator (team lead)",
+      "status": "active"
+     },
+     {
+      "id": "cell_visa_desk",
+      "name": "Visa checks",
+      "status": "active"
+     },
+     {
+      "id": "cell_hotels_desk",
+      "name": "Hotel booking",
+      "status": "active"
+     },
+     {
+      "id": "cell_seasonal_sales",
+      "name": "Package sales",
+      "status": "active"
+     }
+    ],
+    "meter_moved": {
+     "from": 1.14,
+     "to": 1.14,
+     "limit": 1.5,
+     "because": "your answer did not add a rejection to the counted city"
+    }
+   }
+  },
+  {
+   "step": "next offer",
+   "request": "GET /api/sandbox/GHcYPruGWg3Ghfep/offer",
+   "status": 200,
+   "ms": 54,
+   "response": {
+    "offer": {
+     "offer_id": "dec_c1021a2ab376479999a5",
+     "when": "Fri 12 Feb 2027, 09:36 (simulated)",
+     "simulated": true,
+     "currency": "SAR",
+     "city": "Madinah",
+     "band": "A",
+     "distance": "within 300 m of the Haram",
+     "hotel_asked_per_night": 607.3,
+     "our_offer_per_night": 361.5,
+     "share_of_ask_pct": 60,
+     "from_helper": "Hotel booking",
+     "helper_id": "cell_hotels_desk",
+     "helper_name": "Hotels Desk",
+     "question": "Would you send this offer to the hotel?",
+     "answers": [
+      "approve",
+      "reject"
+     ]
+    },
+    "status": "new"
+   }
+  },
+  {
+   "step": "judge answers 6: approve",
+   "request": "POST /api/sandbox/GHcYPruGWg3Ghfep/answer {\"offer_id\": \"dec_c1021a2ab376479999a5\", \"decision\": \"approve\", \"reason\": \"\"}",
+   "status": 200,
+   "ms": 97,
+   "response": {
+    "recorded": "approved",
+    "decision_id": "dec_c1021a2ab376479999a5",
+    "simulated_now": "Fri 12 Feb 2027, 09:37 (simulated)",
+    "rule": {
+     "state": "below_limit",
+     "window": {
+      "from": "Fri 05 Feb 2027, 09:38 (simulated)",
+      "to": "Fri 12 Feb 2027, 09:38 (simulated)",
+      "note": "The rule looks at the 7 days up to this simulated moment."
+     },
+     "sentence": "Fixing Madinah offers by hand costs you time, but not yet more than a specialist would cost.",
+     "main": {
+      "name": "gain_per_cost",
+      "label": "Owner time saved by a specialist, against what it costs",
+      "value": 1.14,
+      "limit": 1.5,
+      "passed": false
+     },
+     "city_counted": "Madinah",
+     "rejections_counted": 5,
+     "rejections_needed": 7,
+     "count_line": "5 rejected offers counted in Madinah, the rule needs 7",
+     "rejections_by_city": {
+      "Madinah": 5,
+      "Makkah": 3
+     },
+     "why_this_city": "The rule counts the city where the owner's overrides rose the most compared with last week.",
+     "history_note": "Recorded before you started: 5 in Madinah, 3 in Makkah earlier rejections are on record (simulated owner, up to Thu 11 Feb 2027, 15:20 (simulated)).",
+     "checks": [
+      {
+       "name": "tasks_in_window",
+       "label": "Jobs handled in the last 7 days",
+       "value": 38.0,
+       "limit": 30.0,
+       "passed": true
+      },
+      {
+       "name": "top2_min_cluster_share",
+       "label": "Smaller city's share of the work",
+       "value": 0.421,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "sustained_prev_window_share",
+       "label": "Both cities were big enough the week before",
+       "value": 0.421,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "quality_drop_worst_cluster",
+       "label": "Rise in how often the owner overrides it (worst city)",
+       "value": 0.227,
+       "limit": 0.15,
+       "passed": true
+      },
+      {
+       "name": "org_tokens_per_day_after",
+       "label": "Daily AI budget after splitting",
+       "value": 6008.6,
+       "limit": 2000000.0,
+       "passed": true
+      },
+      {
+       "name": "gain_per_cost",
+       "label": "Owner time saved by a specialist, against what it costs",
+       "value": 1.14,
+       "limit": 1.5,
+       "passed": false
+      },
+      {
+       "name": "active_cells_after",
+       "label": "Helpers after splitting (limit on team size)",
+       "value": 6.0,
+       "limit": 12.0,
+       "passed": true
+      },
+      {
+       "name": "windows_since_last_restructure",
+       "label": "Weeks since this helper last changed",
+       "value": 99.0,
+       "limit": 2.0,
+       "passed": true
+      }
+     ],
+     "details": {
+      "assumptions_marked": true,
+      "formula": "gain = rejected offers in the counted city x minutes per fix x INR per minute / 7 days; cost = 2 new helpers x INR per helper per day (+ their AI spend); the helper splits when gain / cost >= limit",
+      "assumptions": [
+       {
+        "name": "minutes the owner spends per fix",
+        "value": 6.0,
+        "assumed": true
+       },
+       {
+        "name": "value of the owner's time, INR per minute",
+        "value": 8.0,
+        "assumed": true
+       },
+       {
+        "name": "running cost of one helper, INR per day",
+        "value": 15.0,
+        "assumed": true
+       }
+      ],
+      "gain_inr_per_day": 34.29,
+      "cost_inr_per_day": 30.02,
+      "window_days": 7.0
+     }
+    },
+    "team": [
+     {
+      "id": "cell_orchestrator",
+      "name": "Coordinator (team lead)",
+      "status": "active"
+     },
+     {
+      "id": "cell_visa_desk",
+      "name": "Visa checks",
+      "status": "active"
+     },
+     {
+      "id": "cell_hotels_desk",
+      "name": "Hotel booking",
+      "status": "active"
+     },
+     {
+      "id": "cell_seasonal_sales",
+      "name": "Package sales",
+      "status": "active"
+     }
+    ],
+    "meter_moved": {
+     "from": 1.14,
+     "to": 1.14,
+     "limit": 1.5,
+     "because": "your answer did not add a rejection to the counted city"
+    }
+   }
+  },
+  {
+   "step": "next offer",
+   "request": "GET /api/sandbox/GHcYPruGWg3Ghfep/offer",
+   "status": 200,
+   "ms": 53,
+   "response": {
+    "offer": {
+     "offer_id": "dec_07db6c36ad00480ab146",
+     "when": "Fri 12 Feb 2027, 12:09 (simulated)",
+     "simulated": true,
+     "currency": "SAR",
+     "city": "Makkah",
+     "band": "A",
+     "distance": "within 300 m of the Haram",
+     "hotel_asked_per_night": 870.8,
+     "our_offer_per_night": 361.5,
+     "share_of_ask_pct": 42,
+     "from_helper": "Hotel booking",
+     "helper_id": "cell_hotels_desk",
+     "helper_name": "Hotels Desk",
+     "question": "Would you send this offer to the hotel?",
+     "answers": [
+      "approve",
+      "reject"
+     ]
+    },
+    "status": "new"
+   }
+  },
+  {
+   "step": "judge answers 7: approve",
+   "request": "POST /api/sandbox/GHcYPruGWg3Ghfep/answer {\"offer_id\": \"dec_07db6c36ad00480ab146\", \"decision\": \"approve\", \"reason\": \"\"}",
+   "status": 200,
+   "ms": 131,
+   "response": {
+    "recorded": "approved",
+    "decision_id": "dec_07db6c36ad00480ab146",
+    "simulated_now": "Fri 12 Feb 2027, 12:10 (simulated)",
+    "rule": {
+     "state": "below_limit",
+     "window": {
+      "from": "Fri 05 Feb 2027, 12:11 (simulated)",
+      "to": "Fri 12 Feb 2027, 12:11 (simulated)",
+      "note": "The rule looks at the 7 days up to this simulated moment."
+     },
+     "sentence": "Fixing Madinah offers by hand costs you time, but not yet more than a specialist would cost.",
+     "main": {
+      "name": "gain_per_cost",
+      "label": "Owner time saved by a specialist, against what it costs",
+      "value": 1.14,
+      "limit": 1.5,
+      "passed": false
+     },
+     "city_counted": "Madinah",
+     "rejections_counted": 5,
+     "rejections_needed": 7,
+     "count_line": "5 rejected offers counted in Madinah, the rule needs 7",
+     "rejections_by_city": {
+      "Madinah": 5,
+      "Makkah": 3
+     },
+     "why_this_city": "The rule counts the city where the owner's overrides rose the most compared with last week.",
+     "history_note": "Recorded before you started: 5 in Madinah, 3 in Makkah earlier rejections are on record (simulated owner, up to Thu 11 Feb 2027, 15:20 (simulated)).",
+     "checks": [
+      {
+       "name": "tasks_in_window",
+       "label": "Jobs handled in the last 7 days",
+       "value": 39.0,
+       "limit": 30.0,
+       "passed": true
+      },
+      {
+       "name": "top2_min_cluster_share",
+       "label": "Smaller city's share of the work",
+       "value": 0.436,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "sustained_prev_window_share",
+       "label": "Both cities were big enough the week before",
+       "value": 0.444,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "quality_drop_worst_cluster",
+       "label": "Rise in how often the owner overrides it (worst city)",
+       "value": 0.227,
+       "limit": 0.15,
+       "passed": true
+      },
+      {
+       "name": "org_tokens_per_day_after",
+       "label": "Daily AI budget after splitting",
+       "value": 6091.7,
+       "limit": 2000000.0,
+       "passed": true
+      },
+      {
+       "name": "gain_per_cost",
+       "label": "Owner time saved by a specialist, against what it costs",
+       "value": 1.14,
+       "limit": 1.5,
+       "passed": false
+      },
+      {
+       "name": "active_cells_after",
+       "label": "Helpers after splitting (limit on team size)",
+       "value": 6.0,
+       "limit": 12.0,
+       "passed": true
+      },
+      {
+       "name": "windows_since_last_restructure",
+       "label": "Weeks since this helper last changed",
+       "value": 99.0,
+       "limit": 2.0,
+       "passed": true
+      }
+     ],
+     "details": {
+      "assumptions_marked": true,
+      "formula": "gain = rejected offers in the counted city x minutes per fix x INR per minute / 7 days; cost = 2 new helpers x INR per helper per day (+ their AI spend); the helper splits when gain / cost >= limit",
+      "assumptions": [
+       {
+        "name": "minutes the owner spends per fix",
+        "value": 6.0,
+        "assumed": true
+       },
+       {
+        "name": "value of the owner's time, INR per minute",
+        "value": 8.0,
+        "assumed": true
+       },
+       {
+        "name": "running cost of one helper, INR per day",
+        "value": 15.0,
+        "assumed": true
+       }
+      ],
+      "gain_inr_per_day": 34.29,
+      "cost_inr_per_day": 30.02,
+      "window_days": 7.0
+     }
+    },
+    "team": [
+     {
+      "id": "cell_orchestrator",
+      "name": "Coordinator (team lead)",
+      "status": "active"
+     },
+     {
+      "id": "cell_visa_desk",
+      "name": "Visa checks",
+      "status": "active"
+     },
+     {
+      "id": "cell_hotels_desk",
+      "name": "Hotel booking",
+      "status": "active"
+     },
+     {
+      "id": "cell_seasonal_sales",
+      "name": "Package sales",
+      "status": "active"
+     }
+    ],
+    "meter_moved": {
+     "from": 1.14,
+     "to": 1.14,
+     "limit": 1.5,
+     "because": "your answer did not add a rejection to the counted city"
+    }
+   }
+  },
+  {
+   "step": "next offer",
+   "request": "GET /api/sandbox/GHcYPruGWg3Ghfep/offer",
+   "status": 200,
+   "ms": 53,
+   "response": {
+    "offer": {
+     "offer_id": "dec_45c4630f9b6642a1b68d",
+     "when": "Fri 12 Feb 2027, 15:46 (simulated)",
+     "simulated": true,
+     "currency": "SAR",
+     "city": "Makkah",
+     "band": "A",
+     "distance": "within 300 m of the Haram",
+     "hotel_asked_per_night": 873.3,
+     "our_offer_per_night": 361.5,
+     "share_of_ask_pct": 41,
+     "from_helper": "Hotel booking",
+     "helper_id": "cell_hotels_desk",
+     "helper_name": "Hotels Desk",
+     "question": "Would you send this offer to the hotel?",
+     "answers": [
+      "approve",
+      "reject"
+     ]
+    },
+    "status": "new"
+   }
+  },
+  {
+   "step": "judge answers 8: approve",
+   "request": "POST /api/sandbox/GHcYPruGWg3Ghfep/answer {\"offer_id\": \"dec_45c4630f9b6642a1b68d\", \"decision\": \"approve\", \"reason\": \"\"}",
+   "status": 200,
+   "ms": 90,
+   "response": {
+    "recorded": "approved",
+    "decision_id": "dec_45c4630f9b6642a1b68d",
+    "simulated_now": "Fri 12 Feb 2027, 15:47 (simulated)",
+    "rule": {
+     "state": "below_limit",
+     "window": {
+      "from": "Fri 05 Feb 2027, 15:48 (simulated)",
+      "to": "Fri 12 Feb 2027, 15:48 (simulated)",
+      "note": "The rule looks at the 7 days up to this simulated moment."
+     },
+     "sentence": "Fixing Madinah offers by hand costs you time, but not yet more than a specialist would cost.",
+     "main": {
+      "name": "gain_per_cost",
+      "label": "Owner time saved by a specialist, against what it costs",
+      "value": 1.14,
+      "limit": 1.5,
+      "passed": false
+     },
+     "city_counted": "Madinah",
+     "rejections_counted": 5,
+     "rejections_needed": 7,
+     "count_line": "5 rejected offers counted in Madinah, the rule needs 7",
+     "rejections_by_city": {
+      "Madinah": 5,
+      "Makkah": 3
+     },
+     "why_this_city": "The rule counts the city where the owner's overrides rose the most compared with last week.",
+     "history_note": "Recorded before you started: 5 in Madinah, 3 in Makkah earlier rejections are on record (simulated owner, up to Thu 11 Feb 2027, 15:20 (simulated)).",
+     "checks": [
+      {
+       "name": "tasks_in_window",
+       "label": "Jobs handled in the last 7 days",
+       "value": 39.0,
+       "limit": 30.0,
+       "passed": true
+      },
+      {
+       "name": "top2_min_cluster_share",
+       "label": "Smaller city's share of the work",
+       "value": 0.462,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "sustained_prev_window_share",
+       "label": "Both cities were big enough the week before",
+       "value": 0.444,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "quality_drop_worst_cluster",
+       "label": "Rise in how often the owner overrides it (worst city)",
+       "value": 0.238,
+       "limit": 0.15,
+       "passed": true
+      },
+      {
+       "name": "org_tokens_per_day_after",
+       "label": "Daily AI budget after splitting",
+       "value": 6062.1,
+       "limit": 2000000.0,
+       "passed": true
+      },
+      {
+       "name": "gain_per_cost",
+       "label": "Owner time saved by a specialist, against what it costs",
+       "value": 1.14,
+       "limit": 1.5,
+       "passed": false
+      },
+      {
+       "name": "active_cells_after",
+       "label": "Helpers after splitting (limit on team size)",
+       "value": 6.0,
+       "limit": 12.0,
+       "passed": true
+      },
+      {
+       "name": "windows_since_last_restructure",
+       "label": "Weeks since this helper last changed",
+       "value": 99.0,
+       "limit": 2.0,
+       "passed": true
+      }
+     ],
+     "details": {
+      "assumptions_marked": true,
+      "formula": "gain = rejected offers in the counted city x minutes per fix x INR per minute / 7 days; cost = 2 new helpers x INR per helper per day (+ their AI spend); the helper splits when gain / cost >= limit",
+      "assumptions": [
+       {
+        "name": "minutes the owner spends per fix",
+        "value": 6.0,
+        "assumed": true
+       },
+       {
+        "name": "value of the owner's time, INR per minute",
+        "value": 8.0,
+        "assumed": true
+       },
+       {
+        "name": "running cost of one helper, INR per day",
+        "value": 15.0,
+        "assumed": true
+       }
+      ],
+      "gain_inr_per_day": 34.29,
+      "cost_inr_per_day": 30.02,
+      "window_days": 7.0
+     }
+    },
+    "team": [
+     {
+      "id": "cell_orchestrator",
+      "name": "Coordinator (team lead)",
+      "status": "active"
+     },
+     {
+      "id": "cell_visa_desk",
+      "name": "Visa checks",
+      "status": "active"
+     },
+     {
+      "id": "cell_hotels_desk",
+      "name": "Hotel booking",
+      "status": "active"
+     },
+     {
+      "id": "cell_seasonal_sales",
+      "name": "Package sales",
+      "status": "active"
+     }
+    ],
+    "meter_moved": {
+     "from": 1.14,
+     "to": 1.14,
+     "limit": 1.5,
+     "because": "your answer did not add a rejection to the counted city"
+    }
+   }
+  },
+  {
+   "step": "end the week",
+   "request": "POST /api/sandbox/GHcYPruGWg3Ghfep/end-week",
+   "status": 200,
+   "ms": 155,
+   "response": {
+    "simulated_now": "Fri 12 Feb 2027, 15:48 (simulated)",
+    "evolution": [],
+    "rule_before": {
+     "state": "below_limit",
+     "window": {
+      "from": "Fri 05 Feb 2027, 15:49 (simulated)",
+      "to": "Fri 12 Feb 2027, 15:49 (simulated)",
+      "note": "The rule looks at the 7 days up to this simulated moment."
+     },
+     "sentence": "Fixing Madinah offers by hand costs you time, but not yet more than a specialist would cost.",
+     "main": {
+      "name": "gain_per_cost",
+      "label": "Owner time saved by a specialist, against what it costs",
+      "value": 1.14,
+      "limit": 1.5,
+      "passed": false
+     },
+     "city_counted": "Madinah",
+     "rejections_counted": 5,
+     "rejections_needed": 7,
+     "count_line": "5 rejected offers counted in Madinah, the rule needs 7",
+     "rejections_by_city": {
+      "Madinah": 5,
+      "Makkah": 3
+     },
+     "why_this_city": "The rule counts the city where the owner's overrides rose the most compared with last week.",
+     "history_note": "Recorded before you started: 5 in Madinah, 3 in Makkah earlier rejections are on record (simulated owner, up to Thu 11 Feb 2027, 15:20 (simulated)).",
+     "checks": [
+      {
+       "name": "tasks_in_window",
+       "label": "Jobs handled in the last 7 days",
+       "value": 39.0,
+       "limit": 30.0,
+       "passed": true
+      },
+      {
+       "name": "top2_min_cluster_share",
+       "label": "Smaller city's share of the work",
+       "value": 0.462,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "sustained_prev_window_share",
+       "label": "Both cities were big enough the week before",
+       "value": 0.444,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "quality_drop_worst_cluster",
+       "label": "Rise in how often the owner overrides it (worst city)",
+       "value": 0.238,
+       "limit": 0.15,
+       "passed": true
+      },
+      {
+       "name": "org_tokens_per_day_after",
+       "label": "Daily AI budget after splitting",
+       "value": 6062.1,
+       "limit": 2000000.0,
+       "passed": true
+      },
+      {
+       "name": "gain_per_cost",
+       "label": "Owner time saved by a specialist, against what it costs",
+       "value": 1.14,
+       "limit": 1.5,
+       "passed": false
+      },
+      {
+       "name": "active_cells_after",
+       "label": "Helpers after splitting (limit on team size)",
+       "value": 6.0,
+       "limit": 12.0,
+       "passed": true
+      },
+      {
+       "name": "windows_since_last_restructure",
+       "label": "Weeks since this helper last changed",
+       "value": 99.0,
+       "limit": 2.0,
+       "passed": true
+      }
+     ],
+     "details": {
+      "assumptions_marked": true,
+      "formula": "gain = rejected offers in the counted city x minutes per fix x INR per minute / 7 days; cost = 2 new helpers x INR per helper per day (+ their AI spend); the helper splits when gain / cost >= limit",
+      "assumptions": [
+       {
+        "name": "minutes the owner spends per fix",
+        "value": 6.0,
+        "assumed": true
+       },
+       {
+        "name": "value of the owner's time, INR per minute",
+        "value": 8.0,
+        "assumed": true
+       },
+       {
+        "name": "running cost of one helper, INR per day",
+        "value": 15.0,
+        "assumed": true
+       }
+      ],
+      "gain_inr_per_day": 34.29,
+      "cost_inr_per_day": 30.02,
+      "window_days": 7.0
+     }
+    },
+    "changed": false,
+    "headline": "Nothing changed this week.",
+    "why": "5 rejected offers counted in Madinah, the rule needs 7. The gain-to-cost figure is 1.14 against a limit of 1.5, so one helper for both cities is still the cheaper way. You can keep answering offers and end the week again.",
+    "session": {
+     "id": "GHcYPruGWg3Ghfep",
+     "expires_in_s": 599,
+     "simulated_now": "Fri 12 Feb 2027, 15:48 (simulated)",
+     "simulated": true,
+     "note": "All times are simulated, not today's date. The offers and hotels are synthetic."
+    },
+    "team": [
+     {
+      "id": "cell_orchestrator",
+      "name": "Coordinator (team lead)",
+      "status": "active"
+     },
+     {
+      "id": "cell_visa_desk",
+      "name": "Visa checks",
+      "status": "active"
+     },
+     {
+      "id": "cell_hotels_desk",
+      "name": "Hotel booking",
+      "status": "active"
+     },
+     {
+      "id": "cell_seasonal_sales",
+      "name": "Package sales",
+      "status": "active"
+     }
+    ],
+    "rule": {
+     "state": "below_limit",
+     "window": {
+      "from": "Fri 05 Feb 2027, 15:49 (simulated)",
+      "to": "Fri 12 Feb 2027, 15:49 (simulated)",
+      "note": "The rule looks at the 7 days up to this simulated moment."
+     },
+     "sentence": "Fixing Madinah offers by hand costs you time, but not yet more than a specialist would cost.",
+     "main": {
+      "name": "gain_per_cost",
+      "label": "Owner time saved by a specialist, against what it costs",
+      "value": 1.14,
+      "limit": 1.5,
+      "passed": false
+     },
+     "city_counted": "Madinah",
+     "rejections_counted": 5,
+     "rejections_needed": 7,
+     "count_line": "5 rejected offers counted in Madinah, the rule needs 7",
+     "rejections_by_city": {
+      "Madinah": 5,
+      "Makkah": 3
+     },
+     "why_this_city": "The rule counts the city where the owner's overrides rose the most compared with last week.",
+     "history_note": "Recorded before you started: 5 in Madinah, 3 in Makkah earlier rejections are on record (simulated owner, up to Thu 11 Feb 2027, 15:20 (simulated)).",
+     "checks": [
+      {
+       "name": "tasks_in_window",
+       "label": "Jobs handled in the last 7 days",
+       "value": 39.0,
+       "limit": 30.0,
+       "passed": true
+      },
+      {
+       "name": "top2_min_cluster_share",
+       "label": "Smaller city's share of the work",
+       "value": 0.462,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "sustained_prev_window_share",
+       "label": "Both cities were big enough the week before",
+       "value": 0.444,
+       "limit": 0.3,
+       "passed": true
+      },
+      {
+       "name": "quality_drop_worst_cluster",
+       "label": "Rise in how often the owner overrides it (worst city)",
+       "value": 0.238,
+       "limit": 0.15,
+       "passed": true
+      },
+      {
+       "name": "org_tokens_per_day_after",
+       "label": "Daily AI budget after splitting",
+       "value": 6062.1,
+       "limit": 2000000.0,
+       "passed": true
+      },
+      {
+       "name": "gain_per_cost",
+       "label": "Owner time saved by a specialist, against what it costs",
+       "value": 1.14,
+       "limit": 1.5,
+       "passed": false
+      },
+      {
+       "name": "active_cells_after",
+       "label": "Helpers after splitting (limit on team size)",
+       "value": 6.0,
+       "limit": 12.0,
+       "passed": true
+      },
+      {
+       "name": "windows_since_last_restructure",
+       "label": "Weeks since this helper last changed",
+       "value": 99.0,
+       "limit": 2.0,
+       "passed": true
+      }
+     ],
+     "details": {
+      "assumptions_marked": true,
+      "formula": "gain = rejected offers in the counted city x minutes per fix x INR per minute / 7 days; cost = 2 new helpers x INR per helper per day (+ their AI spend); the helper splits when gain / cost >= limit",
+      "assumptions": [
+       {
+        "name": "minutes the owner spends per fix",
+        "value": 6.0,
+        "assumed": true
+       },
+       {
+        "name": "value of the owner's time, INR per minute",
+        "value": 8.0,
+        "assumed": true
+       },
+       {
+        "name": "running cost of one helper, INR per day",
+        "value": 15.0,
+        "assumed": true
+       }
+      ],
+      "gain_inr_per_day": 34.29,
+      "cost_inr_per_day": 30.02,
+      "window_days": 7.0
+     }
+    },
+    "offers_waiting": 0,
+    "offers_left": 20
+   }
+  },
+  {
+   "step": "close",
+   "request": "DELETE /api/sandbox/GHcYPruGWg3Ghfep",
+   "status": 200,
+   "ms": 13,
+   "response": {
+    "closed": true
+   }
+  }
+ ]
+}

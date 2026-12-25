@@ -4,8 +4,13 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
+/** Which business the team page talks to: "" = the server's default, else api/b/<id>/… */
+let biz = "";
+export const setBusiness = (id: string) => { biz = id; };
+const scoped = (p: string) => { const q = p.replace(/^\//, ""); return biz && /^api\/(org|decisions|events)/.test(q) ? q.replace(/^api\//, `api/b/${biz}/`) : q; };
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path.replace(/^\//, ""), {  // relative: works behind a /port/N/ prefix
+  const res = await fetch(scoped(path), {  // relative: works behind a /port/N/ prefix
     ...init,
     headers: init?.body ? { "content-type": "application/json" } : undefined,
   });
@@ -24,6 +29,7 @@ export const api = {
   costs: () => req<CostSummary>("/api/costs"),
   costBackends: () => req<Record<string, { calls: number; tokens: number; cost_usd: number }>>("/api/costs/backends"),
   decisions: () => req<DecisionRecord[]>("/api/decisions"),
+  decisionsAll: () => req<DecisionRecord[]>("/api/decisions?limit=2000"),
   decision: (id: string) => req<DecisionDetail>(`/api/decisions/${id}`),
   memory: (id: string, asPartition: string) => req<MemoryCard>(`/api/memory/${id}?as_partition=${encodeURIComponent(asPartition)}`),
   memoryReads: () => req<MemoryReads>("/api/memory-reads"),

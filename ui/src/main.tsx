@@ -9,7 +9,12 @@ const wantsApp = ["details", "hood", "story"].includes(q.get("view") ?? "") ||
 
 const el = document.getElementById("root")!;
 
-if (wantsApp) {
+if (q.get("view") === "team") {
+  void import("./team/Team").then(({ Team }) => createRoot(el).render(<StrictMode><Team /></StrictMode>));
+} else if (q.get("view") === "grow") {
+  // The grow screen: its own small chunk (front CSS + grow CSS), no dashboard code.
+  void import("./grow/Grow").then(({ Grow }) => createRoot(el).render(<StrictMode><Grow /></StrictMode>));
+} else if (wantsApp) {
   const App = lazy(async () => {
     await Promise.all([import("./tokens.css"), import("./styles.css"), import("./story/story.css")]);
     return import("./App");
