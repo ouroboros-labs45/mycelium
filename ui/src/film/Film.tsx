@@ -74,7 +74,7 @@ export function Film() {
 
   // ---------- the stage ----------
   useLayoutEffect(() => {
-    const p = new Player(root.current!, still.current); pl.current = p; p.resize(innerWidth, innerHeight);
+    const p = new Player(root.current!, still.current); pl.current = p; (window as any).__fit = () => p.fit; p.resize(innerWidth, innerHeight);
     const on = () => { setVp({ w: innerWidth, h: innerHeight }); p.resize(innerWidth, innerHeight); bump((n) => n + 1); };
     addEventListener("resize", on); return () => removeEventListener("resize", on);
   }, []);
@@ -225,7 +225,8 @@ export function Film() {
   const fit = pl.current?.fit;
   const a = anchors(tc.current, fmt);
   const cur = open >= 0 ? hs[open] : undefined;
-  const title = scr === "arrival" ? "Two businesses. Pick one." : team ? `${team.company.replace(/ & /g, "\u00A0&\u00A0").replace(/ (\S+)$/, "\u00A0$1")}\u00A0team` : "\u00A0";
+  const bizName = bizList?.find((x) => x.id === biz)?.name ?? team?.company;
+  const title = scr === "arrival" ? "Two businesses. Pick one." : bizName ? bizName.replace(/ /g, "\u00A0") : "\u00A0";
   const sub = weekMsg || toast || (scr === "growing" ? "Your team is growing." : waiting ? `One team. ${waiting} thing${waiting === 1 ? "" : "s"} ${waiting === 1 ? "waits" : "wait"} for your yes.` : "One team. Nothing waits for you.");
   // keyboard: focus moves with the screen (Yes when the paper opens, the first reason when asked, the helper you came from on return)
   const lastOpen = useRef(-1); const kb = useRef(false);
@@ -256,8 +257,10 @@ export function Film() {
       L[L.length - 1] = Math.min(L[L.length - 1], vp.w - w - M);
       for (let k = L.length - 2; k >= 0; k--) L[k] = Math.min(L[k], L[k + 1] - w - G);
       row.forEach((t, k) => {
-        const an = a[key(t.h)]!; const off = fmt === "wide" ? fit.h * 0.045 : (an.feet[1] < 0.6 ? 0.022 : 0.034) * fit.h;
-        out.push({ h: t.h, i: t.i, left: L[k], top: t.fy + off, w });
+        const an = a[key(t.h)]!; const off = fmt === "wide" ? fit.h * 0.056 : (an.feet[1] < 0.6 ? 0.03 : 0.034) * fit.h;
+        const kk = key(t.h);   // a thread of the shot runs through the end of one name on phones: step the name aside
+        const nudge = !phone ? 0 : tc.current === "team" && kk === "payments" ? -0.065 * fit.w : tc.current === "uteam2" ? (kk === "visas" ? -0.06 : kk === "sales" ? 0.06 : 0) * fit.w : 0;
+        out.push({ h: t.h, i: t.i, left: Math.max(M, L[k] + nudge), top: t.fy + off, w });
       });
     }
     return out;
@@ -271,7 +274,7 @@ export function Film() {
           <h1><Words t={title} /></h1>
           {scr === "arrival" && bizList !== undefined && <p role="status"><Words t="Each has its own team of helpers. The data is made up." d={0.5} step={0.045} /></p>}
           {scr !== "arrival" && <p role="status" aria-live="polite"><Words t={sub} d={scr === "growing" ? 1.5 : 0.45} step={0.045} /></p>}
-          {scr === "team" && next >= 0 && <button className="fl-main" key={hs[next].id + waiting} onClick={() => openAt(next)}>{`Open ${hs[next].name}`}</button>}
+          {scr === "team" && next >= 0 && !phone && <button className="fl-main" key={hs[next].id + waiting} onClick={() => openAt(next)}>{`Open ${hs[next].name}`}</button>}
         </>}
       </header>
 
@@ -293,13 +296,14 @@ export function Film() {
       ))}
 
       <nav className={`fl-links ${scr === "team" ? "" : "off"}`} aria-label="More">
+        {scr === "team" && phone && liveH && (
+  <p className="fl-live" key={liveH.id + tick}><b>{liveH.name}</b> {brief(done[liveH.id] ?? liveH.line)}</p>
+        )}
+        {scr === "team" && phone && next >= 0 && <button className="fl-main" key={hs[next].id + waiting} onClick={() => openAt(next)}>{`Open ${hs[next].name}`}</button>}
         {scr === "team" && biz === "umrah" && (week === "idle" || week === "busy" || week === "fail") && <button className="fl-link" onClick={runWeek}>Run a week in your own copy</button>}
         {scr === "team" && week === "split" && <button className="fl-link" onClick={undoWeek}>Undo, back to the original team</button>}
         {scr === "team" && other && week !== "run" && <button className="fl-link" onClick={() => switchTo(other)}>{biz === "umrah" ? `Switch to ${other.short}` : "See a team split in the travel company"}</button>}
       </nav>
-      {scr === "team" && phone && liveH && (
-        <p className="fl-live" key={liveH.id + tick}><b>{liveH.name}</b> {brief(done[liveH.id] ?? liveH.line)}</p>
-      )}
 
       {cur && (
         <>
