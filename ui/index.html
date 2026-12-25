@@ -13,8 +13,8 @@
     <script>
       // The front page is prerendered into #root. Other views clear it before the first paint.
       (function () { var q = new URLSearchParams(location.search);
-        if (["details", "hood", "story", "grow"].indexOf(q.get("view") || "") >= 0 || q.has("tab") || q.has("mock") || q.has("replay"))
-          document.getElementById("root").innerHTML = ""; })();
+        var v = q.get("view") || "", app = ["details", "hood", "story"].indexOf(v) >= 0 || q.has("tab") || q.has("mock") || q.has("replay");
+        if (app || v === "grow") document.getElementById("root").innerHTML = ""; })();
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>

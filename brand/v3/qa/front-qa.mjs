@@ -13,6 +13,8 @@ import { spawn } from "node:child_process"; import { copyFileSync, rmSync } from
 // Each run gets a fresh copy of a seeded db (.qa/seed.db) behind its own backend process.
 const PY = "/home/herd/work/.wt/mycelium/mycelium-v0-interfaces-sign-off-8/.venv/bin/python", PORT = new URL(base).port;
 let srv = null;
+// never test against somebody else's backend: refuse to start if the port already answers
+if (await fetch(base + "/api/health").then(() => true, () => false)) throw new Error(`port ${PORT} is already in use by another backend; pick a free one`);
 const reset = async () => {
   if (srv) { srv.kill(); await new Promise((r) => srv.once("exit", r)); }
   for (const s of ["-wal", "-shm"]) rmSync(`.qa/qa.db${s}`, { force: true });

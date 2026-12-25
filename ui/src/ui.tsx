@@ -137,7 +137,7 @@ const STATUS_LABEL: Record<string, string> = {
   hibernating: "Resting",
   merged: "Joined back",
   retired: "Retired",
-  applied: "Done · can undo",
+  applied: "Done",
   reverted: "Reverted",
 };
 

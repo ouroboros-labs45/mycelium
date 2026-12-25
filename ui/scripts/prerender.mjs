@@ -18,7 +18,9 @@ if (!fp) throw new Error("FrontPage chunk missing from manifest");
 const css = fp.css ?? [];
 const fonts = Object.values(man).map((e) => e.file).filter((f) => /archivo-(latin-front|rupee)-.*\.woff2$/.test(f));
 const head = [
-  ...css.map((f) => `<link rel="stylesheet" href="./${f}">`),
+  ...css.map((f) => `<link rel="stylesheet" href="./${f}" data-front>`),
+  // the front page's CSS has global rules (.row, h1, .w...): drop it before first paint on the app views
+  `<script>(function(){var q=new URLSearchParams(location.search);if(["details","hood","story"].indexOf(q.get("view")||"")>=0||q.has("tab")||q.has("mock")||q.has("replay"))document.querySelectorAll("link[data-front]").forEach(function(l){l.remove()})})()</script>`,
   ...fonts.map((f) => `<link rel="preload" as="font" type="font/woff2" href="./${f}" crossorigin>`),
   `<link rel="modulepreload" href="./${fp.file}">`,
 ].join("\n    ");

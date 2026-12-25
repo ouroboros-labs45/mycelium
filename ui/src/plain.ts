@@ -24,6 +24,8 @@ export function helperName(raw: string | null | undefined): string {
   if (hit) return hit;
   let s = raw;
   for (const [k, v] of Object.entries(NAMES)) s = s.replace(new RegExp(`(?<![\\w.-])${k.replace(/\./g, "\\.")}(?![\\w-])`, "g"), v);
+  // a local helper for one shop is named "<helper> · <branch-slug>": show the shop's place name
+  s = s.replace(/ · ((?:hyd|dubai|blr|bom|del)-[a-z0-9-]+)$/, (_, b: string) => ` · ${placeName(b)}`);
   return s;
 }
 

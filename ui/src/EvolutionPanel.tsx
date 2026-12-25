@@ -102,7 +102,7 @@ export function EvolutionBody({
       <div className="evo-reason">
         <p>{(isFederate(rec) ? FEDERATE_PLAIN : plainText(rec.reason)) || <span className="dim">No reason recorded.</span>}</p>
         <div className="chips">
-          <StatusChip status={rec.status} />
+          <StatusChip status={rec.status} label={canRevert ? "Done · can undo" : undefined} />
           {rec.requires_owner && (
             <Chip tone="amber">{rec.approved_by ? "You said yes" : "Needs your yes"}</Chip>
           )}

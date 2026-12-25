@@ -11,6 +11,8 @@ for (const d of readdirSync(root).filter((x) => x.startsWith("chromium-")).sort(
 const [base, out] = process.argv.slice(2); mkdirSync(out, { recursive: true });
 const PY = "/home/herd/work/.wt/mycelium/mycelium-v0-interfaces-sign-off-8/.venv/bin/python", PORT = new URL(base).port;
 for (const s of ["", "-wal", "-shm"]) rmSync(`.qa/qa2.db${s}`, { force: true });
+// never test against somebody else's backend: refuse to start if the port already answers
+if (await fetch(base + "/api/health").then(() => true, () => false)) throw new Error(`port ${PORT} is already in use by another backend; pick a free one`);
 copyFileSync(".qa/seed.db", ".qa/qa2.db");
 const srv = spawn("nice", [PY, "-m", "mycelium.api.run"], { cwd: "backend", stdio: "ignore",
   env: { ...process.env, MYCELIUM_PORT: PORT, MYCELIUM_DB: path.resolve(".qa/qa2.db"), MYCELIUM_UI_DIST: path.resolve("ui/dist") } });
@@ -50,6 +52,22 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     check(`${w} ${tab} no jargon`, !r.jargon, r.jargon);
     const brand = await p.evaluate(() => { const t = document.body.textContent + " " + [...document.querySelectorAll("[title]")].map((e) => e.getAttribute("title")).join(" "); return (t.match(/.{0,30}(zomato|swiggy).{0,30}/gi) || []).slice(0, 3).join(" || "); });
     check(`${w} ${tab} no delivery-app brand names (incl. details + tooltips)`, !brand, brand);
+    const ov = await p.evaluate(() => {
+      // rows in lists/tables must never overlap each other, and the front page's CSS must not be on this view
+      const bad = [];
+      for (const par of document.querySelectorAll("main tbody, main ul, main ol, main .ledger, main .mem-list, main [role=list]")) {
+        const kids = [...par.children].filter((k) => k.getBoundingClientRect().height > 0);
+        for (let i = 1; i < kids.length; i++) { const a = kids[i - 1].getBoundingClientRect(), c = kids[i].getBoundingClientRect();
+          if (c.top < a.bottom - 2 && c.left < a.right - 2 && a.left < c.right - 2) { bad.push(String(kids[i].className || kids[i].tagName).slice(0, 30)); break; } }
+      }
+      // nothing may stick out past the right edge of the card it sits in
+      const cut = [...document.querySelectorAll("main .card *")].filter((e) => { const card = e.closest(".card"); const r = e.getBoundingClientRect(), cr = card.getBoundingClientRect();
+        return r.width > 0 && r.right > cr.right + 2 && getComputedStyle(e).position !== "fixed" && !e.closest("[class*=scroll], .table-wrap, svg, [role=tablist]"); }).slice(0, 2).map((e) => e.tagName + "." + String(e.className).slice(0, 30));
+      return { front: !!document.querySelector("link[data-front]"), bad: bad.join(", "), cut: cut.join(", ") };
+    });
+    check(`${w} ${tab} front-page CSS not loaded`, !ov.front);
+    check(`${w} ${tab} rows do not overlap`, !ov.bad, ov.bad);
+    check(`${w} ${tab} nothing cut off at a card's right edge`, !ov.cut, ov.cut);
     check(`${w} ${tab} console clean`, errs.length === 0, errs.slice(0, 2).join(" | "));
     await p.screenshot({ path: `${out}/${w}-${tab}.png`, fullPage: tab === "decisions" });
     if (tab === "decisions") {
@@ -83,6 +101,26 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     await p.close();
   }
   await ctx.close();
+}
+// after the Dubai shop's own helper is approved, the team picture grows sideways: it must still fit the card
+{
+  const evo = await (await fetch(base + "/api/evolution")).json();
+  const fed = (Array.isArray(evo) ? evo : evo.items ?? []).find((r) => r.kind === "control.federated" && r.status === "proposed");
+  check("Dubai change waiting to approve", !!fed);
+  if (fed) {
+    check("Dubai change approved", (await fetch(`${base}/api/evolution/${fed.id}/approve`, { method: "POST" })).ok);
+    const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage();
+    await p.goto(`${base}/?view=details&tab=org&noguide`, { waitUntil: "load" }); await p.waitForSelector(".org-node"); await p.waitForTimeout(1500);
+    const r = await p.evaluate((src) => {
+      const cut = [...document.querySelectorAll("main .card *")].filter((e) => { const c = e.closest(".card"), q = e.getBoundingClientRect(), cr = c.getBoundingClientRect();
+        return q.width > 0 && q.right > cr.right + 2 && !e.closest("[role=tablist]"); }).slice(0, 2).map((e) => e.tagName + "." + String(e.className.baseVal ?? e.className).slice(0, 30));
+      const t = [...document.querySelectorAll(".org-node")].map((n) => n.innerText).join(" | ");
+      return { cut: cut.join(", "), jar: (t.match(new RegExp(src, "i")) || [""])[0], undo: document.body.innerText.includes("can undo") && !document.querySelector(".evo-revert, [data-undo]") };
+    }, JARGON.source);
+    check("1440 org after Dubai approval: nothing cut off", !r.cut, r.cut);
+    check("1440 org after Dubai approval: helper names are plain", !r.jar, r.jar);
+    await p.screenshot({ path: `${out}/1440-org-dubai-approved.png`, fullPage: true }); await ctx.close();
+  }
 }
 await b.close(); srv.kill();
 writeFileSync(`${out}/qa.txt`, report.join("\n") + `\n\n${fail} failed\n`);

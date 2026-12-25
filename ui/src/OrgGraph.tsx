@@ -1,5 +1,5 @@
 import { helperName, ruleShown, placeName } from "./plain";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Cell, DecisionRecord, EvolutionRecord, MemoryReads, OrgData } from "./types";
 import { fmtNum, humanize } from "./format";
 import { Card, Dot, Empty, JudgeDetails, Skeleton, Tag, type DotTone } from "./ui";
@@ -291,7 +291,7 @@ export function OrgGraph({
               return out;
             })()}
           </ul>
-          <div className="org-canvas-wrap">
+          <FitWidth width={layout.width} height={layout.height}>
             <div className="org-canvas" style={{ width: layout.width, height: layout.height }}>
               <svg className="org-svg" width={layout.width} height={layout.height} aria-hidden>
                 {layout.nodes.map((n) => {
@@ -370,7 +370,7 @@ export function OrgGraph({
                 );
               })}
             </div>
-          </div>
+          </FitWidth>
 
           {proposedRecs.length > 0 && (
             <div className="org-proposed-bar">
@@ -389,5 +389,25 @@ export function OrgGraph({
         </>
       )}
     </Card>
+  );
+}
+
+// The team picture grows sideways as helpers are added (e.g. a Dubai helper). Shrink it to the card's width
+// instead of cutting it off at the right edge; never shrink below 70% (it scrolls sideways past that).
+function FitWidth({ width, height, children }: { width: number; height: number; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [k, setK] = useState(1);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const fit = () => { const cs = getComputedStyle(el); const avail = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      setK(avail > 0 ? Math.max(0.7, Math.min(1, avail / width)) : 1); };
+    fit(); const ro = new ResizeObserver(fit); ro.observe(el); return () => ro.disconnect();
+  }, [width]);
+  return (
+    <div className="org-canvas-wrap" ref={ref}>
+      <div style={{ width: width * k, height: height * k, margin: "0 auto" }}>
+        <div style={{ width, height, transform: k < 1 ? `scale(${k})` : undefined, transformOrigin: "0 0" }}>{children}</div>
+      </div>
+    </div>
   );
 }
