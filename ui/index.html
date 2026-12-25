@@ -24,7 +24,7 @@
             var r = document.getElementById("root"); if (r.firstChild) return;
             var n = String(o.company.name).replace(/\s*\(.*\)\s*$/, "").replace(/\s+Biryani$/, "");
             r.innerHTML = '<div style="position:absolute;left:20px;top:28px;font-family:Arial,sans-serif;color:#FFF8E3"><div id="tm-shell-h" style="font:800 32px/1 Arial,sans-serif;letter-spacing:-.03em"></div><div style="margin-top:56px;display:inline-block;background:#FDB61A;color:#2A0A1F;font:800 17px Arial,sans-serif;padding:15px 22px;border-radius:99px">Open Payments</div></div>';
-            document.getElementById("tm-shell-h").textContent = n + "\u2019s team";
+            document.getElementById("tm-shell-h").textContent = n + "\u00A0team";
           }).catch(function () {}); } })();
     </script>
     <script type="module" src="/src/main.tsx"></script>

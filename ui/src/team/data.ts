@@ -17,17 +17,18 @@ export type Biz = { id: string; name: string; short: string; line: string; ready
 export type Team = { id: string; company: string; helpers: Helper[]; order: string[] };
 
 const NAME: Record<string, { name: string; color: string; job: string; mayNot: string }> = {
-  payout_reconciler: { name: "Payments", color: "#D9290F", job: "Checks every payout from the delivery app against what was sold.", mayNot: "" },
-  ratings_sleuth: { name: "Reviews", color: "#E8701A", job: "Reads customer reviews and works out why a rating fell.", mayNot: "Reply to customers on its own. Replies wait for you." },
+  payout_reconciler: { name: "Payments", color: "#6E2A55", job: "Checks every payout from the delivery app against what was sold.", mayNot: "" },
+  ratings_sleuth: { name: "Reviews", color: "#D9290F", job: "Reads customer reviews and works out why a rating fell.", mayNot: "Reply to customers on its own. Replies wait for you." },
   prep_forecaster: { name: "Kitchen", color: "#F2B01E", job: "Suggests how many portions to cook tomorrow.", mayNot: "Set the prep plan. The kitchen manager does." },
-  procurement_haggler: { name: "Buying", color: "#9C2A62", job: "Haggles with suppliers for meat, rice and onions.", mayNot: "Commit to a supplier without the limit check." },
-  udhaar: { name: "Credit", color: "#2E6B6B", job: "Keeps track of catering orders paid later.", mayNot: "Chase family clients for money." },
-  dubai_compliance: { name: "Tax", color: "#B5451B", job: "Checks Dubai invoices before the tax return.", mayNot: "File the tax return. An accountant does that." },
-  visa_desk: { name: "Visas", color: "#2F6F8F", job: "Checks every traveller's papers before a visa application is filed.", mayNot: "File a visa application. A person always does that." },
-  hotels_desk: { name: "Hotels", color: "#A8642B", job: "Asks hotels in Makkah and Madinah for better room rates.", mayNot: "" },
-  seasonal_sales: { name: "Sales", color: "#4F8A5B", job: "Quotes packages to families and answers booking questions.", mayNot: "" },
-  council: { name: "Prices", color: "#7A1B3E", job: "Asks the team before you change a menu price.", mayNot: "Change a price. Only you can." },
+  procurement_haggler: { name: "Buying", color: "#3E8A4A", job: "Haggles with suppliers for meat, rice and onions.", mayNot: "Commit to a supplier without the limit check." },
+  udhaar: { name: "Credit", color: "#2E7E80", job: "Keeps track of catering orders paid later.", mayNot: "Chase family clients for money." },
+  dubai_compliance: { name: "Tax", color: "#6C4AA8", job: "Checks Dubai invoices before the tax return.", mayNot: "File the tax return. An accountant does that." },
+  visa_desk: { name: "Visas", color: "#2E7E80", job: "Checks every traveller's papers before a visa application is filed.", mayNot: "File a visa application. A person always does that." },
+  hotels_desk: { name: "Hotels", color: "#6E2A55", job: "Asks hotels in Makkah and Madinah for better room rates.", mayNot: "" },
+  seasonal_sales: { name: "Sales", color: "#2F8A82", job: "Quotes packages to families and answers booking questions.", mayNot: "" },
+  council: { name: "Prices", color: "#B5541F", job: "Asks the team before you change a menu price.", mayNot: "Change a price. Only you can." },
 };
+export const SPLIT_COLOR: Record<string, string> = { meat: "#8A3A24", staples: "#4E9A4C", makkah: "#7C3563", madinah: "#5A1F48" };
 const ORDER_UMRAH = ["visa_desk", "hotels_desk", "seasonal_sales"];
 const ORDER = ["payout_reconciler", "ratings_sleuth", "prep_forecaster", "procurement_haggler", "udhaar", "dubai_compliance", "council"];
 
@@ -134,7 +135,7 @@ function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string
     const g = /grp_(\d+) \((\d+) pilgrim/.exec(main?.rationale ?? "");
     if (waiting.length) h.line = `${waiting.length} visa application${waiting.length === 1 ? "" : "s"} ready to file`;
     if (groups) h.came = `Papers from ${groups} traveller groups, each checked for anything missing.`;
-    if (g) { h.found = `Group ${g[1]} has ${g[2]} traveller${g[2] === "1" ? "" : "s"}. All papers are in and the passports are valid.`; h.head = `Group ${g[1]} is ready to file`; h.why = "All papers are in and the passports are valid."; }
+    if (g) { h.found = `Group ${g[1]} has ${g[2]} traveller${g[2] === "1" ? "" : "s"}.`; h.head = `Group ${g[1]} is ready to file`; h.why = "All papers are in and the passports are valid."; }
     h.suggests = "Mark it ready, so you can file it with the visa office.";
     h.doneText = "Marked ready. You file it with the visa office.";
     h.mayNot = ["File a visa application. A person always does that."];
@@ -204,7 +205,7 @@ export async function loadBusinesses(): Promise<Biz[] | null> {
   try {
     const r = await fetch("api/businesses"); if (!r.ok) return null;
     const j = await r.json();
-    return (j.businesses as any[]).map((b) => ({ id: b.id, name: b.name, short: String(b.name).replace(/\s*\(.*\)\s*$/, ""), line: String(b.description ?? "").replace(/\s*Synthetic demo company\.?/i, "").split(/(?<=\.)\s/)[0], ready: b.ready !== false }));
+    return (j.businesses as any[]).map((b) => ({ id: b.id, name: b.name, short: String(b.name).replace(/\s*\(.*\)\s*$/, ""), line: ({ biryani: "Restaurants in Hyderabad and Dubai.", umrah: "Umrah trips for families and groups." } as Record<string, string>)[b.id] ?? String(b.description ?? "").split(/[.:]/)[0] + ".", ready: b.ready !== false }));
   } catch { return null; }
 }
 

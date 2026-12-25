@@ -6,7 +6,14 @@ import type { Scene } from "./scene";
 
 const stillMode = () =>
   new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator.hardwareConcurrency ?? 4) <= 2;
-const REASONS = ["Not now", "Too high", "I'll check first"];
+const REASONS: Record<string, string[]> = {
+  payout_reconciler: ["Not now", "Amount looks wrong", "I'll check first"], ratings_sleuth: ["Not now", "Wrong tone", "I'll check first"],
+  procurement_haggler: ["Not now", "Price too low", "I'll check first"], visa_desk: ["Not now", "Papers need a look", "I'll check first"],
+  council: ["Not now", "Too big a change", "I'll check first"],
+};
+const norm = (x?: string) => (x ?? "").toLowerCase().replace(/[^a-z0-9₹.]+/g, " ").trim();
+const dup = (h: Helper) => { const f = norm(h.found); return !f || [h.head, h.why, h.line].some((x) => { const n = norm(x); return n && (f === n || f.includes(n) || n.includes(f)); }); };
+const reasonsFor = (id: string) => REASONS[id] ?? ["Not now", "I'll check first"];
 const firstSentence = (s: string) => { const m = /^(.{20,90}?[.!])(\s|$)/.exec(s); return m ? m[1] : s.length > 90 ? s.slice(0, 87) + "…" : s; };
 
 type Step = "idle" | "busy" | "stamp" | "fold";
@@ -159,7 +166,7 @@ export function Team() {
 
   const cur = open >= 0 ? hs[open] : undefined;
   const f = L.focus;
-  const title = choosing ? "Two businesses. Pick one." : team ? `${team.company.replace(/ /g, "\u00A0")}${/s$/i.test(team.company) ? "\u2019" : "\u2019s"} team` : "\u00A0";
+  const title = choosing ? "Two businesses. Pick one." : team ? `${team.company.replace(/ & /g, "\u00A0&\u00A0").replace(/ (\S+)$/, "\u00A0$1")}\u00A0team` : "\u00A0";
 
   return (
     <main className={`tm ${L.mode} ${open >= 0 ? "is-open" : ""} ${leaving ? "is-leaving" : ""} ${choosing ? "is-choosing" : ""}`} style={{ height: L.mode === "phone" ? L.pageH : "100vh" }}>
@@ -219,7 +226,7 @@ export function Team() {
               ) : <p className="tm-calm">{done[cur.id] ? done[cur.id] : "Nothing waits for you here."}</p>}
               <div className="tm-small">
                 {cur.came && <p><b>What came in.</b> {cur.came}</p>}
-                {cur.found && cur.why && cur.found !== cur.why && <p><b>What it found.</b> {cur.found}</p>}
+                {cur.found && !dup(cur) && <p><b>What it found.</b> {cur.found}</p>}
                 {cur.mayNot.length > 0 && <p><b>It may not.</b> {cur.mayNot.join(" ")}</p>}
               </div>
               <div className="tm-stamp" aria-hidden="true">Yes</div>
@@ -231,7 +238,7 @@ export function Team() {
                 <h2 className="tm-big">Why not?</h2>
                 <p className="tm-why">Nothing is sent. A short reason helps {cur.name} next time.</p>
                 <div className="tm-chips">
-                  {REASONS.map((r) => <button key={r} className="tm-chip" onClick={() => answer(cur, open, false, note.trim() ? `${r}: ${note.trim()}` : r)}>{r}</button>)}
+                  {reasonsFor(cur.id).map((r) => <button key={r} className="tm-chip" onClick={() => answer(cur, open, false, note.trim() ? `${r}: ${note.trim()}` : r)}>{r}</button>)}
                 </div>
                 <label className="tm-noteline"><span>One line, if you like</span>
                   <input value={note} maxLength={140} onChange={(e) => setNote(e.target.value)} />
