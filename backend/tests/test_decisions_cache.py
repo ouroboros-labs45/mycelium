@@ -20,7 +20,6 @@ def test_ready_made_list_and_slim(tmp_path, monkeypatch):
         assert a.headers.get("content-encoding") == "gzip" and a.json() == full
         b = c.get("/api/decisions", params={"limit": 1000}, headers={"Accept-Encoding": "identity"})
         assert "content-encoding" not in b.headers and b.json() == full
-        led = c.app.state.org.ledger if hasattr(c.app.state, "org") else None
         # a change rebuilds it
         pend = c.get("/api/decisions", params={"status": "pending"}).json()
         c.post(f"/api/decisions/{pend[0]['id']}/approve")
