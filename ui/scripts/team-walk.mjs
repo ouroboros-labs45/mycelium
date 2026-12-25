@@ -14,6 +14,6 @@ await p.click(".tm-cta"); await p.waitForTimeout(3500); await shot("3-open");
 const no = await p.$(".tm-no");
 if (no) { await no.click(); await p.waitForTimeout(1800); await shot("4-why"); const chip = await p.$(".tm-chip"); if (chip) { await chip.click(); await p.waitForTimeout(3000); await shot("5-after-no"); } }
 else { console.log("no No button on first helper"); }
-await p.goBack().catch(() => {}); await p.waitForTimeout(1500); await shot("6-back");
-const sw = await p.$(".tm-switch"); if (sw) { await sw.click(); await p.waitForTimeout(6000); await shot("7-switched"); }
+const sw = await p.$(".tm-switch"); if (sw) { await sw.click(); await p.waitForTimeout(900); await shot("6-leaving"); await p.waitForTimeout(5500); await shot("7-switched"); }
+await p.goBack().catch(() => {}); await p.waitForTimeout(1500); await shot("8-back");
 console.log("errors:", JSON.stringify(errs)); await b.close();

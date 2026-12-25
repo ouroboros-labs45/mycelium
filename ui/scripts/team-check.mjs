@@ -2,8 +2,9 @@
 // node scripts/team-check.mjs [baseUrl]   (default: prod preview on 5198)
 import { chromium } from "playwright-core";
 const BASE = process.argv[2] ?? "http://127.0.0.1:5198";
-const sizes = [[360, 740], [390, 844], [768, 1024], [1440, 900]];
-const NAMES = ["Payments", "Reviews", "Kitchen", "Buying", "Credit", "Tax", "Prices"];
+const sizes = [[360, 740], [390, 844], [768, 1024], [1440, 900]].filter((z) => !process.env.W || process.env.W.split(",").includes(String(z[0])));
+const BIZ = process.env.B ?? "biryani"; const Q = `?view=team&b=${BIZ}`;
+const NAMES = BIZ === "umrah" ? ["Visas", "Hotels", "Sales"] : ["Payments", "Reviews", "Kitchen", "Buying", "Credit", "Tax", "Prices"];
 const fails = []; const log = (...a) => console.log(...a);
 const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 
@@ -56,7 +57,7 @@ for (const size of sizes) {
   const ctx = await b.newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: size[0] < 900 });
   const p = await ctx.newPage(); const errs = [];
   p.on("console", (m) => m.type() === "error" && errs.push(m.text())); p.on("pageerror", (e) => errs.push(String(e)));
-  await p.goto(`${BASE}/?view=team`); await p.waitForSelector(".tm-lab"); await p.waitForTimeout(4500);
+  await p.goto(`${BASE}/${Q}`); await p.waitForSelector(".tm-lab"); await p.waitForTimeout(4500);
   await check(p, "arrival", size);
   if (size[0] < 900) {
     const H = await p.evaluate(() => document.documentElement.scrollHeight);
@@ -88,7 +89,7 @@ for (const size of sizes) {
   const cdp = await ctx.newCDPSession(p);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 }); await cdp.send("Network.enable"); await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
   await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
-  const t0 = Date.now(); await p.goto(`${BASE}/?view=team`, { waitUntil: "commit" });
+  const t0 = Date.now(); await p.goto(`${BASE}/${Q}`, { waitUntil: "commit" });
   await p.waitForSelector("#tm-shell-h, .tm-head h1", { state: "visible" }); const tw0 = Date.now() - t0; log(`  title + button readable at ${tw0} ms`); await p.waitForSelector(".tm-lab", { state: "visible" }); const tw = Date.now() - t0; log(`  words on screen at ${tw} ms`); await p.evaluate(() => document.fonts.ready);
   const t = tw0; log(`slow phone (4x CPU, 1.6 Mbit, 150 ms): first screen readable (title + button) at ${t} ms; first helper label at ${tw} ms`);
   if (t > 1500) fails.push(`slow phone first readable ${t} ms > 1500`);

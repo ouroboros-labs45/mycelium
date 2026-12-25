@@ -89,7 +89,7 @@ mask:linear-gradient(#000,#000) top/100% calc(100% - 9px) no-repeat,url("data:im
 .tm.wide .tm-small p{font-size:17px}
 .tm-body p,.tm-name,.tm-line{max-width:60ch}
 .tm-line{font-size:16px}
-.tm-foot{position:sticky;bottom:0;padding:8px 22px 14px;background:linear-gradient(180deg,rgba(243,231,200,0),#f3e7c8 38%)}
+.tm-foot{padding:8px 22px 14px}
 .tm-yes,.tm-no,.tm-chip,.tm-switch,.tm-cta{min-height:48px}
 .tm-yes{box-shadow:0 0 0 0 rgba(217,41,15,.5);animation:tm-glow 2.2s ease-out infinite}
 .tm-cta{animation:tm-glow-y 2.4s ease-out infinite}
