@@ -11,9 +11,9 @@ body.tm-lock{overflow:hidden}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:inherit}
 :focus-visible{outline:3px solid var(--y);outline-offset:3px}
 
-.tm{position:relative;overflow:hidden;background:linear-gradient(180deg,#2A0A1F 0%,#34102a 22%,#5a1420 55%,#a3300f 82%,#e8800c 100%)}
-.tm.wide{background:radial-gradient(90% 70% at 12% 38%,rgba(120,30,40,.55) 0%,transparent 60%),linear-gradient(180deg,#2A0A1F 0%,#3a1024 48%,#8a2a14 82%,#d9740c 100%)}
-.tm.phone::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(140% 58% at 50% 106%,rgba(236,134,14,.92),rgba(176,54,16,.5) 52%,transparent 82%)}
+.tm{position:relative;overflow:hidden;background:linear-gradient(180deg,#2A0A1F 0%,#34102a 30%,#4a1424 70%,#5a1a1c calc(100% - 120px),#c0560e calc(100% - 50px),#f0a030 100%)}
+.tm.wide{background:radial-gradient(90% 70% at 12% 38%,rgba(120,30,40,.45) 0%,transparent 60%),linear-gradient(180deg,#2A0A1F 0%,#3a1024 50%,#4e1620 calc(100% - 112px),#f6b445 calc(100% - 40px),#f6b445 100%)}
+.tm.phone::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(130% 30% at 50% 112%,rgba(240,160,48,.95),rgba(176,54,16,.45) 55%,transparent 85%)}
 .tm-canvas{position:fixed;left:0;top:0;pointer-events:none;z-index:1}
 .tm-head{position:absolute;z-index:3}
 .tm-head h1{font:880 clamp(30px,8.4vw,36px)/.98 Arch,ArchB,sans-serif;font-stretch:116%;letter-spacing:-.04em;text-wrap:balance}
@@ -57,8 +57,8 @@ background:url('./paper-fibre.png'),linear-gradient(180deg,#f8efd6,#f3e7c8)}
 .tm-body p{font-size:17px;line-height:1.36;text-wrap:pretty}
 .tm.wide .tm-body p{font-size:18px}
 .tm-foot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 20px 10px}
-.tm-yes{background:#A01A08;color:#fff;font-weight:800;padding:13px 26px;border-radius:999px;font-size:18px;min-height:48px}
-.tm-yes:hover{background:#8a1606}
+.tm-yes{background:#D9290F;color:#FFF8E3;font-weight:800;padding:13px 26px;border-radius:999px;font-size:19px;min-height:48px}
+.tm-yes:hover{background:#bf2209}
 .tm-no{font-weight:700;text-decoration:underline;text-underline-offset:4px;padding:12px 8px;min-height:44px}
 .tm-ask{font-weight:700}
 .tm-chip{border:1.5px solid var(--ink);border-radius:999px;padding:9px 14px;font-weight:700;font-size:15px;min-height:44px}
@@ -124,11 +124,13 @@ background:url('./paper-fibre.png'),linear-gradient(180deg,#f8efd6,#f3e7c8)}
 .tm-grow{display:block;margin-top:14px;font-weight:700;font-size:17px;text-decoration:underline;text-underline-offset:4px;padding:12px 0;min-height:48px;color:var(--cr);opacity:.92}.tm-grow:hover{opacity:1}
 .tm.wide .tm-grow{position:fixed;left:56px;bottom:46px;margin:0;z-index:6;padding:8px 0;min-height:48px}.tm.wide.is-open .tm-grow,.tm.wide.is-choosing .tm-grow{display:none}
 .tm.wide .tm-head h1{font-size:clamp(38px,3.6vw,54px)}
-/* text that sits over the mango glow gets a dark scrim, so it is always readable (7:1) */
-.tm-card{display:inline-block;max-width:100%;background:rgba(42,10,31,.8);padding:9px 12px 10px;border-radius:12px}
-.tm-card .tm-line{margin-top:5px}
-.tm-pick{background:none}.tm-pick .tm-name,.tm-pick .tm-line{background:none}
-.tm.wide .tm-foot-note,.tm.wide .tm-foot-note span{background:none}.tm.wide .tm-foot-note span{background:rgba(42,10,31,.82);padding:3px 9px;border-radius:6px;margin-left:-9px}
-.tm.wide .tm-switch{background:rgba(42,10,31,.82);padding:3px 9px;border-radius:6px}
-.tm-grow{background:rgba(42,10,31,.82);padding:8px 14px!important;border-radius:999px;min-height:48px;display:inline-block!important}
-.tm.wide .tm-grow{left:46px}
+/* plain text everywhere: contrast comes from the background, which stays dark behind the text and warms up only at the very bottom */
+.tm-card{display:block}.tm-card .tm-line{margin-top:5px}
+.tm-name{display:flex;align-items:baseline;gap:.4em}
+.tm-name::before{flex:none;margin-right:0}
+.tm-lab[style*="text-align: center"] .tm-name{justify-content:center}.tm-lab[style*="text-align: right"] .tm-name{justify-content:flex-end}
+.tm-grow{display:block!important;margin-top:10px;padding:12px 0!important;min-height:48px}
+.tm.wide .tm-grow{position:static;left:auto;bottom:auto}.tm.wide.is-open .tm-grow,.tm.wide.is-choosing .tm-grow{display:none!important}
+.tm.wide .tm-foot-note,.tm.wide .tm-foot-note span,.tm.wide .tm-switch{color:#1a0612;opacity:1}
+.tm.wide .tm-foot-note span,.tm.wide .tm-switch{background:none;padding:0;margin:0}
+.tm-seeother{display:block;margin-top:4px;font-size:16px;min-height:48px;padding:12px 0;text-decoration:underline;text-underline-offset:4px;color:var(--cr);opacity:.85;font-weight:600}

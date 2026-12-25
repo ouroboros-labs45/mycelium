@@ -192,7 +192,7 @@ export function Team() {
       if (!w.changed) { setGrow({ k: "same", sentence: "The week is over. Nothing changed: the team is the right size for now." }); return; }
       const at = hs.findIndex((h) => h.id === "hotels_desk"); const base = hs[at];
       const city = w.before_after?.after?.city ?? "Madinah";
-      const sentence = `${city} offers kept coming in low: you said no ${rule.rejections_counted} times and the rule needed ${rule.rejections_needed}, so Hotels split into one helper for each city.`;
+      const sentence = `${rule.rejections_counted} ${city} offers were turned down in a week. That is the rule's limit, so Hotels split into one helper for each city.`;
       if (!base) { setGrow({ k: "split", sentence }); return; }
       const mk = (c: string, color: string, line: string): Helper => ({ ...base, id: "hotels_" + c.toLowerCase(), name: `Hotels · ${c}`, color, line, head: line, why: `Split from Hotels in your own copy. It handles ${c} offers only.`, did: undefined, suggests: undefined, pending: false, decisionId: undefined, came: undefined, found: undefined });
       const after = w.before_after?.after;
@@ -218,6 +218,7 @@ export function Team() {
         {team && !choosing && <p role="status">{grow.k === "run" ? grow.text : grow.k === "split" || grow.k === "same" ? grow.sentence : grow.k === "busy" ? "All the copies are in use right now. Nothing is wrong. Please try again in a few minutes." : grow.k === "fail" ? "The copy did not start. Please try again." : toast || (waiting > 0 ? `One team. ${waiting} ${waiting === 1 ? "thing waits" : "things wait"} for your yes.` : "One team. All answered for now.")}</p>}
         {team && !choosing && next >= 0 && <button className="tm-cta" onClick={() => openAt(next)}>Open {hs[next].name}</button>}
         {team && !choosing && biz === "umrah" && open < 0 && (grow.k === "idle" || grow.k === "busy" || grow.k === "fail") && <button className="tm-grow" onClick={runGrow}>Run a week in your own copy</button>}
+        {team && !choosing && biz !== "umrah" && other && open < 0 && <button className="tm-seeother" onClick={() => switchTo(other)}>See a team split in the travel company</button>}
         {team && !choosing && (grow.k === "split" || grow.k === "same") && <button className="tm-grow" onClick={undoGrow}>Undo, back to the original team</button>}
         {err && <p className="tm-err">The team did not load. Reload to try again.</p>}
       </header>

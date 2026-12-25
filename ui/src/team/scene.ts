@@ -435,8 +435,8 @@ export class Scene {
       if (!p.vis) return;
       const base = Math.max(0.001, (0.001 + 0.999 * b) * shrink);
       let sx = 1, sy = 1, dx = 0;
-      if (this.divT && this.divT.i === i) { const e = ease(Math.min(1, this.divT.t)); sx = 1 - 0.14 * e; sy = 1 + 0.32 * e; }
-      if (p.bornT !== undefined && p.bornT < 1) { p.bornT = Math.min(1, p.bornT + dt / 1.5); const e = ease(p.bornT); sx = 0.86 + 0.14 * e; sy = 1.32 - 0.32 * e; dx = (p.slide ?? 0) * (1 - e); }
+      if (this.divT && this.divT.i === i) { const e = ease(Math.min(1, this.divT.t)); sx = 1 + 0.5 * e; sy = 1 - 0.06 * e; }   // the helper widens like dough before it divides
+      if (p.bornT !== undefined && p.bornT < 1) { p.bornT = Math.min(1, p.bornT + dt / 1.5); const e = ease(p.bornT); sx = 1 + 0.5 * (1 - e); sy = 1 - 0.06 * (1 - e); dx = (p.slide ?? 0) * (1 - e); p.branch.position.x = dx; }   // both start where the one stood, still wide, and pull apart; each branch slides out of the old one
       p.g.scale.set(base * sx, base * sy, base * sx); p.g.position.x = p.bar.x + dx;
       const sway = this.still || this.low ? 0 : Math.sin(now * 1.15 + p.phase) * p.amp * (focused ? 0.5 : 1);
       p.g.rotation.z = sway; p.g.rotation.y = this.still || this.low ? 0 : Math.sin(now * 0.7 + p.phase) * 0.1;

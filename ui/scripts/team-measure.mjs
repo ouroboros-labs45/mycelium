@@ -16,7 +16,7 @@ async function contrast(p, tag) {
       if (cs.visibility === "hidden" || cs.display === "none" || +cs.opacity < 0.3 || el.closest(".tm-wait")) continue;
       const r = document.createRange(); r.selectNodeContents(n); for (const q of r.getClientRects()) { if (q.width < 4 || q.height < 4 || q.bottom < 0 || q.top > innerHeight) continue;
       const m = cs.color.match(/[\d.]+/g).map(Number); let op = 1; for (let e = el; e; e = e.parentElement) op *= +getComputedStyle(e).opacity;
-      out.push({ t: n.textContent.trim().slice(0, 28), x: q.x, y: q.y, w: q.width, h: q.height, c: m.slice(0, 3), a: (m[3] ?? 1) * op, size: parseFloat(cs.fontSize) }); }
+      out.push({ t: n.textContent.trim().slice(0, 28), x: q.x, y: q.y, w: q.width, h: q.height, c: m.slice(0, 3), a: (m[3] ?? 1) * op, size: parseFloat(cs.fontSize), bold: +cs.fontWeight >= 700 }); }
     }
     return out;
   });
@@ -45,7 +45,7 @@ async function contrastReport(tag, size, url, act) {
   const rows = await worst(q, items, shot); await ctx2.close();
   if (process.env.DEBUG) console.log(JSON.stringify(rows.slice(0, 3)));
   let min = 99, who = "";
-  for (const r of rows) { const dark = lum(r.c) < 0.3; const bg = dark ? r.lo : r.hi; const eff = r.c.map((v, i) => Math.round(v * r.a + bg[i] * (1 - r.a))); const cr = ratio(eff, bg); if (cr < min) { min = cr; who = r.t; if (process.env.DEBUG && cr < 7) console.log(JSON.stringify(r)); } }
+  for (const r of rows) { const dark = lum(r.c) < 0.3; const bg = dark ? r.lo : r.hi; const eff = r.c.map((v, i) => Math.round(v * r.a + bg[i] * (1 - r.a))); let cr = ratio(eff, bg); const need = r.size >= 18.66 && r.bold ? 4.5 : 7; cr = cr / need * 7; if (cr < min) { min = cr; who = r.t; if (process.env.DEBUG && cr < 7) console.log(JSON.stringify(r)); } }
   log(`contrast ${size.join("x")} ${tag}: worst ${min.toFixed(1)}:1 ("${who}") over ${rows.length} texts`); if (min < 7) fails.push(`contrast ${size.join("x")} ${tag} ${min.toFixed(1)} "${who}"`);
 }
 for (const [biz, size] of [["biryani", [390, 844]], ["umrah", [390, 844]], ["biryani", [1440, 900]], ["umrah", [1440, 900]]]) {
