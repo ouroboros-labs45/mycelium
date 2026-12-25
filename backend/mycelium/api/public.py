@@ -41,14 +41,20 @@ MAX_TEXT_CHARS = 500  # free-text fields (reasons) are stored and quoted back to
 MAX_TRACKED_CLIENTS = 5000
 
 
-_APP_ID = re.compile(r"([-_])(zomato|swiggy)", re.I)
-_APP_NAME = re.compile(r"zomato|swiggy", re.I)
+_APP = re.compile(r"([-_]?)(zomato|swiggy)", re.I)
+
+
+def _swap(m: re.Match) -> str:
+    z = m.group(2).lower() == "zomato"
+    return m.group(1) + (("appA" if z else "appB") if m.group(1) else ("Delivery app A" if z else "Delivery app B"))
 
 
 def scrub_names(text: str) -> str:
     """No delivery-app brand names in anything a visitor can read or download (same wording the UI uses)."""
-    text = _APP_ID.sub(lambda m: m.group(1) + ("appA" if m.group(2).lower() == "zomato" else "appB"), text)
-    return _APP_NAME.sub(lambda m: "Delivery app A" if m.group(0).lower() == "zomato" else "Delivery app B", text)
+    low = text.lower()
+    if "zomato" not in low and "swiggy" not in low:   # most answers have none: skip the regex
+        return text
+    return _APP.sub(_swap, text)
 
 
 class ScrubNames:
