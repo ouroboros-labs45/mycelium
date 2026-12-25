@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./film.css";
-import { decide, loadBusinesses, loadTeam, type Biz, type Helper, type Team } from "../team/data";
+import { decide, loadBusinesses, loadTeam, paymentsFinding, type Biz, type Helper, type Team } from "../team/data";
 import { Player } from "./player";
 import { FILM_KEY, HAS_SHOT, anchors, at, type Fmt, type Pt, type Shot } from "./manifest";
 import { sound } from "./sound";
@@ -32,6 +32,8 @@ export function Film() {
   const [bizList, setBizList] = useState<Biz[] | null | undefined>(undefined);
   const [biz, setBiz] = useState<string | null>(q.get("b"));
   const [team, setTeam] = useState<Team | null>(null);
+  // the Payments line needs evidence from a second request: it fills in after the first words are up
+  const fillPay = (t: Team) => { const pay = t.helpers.find((h) => h.id === "payout_reconciler"); if (pay?.decisionId) void paymentsFinding(pay, pay.decisionId).then(() => setTeam({ ...t, helpers: [...t.helpers] })); };
   const [scr, setScr] = useState<Scr>(q.get("b") ? "team" : "arrival");
   const [open, setOpen] = useState(-1);
   const [shown, setShown] = useState(0);            // how many helper tags have arrived
@@ -68,7 +70,7 @@ export function Film() {
   useEffect(() => {
     const p = pl.current!; let dead = false;
     (async () => {
-      if (biz) { const t = await loadTeam(biz); if (dead) return; setTeam(t); await p.cut({ clip: "team", fmt }); clip.current = "team"; setShown(99); }
+      if (biz) { const t = await loadTeam(biz); if (dead) return; setTeam(t); fillPay(t); await p.cut({ clip: "team", fmt }); clip.current = "team"; setShown(99); }
       else { await p.cut({ clip: "cell", fmt }); clip.current = "cell"; }
     })();
     loadBusinesses().then((l) => !dead && setBizList(l));
@@ -86,7 +88,7 @@ export function Film() {
     if (b.id !== "biryani") { location.href = `?view=team&b=${b.id}`; return; }   // checkpoint 2: Umrah shots
     lock.current = true; setBiz(b.id); setScr("growing"); sound.play("thread");
     const url = new URL(location.href); url.searchParams.set("b", b.id); history.replaceState({}, "", url);
-    const tp = loadTeam(b.id).then(setTeam);
+    const tp = loadTeam(b.id).then((t) => { setTeam(t); fillPay(t); });
     const p = pl.current!; setShown(0);
     const when = still.current ? 0 : 2400;
     await p.playThen(S("grow"), S("team"), () => {
@@ -163,6 +165,26 @@ export function Film() {
   const bright = scr !== "arrival";
   const toggleSound = () => { sound.on = !sound.on; setSnd(sound.on); sound.play("thread"); };
 
+  // names go exactly under the feet; in each row the tags are narrowed and pushed apart so none touches another or leaves the screen
+  const tagBoxes = (() => {
+    if (!fit || !(scr === "team" || scr === "growing")) return [] as { h: Helper; i: number; left: number; top: number; w: number }[];
+    const rows = new Map<number, { h: Helper; i: number; cx: number; fy: number }[]>();
+    hs.forEach((h, i) => { const an = a[key(h)]; if (!an) return; const p = at(fit, an.feet); const r = Math.round(an.feet[1] * 20); (rows.get(r) ?? rows.set(r, []).get(r)!).push({ h, i, cx: p[0], fy: p[1] }); });
+    const out: { h: Helper; i: number; left: number; top: number; w: number }[] = [];
+    const M = 6, G = 5, base = phone ? 128 : Math.min(fit.w * 0.128, 210);
+    for (const row of rows.values()) {
+      row.sort((x, y) => x.cx - y.cx);
+      const w = Math.floor(Math.min(base, (vp.w - 2 * M - G * (row.length - 1)) / row.length));
+      const L = row.map((t) => Math.max(M, Math.min(vp.w - w - M, t.cx - w / 2)));
+      for (let k = 1; k < L.length; k++) L[k] = Math.max(L[k], L[k - 1] + w + G);
+      for (let k = L.length - 2; k >= 0; k--) L[k] = Math.min(L[k], L[k + 1] - w - G);
+      row.forEach((t, k) => {
+        const an = a[key(t.h)]!; const off = fmt === "wide" ? fit.h * 0.045 : (an.feet[1] < 0.6 ? 0.012 : 0.01) * fit.h;
+        out.push({ h: t.h, i: t.i, left: L[k], top: t.fy + off, w });
+      });
+    }
+    return out;
+  })();
   return (
     <main className={`fl ${fmt} ${phone ? "phone" : "desk"} ${bright ? "bright" : "dark"} scr-${scr}`} style={{ height: "100dvh" }}>
       <div className="fl-cam" ref={camEl}><div className="fl-vid" ref={root} /></div>
@@ -186,18 +208,12 @@ export function Film() {
         </nav>
       )}
 
-      {(scr === "team" || scr === "growing") && fit && hs.map((h, i) => {
-        const an = a[key(h)]; if (!an) return null; const p = at(fit, an.feet);
-        const w = Math.round(phone ? Math.min(fit.w * 0.225, 128) : Math.min(fit.w * 0.128, 210));
-        const off = fmt === "wide" ? fit.h * 0.045 : (an.feet[1] < 0.6 ? 0.012 : 0.02) * fit.h;
-        const left = Math.max(6, Math.min(vp.w - w - 6, p[0] - w / 2));
-        return (
-          <button key={h.id} className={`fl-tag fl-helper ${i < shown ? "in" : ""} ${done[h.id] ? "is-done" : ""}`} aria-hidden={i >= shown} tabIndex={i < shown ? 0 : -1}
-            style={{ left, top: p[1] + off, width: w, ["--r" as string]: `${tilt(i)}deg`, ["--c" as string]: h.color }} onClick={() => openAt(i)}>
-            <b>{h.name}</b><span>{done[h.id] ?? h.line}</span>
-          </button>
-        );
-      })}
+      {(scr === "team" || scr === "growing") && fit && tagBoxes.map(({ h, i, left, top, w }) => (
+        <button key={h.id} className={`fl-tag fl-helper ${i < shown ? "in" : ""} ${done[h.id] ? "is-done" : ""}`} aria-hidden={i >= shown} tabIndex={i < shown ? 0 : -1}
+          style={{ left, top, width: w, ["--r" as string]: `${tilt(i)}deg`, ["--c" as string]: h.color }} onClick={() => openAt(i)}>
+          <b>{h.name}</b><span>{done[h.id] ?? h.line}</span>
+        </button>
+      ))}
 
       {cur && (
         <>

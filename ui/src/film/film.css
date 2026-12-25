@@ -34,8 +34,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .fl-tag.in:active{transform:translateY(2px) rotate(var(--r,0deg))}
 .fl-helper b{display:block;font:850 15px/1.05 Arch,ArchB,sans-serif;font-stretch:108%;letter-spacing:-.01em}
 .fl-helper b::before{content:"";display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--c);margin-right:.35em;vertical-align:.02em}
-.fl-helper span{display:block;margin-top:3px;font-size:12.5px;line-height:1.22;font-weight:600}
-.fl.desk .fl-helper b{font-size:18px}.fl.desk .fl-helper span{font-size:14.5px}
+.fl-helper>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;margin-top:3px;font-size:12.5px;line-height:1.2;font-weight:600}
+.fl.desk .fl-helper b{font-size:20px}.fl.desk .fl-helper>span{font-size:15.5px}
 .fl-helper.is-done span{font-weight:800}
 .fl-helper:focus-visible,.fl-main:focus-visible,.fl-yes:focus-visible,.fl-no:focus-visible,.fl-back:focus-visible,.fl-biz:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 /* arrival */
@@ -44,7 +44,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .fl-biz{position:relative;text-align:left;padding:16px 20px 18px;opacity:0;animation:flslip .6s cubic-bezier(.34,1.56,.64,1) both}
 @keyframes flslip{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1}}
 .fl-biz b{display:block;font:850 26px/1.02 Arch,ArchB,sans-serif;font-stretch:110%;letter-spacing:-.02em}
-.fl-biz span{display:block;margin-top:5px;font-size:17px;font-weight:600}
+.fl-biz>span{display:block;margin-top:5px;font-size:17px;font-weight:600}
 .fl.desk .fl-biz b{font-size:32px}
 /* back + paper */
 .fl-back{position:absolute;z-index:7;left:14px;top:12px;min-height:48px;padding:0 10px;font-weight:800;font-size:18px}
@@ -88,3 +88,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .fl-snd{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;opacity:.75}
 .fl.scr-helper .fl-foot span{opacity:.0}
 @media (prefers-reduced-motion:reduce){.fl-w,.fl-biz{animation:none;opacity:1}.fl-tag,.fl-pw{transition:none}.fl-pw.in .fl-paper::before{animation:none}}
+/* arrival: the words live in the dark part, never over the cell */
+.fl.phone.scr-arrival .fl-head{top:auto;bottom:284px}
+.fl.desk.scr-arrival .fl-head{left:auto;right:7vw;width:min(400px,32vw);top:max(36px,calc(50% - 330px))}
+.fl.desk.scr-arrival .fl-head h1{font-size:clamp(38px,3.2vw,48px)}
+/* the made-up-data note must never sit on a tag */
+.fl.phone.scr-team .fl-foot span{font-size:11px}
