@@ -239,9 +239,10 @@ export function Film() {
     const rows = new Map<number, { h: Helper; i: number; cx: number; fy: number }[]>();
     hs.forEach((h, i) => { const an = a[key(h)]; if (!an) return; const p = at(fit, an.feet); const r = Math.round(an.feet[1] * 20); (rows.get(r) ?? rows.set(r, []).get(r)!).push({ h, i, cx: p[0], fy: p[1] }); });
     const out: { h: Helper; i: number; left: number; top: number; w: number }[] = [];
-    const M = phone ? 4 : 6, G = phone ? 2 : 5, base = phone ? 128 : fmt === "wide" ? Math.min(fit.w * 0.128, 210) : Math.min(fit.w * 0.24, 210);
+    const M = phone ? 4 : 6, G = phone ? 2 : 5, base0 = phone ? 128 : fmt === "wide" ? Math.min(fit.w * 0.128, 210) : Math.min(fit.w * 0.24, 210);
     for (const row of rows.values()) {
       row.sort((x, y) => x.cx - y.cx);
+      const base = phone ? (row.length >= 4 ? 76 : 150) : base0;
       const w = Math.floor(Math.min(base, (vp.w - 2 * M - G * (row.length - 1)) / row.length));
       const L = row.map((t) => Math.max(M, Math.min(vp.w - w - M, t.cx - w / 2)));
       for (let k = 1; k < L.length; k++) L[k] = Math.max(L[k], L[k - 1] + w + G);
@@ -263,9 +264,6 @@ export function Film() {
           {scr === "arrival" && bizList !== undefined && <p role="status"><Words t="Each has its own team of helpers. The data is made up." d={0.5} step={0.045} /></p>}
           {scr !== "arrival" && <p role="status" aria-live="polite"><Words t={sub} d={scr === "growing" ? 1.5 : 0.45} step={0.045} /></p>}
           {scr === "team" && next >= 0 && <button className="fl-main" key={hs[next].id + waiting} onClick={() => openAt(next)}><Words t={`Open ${hs[next].name}`} d={0.9} /></button>}
-          {scr === "team" && biz === "umrah" && (week === "idle" || week === "busy" || week === "fail") && <button className="fl-link" onClick={runWeek}>Run a week in your own copy</button>}
-          {scr === "team" && week === "split" && <button className="fl-link" onClick={undoWeek}>Undo, back to the original team</button>}
-          {scr === "team" && other && week !== "run" && <button className="fl-link" onClick={() => switchTo(other)}>{biz === "umrah" ? `Switch to ${other.short}` : "See a team split in the travel company"}</button>}
         </>}
       </header>
 
@@ -286,6 +284,11 @@ export function Film() {
         </button>
       ))}
 
+      <nav className={`fl-links ${scr === "team" ? "" : "off"}`} aria-label="More">
+        {scr === "team" && biz === "umrah" && (week === "idle" || week === "busy" || week === "fail") && <button className="fl-link" onClick={runWeek}>Run a week in your own copy</button>}
+        {scr === "team" && week === "split" && <button className="fl-link" onClick={undoWeek}>Undo, back to the original team</button>}
+        {scr === "team" && other && week !== "run" && <button className="fl-link" onClick={() => switchTo(other)}>{biz === "umrah" ? `Switch to ${other.short}` : "See a team split in the travel company"}</button>}
+      </nav>
       {scr === "team" && phone && liveH && (
         <p className="fl-live" key={liveH.id + tick}><b>{liveH.name}</b> {brief(done[liveH.id] ?? liveH.line)}</p>
       )}
