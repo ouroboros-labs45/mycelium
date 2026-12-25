@@ -109,6 +109,7 @@ export class Scene {
   private fz = 0; private fzTarget = 0;
   private cx = 0; private cy = 0; private zoom = 1;
   private pulseT = 0; private hot = 0;
+  private film = new URLSearchParams(location.search).has("film"); private filmT = 0;
   private raf = 0; private still: boolean; private phone: boolean;
   private last = 0; private lastDraw = 0; private t0 = performance.now();
   private grown = 0; private growTarget = 0;
@@ -119,7 +120,7 @@ export class Scene {
   constructor(canvas: HTMLCanvasElement, still: boolean) {
     this.still = still; this.phone = window.innerWidth < 900;
     this.r = new THREE.WebGLRenderer({ canvas, antialias: !this.phone, alpha: true, powerPreference: "low-power" });
-    this.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.phone ? 1.5 : 2));
+    this.r.setPixelRatio(this.film ? window.devicePixelRatio || 1 : Math.min(window.devicePixelRatio || 1, this.phone ? 1.5 : 2));
     this.r.setClearColor(0x000000, 0);
     this.r.toneMapping = THREE.NeutralToneMapping; this.r.toneMappingExposure = 1;
     this.r.outputColorSpace = THREE.SRGBColorSpace;
@@ -386,7 +387,7 @@ export class Scene {
 
   private frame(dt: number) {
     if (!this.cellMat || !this.L) return;
-    const now = (performance.now() - this.t0) / 1000;
+    const now = this.film ? this.filmT : (performance.now() - this.t0) / 1000;
     this.tu.value = now; this.cellMat.uniforms.t.value = now;
     const k = 1 - Math.exp(-dt * 6);
     this.fz += (this.fzTarget - this.fz) * (dt === 0 ? 1 : k);
@@ -451,6 +452,8 @@ export class Scene {
   }
 
   start() {
+    // film mode: the capture script steps the scene itself, one exact frame at a time
+    if (this.film) { (window as any).__filmStep = (dt: number) => { this.filmT += dt; this.frame(dt); }; this.frame(0); return; }
     if (this.still) { this.grown = this.growTarget; this.frame(0); return; }
     const cap = this.phone ? 33 : 0;
     const loop = (t: number) => {

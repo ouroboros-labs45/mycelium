@@ -119,3 +119,5 @@ mask:linear-gradient(#000,#000) top/100% calc(100% - 9px) no-repeat,url("data:im
 .tm-noteline{display:flex;flex-direction:column;gap:6px;margin:4px 22px 8px;font-size:17px;font-weight:600;color:var(--ink);width:auto;padding:0;border:0;background:none;min-height:0}
 .tm-noteline input{font:inherit;font-weight:500;font-size:17px;padding:12px 14px;min-height:48px;border:1.5px solid rgba(42,10,31,.45);border-radius:4px;background:rgba(255,255,255,.6);color:var(--ink);width:100%}
 .tm-whypaper>.tm-no{margin:0 14px 12px}
+/* ?film=1: the capture hides only the footnote bar and the pointer */
+.tm-film .tm-foot-note{display:none}.tm-film,.tm-film *{cursor:none!important}

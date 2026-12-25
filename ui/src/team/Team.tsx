@@ -38,6 +38,7 @@ export function Team() {
   const lastIdx = useRef(-1);
   const sceneKey = useRef("");
   const still = useMemo(stillMode, []);
+  useEffect(() => { if (new URLSearchParams(location.search).has("film")) document.body.classList.add("tm-film"); }, []);
 
   // which businesses exist (one server may hold two)
   useEffect(() => {
