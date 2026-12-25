@@ -172,7 +172,7 @@ export function Film() {
     const rows = new Map<number, { h: Helper; i: number; cx: number; fy: number }[]>();
     hs.forEach((h, i) => { const an = a[key(h)]; if (!an) return; const p = at(fit, an.feet); const r = Math.round(an.feet[1] * 20); (rows.get(r) ?? rows.set(r, []).get(r)!).push({ h, i, cx: p[0], fy: p[1] }); });
     const out: { h: Helper; i: number; left: number; top: number; w: number }[] = [];
-    const M = 6, G = 5, base = phone ? 128 : Math.min(fit.w * 0.128, 210);
+    const M = 6, G = 5, base = phone ? 128 : fmt === "wide" ? Math.min(fit.w * 0.128, 210) : Math.min(fit.w * 0.24, 210);
     for (const row of rows.values()) {
       row.sort((x, y) => x.cx - y.cx);
       const w = Math.floor(Math.min(base, (vp.w - 2 * M - G * (row.length - 1)) / row.length));

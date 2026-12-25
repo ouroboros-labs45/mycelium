@@ -27,10 +27,12 @@ export const FILM_KEY: Record<string, string> = {
 export const HAS_SHOT = (key: string) => !!(imgs[`./clips/${key}_wide_0.jpg`] && imgs[`./clips/${key}_tall_0.jpg`]);
 
 /** how a video fills the window: cover, with fx/fy saying which part to keep when something is cropped */
-export function fit(fmt: Fmt, W: number, H: number, fx = 0.5, fy = 0.5): { w: number; h: number; l: number; t: number; gap?: boolean } {
+export function fit(fmt: Fmt, W: number, H: number, fx = 0.5, fy = 0.5): { w: number; h: number; l: number; t: number; gap?: "y" | "x" } {
   const [vw, vh] = SIZE[fmt];
   // a phone taller than the tall picture would cut helpers off at the sides: show the whole width, pinned to the top, and let the player fill the gap
-  if (fmt === "tall" && W / H < vw / vh) { const s = W / vw; return { w: W, h: vh * s, l: 0, t: 0, gap: true }; }
+  if (fmt === "tall" && W / H < vw / vh) { const s = W / vw; return { w: W, h: vh * s, l: 0, t: 0, gap: "y" }; }
+  // a portrait tablet wider than the tall picture: whole picture by height (nothing cut top or bottom, every name stays on screen), sides filled from its own edge columns
+  if (fmt === "tall" && W / H >= vw / vh && W <= H * 1.0) { const s = H / vh; return { w: vw * s, h: H, l: (W - vw * s) / 2, t: 0, gap: "x" }; }
   const s = Math.max(W / vw, H / vh); const w = vw * s, h = vh * s;
   return { w, h, l: (W - w) * fx, t: (H - h) * fy };
 }

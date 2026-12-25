@@ -1,6 +1,6 @@
 import { type Shot, type Fit, fit, isLoop, posterUrl, videoUrl } from "./manifest";
 
-type Lay = { c: HTMLCanvasElement; x: CanvasRenderingContext2D | null; gap: boolean; el: HTMLDivElement; img: HTMLImageElement; v: HTMLVideoElement; shot?: Shot; mode: "vid" | "img" };
+type Lay = { c3?: HTMLCanvasElement; x3?: CanvasRenderingContext2D | null; c: HTMLCanvasElement; x: CanvasRenderingContext2D | null; c2: HTMLCanvasElement; x2: CanvasRenderingContext2D | null; gap: "" | "x" | "y"; el: HTMLDivElement; img: HTMLImageElement; v: HTMLVideoElement; shot?: Shot; mode: "vid" | "img" };
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const raf = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
@@ -18,7 +18,9 @@ export class Player {
       const img = document.createElement("img"); img.alt = ""; img.decoding = "async";
       const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.disablePictureInPicture = true;
       const c = document.createElement("canvas"); c.width = 48; c.height = 1; c.className = "fl-gapc"; c.setAttribute("aria-hidden", "true");
-      el.append(c, img, v); root.append(el); this.L.push({ c, x: c.getContext("2d"), gap: false, el, img, v, mode: "vid" });
+      const c2 = document.createElement("canvas"); c2.width = 1; c2.height = 48; c2.className = "fl-gapc"; c2.setAttribute("aria-hidden", "true");
+      const c3 = document.createElement("canvas"); c3.width = 1; c3.height = 48; c3.className = "fl-gapc"; c3.setAttribute("aria-hidden", "true");
+      el.append(c, c2, c3, img, v); root.append(el); this.L.push({ c, x: c.getContext("2d"), c2: c2, x2: c2.getContext("2d"), c3: c3, x3: c3.getContext("2d"), gap: "", el, img, v, mode: "vid" } as Lay);
     }
   }
   get shot() { return this.cur < 0 ? undefined : this.L[this.cur].shot; }
@@ -27,18 +29,25 @@ export class Player {
   private place(l: Lay) {
     if (!l.shot) return; const f = fit(l.shot.fmt, this.W, this.H, l.shot.fx ?? 0.5);
     for (const e of [l.img, l.v]) Object.assign(e.style, { left: f.l + "px", top: f.t + "px", width: f.w + "px", height: f.h + "px" });
-    // very tall phone: the picture shows its whole width at the top; the strip under it takes the picture's own bottom colour, blended in over its last 44 px
-    const fade = f.gap ? "linear-gradient(#000 calc(100% - 44px), transparent)" : "";
+    // the picture does not fill the screen (very tall phone: gap below; portrait tablet: gaps at the sides): it is shown whole, its edge fades out over 44 px,
+    // and the gap is the picture's own edge pixels stretched and blurred, so it follows every change of light in the clip
+    const fade = f.gap === "y" ? "linear-gradient(#000 calc(100% - 44px), transparent)" : f.gap === "x" ? "linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent)" : "";
     for (const e of [l.img, l.v]) { e.style.maskImage = fade; e.style.webkitMaskImage = fade; }
-    l.gap = !!f.gap; l.el.style.backgroundColor = "";
-    Object.assign(l.c.style, { display: f.gap ? "block" : "none", left: "0px", top: f.h - 24 + "px", width: this.W + "px", height: Math.max(0, this.H - f.h + 24) + "px" });
+    l.gap = f.gap ?? ""; l.el.style.backgroundColor = "";
+    const show = (c: HTMLCanvasElement | undefined, on: boolean, st: Partial<CSSStyleDeclaration>) => { if (!c) return; c.style.display = on ? "block" : "none"; if (on) Object.assign(c.style, st); };
+    show(l.c, f.gap === "y", { left: "0px", top: f.h - 24 + "px", width: this.W + "px", height: Math.max(0, this.H - f.h + 24) + "px" });
+    show(l.c2, f.gap === "x", { left: "0px", top: "0px", width: f.l + 24 + "px", height: this.H + "px" });
+    show(l.c3, f.gap === "x", { left: f.l + f.w - 24 + "px", top: "0px", width: this.W - (f.l + f.w) + 24 + "px", height: this.H + "px" });
   }
-  /** the strip under the picture is the picture's own bottom edge, stretched down and blurred: it follows every change of light in the clip */
   private feed = () => {
     for (const l of this.L) {
-      if (!l.gap || !l.x || !l.shot) continue; const src: CanvasImageSource = l.mode === "vid" && l.v.readyState >= 2 ? l.v : l.img;
+      if (!l.gap || !l.shot) continue; const src: CanvasImageSource = l.mode === "vid" && l.v.readyState >= 2 ? l.v : l.img;
       const sw = src instanceof HTMLVideoElement ? src.videoWidth : (src as HTMLImageElement).naturalWidth, sh = src instanceof HTMLVideoElement ? src.videoHeight : (src as HTMLImageElement).naturalHeight;
-      if (sw && sh) try { l.x.drawImage(src, 0, sh - 3, sw, 3, 0, 0, 48, 1); } catch { /* not ready */ }
+      if (!sw || !sh) continue;
+      try {
+        if (l.gap === "y") l.x?.drawImage(src, 0, sh - 3, sw, 3, 0, 0, 48, 1);
+        else { l.x2?.drawImage(src, 0, 0, 3, sh, 0, 0, 1, 48); l.x3?.drawImage(src, sw - 3, 0, 3, sh, 0, 0, 1, 48); }
+      } catch { /* not ready */ }
     }
     requestAnimationFrame(this.feed);
   };

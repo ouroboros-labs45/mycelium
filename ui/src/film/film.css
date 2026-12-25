@@ -96,3 +96,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .fl.phone.scr-team .fl-foot span{font-size:11px}
 .fl.hold .fl-head,.fl.hold .fl-helper{opacity:0!important;transition:none!important}
 .fl-gapc{position:absolute;display:none;image-rendering:auto;filter:blur(14px);transform:scaleX(1.1)}
+@keyframes flhead{from{opacity:0}to{opacity:1}}
+.fl.scr-growing .fl-head{opacity:0;animation:flhead .5s 1.5s both}
+/* portrait tablets get the phone arrival: words and tags in the dark under the cell */
+.fl.tall.scr-arrival .fl-head{left:20px;right:20px;width:auto;top:auto;bottom:284px}
+.fl.tall.scr-arrival .fl-pick{left:20px;right:20px;top:auto;bottom:64px;width:auto;transform:none}
+.fl.tall.scr-arrival .fl-head h1{font-size:34px}
+.fl-foot{font-weight:700}.fl.dark .fl-foot{color:#fff}
+.fl-helper b{white-space:nowrap}
