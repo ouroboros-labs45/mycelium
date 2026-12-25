@@ -26,6 +26,7 @@ from fastapi.responses import JSONResponse
 
 from .. import shape
 from ..seed import DEFAULT_SEED, seed_names
+from . import public as public_api
 from .app import DEFAULT_DB, create_app
 
 BUSINESS_FOR_SANDBOX = "umrah"
@@ -73,6 +74,8 @@ class MultiBusiness:
         public = os.environ.get("MYCELIUM_PUBLIC", "").strip().lower() in {"1", "true", "yes", "on"}
         docs_kw = dict(docs_url=None, redoc_url=None, openapi_url=None) if public else {}
         app = FastAPI(title="Mycelium businesses", version="0.1", **docs_kw)
+        if public:
+            app.add_middleware(public_api.ScrubNames)
 
         @app.get("/api/businesses")
         def businesses():

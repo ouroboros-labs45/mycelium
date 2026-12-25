@@ -41,6 +41,54 @@ MAX_TEXT_CHARS = 500  # free-text fields (reasons) are stored and quoted back to
 MAX_TRACKED_CLIENTS = 5000
 
 
+_APP_ID = re.compile(r"([-_])(zomato|swiggy)", re.I)
+_APP_NAME = re.compile(r"zomato|swiggy", re.I)
+
+
+def scrub_names(text: str) -> str:
+    """No delivery-app brand names in anything a visitor can read or download (same wording the UI uses)."""
+    text = _APP_ID.sub(lambda m: m.group(1) + ("appA" if m.group(2).lower() == "zomato" else "appB"), text)
+    return _APP_NAME.sub(lambda m: "Delivery app A" if m.group(0).lower() == "zomato" else "Delivery app B", text)
+
+
+class ScrubNames:
+    """Public-mode ASGI middleware: rewrites the brand names in JSON / text / markdown answers (exports included)."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        held: list = []
+        scrub = False
+
+        async def out(message):
+            nonlocal scrub
+            if message["type"] == "http.response.start":
+                ctype = next((v for k, v in message["headers"] if k.lower() == b"content-type"), b"").decode("latin-1").lower()
+                scrub = ctype.startswith("application/json") or ctype.startswith("text/")
+                if scrub:
+                    held.append(message)
+                    return
+            elif scrub and message["type"] == "http.response.body":
+                body = message.get("body", b"")
+                if message.get("more_body"):
+                    held.append(message)
+                    return
+                parts = [m.get("body", b"") for m in held[1:]] + [body]
+                text = scrub_names(b"".join(parts).decode("utf-8", "replace")).encode("utf-8")
+                start = dict(held[0])
+                start["headers"] = [(k, v) for k, v in start["headers"] if k.lower() != b"content-length"] + [(b"content-length", str(len(text)).encode())]
+                await send(start)
+                await send({"type": "http.response.body", "body": text})
+                return
+            await send(message)
+
+        await self.app(scope, receive, out)
+
+
 def flag(name: str, env=None) -> bool:
     return (env if env is not None else os.environ).get(name, "").strip().lower() in {"1", "true", "yes", "on"}
 

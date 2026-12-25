@@ -226,6 +226,8 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         log.exception("unhandled error %s on %s %s", ref, request.method, request.url.path)
         return _err(500, "internal", f"unexpected error (ref {ref}); see the server log", request)
 
+    if public.public_mode():
+        app.add_middleware(public.ScrubNames)   # innermost: gzip below compresses the scrubbed text
     app.add_middleware(GZipMiddleware, minimum_size=1000)   # /api/decisions is ~400 KB of JSON; a phone should not wait on that
     app.add_middleware(CORSMiddleware, allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
                        allow_methods=["*"], allow_headers=["*"])
