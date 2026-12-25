@@ -55,7 +55,7 @@ export class Player {
   async prepare(shot: Shot): Promise<Lay> {
     const l = this.L[this.cur < 0 ? 0 : 1 - this.cur];
     l.shot = shot; this.place(l);
-    l.img.src = posterUrl(shot, false) ?? ""; const dec = l.img.decode().catch(() => {});
+    l.img.style.visibility = ""; l.img.src = posterUrl(shot, false) ?? ""; const dec = l.img.decode().catch(() => {});
     const url = videoUrl(shot);
     if (this.still || this.failed || !url) { l.mode = "img"; l.v.style.display = "none"; l.v.removeAttribute("src"); await dec; return l; }
     l.mode = "vid"; l.v.style.display = ""; l.v.loop = isLoop(shot.clip);
@@ -71,6 +71,7 @@ export class Player {
         if (l.v.currentTime > 0.01) l.v.currentTime = 0;
         await l.v.play();
         await Promise.race([new Promise<void>((r) => ("requestVideoFrameCallback" in l.v ? (l.v as any).requestVideoFrameCallback(() => r()) : r())), sleep(500)]);
+        l.img.style.visibility = "hidden";   // the poster is only for the instant before the first frame: under the bottom fade it would show through as a dark band
       } catch { l.mode = "img"; this.failed = true; l.v.style.display = "none"; }   // autoplay refused: pictures from here on
     }
     if (l.mode === "img" && l.shot && !isLoop(l.shot.clip)) { l.img.src = posterUrl(l.shot, true) ?? l.img.src; await l.img.decode().catch(() => {}); }

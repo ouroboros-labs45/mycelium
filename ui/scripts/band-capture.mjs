@@ -1,0 +1,24 @@
+// usage: node bandcap.mjs W H BASEURL OUTDIR  -> saves floor-column strips + marks.json
+import { chromium } from "/home/herd/work/.wt/mycelium/mycelium-site-v2-the-thread-63/ui/node_modules/playwright-core/index.mjs";
+import fs from "fs";
+const [W, H, base, out] = [+process.argv[2], +process.argv[3], process.argv[4], process.argv[5]];
+fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
+const b = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
+const p = await (await b.newContext({ viewport: { width: W, height: H }, hasTouch: true })).newPage();
+const T0 = Date.now(), now = () => (Date.now() - T0) / 1000, marks = [], samples = []; let run = true;
+const mark = (n) => marks.push([n, now()]);
+const y0 = Math.round(H * 0.6), hh = Math.round(H * 0.35);
+(async () => { let i = 0; while (run) { const t = now(); const buf = await p.screenshot({ type: "png", clip: { x: Math.round(W / 2) - 1, y: y0, width: 2, height: hh } }).catch(() => null); if (buf) { fs.writeFileSync(`${out}/${String(i).padStart(4, "0")}_${t.toFixed(2)}.png`, buf); i++; } await new Promise((r) => setTimeout(r, Math.max(0, 250 - (now() - t) * 1000))); } })();
+await p.goto(base + "/"); await p.waitForSelector(".fl-biz");
+await p.addStyleTag({ content: ".fl-head,.fl-links,.fl-live,.fl-helper,.fl-pw,.fl-back,.fl-foot,.fl-snd,.fl-stamp,.fl-biz,.fl-main,.fl-tag{opacity:0!important;transition:none!important}" });
+await p.waitForTimeout(3300);
+mark("grow"); await p.click(".fl-biz >> nth=0", { force: true }); await p.waitForSelector("main.scr-team", { timeout: 60000 }); await p.waitForTimeout(1500);
+await p.locator('.fl-helper:has-text("Prices")').first().click({ force: true }); await p.waitForTimeout(4000);
+mark("no"); await p.locator(".fl-no").first().click({ force: true }); await p.waitForTimeout(3500);
+await p.locator(".fl-back").click({ force: true }); await p.waitForSelector("main.scr-team", { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(2500);
+await p.locator('.fl-helper:has-text("Payments")').first().click({ force: true }); await p.waitForTimeout(4000);
+mark("yes"); await p.locator(".fl-yes").first().click({ force: true }); await p.waitForTimeout(4500);
+await p.locator(".fl-back").click({ force: true }).catch(() => {}); await p.waitForSelector("main.scr-team", { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(2500);
+mark("shrink"); await p.locator(".fl-link >> text=See a team split").click({ force: true }); await p.waitForSelector("main.scr-team", { timeout: 60000 }); await p.waitForTimeout(2500);
+mark("usplit"); await p.locator(".fl-link >> text=Run a week").click({ force: true }); await p.waitForFunction(() => /turned down|Nothing changed/.test(document.body.innerText), null, { timeout: 300000 }); await p.waitForTimeout(3000);
+mark("end"); run = false; await p.waitForTimeout(600); fs.writeFileSync(`${out}/marks.json`, JSON.stringify(marks)); await b.close();
