@@ -34,6 +34,9 @@ export function Team() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<Scene | null>(null);
   const lastIdx = useRef(-1);
+  type GrowState = { k: "idle" } | { k: "run"; text: string } | { k: "split"; sentence: string } | { k: "same"; sentence: string } | { k: "busy" } | { k: "fail" };
+  const [grow, setGrow] = useState<GrowState>({ k: "idle" });
+  const sid = useRef(""); const baseTeam = useRef<TeamData | null>(null);
   const sceneKey = useRef("");
   const still = useMemo(stillMode, []);
   useEffect(() => { if (new URLSearchParams(location.search).has("film")) document.body.classList.add("tm-film"); }, []);
@@ -163,6 +166,45 @@ export function Team() {
   };
   const askWhy = (i: number) => { setStep("fold"); setAsking(true); scene.current?.listen(i); };
 
+  // ---- grow: run a week in your own copy (the real sandbox), and watch the Hotels helper divide ----
+  const SB = "api/sandbox";
+  const sbCall = async (path: string, method = "GET", body?: unknown) => {
+    const r = await fetch(`${SB}${path}`, { method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error("sandbox"), { status: r.status }); return j as any;
+  };
+  const giveBack = () => { if (sid.current) void fetch(`${SB}/${sid.current}`, { method: "DELETE", keepalive: true }).catch(() => {}); sid.current = ""; };
+  useEffect(() => { addEventListener("pagehide", giveBack); return () => { removeEventListener("pagehide", giveBack); giveBack(); }; }, []);
+  const runGrow = async () => {
+    if (!team || grow.k === "run") return;
+    baseTeam.current = team; setGrow({ k: "run", text: "Starting your own copy…" });
+    try {
+      const st = await sbCall("/umrah/start", "POST");
+      if (st.status === "busy" || st.status === "unavailable") { setGrow({ k: "busy" }); return; }
+      sid.current = st.session.id; let n = 0; let rule: any = st.rule;
+      for (let k = 0; k < 16; k++) {
+        const o = await sbCall(`/${sid.current}/offer`);
+        if (o.status === "no_more_offers" || !o.offer) break;
+        const a = await sbCall(`/${sid.current}/answer`, "POST", { offer_id: o.offer.offer_id, decision: "reject" }); n++;
+        setGrow({ k: "run", text: `A week is running. Hotels sent ${n} offer${n === 1 ? "" : "s"}, each one low. You said no.` });
+        rule = a.rule ?? rule; if (a.rule?.state === "can_split") break;
+      }
+      const w = await sbCall(`/${sid.current}/end-week`, "POST");
+      if (!w.changed) { setGrow({ k: "same", sentence: "The week is over. Nothing changed: the team is the right size for now." }); return; }
+      const at = hs.findIndex((h) => h.id === "hotels_desk"); const base = hs[at];
+      const city = w.before_after?.after?.city ?? "Madinah";
+      const sentence = `${city} offers kept coming in low: you said no ${rule.rejections_counted} times and the rule needed ${rule.rejections_needed}, so Hotels split into one helper for each city.`;
+      if (!base) { setGrow({ k: "split", sentence }); return; }
+      const mk = (c: string, color: string, line: string): Helper => ({ ...base, id: "hotels_" + c.toLowerCase(), name: `Hotels · ${c}`, color, line, head: line, why: `Split from Hotels in your own copy. It handles ${c} offers only.`, did: undefined, suggests: undefined, pending: false, decisionId: undefined, came: undefined, found: undefined });
+      const after = w.before_after?.after;
+      const lines: Record<string, string> = { Makkah: "Takes the Makkah offers", Madinah: after ? `Countered at SAR ${Number(after.our_offer_per_night).toLocaleString("en-US", { minimumFractionDigits: 2 })} a night in Madinah` : "Takes the Madinah offers" };
+      const split: TeamData = { ...team, helpers: [...hs.slice(0, at), mk("Makkah", "#7E2F62", lines.Makkah), mk("Madinah", "#4F1A3C", lines.Madinah), ...hs.slice(at + 1)] };
+      setGrow({ k: "run", text: "The Hotels helper is dividing…" });
+      const swap = () => { setTeam(split); setGrow({ k: "split", sentence }); };
+      if (scene.current) scene.current.divide(at, swap); else swap();
+    } catch (e: any) { setGrow(e?.status === 409 || e?.status === 410 ? { k: "busy" } : { k: "fail" }); }
+  };
+  const undoGrow = () => { giveBack(); if (baseTeam.current) setTeam(baseTeam.current); setGrow({ k: "idle" }); };
+
   const cur = open >= 0 ? hs[open] : undefined;
   const f = L.focus;
   const title = choosing ? "Two businesses. Pick one." : team ? `${team.company.replace(/ & /g, "\u00A0&\u00A0").replace(/ (\S+)$/, "\u00A0$1")}\u00A0team` : "\u00A0";
@@ -173,8 +215,10 @@ export function Team() {
       <header className="tm-head" style={{ left: L.head.x, top: L.head.y, width: L.head.w }}>
         <h1>{title}</h1>
         {choosing && <p role="status">Each has its own team of helpers. The data is made up.</p>}
-        {team && !choosing && <p role="status">{toast || (waiting > 0 ? `One team. ${waiting} ${waiting === 1 ? "thing waits" : "things wait"} for your yes.` : "One team. All answered for now.")}</p>}
+        {team && !choosing && <p role="status">{grow.k === "run" ? grow.text : grow.k === "split" || grow.k === "same" ? grow.sentence : grow.k === "busy" ? "All the copies are in use right now. Nothing is wrong. Please try again in a few minutes." : grow.k === "fail" ? "The copy did not start. Please try again." : toast || (waiting > 0 ? `One team. ${waiting} ${waiting === 1 ? "thing waits" : "things wait"} for your yes.` : "One team. All answered for now.")}</p>}
         {team && !choosing && next >= 0 && <button className="tm-cta" onClick={() => openAt(next)}>Open {hs[next].name}</button>}
+        {team && !choosing && biz === "umrah" && open < 0 && (grow.k === "idle" || grow.k === "busy" || grow.k === "fail") && <button className="tm-grow" onClick={runGrow}>Run a week in your own copy</button>}
+        {team && !choosing && (grow.k === "split" || grow.k === "same") && <button className="tm-grow" onClick={undoGrow}>Undo, back to the original team</button>}
         {err && <p className="tm-err">The team did not load. Reload to try again.</p>}
       </header>
 

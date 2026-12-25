@@ -74,7 +74,7 @@ type Arm = { up: THREE.Mesh; fo: THREE.Mesh; el: THREE.Mesh; hand: THREE.Group; 
 type Puppet = {
   g: THREE.Group; inner: THREE.Group; torso: THREE.Mesh; headG: THREE.Group; eyes: THREE.Group[]; iris: THREE.Mesh[]; legs: THREE.Mesh[];
   arms: Arm[]; strings: THREE.Mesh[]; stamp: THREE.Group; prop: THREE.Group;
-  bar: Pt; join: Pt; side: number; amp: number; phase: number; branch: THREE.Mesh; budded: number;
+  bar: Pt; join: Pt; side: number; amp: number; phase: number; branch: THREE.Mesh; budded: number; lab?: boolean; slide?: number; bornT?: number;
   blinkAt: number; blinkT: number; stampT: number; vis: boolean;
 };
 
@@ -168,7 +168,7 @@ export class Scene {
     else if (id === "prep_forecaster") { this.mesh(G.ball, this.mat("sack", 0xc9a064, 1), g, 0, -0.02, 0, [0.15, 0.13, 0.1]); this.mesh(G.ball, this.mat("sack", 0xc9a064, 1), g, 0, 0.1, 0, [0.05, 0.04, 0.04]); }
     else if (id === "procurement_haggler") { for (let i = 0; i < 4; i++) this.mesh(G.post, this.brass, g, 0, -0.07 + i * 0.045, 0, [0.085, 0.036, 0.085]); }
     else if (id === "visa_desk") { bx(0.19, 0.26, 0.026, this.M("#1F3F6B")); this.mesh(G.ball, this.brass, g, 0, 0.03, 0.02, [0.045, 0.045, 0.008]); bx(0.1, 0.014, 0.006, this.brass, 0, -0.06, 0.016); bx(0.07, 0.01, 0.006, this.brass, 0, -0.085, 0.016); }
-    else if (id === "hotels_desk") { bx(0.22, 0.17, 0.05, this.cream, 0, -0.03, 0); const roof = bx(0.27, 0.07, 0.056, this.M("#A8642B"), 0, 0.08, 0); roof.rotation.z = 0; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) bx(0.03, 0.036, 0.006, this.ink, -0.06 + i * 0.06, -0.01 - j * 0.07, 0.028); bx(0.034, 0.05, 0.006, this.brass, 0, -0.095, 0.03); }
+    else if (id.startsWith("hotels")) { bx(0.22, 0.17, 0.05, this.cream, 0, -0.03, 0); const roof = bx(0.27, 0.07, 0.056, this.M("#A8642B"), 0, 0.08, 0); roof.rotation.z = 0; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) bx(0.03, 0.036, 0.006, this.ink, -0.06 + i * 0.06, -0.01 - j * 0.07, 0.028); bx(0.034, 0.05, 0.006, this.brass, 0, -0.095, 0.03); }
     else if (id === "seasonal_sales") { bx(0.15, 0.27, 0.022, this.ink); bx(0.125, 0.23, 0.004, this.mat("scr2", 0xe4f1dc, 0.4, false, { emissive: 0x9ac08a }), 0, 0, 0.013); bx(0.07, 0.03, 0.004, this.M("#4F8A5B"), -0.018, 0.06, 0.017); bx(0.07, 0.03, 0.004, this.white, 0.018, 0.0, 0.017); bx(0.06, 0.03, 0.004, this.M("#4F8A5B"), -0.025, -0.06, 0.017); }
     else if (id === "udhaar") { bx(0.3, 0.22, 0.04, this.M("#2E6B6B")); bx(0.27, 0.2, 0.012, this.cream, 0.01, 0, 0.024); }
     else if (id === "council") { bx(0.22, 0.14, 0.02, this.cream); this.mesh(G.ball, this.ink, g, -0.075, 0, 0.012, 0.018); }
@@ -230,7 +230,7 @@ export class Scene {
     for (const p of this.puppets) { this.sc.remove(p.g, p.branch); p.branch.geometry.dispose(); }
     for (const o of [this.thread, this.cellMesh, this.shoots, (this as any).hookM as THREE.Mesh | undefined, ...this.tipMeshes.map((t) => t.m)]) if (o) { this.sc.remove(o); o.geometry.dispose(); }
     this.tipMeshes = [];
-    this.puppets = [];
+    this.puppets = []; this.labels().forEach((e) => e.classList.add("tm-wait"));
     // main thread: a gentle live wobble around the layout path, thick and red
     const base = new THREE.CatmullRomCurve3(L.thread.map((p) => V(p)), false, "catmullrom", 0.5);
     const N = L.mode === "phone" ? 150 : 130; const sp = base.getSpacedPoints(N);
@@ -268,6 +268,11 @@ export class Scene {
       Object.assign(p, { bar: s.bar, join: s.join, side: s.side, amp: 0.035 + (i % 3) * 0.009, phase: i * 1.7 });
       this.puppets.push(p);
     });
+    if (this.born) {
+      const { i, x } = this.born; this.born = undefined;
+      this.puppets.forEach((p) => { p.budded = 1; });
+      for (const k of [i, i + 1]) { const p = this.puppets[k]; if (p) { p.slide = x - p.bar.x; p.bornT = this.still ? 1 : 0; } }
+    }
     this.resize(L);
   }
 
@@ -281,6 +286,16 @@ export class Scene {
     }
     if (this.still) this.frame(0);
   }
+  /** each name and line arrives with its helper: hidden until the branch has reached it */
+  private labels() { return Array.from(document.querySelectorAll<HTMLElement>(".tm-lab[data-label]:not(.tm-pick)")); }
+  /** the helper stretches, then divides in two: swap() puts the two new helpers in the team, they slide apart from where it stood */
+  divide(i: number, swap: () => void) {
+    const p = this.puppets[i]; if (!p) { swap(); return; }
+    this.born = { i, x: p.bar.x };
+    if (this.still) { swap(); return; }
+    this.divT = { i, t: 0, swap };
+  }
+  private divT?: { i: number; t: number; swap: () => void }; private born?: { i: number; x: number };
   resetGrow() { this.grown = 0; this.growTarget = 0; this.tipHot = -1; }
   hotTip(i: number) { this.tipHot = i; this.tipMeshes.forEach((t, k) => (t.m.scale.setScalar(k === this.tipHot ? 1 : 1))); }
   /** the helper tilts its head and listens (the No question) */
@@ -411,18 +426,24 @@ export class Scene {
       p.budded += ((reached ? 1 : 0) - p.budded) * (dt === 0 ? 1 : 1 - Math.exp(-dt * 3));
       if (dt === 0 && reached) p.budded = 1;
       const b = ease(Math.min(1, p.budded));
+      const labOn = (p.budded > 0.55 && (p.bornT === undefined || p.bornT > 0.75)) || this.focusIdx >= 0; if (labOn !== p.lab) { p.lab = labOn; this.labels()[i]?.classList.toggle("tm-wait", !labOn); }
       p.branch.geometry.setDrawRange(0, Math.floor((p.branch.geometry.index!.count * b) / 36) * 36);
       const focused = i === this.focusIdx;
       const onScreen = this.focusIdx >= 0 ? focused : !phone || (p.bar.y + PUPPET_DOWN * L.S > top && p.bar.y < bot);
       const shrink = focused ? 1 : 1 - clamp01(f * 3);
       p.vis = onScreen && b > 0.01 && shrink > 0.01; p.g.visible = p.vis; p.branch.visible = onScreen || this.focusIdx < 0;
       if (!p.vis) return;
-      p.g.scale.setScalar(Math.max(0.001, (0.001 + 0.999 * b) * shrink));
+      const base = Math.max(0.001, (0.001 + 0.999 * b) * shrink);
+      let sx = 1, sy = 1, dx = 0;
+      if (this.divT && this.divT.i === i) { const e = ease(Math.min(1, this.divT.t)); sx = 1 - 0.14 * e; sy = 1 + 0.32 * e; }
+      if (p.bornT !== undefined && p.bornT < 1) { p.bornT = Math.min(1, p.bornT + dt / 1.5); const e = ease(p.bornT); sx = 0.86 + 0.14 * e; sy = 1.32 - 0.32 * e; dx = (p.slide ?? 0) * (1 - e); }
+      p.g.scale.set(base * sx, base * sy, base * sx); p.g.position.x = p.bar.x + dx;
       const sway = this.still || this.low ? 0 : Math.sin(now * 1.15 + p.phase) * p.amp * (focused ? 0.5 : 1);
       p.g.rotation.z = sway; p.g.rotation.y = this.still || this.low ? 0 : Math.sin(now * 0.7 + p.phase) * 0.1;
       p.g.position.y = -p.bar.y + (this.still || this.low ? 0 : Math.sin(now * 1.6 + p.phase) * 1.6);
       this.pose(p, now, dt, focused);
     });
+    if (this.divT) { this.divT.t += dt / 1.3; if (this.divT.t >= 1) { const d = this.divT; this.divT = undefined; d.swap(); } }
     this.threadMat.opacity = 1 - 0.65 * f;
     this.cellMat.uniforms.uA.value = 1 - 0.7 * f;
     // the cell breathes and swells when it swallows a paper

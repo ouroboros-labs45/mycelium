@@ -94,7 +94,7 @@ function wide(vw: number, vh: number, n: number): Layout {
   const stripX = 540;
   return {
     mode: "wide", vw, vh, pageH: vh, S, cell, thread, slots,
-    head: { x: 56, y: 40, w: 560 },
+    head: { x: 56, y: 40, w: Math.min(vw * 0.62, 900) },
     focus: {
       bar: fb, zoom: Z,
       name: { x: fb.x - 150, y: fb.y + PUPPET_DOWN * S * Z + 26, w: 300, align: "center" },

@@ -52,7 +52,8 @@ if (clip === "phone_yes") {
   await upto(CFG.secs);
 } else if (clip === "desk_split") {
   await upto(0.8); await p.click(".tm-grow"); mark("grow");
-  await upto(CFG.secs);
+  let split = -1;                                                  // the real sandbox runs while frames step; stop 3 s after the two helpers have appeared
+  while (T < 60000) { await frame(); const t = await p.evaluate(() => document.querySelector(".tm-grow")?.textContent ?? ""); if (/Undo/.test(t) && split < 0) { split = T; mark("divided"); } if (split >= 0 && T > split + 3000) break; }
 }
 console.log("frames", n, "errors", JSON.stringify(errs)); await b.close();
 const mp4 = `${OUT}/${clip}.mp4`;

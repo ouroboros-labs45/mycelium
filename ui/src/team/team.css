@@ -121,3 +121,7 @@ mask:linear-gradient(#000,#000) top/100% calc(100% - 9px) no-repeat,url("data:im
 .tm-whypaper>.tm-no{margin:0 14px 12px}
 /* ?film=1: the capture hides only the footnote bar and the pointer */
 .tm-film .tm.phone .tm-foot-note{display:none}.tm-film .tm.wide .tm-foot-note span{visibility:hidden}.tm-film,.tm-film *{cursor:none!important}
+.tm-lab.tm-wait{opacity:0;pointer-events:none}.tm-lab{transition:opacity .45s ease}
+.tm-grow{display:block;margin-top:14px;font-weight:700;font-size:17px;text-decoration:underline;text-underline-offset:4px;padding:12px 0;min-height:48px;color:var(--cr);opacity:.92}.tm-grow:hover{opacity:1}
+.tm.wide .tm-grow{position:fixed;left:56px;bottom:46px;margin:0;z-index:6;padding:8px 0;min-height:48px}.tm.wide.is-open .tm-grow,.tm.wide.is-choosing .tm-grow{display:none}
+.tm.wide .tm-head h1{font-size:clamp(38px,3.6vw,54px)}
