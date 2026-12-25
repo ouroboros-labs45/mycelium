@@ -227,6 +227,12 @@ export function Film() {
   const cur = open >= 0 ? hs[open] : undefined;
   const title = scr === "arrival" ? "Two businesses. Pick one." : team ? `${team.company.replace(/ & /g, "\u00A0&\u00A0").replace(/ (\S+)$/, "\u00A0$1")}\u00A0team` : "\u00A0";
   const sub = weekMsg || toast || (scr === "growing" ? "Your team is growing." : waiting ? `One team. ${waiting} thing${waiting === 1 ? "" : "s"} ${waiting === 1 ? "waits" : "wait"} for your yes.` : "One team. Nothing waits for you.");
+  // keyboard: focus moves with the screen (Yes when the paper opens, the first reason when asked, the helper you came from on return)
+  const lastOpen = useRef(-1);
+  useEffect(() => {
+    if (open >= 0) { lastOpen.current = open; const id = setTimeout(() => ((document.querySelector(asking ? ".fl-chips button" : ".fl-yes") ?? document.querySelector(".fl-back")) as HTMLElement | null)?.focus({ preventScroll: true }), 650); return () => clearTimeout(id); }
+    if (scr === "team" && lastOpen.current >= 0) { const i = lastOpen.current; lastOpen.current = -1; const id = setTimeout(() => (document.querySelectorAll(".fl-helper")[i] as HTMLElement | undefined)?.focus({ preventScroll: true }), 300); return () => clearTimeout(id); }
+  }, [open, asking, scr]);
   const bright = scr !== "arrival";
   useEffect(() => { if (scr !== "team" || !phone || still.current) return; const id = setInterval(() => setTick((n) => n + 1), 4000); return () => clearInterval(id); }, [scr, phone]);
   const liveH = hs.length ? hs[tick % hs.length] : undefined;

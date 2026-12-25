@@ -164,3 +164,12 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .fl.phone .fl-paper{overflow-y:auto;overscroll-behavior:contain;gap:7px!important;padding:12px 16px 24px!important}
 .fl.phone .fl-top h2{font-size:25px!important}
 .fl.phone .fl-small,.fl.phone .fl-small p{font-size:14px!important;line-height:1.25!important;margin:0}
+
+/* the "why not" sheet fills like the others */
+.fl-chips button{font-size:17px}
+.fl-note{font-size:17px}.fl-note input{font-size:19px}
+.fl.desk .fl-top h2{font-size:clamp(44px,3.7vw,56px)}
+.fl.desk .fl-chips{gap:16px;margin-top:22px}.fl.desk .fl-chips button{font-size:24px;padding:18px 26px;min-height:64px}
+.fl.desk .fl-note{font-size:22px;margin-top:28px}.fl.desk .fl-note input{font-size:26px;padding:14px 4px}
+.fl.desk .fl-top>.fl-no{margin-top:30px;font-size:24px}
+.fl.phone .fl-chips button{font-size:17px;padding:10px 14px}
