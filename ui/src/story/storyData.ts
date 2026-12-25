@@ -1042,10 +1042,8 @@ function mapBoundaryLine(line: HumanTouchLine): BoundaryRule {
   if (line.id === "refund_over_2k") {
     return {
       id: line.id,
-      title: minAmt ? `Refunds of ${minAmt} or more` : "Large refunds",
-      detail: minAmt
-        ? `Even if small claims are set to run automatically later, any refund or write-off of ${minAmt} or more still needs your yes.`
-        : "Large refunds always need your yes, even if small claims are automated later.",
+      title: "Every refund claim",
+      detail: "Every refund claim waits for your yes.",
       isLocked: false,
     };
   }
