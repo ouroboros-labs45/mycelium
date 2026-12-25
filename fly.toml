@@ -1,0 +1,43 @@
+# Fly.io deployment template — NOT deployed.
+# Before deploying: pick a unique `app` name, verify `primary_region`, and run `fly deploy --ha=false`
+# so Fly creates 1 machine + 1 volume (stays within the free/hobby allowance).
+
+app = "mycelium-demo"
+primary_region = "bom"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  MYCELIUM_HOST = "0.0.0.0"
+  MYCELIUM_PORT = "8765"
+  MYCELIUM_DB = "/data/mycelium.db"
+  MYCELIUM_SEED = "biryani"
+  MYCELIUM_LLM = "cached"        # replays the shipped real-LLM cache; never calls a live model
+  MYCELIUM_LLM_CACHE = "/data/llm_cache.json"
+  MYCELIUM_AUTO_STORY = "1"      # fresh volume -> run the demo story on boot
+  MYCELIUM_PUBLIC = "1"          # judge link: rate limits + POST /api/demo/reset
+
+[http_service]
+  internal_port = 8765
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1      # judge link: no cold start
+  processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/api/health"
+
+[[mounts]]
+  source = "mycelium_data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

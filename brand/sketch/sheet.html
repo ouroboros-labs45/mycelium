@@ -1,0 +1,60 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Mycelium sketch style</title>
+<link rel="stylesheet" href="../tokens/fonts.css"><link rel="stylesheet" href="../tokens/tokens.css"><link rel="stylesheet" href="sketch.css">
+<style>
+body{margin:0;display:grid;grid-template-columns:1fr 1fr;font-family:var(--my-font-sans)}
+.p{padding:64px 64px 48px;background:var(--my-bg);color:var(--my-text);min-height:836px;position:relative}
+.eb{font:500 12px/1 var(--my-font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--my-text-3)}
+h1{font:400 84px/0.98 var(--my-font-display);letter-spacing:-.02em;margin:18px 0 14px}
+.sub{font-size:19px;line-height:1.45;color:var(--my-text-2);max-width:500px;margin:0}
+svg.doodle{width:100%;height:440px;margin-top:18px}
+.badge{position:absolute;right:48px;top:56px;transform:rotate(4deg)}
+</style></head>
+<body>
+<script>
+const art = `
+<svg class="doodle" viewBox="0 0 640 440" data-boil>
+  <!-- threads -->
+  <path data-rough data-draw="0"   stroke="var(--my-text)" data-sw="1.6" d="M90 250 C 160 200, 200 140, 270 120"/>
+  <path data-rough data-draw="150" stroke="var(--my-text)" data-sw="1.6" d="M90 250 C 170 260, 230 270, 300 250"/>
+  <path data-rough data-draw="300" stroke="var(--my-text)" data-sw="1.6" d="M90 250 C 130 320, 170 360, 240 380"/>
+  <path data-rough data-draw="450" stroke="var(--my-text)" data-sw="1.4" d="M300 250 C 360 220, 400 200, 450 190"/>
+  <path data-rough data-draw="450" stroke="var(--my-text)" data-sw="1.4" d="M300 250 C 360 280, 400 300, 450 310"/>
+  <path data-rough data-draw="600" stroke="var(--my-text)" data-sw="1.4" d="M270 120 C 330 90, 400 80, 470 70"/>
+  <!-- memory gossip -->
+  <path data-rough data-draw="900" stroke="var(--my-memory)" data-sw="1.6" data-dash="3,7" d="M470 70 C 560 110, 560 260, 460 300"/>
+  <!-- red line -->
+  <path data-rough data-draw="700" stroke="var(--my-redline)" data-sw="2" d="M240 380 L 330 395"/>
+  <path data-rough data-draw="800" stroke="var(--my-redline)" data-sw="2.4" data-r="2.4" d="M318 380 L 340 410 M340 380 L 316 410"/>
+  <!-- cells -->
+  <circle data-rough cx="90" cy="250" r="22" stroke="var(--my-text)" data-fill="var(--my-spore-400)" data-fs="hachure" data-gap="3.5"/>
+  <circle data-rough cx="270" cy="120" r="12" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+  <circle data-rough cx="300" cy="250" r="12" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+  <circle data-rough cx="240" cy="380" r="12" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+  <circle data-rough cx="450" cy="190" r="10" stroke="var(--my-text)" data-fill="var(--my-spore-400)" data-fs="solid"/>
+  <circle data-rough cx="450" cy="310" r="10" stroke="var(--my-text)" data-fill="var(--my-spore-400)" data-fs="solid"/>
+  <circle data-rough cx="470" cy="70" r="12" stroke="var(--my-text)" data-fill="var(--my-text)" data-fs="solid"/>
+  <!-- human gate -->
+  <circle data-rough cx="270" cy="120" r="24" stroke="var(--my-human)" data-sw="2" data-r="1.6"/>
+  <!-- annotation arrows -->
+  <path data-rough stroke="var(--my-text-2)" data-sw="1.3" d="M520 205 C 500 200, 485 196, 466 192 M476 184 L466 192 L477 199"/>
+  <text x="70" y="300" font-size="20">me, day one</text>
+  <text x="200" y="74" font-size="20" style="fill:var(--my-human)">waits for you</text>
+  <text x="525" y="212" font-size="20">swamped,</text><text x="525" y="234" font-size="20">so it split</text>
+  <text x="350" y="400" font-size="20" style="fill:var(--my-redline)">never chases</text><text x="350" y="422" font-size="20" style="fill:var(--my-redline)">your auntie</text>
+  <text x="560" y="150" font-size="18" style="fill:var(--my-memory)">gossip</text>
+  <text x="250" y="160" font-size="15" style="font-family:var(--my-font-mono);letter-spacing:.12em;fill:var(--my-text-3)">PAYOUTS</text>
+  <text x="400" y="176" font-size="15" style="font-family:var(--my-font-mono);letter-spacing:.12em;fill:var(--my-text-3)">MEAT</text>
+  <text x="400" y="340" font-size="15" style="font-family:var(--my-font-mono);letter-spacing:.12em;fill:var(--my-text-3)">STAPLES</text>
+  <text x="440" y="44" font-size="15" style="font-family:var(--my-font-mono);letter-spacing:.12em;fill:var(--my-text-3)">RATINGS</text>
+</svg>`;
+const copy = (t) => `
+<div class="eb">Mycelium · AI ops for small businesses</div>
+<h1>Your new hire<br>is a <span class="hl ${t==='dark'?'ink':''}">fungus</span>.</h1>
+<p class="sub">One AI cell joins your business, then grows the team you actually need. It shows its working, and when you say no twice, it takes the hint.</p>
+${art}
+<span class="note badge">pretend biryani empire,<br>real code ↓</span>`;
+document.body.innerHTML = `<section class="p" data-theme="dark">${copy('dark')}</section><section class="p" data-theme="light">${copy('light')}</section>`;
+</script>
+<script src="rough.js"></script><script src="sketch.js"></script>
+</body></html>

@@ -1,0 +1,43 @@
+# Public-demo stack: both synthetic companies, localhost-only ports, optional Cloudflare Tunnel.
+#   docker compose up -d --build              -> biryani on 127.0.0.1:8765, umrah on 127.0.0.1:8766
+#   docker compose --profile tunnel up -d     -> also starts cloudflared (needs CLOUDFLARE_TUNNEL_TOKEN from sops;
+#                                                herd-vm's job, only with Minhaj's OK)
+x-mycelium: &mycelium
+  build: .
+  image: mycelium:local
+  restart: unless-stopped
+
+x-env: &env
+  MYCELIUM_LLM: cached        # shipped real-LLM cache; never calls a live model
+  MYCELIUM_AUTO_STORY: "1"    # fresh volume -> run the demo story on boot
+  MYCELIUM_PUBLIC: "1"        # rate limits + POST /api/demo/reset
+
+services:
+  mycelium-biryani:
+    <<: *mycelium
+    environment:
+      <<: *env
+      MYCELIUM_SEED: biryani
+    ports: ["127.0.0.1:8765:8765"]
+    volumes: ["biryani-data:/data"]
+
+  mycelium-umrah:
+    <<: *mycelium
+    environment:
+      <<: *env
+      MYCELIUM_SEED: umrah
+    ports: ["127.0.0.1:8766:8765"]
+    volumes: ["umrah-data:/data"]
+
+  cloudflared:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on: [mycelium-biryani, mycelium-umrah]
+
+volumes:
+  biryani-data:
+  umrah-data:

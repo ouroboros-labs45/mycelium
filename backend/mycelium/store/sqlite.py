@@ -50,7 +50,30 @@ CREATE TABLE IF NOT EXISTS costs (
   tokens INTEGER NOT NULL, cost_usd REAL NOT NULL, wall_time TEXT NOT NULL, json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS kv (company_id TEXT NOT NULL, key TEXT NOT NULL, json TEXT NOT NULL,
   PRIMARY KEY (company_id, key));
+CREATE TABLE IF NOT EXISTS memory_reads (company_id TEXT NOT NULL, reader_cell_id TEXT NOT NULL,
+  memory_id TEXT NOT NULL, author_cell_id TEXT, kind TEXT, op TEXT NOT NULL, sim_time TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS memory_reads_by_reader ON memory_reads (company_id, reader_cell_id);
 """
+
+
+class _Result:
+    """A cursor's results, fully fetched under the database lock (fetchone/fetchall/iteration/rowcount/lastrowid)."""
+
+    def __init__(self, rows: list, rowcount: int, lastrowid: int | None):
+        self._rows, self._i, self.rowcount, self.lastrowid = rows, 0, rowcount, lastrowid
+
+    def fetchone(self):
+        if self._i >= len(self._rows):
+            return None
+        self._i += 1
+        return self._rows[self._i - 1]
+
+    def fetchall(self) -> list:
+        rest, self._i = self._rows[self._i:], len(self._rows)
+        return rest
+
+    def __iter__(self):
+        return iter(self.fetchall())
 
 
 class Database:
@@ -66,9 +89,17 @@ class Database:
         with self.lock:
             self.conn.executescript(SCHEMA)
 
-    def execute(self, sql: str, params: tuple = ()) -> sqlite3.Cursor:
+    def fetchall(self, sql: str, params: tuple = ()) -> list:
+        """execute + fetchall under the lock (a bare cursor read can race other threads on the shared connection)."""
         with self.lock:
-            return self.conn.execute(sql, params)
+            return self.conn.execute(sql, params).fetchall()
+
+    def execute(self, sql: str, params: tuple = ()) -> "_Result":
+        # Rows are fetched while the lock is held: handing out a live cursor let concurrent requests
+        # interleave fetches on the shared connection (IndexError / TypeError seen under parallel reads).
+        with self.lock:
+            cur = self.conn.execute(sql, params)
+            return _Result(cur.fetchall(), cur.rowcount, cur.lastrowid)
 
     def close(self) -> None:
         self.conn.close()
@@ -79,6 +110,7 @@ class Database:
 _VISIBLE: dict[Residency, set[Residency]] = {
     Residency.IN: {Residency.IN, Residency.GLOBAL},
     Residency.UAE: {Residency.UAE, Residency.GLOBAL},
+    Residency.SA: {Residency.SA, Residency.GLOBAL},
     Residency.GLOBAL: {Residency.GLOBAL},
 }
 
@@ -336,6 +368,18 @@ class SqliteCostLedger:
         rows = self.db.execute(sql + " GROUP BY cell_id", tuple(params)).fetchall()
         return {r["cell_id"]: {"tokens": r["t"] or 0, "cost_usd": r["c"] or 0.0, "decisions": r["d"] or 0}
                 for r in rows}
+
+    def by_backend(self, company_id: str) -> dict[str, dict[str, float]]:
+        """Calls/tokens/USD grouped by the backend prefix of the model ("agy", "gemini", "cache", "stub", "world-engine-v0")."""
+        out: dict[str, dict[str, float]] = {}
+        for r in self.db.execute("SELECT json FROM costs WHERE company_id=?", (company_id,)).fetchall():
+            e = json.loads(r["json"])
+            b = str(e.get("model", "?")).split(":", 1)[0]
+            row = out.setdefault(b, {"calls": 0, "tokens": 0, "cost_usd": 0.0})
+            row["calls"] += 1
+            row["tokens"] += int(e.get("tokens_in", 0)) + int(e.get("tokens_out", 0))
+            row["cost_usd"] += float(e.get("cost_usd", 0.0))
+        return out
 
 
 class SqliteKV:

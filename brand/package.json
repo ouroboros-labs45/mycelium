@@ -1,0 +1,15 @@
+{
+  "name": "mycelium-brand",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "shot": "node tools/shot.mjs",
+    "pdf": "node tools/pdf.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2"
+  },
+  "dependencies": {
+    "roughjs": "^4.6.6"
+  }
+}

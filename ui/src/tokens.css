@@ -1,0 +1,198 @@
+/* Mycelium product UI tokens, v2 ("Underground").
+ *
+ * Every font and colour in the glass-box UI comes from this file. Swapping a pick
+ * (another typeface pairing, another accent) is an edit here, not a redesign:
+ *   - change the PRIMITIVES (section 1), or
+ *   - point a SEMANTIC token (section 2) at a different primitive.
+ * Components must only use semantic tokens (--color-*, --font-*, --text-*, --space-*, --radius-*).
+ * Dark is the default theme. Light ("spore print") is opt-in with [data-theme="light"] on <html>.
+ *
+ * Rules this file encodes (see brand/v2/ui-spec.md):
+ *   one typeface + its mono · one accent · status colours are 6 px dots or text, never fills ·
+ *   1 px low-alpha borders · radius 6/8 · no gradients, no glows · one shadow, overlays only.
+ */
+
+/* ---------- 0. Fonts (OFL, vendored in brand/v2/fonts/; copy to ui/public/fonts/) ---------- */
+@font-face {
+  font-family: "Mona Sans";
+  src: url("/fonts/MonaSans-VF.woff2") format("woff2");
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Monaspace Neon";
+  src: url("/fonts/MonaspaceNeon-VF.woff2") format("woff2");
+  font-weight: 200 800;
+  font-stretch: 100% 125%;
+  font-display: swap;
+}
+
+:root {
+  /* ---------- 1. PRIMITIVES ---------- */
+
+  /* loam: warm olive greys, soil not slate (dark theme neutrals, 9 steps) */
+  --loam-0: #0d0c0a;
+  --loam-1: #141310;
+  --loam-2: #1b1a16;
+  --loam-3: #25231e;
+  --loam-4: #34312a;
+  --loam-5: #57534a;
+  --loam-6: #8a8478;
+  --loam-7: #bdb7aa;
+  --loam-8: #ece7dc; /* "hypha" */
+
+  /* paper / ink: spore print (light theme neutrals, 9 steps) */
+  --paper-0: #f3efe6;
+  --paper-1: #faf8f3;
+  --paper-2: #ebe6db;
+  --paper-3: #e0dacd;
+  --ink-4: #c9c2b3;
+  --ink-5: #a39c8e;
+  --ink-6: #6e685c;
+  --ink-7: #3f3b33;
+  --ink-8: #171612;
+
+  /* the one accent: foxfire (bioluminescent fungi) */
+  --foxfire: #8ef0a7;
+  --foxfire-ink: #157a43; /* the same accent for text/lines on paper */
+
+  /* signals: dots and text only, never fills */
+  --chanterelle: #f2ae4b;      /* a human decides */
+  --chanterelle-ink: #9c5a08; /* 5.1:1 on paper-1, 4.7:1 on paper-0 (checkpoint had #a8620a, 4.48) */
+  --agaric: #f0634b;           /* red line, blocked, error */
+  --agaric-ink: #c3371f;
+  --blewit: #b4a4f2;           /* memory, evidence, structural change */
+  --blewit-ink: #6a4fc4;
+
+  /* ---------- 2. SEMANTIC (dark, default). Components use only these. ---------- */
+  color-scheme: dark;
+
+  --color-bg: var(--loam-0);            /* page */
+  --color-panel: var(--loam-1);         /* cards, panels, header */
+  --color-raised: var(--loam-2);        /* hover row, input bg, segmented track */
+  --color-selected: var(--loam-3);      /* selected row, active segment track */
+  --color-overlay-bg: var(--loam-1);    /* drawers, modals, popovers */
+  --color-scrim: rgb(13 12 10 / 0.64);
+
+  --color-border-subtle: rgb(236 231 220 / 0.06); /* row dividers inside a panel */
+  --color-border: rgb(236 231 220 / 0.10);        /* panel edges, inputs */
+  --color-border-strong: rgb(236 231 220 / 0.18); /* secondary button, hover input */
+
+  --color-text: var(--loam-8);          /* primary text, numbers, names */
+  --color-text-body: var(--loam-7);     /* long-form body */
+  --color-text-secondary: var(--loam-6);/* labels, meta, column heads */
+  --color-text-faint: var(--loam-5);    /* disabled, empty cells "—", axis ticks */
+
+  --color-accent: var(--foxfire);       /* live, acting, selected tab, focus ring */
+  --color-wait: var(--chanterelle);     /* waiting on a human */
+  --color-redline: var(--agaric);       /* red line hit, blocked, denied, error */
+  --color-memory: var(--blewit);        /* memory, evidence, split/federate */
+  --color-idle: var(--loam-5);          /* shadow, suggest-only, hibernating */
+
+  --color-primary-bg: var(--loam-8);    /* primary button is "bone", not green */
+  --color-primary-fg: var(--loam-0);
+  --color-primary-hover: #ffffff;
+
+  --color-chart-1: var(--foxfire);      /* the series that matters */
+  --color-chart-2: var(--loam-6);       /* baseline / comparison */
+  --color-chart-grid: rgb(236 231 220 / 0.06);
+
+  /* ---------- 3. TYPE ---------- */
+  --font-sans: "Mona Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Monaspace Neon", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-stretch-display: 112%; /* Mona Sans wdth for display numbers/titles; 100% elsewhere */
+
+  /* scale: size / line-height / weight / tracking (also listed in ui-spec.md §2) */
+  --text-display: 600 32px/40px var(--font-sans);   --tracking-display: -0.02em;
+  --text-title: 600 20px/28px var(--font-sans);     --tracking-title: -0.01em;
+  --text-heading: 600 15px/22px var(--font-sans);   --tracking-heading: -0.005em;
+  --text-body: 400 14px/20px var(--font-sans);      --tracking-body: 0;
+  --text-small: 400 13px/18px var(--font-sans);     --tracking-small: 0;
+  --text-caption: 400 12px/16px var(--font-sans);   --tracking-caption: 0.005em;
+  --text-mono: 400 13px/20px var(--font-mono);      --tracking-mono: 0;
+  --text-mono-small: 400 12px/16px var(--font-mono);
+  --text-label: 500 11px/16px var(--font-mono);     --tracking-label: 0.06em; /* uppercase eyebrows only */
+
+  /* ---------- 4. SPACE (4 px grid) ---------- */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* fixed heights */
+  --h-header: 48px;
+  --h-tabs: 44px;
+  --h-panel-head: 44px;
+  --h-row: 40px;
+  --h-row-compact: 32px;
+  --h-control: 32px;
+  --h-control-sm: 24px;
+  --dot: 6px;
+
+  /* ---------- 5. SHAPE ---------- */
+  --radius-sm: 6px;  /* buttons, inputs, segmented, tags */
+  --radius-md: 8px;  /* panels, drawers, modals */
+  --border-w: 1px;
+  --shadow-overlay: 0 16px 48px -12px rgb(0 0 0 / 0.6), 0 0 0 1px var(--color-border); /* overlays only */
+  --focus-ring: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-accent);
+
+  /* ---------- 6. LAYOUT ---------- */
+  --layout-max: 1440px;
+  --layout-gutter: 16px;     /* between columns */
+  --layout-margin: 20px;     /* page edge, >= 1100 px */
+  --layout-margin-sm: 12px;  /* page edge, < 640 px */
+  --layout-cols: 12;
+  --layout-side: 420px;      /* right column (org graph / autonomy) */
+  --drawer-w: 560px;         /* detail panel */
+  --drawer-w-wide: 680px;    /* evolution record */
+
+  /* ---------- 7. MOTION ---------- */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+}
+
+/* ---------- Light theme: spore print. Same semantic names, paper primitives. ---------- */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --color-bg: var(--paper-0);
+  --color-panel: var(--paper-1);
+  --color-raised: var(--paper-2);
+  --color-selected: var(--paper-3);
+  --color-overlay-bg: var(--paper-1);
+  --color-scrim: rgb(23 22 18 / 0.32);
+
+  --color-border-subtle: rgb(23 22 18 / 0.06);
+  --color-border: rgb(23 22 18 / 0.11);
+  --color-border-strong: rgb(23 22 18 / 0.20);
+
+  --color-text: var(--ink-8);
+  --color-text-body: var(--ink-7);
+  --color-text-secondary: var(--ink-6);
+  --color-text-faint: var(--ink-5);
+
+  --color-accent: var(--foxfire-ink);
+  --color-wait: var(--chanterelle-ink);
+  --color-redline: var(--agaric-ink);
+  --color-memory: var(--blewit-ink);
+  --color-idle: var(--ink-5);
+
+  --color-primary-bg: var(--ink-8);
+  --color-primary-fg: var(--paper-1);
+  --color-primary-hover: #000000;
+
+  --color-chart-1: var(--foxfire-ink);
+  --color-chart-2: var(--ink-5);
+  --color-chart-grid: rgb(23 22 18 / 0.07);
+
+  --shadow-overlay: 0 16px 48px -12px rgb(23 22 18 / 0.25), 0 0 0 1px var(--color-border);
+}

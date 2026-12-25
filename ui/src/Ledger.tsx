@@ -1,0 +1,206 @@
+import { useState } from "react";
+import type { Cell, DecisionRecord, HumanTouchLine, OrgData, PrepRoute } from "./types";
+import { fmtClock, fmtMoney } from "./format";
+import { Card, Dial, Empty, Skeleton, StatusChip, Tabs, Tag, VerdictChip, type TabItem } from "./ui";
+import { findLockLine } from "./AutonomyPanel";
+
+export type LedgerFilter = "all" | "pending" | "auto" | "approved" | "rejected";
+
+export function LineChips({ ids, lines }: { ids: string[]; lines: HumanTouchLine[] }) {
+  if (!ids.length) return null;
+  return (
+    <>
+      {ids.map((id) => (
+        <Tag key={id} title={lines.find((l) => l.id === id)?.description ?? id}>
+          {id}
+        </Tag>
+      ))}
+    </>
+  );
+}
+
+function fmtHHMM(iso: string | undefined | null): string {
+  const full = fmtClock(iso);
+  return full.length >= 5 && full.includes(":") ? full.slice(0, 5) : full;
+}
+
+function subjectOf(d: DecisionRecord): string {
+  const p = d.proposed_action.params ?? {};
+  const platform = typeof p.platform === "string" ? p.platform : null;
+  const orderId = typeof p.order_id === "string" ? p.order_id : null;
+  if (platform && orderId) return `${platform} · ${orderId}`;
+  if (orderId) return orderId;
+  if (typeof p.client === "string") return p.client;
+  if (typeof p.outlet_id === "string") return p.outlet_id;
+  if (typeof p.item === "string") return p.item;
+  return d.partition_id.replace(/^branch:/, "");
+}
+
+export function Ledger({
+  decisions,
+  error,
+  org,
+  cells,
+  lines,
+  selected,
+  busyId,
+  dimIds,
+  filter: controlledFilter,
+  onFilterChange,
+  onSelect,
+  onApprove,
+  onReject,
+}: {
+  decisions?: DecisionRecord[];
+  error: string | null;
+  org?: OrgData;
+  cells: Cell[];
+  lines: HumanTouchLine[];
+  selected: string | null;
+  busyId: string | null;
+  dimIds?: Set<string>;
+  filter?: LedgerFilter;
+  onFilterChange?: (f: LedgerFilter) => void;
+  onSelect: (id: string) => void;
+  onApprove: (id: string) => void;
+  onReject: (id: string) => void;
+}) {
+  const [innerFilter, setInnerFilter] = useState<LedgerFilter>("all");
+  const filter = controlledFilter ?? innerFilter;
+  const setFilter = onFilterChange ?? setInnerFilter;
+
+  const cellMap = new Map((org?.cells ?? cells).map((c) => [c.id, c]));
+  const pending = decisions?.filter((d) => d.approval_status === "pending").length ?? 0;
+  const rows = decisions?.filter((d) => filter === "all" || d.approval_status === filter) ?? [];
+
+  const filterItems: TabItem<LedgerFilter>[] = [
+    { value: "all", label: "All" },
+    { value: "pending", label: "Waiting", count: pending },
+    { value: "auto", label: "Auto" },
+    { value: "approved", label: "Approved" },
+    { value: "rejected", label: "Rejected" },
+  ];
+
+  return (
+    <Card
+      title="Ledger"
+      sub="every decision, with its dial and verdict"
+      className="ledger"
+      flush
+      right={<Tabs items={filterItems} value={filter} onChange={setFilter} label="Filter decisions" />}
+    >
+      {!decisions ? (
+        error ? <Empty>Can't load decisions: {error}</Empty> : <Skeleton lines={5} />
+      ) : decisions.length === 0 ? (
+        <Empty>No decisions yet. Hit <b>Load synthetic week</b>, then <b>Run weekly reconciliation</b>.</Empty>
+      ) : rows.length === 0 ? (
+        <Empty>No {filter === "pending" ? "waiting" : filter} decisions.</Empty>
+      ) : (
+        <div className="table-wrap">
+          <table className="tbl tbl-ledger">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Capability</th>
+                <th>Cell</th>
+                <th>Subject</th>
+                <th className="num">Amount</th>
+                <th>Dial</th>
+                <th>Status</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((d) => {
+                const cell = cellMap.get(d.cell_id);
+                const hasDial = cell != null && Object.prototype.hasOwnProperty.call(cell.autonomy, d.capability);
+                const lockLine = findLockLine(d.capability, lines);
+                const isHumanOnly =
+                  (d.policy?.verdict === "deny" && d.policy.matched_line_ids.length > 0) ||
+                  (d.approval_status === "denied" && Boolean(lockLine));
+                const route = d.proposed_action.params.route as PrepRoute | undefined;
+                const isShadow = d.approval_status === "proposed" && route?.acted_by === "baseline_stub";
+                const dialLocked = isHumanOnly || Boolean(lockLine);
+                const lockDesc =
+                  (d.policy?.matched_line_ids.length
+                    ? lines.find((l) => l.id === d.policy!.matched_line_ids[0])?.description
+                    : undefined) ?? lockLine?.description;
+
+                return (
+                  <tr
+                    key={d.id}
+                    className={`row ${selected === d.id ? "sel" : ""} ${dimIds?.has(d.id) ? "future" : ""}`}
+                    onClick={() => onSelect(d.id)}
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === "Enter") onSelect(d.id); }}
+                  >
+                    <td className="mono-sm dim nowrap c-time" title={d.created_at}>
+                      {fmtHHMM(d.created_at)}
+                    </td>
+                    <td className="mono nowrap c-cap">{d.capability}</td>
+                    <td className="nowrap c-cell cell-name">{cell?.name ?? d.cell_id}</td>
+                    <td className="sec nowrap c-subj">{subjectOf(d)}</td>
+                    <td className={`mono num nowrap c-amt ${d.proposed_action.amount ? "" : "faint"}`}>
+                      {fmtMoney(d.proposed_action.amount)}
+                    </td>
+                    <td className="c-dial">
+                      {hasDial ? (
+                        <Dial
+                          level={cell!.autonomy[d.capability] ?? 0}
+                          locked={dialLocked}
+                          lockReason={lockDesc}
+                          readOnly
+                        />
+                      ) : (
+                        <span className="mono faint">—</span>
+                      )}
+                    </td>
+                    <td className="c-status nowrap">
+                      {isHumanOnly ? (
+                        <StatusChip status="denied" label="Human only" tone="red" />
+                      ) : isShadow ? (
+                        <StatusChip status="proposed" label="Suggested · shadow" tone="neutral" />
+                      ) : (
+                        <StatusChip status={d.approval_status} />
+                      )}
+                    </td>
+                    <td className="c-policy-mob">
+                      {d.policy && (
+                        <div className="chips">
+                          <VerdictChip verdict={d.policy.verdict} humanOnly={isHumanOnly} />
+                          <LineChips ids={d.policy.matched_line_ids} lines={lines} />
+                        </div>
+                      )}
+                    </td>
+                    <td className="c-act" onClick={(e) => e.stopPropagation()}>
+                      {d.approval_status === "pending" && (
+                        <div className="actions">
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-primary"
+                            disabled={busyId === d.id}
+                            onClick={() => onApprove(d.id)}
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-ghost"
+                            disabled={busyId === d.id}
+                            onClick={() => onReject(d.id)}
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}

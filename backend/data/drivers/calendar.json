@@ -1,0 +1,103 @@
+{
+ "retrieved": "2026-12-22",
+ "coverage_start": "2026-12-01",
+ "coverage_end": "2027-03-31",
+ "note": "Hand-curated. Entries with real=false are assumptions and are labelled as such in the UI.",
+ "festivals": [
+  {
+   "name": "Christmas Day",
+   "date": "2026-12-25",
+   "locations": [
+    "hyderabad",
+    "dubai"
+   ],
+   "effect": "feast",
+   "public_holiday": true,
+   "real": true,
+   "source": "Fixed-date festival (25 Dec); central gazetted holiday in India. retrieved 2026-12-22"
+  },
+  {
+   "name": "New Year's Eve",
+   "date": "2026-12-31",
+   "locations": [
+    "hyderabad",
+    "dubai"
+   ],
+   "effect": "party",
+   "public_holiday": false,
+   "real": true,
+   "source": "Fixed-date (31 Dec). retrieved 2026-12-22"
+  },
+  {
+   "name": "New Year's Day",
+   "date": "2027-01-01",
+   "locations": [
+    "dubai"
+   ],
+   "effect": "party",
+   "public_holiday": true,
+   "real": true,
+   "source": "UAE public holiday 1 Jan (fixed date). retrieved 2026-12-22"
+  },
+  {
+   "name": "Bhogi",
+   "date": "2027-01-14",
+   "locations": [
+    "hyderabad"
+   ],
+   "effect": "feast",
+   "public_holiday": true,
+   "real": true,
+   "source": "Telangana government general holidays list 2027 (secondary: instapdf.in/telangana-government-holidays-list-2027), retrieved 2026-12-22. Sankranti dates differ by source (Sun enters Makara ~21:15 IST 14 Jan, so some calendars say Sankranti 14, most Telangana lists say 15)."
+  },
+  {
+   "name": "Makar Sankranti",
+   "date": "2027-01-15",
+   "locations": [
+    "hyderabad"
+   ],
+   "effect": "feast",
+   "public_holiday": true,
+   "real": true,
+   "source": "Telangana government general holidays list 2027 (secondary: instapdf.in/telangana-government-holidays-list-2027), retrieved 2026-12-22; Sun enters Makara ~21:15 IST on 14 Jan 2027 (purohit.app), so festival day is 15 Jan in AP/Telangana."
+  },
+  {
+   "name": "Kanuma",
+   "date": "2027-01-16",
+   "locations": [
+    "hyderabad"
+   ],
+   "effect": "feast",
+   "public_holiday": false,
+   "real": true,
+   "source": "Telangana government general holidays list 2027 (secondary: instapdf.in/telangana-government-holidays-list-2027), retrieved 2026-12-22; optional holiday in Telangana (day after Sankranti)."
+  },
+  {
+   "name": "Republic Day",
+   "date": "2027-01-26",
+   "locations": [
+    "hyderabad"
+   ],
+   "effect": "holiday",
+   "public_holiday": true,
+   "real": true,
+   "source": "Fixed-date central gazetted holiday (26 Jan). retrieved 2026-12-22"
+  }
+ ],
+ "ramadan": [
+  {
+   "location": "hyderabad",
+   "start": "2027-02-09",
+   "end": "2027-03-09",
+   "real": true,
+   "source": "Expected (astronomical) dates for India: most India-specific calendars (e.g. indiabonds.com, salat-time.com) give first roza Tue 9 Feb 2027, Eid al-Fitr 10 Mar (11 Mar if 30 days). Subject to moon sighting, +/-1 day. retrieved 2026-12-22"
+  },
+  {
+   "location": "dubai",
+   "start": "2027-02-08",
+   "end": "2027-03-08",
+   "real": false,
+   "source": "ASSUMED: UAE start taken as 1 day before India (Umm al-Qura-based calendars say 8 Feb 2027); not independently verified. retrieved 2026-12-22"
+  }
+ ]
+}
