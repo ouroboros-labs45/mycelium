@@ -228,10 +228,11 @@ export function Film() {
   const title = scr === "arrival" ? "Two businesses. Pick one." : team ? `${team.company.replace(/ & /g, "\u00A0&\u00A0").replace(/ (\S+)$/, "\u00A0$1")}\u00A0team` : "\u00A0";
   const sub = weekMsg || toast || (scr === "growing" ? "Your team is growing." : waiting ? `One team. ${waiting} thing${waiting === 1 ? "" : "s"} ${waiting === 1 ? "waits" : "wait"} for your yes.` : "One team. Nothing waits for you.");
   // keyboard: focus moves with the screen (Yes when the paper opens, the first reason when asked, the helper you came from on return)
-  const lastOpen = useRef(-1);
+  const lastOpen = useRef(-1); const kb = useRef(false);
+  useEffect(() => { const k = () => { kb.current = true; }, m = () => { kb.current = false; }; addEventListener("keydown", k); addEventListener("pointerdown", m); return () => { removeEventListener("keydown", k); removeEventListener("pointerdown", m); }; }, []);
   useEffect(() => {
-    if (open >= 0) { lastOpen.current = open; const id = setTimeout(() => ((document.querySelector(asking ? ".fl-chips button" : ".fl-yes") ?? document.querySelector(".fl-back")) as HTMLElement | null)?.focus({ preventScroll: true }), 650); return () => clearTimeout(id); }
-    if (scr === "team" && lastOpen.current >= 0) { const i = lastOpen.current; lastOpen.current = -1; const id = setTimeout(() => (document.querySelectorAll(".fl-helper")[i] as HTMLElement | undefined)?.focus({ preventScroll: true }), 300); return () => clearTimeout(id); }
+    if (open >= 0) { lastOpen.current = open; const id = setTimeout(() => kb.current && ((document.querySelector(asking ? ".fl-chips button" : ".fl-yes") ?? document.querySelector(".fl-back")) as HTMLElement | null)?.focus({ preventScroll: true }), 650); return () => clearTimeout(id); }
+    if (scr === "team" && lastOpen.current >= 0) { const i = lastOpen.current; lastOpen.current = -1; const id = setTimeout(() => kb.current && (document.querySelectorAll(".fl-helper")[i] as HTMLElement | undefined)?.focus({ preventScroll: true }), 300); return () => clearTimeout(id); }
   }, [open, asking, scr]);
   const bright = scr !== "arrival";
   useEffect(() => { if (scr !== "team" || !phone || still.current) return; const id = setInterval(() => setTick((n) => n + 1), 4000); return () => clearInterval(id); }, [scr, phone]);
@@ -269,7 +270,7 @@ export function Film() {
           <h1><Words t={title} /></h1>
           {scr === "arrival" && bizList !== undefined && <p role="status"><Words t="Each has its own team of helpers. The data is made up." d={0.5} step={0.045} /></p>}
           {scr !== "arrival" && <p role="status" aria-live="polite"><Words t={sub} d={scr === "growing" ? 1.5 : 0.45} step={0.045} /></p>}
-          {scr === "team" && next >= 0 && <button className="fl-main" key={hs[next].id + waiting} onClick={() => openAt(next)}><Words t={`Open ${hs[next].name}`} d={0.9} /></button>}
+          {scr === "team" && next >= 0 && <button className="fl-main" key={hs[next].id + waiting} onClick={() => openAt(next)}>{`Open ${hs[next].name}`}</button>}
         </>}
       </header>
 
