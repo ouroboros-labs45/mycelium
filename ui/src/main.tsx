@@ -1,8 +1,9 @@
 import { StrictMode, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 
-// The team page (the new site) is the default at the plain address. ?view=details is the inside view,
-// ?view=classic the earlier front page, ?view=grow the earlier grow screen. Each loads only when asked for.
+// The film you can operate (site v3) is the default at the plain address. ?view=details is the inside view,
+// ?view=classic the earlier front page, ?view=grow the earlier grow screen, ?view=team the earlier team page.
+// Each loads only when asked for. ?view=film still works (same page as the plain address).
 const q = new URLSearchParams(location.search);
 const wantsApp = ["details", "hood", "story"].includes(q.get("view") ?? "") ||
   ["tab", "mock", "replay"].some((k) => q.has(k));
@@ -15,11 +16,12 @@ if (q.get("view") === "classic") {
 } else if (q.get("view") === "grow") {
   // The earlier grow screen: its own small chunk (front CSS + grow CSS), no dashboard code.
   void import("./grow/Grow").then(({ Grow }) => createRoot(el).render(<StrictMode><Grow /></StrictMode>));
-} else if (q.get("view") === "film") {
+} else if (q.get("view") === "team") {
+  // The earlier team page (site v2).
+  void import("./team/Team").then(({ Team }) => createRoot(el).render(<StrictMode><Team /></StrictMode>));
+} else if (!wantsApp) {
   // Site v3: the film you can operate (pre-rendered shots, live words). Its own chunk.
   void import("./film/Film").then(({ Film }) => createRoot(el).render(<StrictMode><Film /></StrictMode>));
-} else if (!wantsApp) {
-  void import("./team/Team").then(({ Team }) => createRoot(el).render(<StrictMode><Team /></StrictMode>));
 } else {
   const App = lazy(async () => {
     await Promise.all([import("./tokens.css"), import("./styles.css"), import("./story/story.css")]);
