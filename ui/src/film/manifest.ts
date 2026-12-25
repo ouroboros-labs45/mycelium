@@ -12,7 +12,7 @@ const jsons = import.meta.glob("./clips/*.json", { eager: true, import: "default
 
 export const SIZE: Record<Fmt, Pt> = { wide: [1280, 720], tall: [720, 1280] };
 /** the clips that loop (L); every other clip plays once (T) and hands over to a loop */
-const LOOPS = new Set(["cell", "team", "payments", "complaints", "kitchen", "buying", "credit", "tax", "prices"]);
+const LOOPS = new Set(["cell", "team", "payments", "complaints", "kitchen", "buying", "credit", "tax", "prices", "uteam", "uteam2", "visas", "hotels", "sales"]);
 export const isLoop = (clip: string) => LOOPS.has(clip);
 export const videoUrl = (s: Shot) => vids[`./clips/${s.clip}_${s.fmt}.mp4`];
 export const posterUrl = (s: Shot, last = false) => imgs[`./clips/${s.clip}_${s.fmt}_${last ? 1 : 0}.jpg`];
@@ -22,8 +22,9 @@ export const anchors = (clip: string, fmt: Fmt) => jsons[`./clips/${clip}_${fmt}
 export const FILM_KEY: Record<string, string> = {
   ratings_sleuth: "complaints", payout_reconciler: "payments", prep_forecaster: "kitchen",
   procurement_haggler: "buying", udhaar: "credit", dubai_compliance: "tax", council: "prices",
+  visa_desk: "visas", hotels_desk: "hotels", seasonal_sales: "sales", hotels_makkah: "makkah", hotels_madinah: "madinah",
 };
-/** the helper shots rendered so far (checkpoint 1: Payments) */
+/** a helper has a shot of its own when its two pictures are there (the two halves of Hotels share the team shot) */
 export const HAS_SHOT = (key: string) => !!(imgs[`./clips/${key}_wide_0.jpg`] && imgs[`./clips/${key}_tall_0.jpg`]);
 
 /** how a video fills the window: cover, with fx/fy saying which part to keep when something is cropped */
