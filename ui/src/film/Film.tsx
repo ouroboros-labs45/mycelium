@@ -321,7 +321,7 @@ export function Film() {
                   : <p className="fl-calm">{done[cur.id] ?? "Nothing waits for you here."}</p>}
                 <div className="fl-small">
                   {cur.came && <p><b>What came in.</b> {cur.came}</p>}
-                  {cur.mayNot.length > 0 && <p><b>It may not.</b> {cur.mayNot.join(" ")}</p>}
+                  {cur.mayNot.length > 0 && <p><b>It may not.</b> {(phone ? cur.mayNot.slice(0, 1) : cur.mayNot).join(" ")}</p>}
                 </div>
               </>) : (<div className="fl-top">
                 <h2>Why not?</h2>

@@ -54,6 +54,8 @@ const plain = (s: string) => s.replace(/\b[A-Z]{2,4}-[A-Z]{2,6}-\d{4}-\d+\b/g, "
   .replace(/refund for ['"]?rider_issue['"]? \(platform fault\)/gi, "refund because the rider was late, which is the delivery app's fault").replace(/\brider_issue\b/g, "rider was late").replace(/\(platform fault\)/g, "(the delivery app's fault)");
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** a "may not" line, kept to its first sentence without the aside in brackets */
+const short = (t: string) => { const n = t.replace(/\s*\([^)]*\)/g, "").trim(); const m = /^(.+?[.!?])(\s|$)/.exec(n); return m ? m[1] : n; };
 function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string): Helper | null {
   const meta = NAME[kind];
   const mine = kind === "hotels_desk" ? all.filter((d) => d.decision_type.startsWith("hotels.")) : all.filter((d) => d.cell_id === cellId);   // API order: newest first
@@ -66,7 +68,7 @@ function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string
   const floor = lines.find((h: any) => Number(h.min_amount) > 0);
   const own = kind === "payout_reconciler" ? (floor ? "Send any claim without your yes." : "") : meta.mayNot;
   const mayNot = lines.filter((h: any) => !(kind === "payout_reconciler" && h === floor)).map((h: any) => plain(h.description)).concat(own ? [own] : []);
-  const h: Helper = { id: kind, cellId, name: meta.name, color: meta.color, job: meta.job, line: "", mayNot: [...new Set(mayNot)].slice(0, 2), pending: false, order: 0 };
+  const h: Helper = { id: kind, cellId, name: meta.name, color: meta.color, job: meta.job, line: "", mayNot: [...new Set(mayNot.map(short))].slice(0, 2), pending: false, order: 0 };
   const P = (d: DecisionRecord | undefined) => (d?.proposed_action.params ?? {}) as Record<string, any>;
   let main: DecisionRecord | undefined;
 
@@ -116,7 +118,7 @@ function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string
     main = pend("udhaar.hold") ?? pend("udhaar.reminder") ?? any("udhaar.hold");
     const sum = any("udhaar.summary"); const p = P(main);
     const amt = money(main?.proposed_action.amount);
-    if (main?.decision_type === "udhaar.hold" && p.client_name && amt) h.line = `Holding credit for ${p.client_name}, ${amt} overdue`;
+    if (main?.decision_type === "udhaar.hold" && p.client_name && amt) { h.line = `Holding credit for ${p.client_name}, ${amt} overdue`; h.head = `Holding credit for ${p.client_name}`; }
     else if (p.client_name && amt) h.line = `${p.client_name} is ${amt} overdue`;
     const s = sum?.rationale.match(/INR ([\d,]+) outstanding across (\d+) clients, INR ([\d,]+) overdue/);
     if (s) h.came = `${s[2]} catering clients: ₹${s[1]} owed, ₹${s[3]} of it overdue.`;
