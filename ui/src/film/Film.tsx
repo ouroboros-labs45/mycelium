@@ -259,7 +259,7 @@ export function Film() {
       row.forEach((t, k) => {
         const an = a[key(t.h)]!; const off = fmt === "wide" ? fit.h * 0.056 : (an.feet[1] < 0.6 ? 0.03 : 0.034) * fit.h;
         const kk = key(t.h);   // a thread of the shot runs through the end of one name on phones: step the name aside
-        const nudge = !phone ? 0 : tc.current === "team" && kk === "payments" ? -0.065 * fit.w : tc.current === "uteam2" ? (kk === "visas" ? -0.06 : kk === "sales" ? 0.06 : 0) * fit.w : 0;
+        const nudge = !phone ? 0 : tc.current === "team" && kk === "payments" ? -0.065 * fit.w : tc.current === "uteam2" ? (kk === "visas" ? -0.1 : kk === "sales" ? 0.1 : 0) * fit.w : 0;
         out.push({ h: t.h, i: t.i, left: Math.max(M, L[k] + nudge), top: t.fy + off, w });
       });
     }
