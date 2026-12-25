@@ -47,19 +47,19 @@ function makeGeo(q: number) {
 }
 const geo = (q: number) => (geoCache[q] ??= makeGeo(q));
 
-const CELL_VS = `varying vec3 vN; varying vec3 vP; void main(){ vP=position; vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
-const CELL_FS = `varying vec3 vN; varying vec3 vP; uniform float t; uniform float hot; uniform float uA;
+const CELL_VS = `varying vec3 vN; varying vec3 vP; uniform float t; void main(){ vP=position; vN=normalize(normalMatrix*normal); vec3 q=position*(1.+.035*sin(t*.9+position.y*3.1)*sin(t*.6+position.x*2.3)); gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.); }`;
+const CELL_FS = `varying vec3 vN; varying vec3 vP; uniform float t; uniform float hot; uniform float uA; uniform float lite;
 float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void main(){
   vec3 p=vP; float nz=n3(p*4.+t*.15), nz2=n3(p*8.-t*.1);
-  vec3 N=normalize(vN+vec3(nz-.5,nz2-.5,nz-nz2)*.34); vec3 V=vec3(0.,0.,1.);
+  vec3 N=normalize(vN+vec3(nz-.5,nz2-.5,nz-nz2)*mix(.34,.1,lite)); vec3 V=vec3(0.,0.,1.);
   float fr=pow(1.-max(dot(N,V),0.),2.2); vec3 L=normalize(vec3(-.4,.7,.6));
   float dif=max(dot(N,L),0.)*.62+.38;
   vec3 col=mix(vec3(.86,.2,.03),vec3(1.,.52,.08),nz)*dif;
-  col+=vec3(1.,.55,.12)*smoothstep(.7,.95,nz2)*.1;                       // granules
+  col+=vec3(1.,.55,.12)*smoothstep(.7,.95,nz2)*.1*(1.-lite);                       // granules
   vec2 q=p.xy-vec2(.14,-.04); float d=length(q)+(nz-.5)*.08;
-  col=mix(col,vec3(1.,.66,.2),smoothstep(.62,.18,d)*.4);                  // glow around the nucleus
+  col=mix(col,vec3(1.,.66,.2),smoothstep(.7,.1,d)*mix(.4,.6,lite));                  // glow around the nucleus
   col=mix(col,vec3(1.,.9,.62),smoothstep(.3,.2,d)*.85*step(0.,p.z));      // the nucleus
   col=mix(col,vec3(.85,.2,.08),smoothstep(.09,.05,length(q-vec2(.03,.03)))*.8*step(0.,p.z));
   col+=vec3(1.,.45,.1)*fr*.75;
@@ -202,8 +202,8 @@ export class Scene {
     });
     // control bar + three strings (centre to the head, outer two to the wrists)
     const bar = new THREE.Group(); inner.add(bar); bar.position.y = BAR_Y;
-    this.mesh(G.post, this.wood, bar, 0, 0, 0, [0.02, 0.86, 0.02]).rotation.z = Math.PI / 2;
-    for (const s of [-1, 1]) this.mesh(G.ball, this.brass, bar, s * 0.43, 0, 0, 0.03);
+    this.mesh(G.post, this.wood, bar, 0, 0, 0, [0.02, 1.1, 0.02]).rotation.z = Math.PI / 2;
+    for (const s of [-1, 1]) this.mesh(G.ball, this.brass, bar, s * 0.55, 0, 0, 0.03);
     const strings = [0, 1, 2].map(() => this.mesh(G.string, this.stringM, inner));
     const stamp = new THREE.Group(); stamp.visible = false; inner.add(stamp);
     this.mesh(G.post, this.brass, stamp, 0, 0.07, 0, [0.022, 0.1, 0.022]); this.mesh(G.post, this.M("#D9290F"), stamp, 0, 0, 0, [0.07, 0.03, 0.07]);
@@ -248,7 +248,7 @@ export class Scene {
     this.shootN = M; this.shoots = new THREE.Mesh(mergeGeometries(shootGeos)!, this.threadMat); this.shoots.frustumCulled = false; this.sc.add(this.shoots);
     shootGeos.forEach((g) => g.dispose());
     // the cell: wet orange, with a nucleus
-    this.cellMat = new THREE.ShaderMaterial({ vertexShader: CELL_VS, fragmentShader: CELL_FS, transparent: true, uniforms: { t: { value: 0 }, hot: { value: 0 }, uA: { value: 1 } } });
+    this.cellMat = new THREE.ShaderMaterial({ vertexShader: CELL_VS, fragmentShader: CELL_FS, transparent: true, uniforms: { t: { value: 0 }, hot: { value: 0 }, uA: { value: 1 }, lite: { value: L.mode === "phone" ? 1 : 0 } } });
     this.cellMesh = new THREE.Mesh(geo(q).cellSphere, this.cellMat); this.cellMesh.scale.setScalar(L.cell.r * 1.18); this.cellMesh.position.copy(V(L.cell)); this.cellMesh.position.z = 20; this.sc.add(this.cellMesh);
     L.slots.forEach((s, i) => {
       const p = this.buildPuppet(ids[i] ?? "", colors[i], q);
@@ -307,7 +307,7 @@ export class Scene {
   screenRect(i: number) {
     const L = this.L, s = L.slots[i].bar, z = this.zoom;
     const x = (s.x - this.cx) * z + L.vw / 2, y = (s.y - this.cy) * z + L.vh / 2;
-    return { x: x - 0.46 * L.S * z, y: y - 0.1 * L.S * z, w: 0.92 * L.S * z, h: (PUPPET_DOWN + 0.1) * L.S * z };
+    return { x: x - 0.55 * L.S * z, y: y - 0.1 * L.S * z, w: 1.1 * L.S * z, h: (PUPPET_DOWN + 0.1) * L.S * z };
   }
 
   // ---------- one puppet's pose
@@ -325,7 +325,7 @@ export class Scene {
     p.legs.forEach((l, k) => (l.rotation.z = idle ? Math.sin(now * 1.15 + p.phase + k * 0.9) * 0.05 : 0));
     // hands
     const sh = [SHOULDER(-1), SHOULDER(1)];
-    const tg = [new THREE.Vector3(-0.15, 0.5 + br * 0.006, 0.29), new THREE.Vector3(0.15, 0.5 + br * 0.006, 0.29)];
+    const tg = [new THREE.Vector3(-0.2, 0.5 + br * 0.006, 0.29), new THREE.Vector3(0.2, 0.5 + br * 0.006, 0.29)];
     if (focused && this.L.mode === "wide" && this.fz > 0.3) {          // the right hand holds the paper's edge
       const f = this.L.focus, h = f.hands, S = this.L.S, Z = f.zoom;
       tg[1].set((h.x - f.bar.x) / Z / S, PUPPET_DOWN - (h.y - f.bar.y) / Z / S, 0.3);
@@ -354,7 +354,7 @@ export class Scene {
       void pe;
     }
     // strings: bar ends to the wrists, centre to the top of the head
-    const bar = new THREE.Vector3(-0.43, BAR_Y, 0), bar2 = new THREE.Vector3(0.43, BAR_Y, 0);
+    const bar = new THREE.Vector3(-0.55, BAR_Y, 0), bar2 = new THREE.Vector3(0.55, BAR_Y, 0);
     seg(p.strings[0], bar, p.arms[0].wrist); seg(p.strings[1], bar2, p.arms[1].wrist);
     seg(p.strings[2], tmp.m.set(0, BAR_Y, 0), new THREE.Vector3(0, 1.26 + br * 0.006, 0.01));
     // prop follows the left hand a little so it feels held

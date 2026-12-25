@@ -122,7 +122,7 @@ export function Team() {
         return (
           <div key={h.id}>
             <button className="tm-hit" tabIndex={-1} aria-hidden="true" data-puppet={i}
-              style={{ left: s.bar.x - 0.46 * L.S, top: s.bar.y - 0.1 * L.S, width: 0.92 * L.S, height: 1.73 * L.S }}
+              style={{ left: s.bar.x - 0.55 * L.S, top: s.bar.y - 0.1 * L.S, width: 1.1 * L.S, height: 1.73 * L.S }}
               onClick={() => openAt(i)} />
             <button className={`tm-lab ${done[h.id] ? "is-done" : ""}`} data-label={i}
               style={{ left: s.label.x, top: s.label.y, width: s.label.w, textAlign: s.label.align }}
@@ -141,7 +141,7 @@ export function Team() {
           </div>
           <button className="tm-back" onClick={close}>‹ Back</button>
           <section className={`tm-strip ${f.strip.origin} ${step}`} aria-label={`${cur.name}: details`}
-            style={{ left: f.strip.x, top: f.strip.y, width: f.strip.w, maxHeight: f.strip.h, ...(L.mode === "wide" ? { height: f.strip.h } : {}) }}>
+            style={{ left: f.strip.x, top: f.strip.y, width: f.strip.w, maxHeight: f.strip.h }}>
             <div className="tm-paper">
               <div className="tm-body">
                 {cur.came && <div><h3>What came in</h3><p>{cur.came}</p></div>}

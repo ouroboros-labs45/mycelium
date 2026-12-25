@@ -29,10 +29,10 @@ export function layout(vw: number, vh: number, n: number): Layout {
 
 function phone(vw: number, vh: number, n: number): Layout {
   const cx = vw / 2;
-  const S = Math.max(150, Math.min(190, vw * 0.44));
+  const S = Math.max(172, Math.min(218, vw * 0.505));
   const H = Math.max(S * 3.1, vh * 0.68);                  // one helper per part of the screen
   const first = 396;
-  const off = Math.min(vw * 0.27, 150);
+  const off = Math.min(vw * 0.27, 150, cx - 0.55 * S - 14);
   const textW = Math.min(250, vw / 2 - 40);
   const cell = { x: cx, y: 272, r: 34 };
   const slots: Slot[] = [];
@@ -49,8 +49,8 @@ function phone(vw: number, vh: number, n: number): Layout {
   const thread: Pt[] = [{ x: cx, y: cell.y }, { x: cx - 4, y: cell.y + 70 }];
   for (let i = 0; i < n; i++) thread.push({ x: cx + Math.sin(i * 1.3) * 6, y: first + i * H - 74 });
   thread.push({ x: cx + 2, y: end });
-  const Z = vw < 500 ? (vh < 800 ? 0.78 : 0.92) : 1.15;
-  const fb = { x: Math.round(vw * 0.25), y: vh < 800 ? 46 : 64 };
+  const Z = vw < 500 ? (vh < 800 ? 0.68 : 0.8) : 1.0;
+  const fb = { x: Math.round(Math.max(vw * 0.25, 0.55 * S * Z + 8)), y: vh < 800 ? 46 : 64 };
   const handsY = fb.y + (PUPPET_DOWN - 0.13) * S * Z;
   const stripTop = Math.round(fb.y + PUPPET_DOWN * S * Z + 8);   // the paper starts just under the hem
   return {
@@ -58,7 +58,7 @@ function phone(vw: number, vh: number, n: number): Layout {
     head: { x: 20, y: 28, w: vw - 40 },
     focus: {
       bar: fb, zoom: Z,
-      name: { x: Math.round(vw * 0.25 + 0.4 * S * Z) + 12, y: vh < 800 ? 78 : 96, w: vw - Math.round(vw * 0.25 + 0.4 * S * Z) - 12 - 12, align: "left" },
+      name: { x: fb.x + Math.round(0.4 * S * Z) + 12, y: vh < 800 ? 78 : 96, w: vw - fb.x - Math.round(0.4 * S * Z) - 24, align: "left" },
       strip: { x: 12, y: stripTop, w: vw - 24, h: vh - stripTop - 34, origin: "top" },
       hands: { x: fb.x, y: handsY },
     },
