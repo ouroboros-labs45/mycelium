@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./film.css";
 import { decide, loadBusinesses, loadTeam, type Biz, type Helper, type Team } from "../team/data";
 import { Player } from "./player";
@@ -49,7 +49,7 @@ export function Film() {
   const root = useRef<HTMLDivElement>(null), camEl = useRef<HTMLDivElement>(null);
   const pl = useRef<Player>();
   const clip = useRef("cell"); const lock = useRef(false); const still = useRef(wantStill());
-  const S = useCallback((c: string, fx?: number): Shot => ({ clip: c, fmt, fx: fx ?? (c === "cell" || !isNaN(+c) ? 0.5 : 0.5) }), [fmt]);
+  const S = useCallback((c: string, fx?: number): Shot => ({ clip: c, fmt, fx: fx ?? 0.5 }), [fmt]);
 
   // ---------- the stage ----------
   useLayoutEffect(() => {
@@ -122,13 +122,13 @@ export function Film() {
     const p = pl.current!, h = hs[open], k = h ? key(h) : "";
     lock.current = true; setPaperIn(false); setAsking(false);
     await sleep(still.current ? 0 : 320);
-    const back = anchors("team", fmt)[k]; const f0 = p.fit;
+    const back = anchors("team", fmt)[k];
     if (!still.current) { camTo(cam([vp.w * 0.3, vp.h * 0.4], [vp.w * 0.3, vp.h * 0.4], 1.14), 400, "cubic-bezier(.5,0,.9,.5)"); await sleep(400); }
     setOpen(-1); setScr("team"); document.body.classList.remove("fl-lock");
     const team = S("team");
     const settle = () => { const pt = back && p.fit ? at(p.fit, back.head) : [vp.w / 2, vp.h / 2] as Pt; camTo(cam(pt, pt, 1.22)); void camEl.current!.offsetWidth; camTo("none", still.current ? 0 : 550, "cubic-bezier(.2,.8,.2,1)"); };
     if (viaClip) { await p.playThen(viaClip, team, () => { settle(); setShown(99); }); } else { await p.cut(team); settle(); }
-    clip.current = "team"; setShown(99); lock.current = false; void f0;
+    clip.current = "team"; setShown(99); lock.current = false;
   };
   useEffect(() => {
     const pop = () => { if (open >= 0 && !(history.state?.open >= 0)) void closeToTeam(); };
@@ -156,7 +156,7 @@ export function Film() {
   const next = hs.findIndex((h) => h.pending && !done[h.id]);
   const waiting = hs.filter((h) => h.pending && !done[h.id]).length;
   const fit = pl.current?.fit;
-  const a = fit && scr !== "arrival" && scr !== "growing" || scr === "growing" ? anchors("team", fmt) : {};
+  const a = anchors("team", fmt);
   const cur = open >= 0 ? hs[open] : undefined;
   const title = scr === "arrival" ? "Two businesses. Pick one." : team ? `${team.company.replace(/ & /g, "\u00A0&\u00A0").replace(/ (\S+)$/, "\u00A0$1")}\u00A0team` : "\u00A0";
   const sub = toast || (scr === "growing" ? "Your team is growing." : waiting ? `One team. ${waiting} thing${waiting === 1 ? "" : "s"} ${waiting === 1 ? "waits" : "wait"} for your yes.` : "One team. Nothing waits for you.");

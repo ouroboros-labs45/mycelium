@@ -15,6 +15,9 @@ if (q.get("view") === "classic") {
 } else if (q.get("view") === "grow") {
   // The earlier grow screen: its own small chunk (front CSS + grow CSS), no dashboard code.
   void import("./grow/Grow").then(({ Grow }) => createRoot(el).render(<StrictMode><Grow /></StrictMode>));
+} else if (q.get("view") === "film") {
+  // Site v3: the film you can operate (pre-rendered shots, live words). Its own chunk.
+  void import("./film/Film").then(({ Film }) => createRoot(el).render(<StrictMode><Film /></StrictMode>));
 } else if (!wantsApp) {
   void import("./team/Team").then(({ Team }) => createRoot(el).render(<StrictMode><Team /></StrictMode>));
 } else {
