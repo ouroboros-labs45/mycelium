@@ -40,7 +40,7 @@ const probe = (NAMES) => {
   }
   // each helper's name appears at most once on the screen (case-sensitive whole word)
   const dup = [];
-  for (const nm of NAMES) { const re = new RegExp("\\b" + nm + "\\b", "g"); let c = 0; for (const it of items) c += (it.t.match(re) ?? []).length; if (c > 1) dup.push(nm + "x" + c); }
+  for (const nm of NAMES) { const re = new RegExp("\\b" + nm + "\\b", "g"); let c = 0; for (const it of items.filter((x) => !x.id.closest(".tm-cta"))) c += (it.t.match(re) ?? []).length; if (c > 1) dup.push(nm + "x" + c); }
   const over = document.documentElement.scrollWidth > vw + 1;
   return { out, dup, over, n: items.length };
 };

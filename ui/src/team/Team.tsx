@@ -50,14 +50,14 @@ export function Team() {
       if (dead || !canvas.current) return;
       const s = new Scene(canvas.current, still);
       scene.current = s;
-      s.build(L, team.helpers.map((h) => h.color));
+      s.build(L, team.helpers.map((h) => h.color), team.helpers.map((h) => h.id));
       s.setScroll(window.scrollY); s.grow(1); s.start();
       (window as any).__team = { scene: s };
     });
     return () => { dead = true; scene.current?.dispose(); scene.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [team, still]);
-  useEffect(() => { scene.current?.build(L, hs.map((h) => h.color)); scene.current?.setScroll(window.scrollY); scene.current?.focus(open); }, [L]); // eslint-disable-line
+  useEffect(() => { scene.current?.build(L, hs.map((h) => h.color), hs.map((h) => h.id)); scene.current?.setScroll(window.scrollY); scene.current?.focus(open); }, [L]); // eslint-disable-line
   useEffect(() => {
     const f = () => scene.current?.setScroll(window.scrollY);
     addEventListener("scroll", f, { passive: true }); return () => removeEventListener("scroll", f);
@@ -85,7 +85,7 @@ export function Team() {
     try {
       await decide(h, yes, reason);
     } catch { setFailed(true); return; }
-    setFailed(false); setStep(yes ? "stamp" : "fold");
+    setFailed(false); setStep(yes ? "stamp" : "fold"); if (yes) scene.current?.stamp(i);
     const finish = () => {
       setStep("fold");
       window.setTimeout(() => {
@@ -109,10 +109,10 @@ export function Team() {
     <main className={`tm ${L.mode} ${open >= 0 ? "is-open" : ""}`} style={{ height: L.mode === "phone" ? L.pageH : "100vh" }}>
       <canvas ref={canvas} className="tm-canvas" aria-hidden="true" />
       <header className="tm-head" style={{ left: L.head.x, top: L.head.y, width: L.head.w }}>
-        <h1>{team ? `${team.company}'s team` : "\u00A0"}</h1>
+        <h1>{team ? `${team.company.replace(/ /g, "\u00A0")}'s team` : "\u00A0"}</h1>
         {team && <p role="status">{toast || (waiting > 0 ? `One team. ${waiting} ${waiting === 1 ? "thing waits" : "things wait"} for your yes.` : "One team. All answered for now.")}</p>}
         {team && next >= 0 && (
-          <button className="tm-cta" onClick={() => openAt(next)}>{Object.keys(done).length ? "Next helper" : "Start with the first helper"}</button>
+          <button className="tm-cta" onClick={() => openAt(next)}>{Object.keys(done).length ? `Open ${hs[next].name}` : `Open ${hs[next].name}`}</button>
         )}
         {err && <p className="tm-err">The team did not load. Reload to try again.</p>}
       </header>
@@ -141,7 +141,7 @@ export function Team() {
           </div>
           <button className="tm-back" onClick={close}>‹ Back</button>
           <section className={`tm-strip ${f.strip.origin} ${step}`} aria-label={`${cur.name}: details`}
-            style={{ left: f.strip.x, top: f.strip.y, width: f.strip.w, maxHeight: f.strip.h }}>
+            style={{ left: f.strip.x, top: f.strip.y, width: f.strip.w, maxHeight: f.strip.h, ...(L.mode === "wide" ? { height: f.strip.h } : {}) }}>
             <div className="tm-paper">
               <div className="tm-body">
                 {cur.came && <div><h3>What came in</h3><p>{cur.came}</p></div>}

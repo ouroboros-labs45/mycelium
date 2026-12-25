@@ -14,7 +14,7 @@ export type Helper = {
 export type Team = { company: string; helpers: Helper[] };
 
 const NAME: Record<string, { name: string; color: string; job: string; mayNot: string }> = {
-  payout_reconciler: { name: "Payments", color: "#D9290F", job: "Checks every payout from the delivery app against what was sold.", mayNot: "Send a claim without you." },
+  payout_reconciler: { name: "Payments", color: "#D9290F", job: "Checks every payout from the delivery app against what was sold.", mayNot: "" },
   ratings_sleuth: { name: "Reviews", color: "#E8701A", job: "Reads customer reviews and works out why a rating fell.", mayNot: "Reply to customers on its own. Replies wait for you." },
   prep_forecaster: { name: "Kitchen", color: "#F2B01E", job: "Suggests how many portions to cook tomorrow.", mayNot: "Set the prep plan. The kitchen manager does." },
   procurement_haggler: { name: "Buying", color: "#9C2A62", job: "Haggles with suppliers for meat, rice and onions.", mayNot: "Commit to a supplier without the limit check." },
@@ -41,7 +41,8 @@ const rupees = (s: string | number | undefined) => {
 const place = (id: unknown) => typeof id === "string" ? id.split("-").pop()!.replace(/^./, (c) => c.toUpperCase()) : undefined;
 const orderNo = (id: string) => id.split("-").pop()!;
 const day = (d: unknown) => { if (typeof d !== "string") return undefined; const t = new Date(d + "T00:00:00"); return isNaN(+t) ? undefined : t.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
-const plain = (s: string) => s.replace(/\bINR\s?([\d,.]+)/g, (_m, n) => "₹" + n);
+const plain = (s: string) => s.replace(/\bINR\s?([\d,.]+)/g, (_m, n) => "₹" + n)
+  .replace(/refund for ['"]?rider_issue['"]? \(platform fault\)/gi, "refund because the rider was late, which is the delivery app's fault").replace(/\brider_issue\b/g, "rider was late").replace(/\(platform fault\)/g, "(the delivery app's fault)");
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string): Helper | null {
@@ -53,7 +54,9 @@ function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string
   const cells = org.cells.find((c) => c.id === cellId);
   const caps = (cells?.capabilities ?? []).map((c: any) => (typeof c === "string" ? c : c.name ?? ""));
   const lines = (org.human_touch_lines ?? []).filter((h: any) => (h.capabilities ?? []).some((p: string) => caps.some((c: string) => c.startsWith(p))));
-  const mayNot = lines.map((h: any) => plain(h.description)).concat(meta.mayNot);
+  const floor = lines.find((h: any) => Number(h.min_amount) > 0);
+  const own = kind === "payout_reconciler" ? (floor ? `Send a claim of ${rupees(floor.min_amount as string | number)} or more without your yes.` : "") : meta.mayNot;
+  const mayNot = lines.filter((h: any) => !(kind === "payout_reconciler" && h === floor)).map((h: any) => plain(h.description)).concat(own ? [own] : []);
   const h: Helper = { id: kind, cellId, name: meta.name, color: meta.color, job: meta.job, line: "", mayNot: [...new Set(mayNot)].slice(0, 2), pending: false };
   const P = (d: DecisionRecord | undefined) => (d?.proposed_action.params ?? {}) as Record<string, any>;
   let main: DecisionRecord | undefined;
@@ -148,7 +151,8 @@ export async function paymentsFinding(h: Helper, decisionId: string): Promise<vo
     const count = Number(rep?.metadata?.findings) || 1;
     const all = new Array(count).fill(0);
     const ord = typeof f.order_id === "string" ? orderNo(f.order_id) : "";
-    const note = typeof f.note === "string" ? cap(f.note.replace(/\.$/, "")) : "";
+    const late = (r: string) => (/late|rider/.test(r) ? "the rider was late, which is the delivery app's fault" : r.replace(/_/g, " ") + ", which is the delivery app's fault");
+    const note = typeof f.note === "string" ? cap(f.note.replace(/\.$/, "").replace(/^refund for '?([a-z_]+)'? \(platform fault\)/i, (_m, r) => `refund because ${late(r)},`).replace(/,? was charged to us/, ", was charged to us")) : "";
     const took = rupees(f.actual_inr), should = rupees(f.expected_inr);
     h.found = `${note}${ord ? ` on order ${ord}` : ""}.${took && should ? ` It took ${took}; the contract says ${should}.` : ""}${all.length > 1 ? ` ${all.length - 1} more ${all.length === 2 ? "order has" : "orders have"} the same kind of mistake.` : ""}`;
   } catch { /* leave the line out */ }

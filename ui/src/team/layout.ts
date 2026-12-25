@@ -88,18 +88,18 @@ function wide(vw: number, vh: number, n: number): Layout {
       label: { x: x - colW / 2 + 8, y: by + PUPPET_DOWN * S + 18 * k, w: colW - 16, align: "center" },
     });
   }
-  const Z = 1.4;
-  const fb = { x: 290, y: 118 * k };
-  const handsY = fb.y + (PUPPET_DOWN - 0.13) * S * Z;
-  const stripX = 520;
+  const Z = 2.1;
+  const fb = { x: 300, y: 72 * k };
+  const handsY = fb.y + (PUPPET_DOWN - 0.52) * S * Z;
+  const stripX = 540;
   return {
     mode: "wide", vw, vh, pageH: vh, S, cell, thread, slots,
     head: { x: 56, y: 40, w: 560 },
     focus: {
       bar: fb, zoom: Z,
-      name: { x: fb.x - 150, y: fb.y + PUPPET_DOWN * S * Z + 22, w: 300, align: "center" },
-      strip: { x: stripX, y: 72 * k, w: Math.min(560, vw - stripX - 56), h: vh - 72 * k - 60, origin: "left" },
-      hands: { x: fb.x + 120, y: handsY - 90 * k },
+      name: { x: fb.x - 150, y: fb.y + PUPPET_DOWN * S * Z + 26, w: 300, align: "center" },
+      strip: { x: stripX, y: 72 * k, w: Math.min(600, vw - stripX - 48), h: vh - 72 * k - 60, origin: "left" },
+      hands: { x: stripX - 18, y: handsY },
     },
   };
 }
