@@ -11,12 +11,13 @@
   <body>
     <div id="root"></div>
     <script>
-      // The front page is prerendered into #root. Other views clear it before the first paint.
+      // The plain address is the team page; the earlier front page is ?view=classic. Clear #root before the first paint.
       (function () { var q = new URLSearchParams(location.search);
-        if (["details", "hood", "story", "grow", "team"].indexOf(q.get("view") || "") >= 0 || q.has("tab") || q.has("mock") || q.has("replay"))
-          document.getElementById("root").innerHTML = "";
+        var v = q.get("view") || "", app = ["details", "hood", "story"].indexOf(v) >= 0 || q.has("tab") || q.has("mock") || q.has("replay");
+        var isTeam = !app && v !== "classic" && v !== "grow";   // the team page is the plain address
+        if (app || v === "grow" || isTeam) document.getElementById("root").innerHTML = "";
         // the team page needs two API answers: ask now, while the scripts download
-        if (q.get("view") === "team") {
+        if (isTeam) {
           window.__pre = q.get("b") ? { org: fetch("api/b/" + q.get("b") + "/org").then(function (r) { return r.json(); }), dec: fetch("api/b/" + q.get("b") + "/decisions?limit=2000").then(function (r) { return r.json(); }) } : null; if (!window.__pre) { document.body.style.cssText = "margin:0;background:#2A0A1F"; return; }
           // words first: the title and the button show as soon as the company name is back, before any script or font
           document.body.style.cssText = "margin:0;background:#2A0A1F";
