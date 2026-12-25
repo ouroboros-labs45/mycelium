@@ -323,15 +323,21 @@ class SqliteDecisionLedger:
         self.db = db
         self.version = 0     # bumped on every write: the key for ready-made answers (api/app.py keeps them in `answers`)
         self.answers: dict = {}
+        self.whys: dict = {}     # ready-made 'why' pages
 
     def put(self, record: DecisionRecord) -> None:
         self.version += 1
         self.answers.clear()
+        self.whys.clear()
         self.db.execute(
             "INSERT OR REPLACE INTO decisions VALUES (?,?,?,?,?,?,?)",
             (record.id, record.company_id, record.cell_id, record.decision_type, record.approval_status.value,
              record.created_at.isoformat(), record.model_dump_json()),
         )
+
+    def counts_by_cell(self, company_id: str) -> dict[str, int]:
+        rows = self.db.execute("SELECT cell_id, COUNT(*) AS n FROM decisions WHERE company_id=? GROUP BY cell_id", (company_id,)).fetchall()
+        return {r["cell_id"]: r["n"] for r in rows}
 
     def get(self, decision_id: str) -> DecisionRecord:
         row = self.db.execute("SELECT json FROM decisions WHERE id=?", (decision_id,)).fetchone()

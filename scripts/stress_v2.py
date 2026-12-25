@@ -3,7 +3,7 @@ usage: python scripts/stress_v2.py ITEM [--base http://127.0.0.1:8796] [--minute
 ITEM: reads | copies | race | restart | bad | soak
 Many visitors are simulated with a distinct X-Forwarded-For per visitor (the app trusts it, like the tunnel's header).
 Safety: refuses non-private hosts; aborts at once when MemAvailable < 2 GB. Prints one markdown table row per measurement."""
-import argparse, concurrent.futures as cf, ipaddress, json, random, statistics, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
+import os, argparse, concurrent.futures as cf, ipaddress, json, random, statistics, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
 UNIT = "mycelium-private-copy"
 BAD = ("Traceback", 'File "/', "sqlite3.", "Exception:", "NoneType", "KeyError", "TypeError", "AttributeError")
@@ -67,9 +67,9 @@ def reads(a):
     base = a.base; out = []
     ids = {b: pending(base, b, 5) for b in ("biryani", "umrah")}
     def paths(b):
-        p = ["/", f"/?b={b}", "/?view=details", "/api/businesses", f"/api/b/{b}/org", f"/api/b/{b}/decisions?limit=1000", f"/api/businesses/{b}/front", f"/api/businesses/{b}/shape-story", f"/api/b/{b}/costs"]
+        p = ["/", f"/?b={b}", "/?view=details", "/api/businesses", f"/api/b/{b}/org", f"/api/b/{b}/decisions?limit=1000", f"/api/b/{b}/decisions?slim=1", f"/api/b/{b}/decisions?slim=1", f"/api/businesses/{b}/front", f"/api/businesses/{b}/shape-story", f"/api/b/{b}/costs"]
         return p + [f"/api/b/{b}/decisions/{i}/why" for i in ids[b]]
-    for n in (25, 100, 300):
+    for n in [int(x) for x in os.environ.get("LEVELS", "25,100,300").split(",")]:
         if ABORT.is_set(): out.append(f"| reads {n} | aborted: memory below 2 GB |"); break
         ms, errs, lock, stop = [], 0, threading.Lock(), time.time() + a.minutes * 60; pk = Peak(); pk.start(); first = []
         def visitor(i):

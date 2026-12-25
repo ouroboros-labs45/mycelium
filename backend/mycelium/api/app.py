@@ -319,7 +319,14 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         from .why import why_markdown
         rec = get_decision(decision_id)
         headers = {"Content-Disposition": f'attachment; filename="why-{decision_id}.md"'} if download else {}
-        return PlainTextResponse(why_markdown(org(), rec), media_type="text/markdown; charset=utf-8", headers=headers)
+        led = org().ledger
+        cache = getattr(led, "whys", None); version = getattr(led, "version", None)
+        text = cache.get(decision_id) if cache is not None else None
+        if text is None:
+            text = why_markdown(org(), rec)
+            if cache is not None and version == led.version and len(cache) < 400:
+                cache[decision_id] = text
+        return PlainTextResponse(text, media_type="text/markdown; charset=utf-8", headers=headers)
 
     @app.post("/api/decisions/{decision_id}/approve")
     async def approve(decision_id: str):
@@ -383,9 +390,10 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         """Every cell, with tokens/USD from the cost ledger and decisions counted from the decision ledger."""
         o = org()
         spent = o.costs.summary(o.config.id)
-        counts: dict[str, int] = {}
-        for r in o.ledger.list(o.config.id, limit=100000):
-            counts[r.cell_id] = counts.get(r.cell_id, 0) + 1
+        counts = o.ledger.counts_by_cell(o.config.id) if hasattr(o.ledger, "counts_by_cell") else {}
+        if not counts:
+            for r in o.ledger.list(o.config.id, limit=100000):
+                counts[r.cell_id] = counts.get(r.cell_id, 0) + 1
         return {cid: {"tokens": spent.get(cid, {}).get("tokens", 0), "cost_usd": spent.get(cid, {}).get("cost_usd", 0.0),
                       "decisions": counts.get(cid, 0)} for cid in o.cells}
 
