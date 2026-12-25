@@ -321,8 +321,12 @@ class SqliteEventBus:
 class SqliteDecisionLedger:
     def __init__(self, db: Database):
         self.db = db
+        self.version = 0     # bumped on every write: the key for ready-made answers (api/app.py keeps them in `answers`)
+        self.answers: dict = {}
 
     def put(self, record: DecisionRecord) -> None:
+        self.version += 1
+        self.answers.clear()
         self.db.execute(
             "INSERT OR REPLACE INTO decisions VALUES (?,?,?,?,?,?,?)",
             (record.id, record.company_id, record.cell_id, record.decision_type, record.approval_status.value,

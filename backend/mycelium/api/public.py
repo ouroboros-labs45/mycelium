@@ -74,7 +74,8 @@ class ScrubNames:
             nonlocal scrub
             if message["type"] == "http.response.start":
                 ctype = next((v for k, v in message["headers"] if k.lower() == b"content-type"), b"").decode("latin-1").lower()
-                scrub = ctype.startswith("application/json") or ctype.startswith("text/")
+                packed = any(k.lower() == b"content-encoding" for k, _ in message["headers"])   # ready-made answers are scrubbed already
+                scrub = (ctype.startswith("application/json") or ctype.startswith("text/")) and not packed
                 if scrub:
                     held.append(message)
                     return

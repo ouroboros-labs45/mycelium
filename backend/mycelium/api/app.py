@@ -8,6 +8,8 @@ decision's own partition, so a UAE decision's evidence never flows through an In
 from __future__ import annotations
 
 import asyncio
+import gzip
+import json
 import logging
 import os
 import time
@@ -15,8 +17,9 @@ from contextlib import asynccontextmanager, contextmanager, nullcontext
 from datetime import date
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -256,15 +259,54 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
                 "human_touch_lines": [dump(h) for h in o.config.human_touch_lines],
                 "reward_weights": o.config.reward_weights}
 
+    def slim(recs: list) -> list:
+        """What the team page shows: every open item, plus the latest per (helper, kind) carrying how many there are
+        (`_count`) and how many distinct groups they cover (`_groups`). Newest first, as the full list."""
+        seen: dict = {}
+        for r in recs:                                    # newest first
+            g = seen.setdefault((r.cell_id, r.decision_type), {"n": 0, "groups": set(), "first": r})
+            g["n"] += 1
+            gid = (r.proposed_action.params or {}).get("group_id")
+            if gid is not None:
+                g["groups"].add(str(gid))
+        out = []
+        for r in recs:
+            g = seen[(r.cell_id, r.decision_type)]
+            if r.approval_status == ApprovalStatus.PENDING or g["first"] is r:
+                d = dump(r)
+                if g["first"] is r:
+                    d["_count"], d["_groups"] = g["n"], len(g["groups"])
+                out.append(d)
+        return out
+
     @app.get("/api/decisions")
-    def decisions(status: str | None = None, cell_id: str | None = None, limit: int = 200):
+    def decisions(request: Request, status: str | None = None, cell_id: str | None = None, limit: int = 200, slim_list: int = Query(0, alias="slim")):
         try:
             st = ApprovalStatus(status) if status else None
         except ValueError:
             raise HTTPException(422, f"unknown status {status!r}")
-        # the ledger filters, orders (newest first) and limits in SQL; its default limit of 100 hid older rows
-        recs = org().ledger.list(org().config.id, cell_id=cell_id, status=st, limit=max(1, min(limit, 1000)))
-        return [dump(r) for r in recs]
+        led = org().ledger
+        key = (org().config.id, st, cell_id, max(1, min(limit, 1000)) if not slim_list else 0, bool(slim_list))
+        cache = getattr(led, "answers", None)
+        version = getattr(led, "version", None)
+        hit = cache.get(key) if cache is not None else None
+        if hit is None:
+            # the ledger filters, orders (newest first) and limits in SQL; its default limit of 100 hid older rows
+            recs = led.list(org().config.id, cell_id=cell_id, status=st, limit=1000000 if slim_list else key[3])
+            data = slim(recs) if slim_list else [dump(r) for r in recs]
+            raw = json.dumps(jsonable_encoder(data), ensure_ascii=False, separators=(",", ":"))
+            if public.public_mode():
+                raw = public.scrub_names(raw)             # the answer is scrubbed once, here, then kept
+            raw = raw.encode("utf-8")
+            hit = (raw, gzip.compress(raw, 6))
+            if cache is not None and version == led.version:   # a decision changed while we built it: do not keep this one
+                if len(cache) > 32:
+                    cache.clear()
+                cache[key] = hit
+        raw, packed = hit
+        if "gzip" in request.headers.get("accept-encoding", "").lower():
+            return Response(packed, media_type="application/json", headers={"Content-Encoding": "gzip", "Vary": "Accept-Encoding"})
+        return Response(raw, media_type="application/json", headers={"Vary": "Accept-Encoding"})
 
     @app.get("/api/decisions/{decision_id}")
     def decision(decision_id: str):

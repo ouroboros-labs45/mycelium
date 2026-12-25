@@ -29,6 +29,7 @@ export const api = {
   costs: () => req<CostSummary>("/api/costs"),
   costBackends: () => req<Record<string, { calls: number; tokens: number; cost_usd: number }>>("/api/costs/backends"),
   decisions: () => req<DecisionRecord[]>("/api/decisions"),
+  decisionsSlim: () => req<DecisionRecord[]>("/api/decisions?slim=1"),
   decisionsAll: () => req<DecisionRecord[]>("/api/decisions?limit=2000"),
   decision: (id: string) => req<DecisionDetail>(`/api/decisions/${id}`),
   memory: (id: string, asPartition: string) => req<MemoryCard>(`/api/memory/${id}?as_partition=${encodeURIComponent(asPartition)}`),

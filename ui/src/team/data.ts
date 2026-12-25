@@ -105,7 +105,7 @@ function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string
     main = list.find((d) => d.approval_status === "pending") ?? list[0];
     const p = P(main);
     if (p.item && p.counter_price) h.line = `Countered ${p.item} at ${rupees(Number(p.counter_price).toFixed(2))} a kg`;
-    h.came = `${list.length} supplier prices.`;
+    h.came = `${(list[0] as any)?._count ?? list.length} supplier prices.`;
     if (main) h.found = plain(main.rationale).split(";")[0].replace(/^counter /, "A counter at ").replace(/\.$/, "") + ".";
     const sent = main && main.approval_status !== "pending";
     if (p.supplier_name && p.counter_price) h.suggests = sent ? `Sent the counter-offer to ${p.supplier_name}.` : `Send the counter-offer to ${p.supplier_name}.`;
@@ -137,7 +137,7 @@ function build(kind: string, org: OrgData, all: DecisionRecord[], cellId: string
   } else if (kind === "visa_desk") {
     const waiting = mine.filter((d) => d.decision_type === "visa.next_step" && d.approval_status === "pending");
     main = waiting[0] ?? any("visa.next_step");
-    const groups = new Set(mine.filter((d) => d.decision_type === "visa.check").map((d) => P(d).group_id)).size;
+    const chk = any("visa.check") as any; const groups = chk?._groups ?? new Set(mine.filter((d) => d.decision_type === "visa.check").map((d) => P(d).group_id)).size;
     const g = /grp_(\d+) \((\d+) pilgrim/.exec(main?.rationale ?? "");
     if (waiting.length) h.line = `${waiting.length} visa application${waiting.length === 1 ? "" : "s"} ready to file`;
     if (groups) h.came = `Papers from ${groups} traveller groups, each checked for anything missing.`;
@@ -224,7 +224,7 @@ export async function loadTeam(biz = ""): Promise<Team> {
   delete (window as any).__pre;
   const [org, decisions] = await Promise.all([
     (pre?.org ?? api.org()).catch(() => api.org()),
-    (pre?.dec ?? api.decisionsAll()).catch(() => api.decisionsAll()),
+    (pre?.dec ?? api.decisionsSlim()).catch(() => api.decisionsSlim()),
   ]);
   const orch = org.cells.find((c) => c.role === "orchestrator")?.id ?? "cell_orchestrator";
   const kids = org.cells.filter((c) => c.parent_id === orch && c.status === "active");
