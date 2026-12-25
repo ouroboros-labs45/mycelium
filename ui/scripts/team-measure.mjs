@@ -45,7 +45,7 @@ async function contrastReport(tag, size, url, act) {
   const rows = await worst(q, items, shot); await ctx2.close();
   if (process.env.DEBUG) console.log(JSON.stringify(rows.slice(0, 3)));
   let min = 99, who = "";
-  for (const r of rows) { const dark = lum(r.c) < 0.3; const bg = dark ? r.lo : r.hi; const eff = r.c.map((v, i) => Math.round(v * r.a + bg[i] * (1 - r.a))); const cr = ratio(eff, bg); if (cr < min) { min = cr; who = r.t; } }
+  for (const r of rows) { const dark = lum(r.c) < 0.3; const bg = dark ? r.lo : r.hi; const eff = r.c.map((v, i) => Math.round(v * r.a + bg[i] * (1 - r.a))); const cr = ratio(eff, bg); if (cr < min) { min = cr; who = r.t; if (process.env.DEBUG && cr < 7) console.log(JSON.stringify(r)); } }
   log(`contrast ${size.join("x")} ${tag}: worst ${min.toFixed(1)}:1 ("${who}") over ${rows.length} texts`); if (min < 7) fails.push(`contrast ${size.join("x")} ${tag} ${min.toFixed(1)} "${who}"`);
 }
 for (const [biz, size] of [["biryani", [390, 844]], ["umrah", [390, 844]], ["biryani", [1440, 900]], ["umrah", [1440, 900]]]) {
