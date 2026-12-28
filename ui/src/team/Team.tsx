@@ -178,17 +178,26 @@ export function Team() {
     if (!team || grow.k === "run") return;
     baseTeam.current = team; setGrow({ k: "run", text: "Starting your own copy…" });
     try {
-      const st = await sbCall("/umrah/start", "POST");
-      if (st.status === "busy" || st.status === "unavailable") { setGrow({ k: "busy" }); return; }
-      sid.current = st.session.id; let n = 0; let rule: any = st.rule;
-      for (let k = 0; k < 16; k++) {
-        const o = await sbCall(`/${sid.current}/offer`);
-        if (o.status === "no_more_offers" || !o.offer) break;
-        const a = await sbCall(`/${sid.current}/answer`, "POST", { offer_id: o.offer.offer_id, decision: "reject" }); n++;
-        setGrow({ k: "run", text: `A week is running. Hotels sent ${n} offer${n === 1 ? "" : "s"}, each one low. You said no.` });
-        rule = a.rule ?? rule; if (a.rule?.state === "can_split") break;
+      let rule: any; let w: any;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const st = await sbCall("/umrah/start", "POST");
+          if (st.status === "busy" || st.status === "unavailable") { setGrow({ k: "busy" }); return; }
+          sid.current = st.session.id; let n = 0; rule = st.rule;
+          for (let k = 0; k < 16; k++) {
+            const o = await sbCall(`/${sid.current}/offer`);
+            if (o.status === "no_more_offers" || !o.offer) break;
+            const a = await sbCall(`/${sid.current}/answer`, "POST", { offer_id: o.offer.offer_id, decision: "reject" }); n++;
+            setGrow({ k: "run", text: `A week is running. Hotels sent ${n} offer${n === 1 ? "" : "s"}, each one low. You said no.` });
+            rule = a.rule ?? rule; if (a.rule?.state === "can_split") break;
+          }
+          w = await sbCall(`/${sid.current}/end-week`, "POST");
+          break;
+        } catch (e: any) {
+          if (e?.status === 410 && attempt === 0) { sid.current = ""; continue; }
+          throw e;
+        }
       }
-      const w = await sbCall(`/${sid.current}/end-week`, "POST");
       if (!w.changed) { setGrow({ k: "same", sentence: "The week is over. Nothing changed: the team is the right size for now." }); return; }
       const at = hs.findIndex((h) => h.id === "hotels_desk"); const base = hs[at];
       const city = w.before_after?.after?.city ?? "Madinah";

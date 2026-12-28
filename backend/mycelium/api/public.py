@@ -306,12 +306,13 @@ class DemoDatabases:
         return generation.org
 
     async def retire(self, generation: Generation) -> None:
-        await asyncio.sleep(RETIRE_DELAY_S)
+        if not flag("MYCELIUM_LAZY_STORY"):
+            await asyncio.sleep(RETIRE_DELAY_S)
         if generation.users:
             await generation.unused.wait()
         generation.org.close()
         self.remove(generation.path)
-        self.retired.pop(generation.path)
+        self.retired.pop(generation.path, None)
 
     async def rebuild(self, build, open_org, should_swap) -> list | None:
         path = self.main.with_name(self.main.name + ".rebuild-" + uuid4().hex)

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import sqlite3
 import threading
 from collections import defaultdict
@@ -88,6 +89,9 @@ class Database:
         self.lock = threading.RLock()
         with self.lock:
             self.conn.executescript(SCHEMA)
+            if self.path != ":memory:" and os.environ.get("MYCELIUM_EPHEMERAL_SQLITE", "").strip().lower() in {"1", "true", "yes", "on"}:
+                self.conn.execute("PRAGMA synchronous=OFF")
+                self.conn.execute("PRAGMA journal_mode=MEMORY")
 
     def fetchall(self, sql: str, params: tuple = ()) -> list:
         """execute + fetchall under the lock (a bare cursor read can race other threads on the shared connection)."""

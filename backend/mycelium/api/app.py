@@ -90,6 +90,20 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
     databases = public.DemoDatabases(db_file(), state) if public.public_mode() and organism is None else None
     mutation_generation = 0
     active_mutations = 0
+    seeded = False
+
+    async def ensure_seeded() -> None:
+        nonlocal seeded
+        if seeded:
+            return
+        async with story_lock:
+            if seeded:
+                return
+            if not state["org"].ledger.list(state["org"].config.id, limit=1):
+                from ..demo.story import run_story
+                log.info("MYCELIUM_LAZY_STORY: empty ledger for %s, seeding story", state["org"].config.id)
+                await run_story(state["org"])
+            seeded = True
 
     @contextmanager
     def request_scope(mutating: bool):
@@ -180,7 +194,7 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         from ..demo.calibration import restore
         restore(state["org"])  # re-install a fitted World Engine calibration after restart
         bgs = []
-        if public.flag("MYCELIUM_AUTO_STORY"):
+        if public.flag("MYCELIUM_AUTO_STORY") and not public.flag("MYCELIUM_LAZY_STORY"):
             bgs.append(asyncio.create_task(auto_story()))
         idle_s = float(os.environ.get("MYCELIUM_IDLE_RESET_S", "900"))
         if public.public_mode() and organism is None and idle_s > 0:
@@ -200,6 +214,19 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
     # Public demo: no interactive API docs or schema on the judge link.
     docs_kw = dict(docs_url=None, redoc_url=None, openapi_url=None) if public.public_mode() else {}
     app = FastAPI(title="Mycelium glass box", version="0.1", lifespan=lifespan, **docs_kw)
+    if public.flag("MYCELIUM_LAZY_STORY") and organism is None:
+        class _LazySeed:
+            def __init__(self, inner):
+                self.inner = inner
+
+            async def __call__(self, scope, receive, send):
+                if scope["type"] == "http":
+                    p = scope.get("path", "")
+                    if p.startswith("/api/") and p not in ("/api/health", "/api/llm/status", "/api/demo/story", "/api/demo/reset"):
+                        await ensure_seeded()
+                await self.inner(scope, receive, send)
+
+        app.add_middleware(_LazySeed)
     if public.public_mode():
         app.add_middleware(public.PublicRateLimits, limiter=limiter or public.RateLimiter(), request_scope=request_scope)
 
@@ -485,6 +512,7 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
     app.state.org = org
     app.state.scope = lambda: request_scope(False)
     app.state.story_lock = story_lock
+    app.state.ensure_seeded = ensure_seeded
     if UI_DIST.is_dir():
         app.mount("/", StaticFiles(directory=UI_DIST, html=True), name="ui")
     return app

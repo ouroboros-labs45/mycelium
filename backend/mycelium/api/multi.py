@@ -91,15 +91,21 @@ class MultiBusiness:
             return {"businesses": out, "default": self.default, "synthetic": True}
 
         @app.get("/api/businesses/{business_id}/shape-story")
-        def shape_story(business_id: str):
+        async def shape_story(business_id: str):
+            if public_api.flag("MYCELIUM_LAZY_STORY"):
+                await self._look(business_id).state.ensure_seeded()
             return self._with_org(business_id, shape.shape_story)
 
         @app.get("/api/businesses/{business_id}/growth-story")
-        def growth_story(business_id: str):
+        async def growth_story(business_id: str):
+            if public_api.flag("MYCELIUM_LAZY_STORY"):
+                await self._look(business_id).state.ensure_seeded()
             return self._with_org(business_id, shape.growth_story)
 
         @app.get("/api/businesses/{business_id}/front")
-        def front(business_id: str):
+        async def front(business_id: str):
+            if public_api.flag("MYCELIUM_LAZY_STORY"):
+                await self._look(business_id).state.ensure_seeded()
             return self._with_org(business_id, shape.front)
 
         return app
@@ -141,8 +147,9 @@ class MultiBusiness:
                     if self.sandbox is not None:
                         mgr = self.sandbox.state.manager
                         stack.callback(mgr.close)
-                        warm = asyncio.create_task(mgr.ensure_template())  # build the recorded history once, off the first visitor's wait
-                        stack.callback(warm.cancel)
+                        if not public_api.flag("MYCELIUM_LAZY_STORY"):
+                            warm = asyncio.create_task(mgr.ensure_template())  # build the recorded history once, off the first visitor's wait
+                            stack.callback(warm.cancel)
                 except BaseException as e:
                     await stack.aclose()
                     await send({"type": "lifespan.startup.failed", "message": f"{type(e).__name__}: {e}"})
