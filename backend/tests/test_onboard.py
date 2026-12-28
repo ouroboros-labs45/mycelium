@@ -323,3 +323,126 @@ def test_onboard_update_refit_pause_resume_undo_and_stats(tmp_path, monkeypatch)
         assert res.json()["cell"]["status"] == "active"
 
 
+def _spec_header(bp: dict, actions: list[dict], *, compress: bool = True) -> dict[str, str]:
+    import base64
+    import json
+    import zlib
+
+    raw = json.dumps({"blueprint": bp, "actions": actions}).encode("utf-8")
+    if compress:
+        data = zlib.compress(raw, level=6, wbits=16 + zlib.MAX_WBITS)
+        b64 = base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
+        return {"X-Mycelium-Spec": f"gz:{b64}"}
+    b64 = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+    return {"X-Mycelium-Spec": f"raw:{b64}"}
+
+
+def test_two_instances_stateless_sync_no_410_and_rate_limit_safe(tmp_path, monkeypatch):
+    """Simulate two separate Vercel instances (A and B) with separate /tmp dirs:
+    create on A -> approve on B -> pause on A -> undo on B -> summary & dashboard on A and B all agree with zero 410s."""
+    monkeypatch.setenv("MYCELIUM_PUBLIC", "1")
+    monkeypatch.setenv("MYCELIUM_LLM", "cached")
+    monkeypatch.setenv("MYCELIUM_EPHEMERAL_SQLITE", "1")
+    monkeypatch.setenv("MYCELIUM_LAZY_STORY", "1")
+    monkeypatch.setenv("MYCELIUM_AUTO_STORY", "0")
+    monkeypatch.setenv("MYCELIUM_IDLE_RESET_S", "0")
+
+    dir_a = tmp_path / "inst_a"
+    dir_b = tmp_path / "inst_b"
+    dir_a.mkdir()
+    dir_b.mkdir()
+    monkeypatch.setenv("MYCELIUM_LLM_CACHE", str(tmp_path / "llm_cache.json"))
+
+    monkeypatch.setenv("MYCELIUM_DB", str(dir_a / "site.db"))
+    app_a = create_multi_app(["biryani", "umrah"], base_db=dir_a / "site.db")
+    monkeypatch.setenv("MYCELIUM_DB", str(dir_b / "site.db"))
+    app_b = create_multi_app(["biryani", "umrah"], base_db=dir_b / "site.db")
+
+    bp = {
+        "company_name": "Two-Instance Spice Co",
+        "business_kind": "restaurant",
+        "cities": ["Hyderabad", "Pune"],
+        "regions": ["IN"],
+        "helpers": ["credit", "buying", "reviews"],
+        "guardrails": {"approval_threshold_inr": 10000, "forbid_family_chase": True, "human_only_filing": True},
+        "document_text": "invoice, Metro Hub, 48000, 2026-11-10\nreview, 2, Order arrived late and cold",
+    }
+    actions: list[dict] = []
+
+    with TestClient(app_a) as client_a, TestClient(app_b) as client_b:
+        # 1. Create on Instance A
+        cr = client_a.post("/api/custom/create", json=bp)
+        assert cr.status_code == 200, cr.text
+        cid = cr.json()["id"]
+        created_bp = cr.json()["blueprint"]
+
+        # 2. Dashboard GET on Instance B (cold for this company!) -> 200 OK, NO 410
+        dash_a = client_a.get(f"/api/c/{cid}/dashboard", headers=_spec_header(created_bp, actions))
+        dash_b = client_b.get(f"/api/c/{cid}/dashboard", headers=_spec_header(created_bp, actions))
+        assert dash_a.status_code == 200 and dash_b.status_code == 200
+        # Deterministic IDs match 1:1 across instances
+        ids_a = [d["id"] for d in dash_a.json()["decisions"]]
+        ids_b = [d["id"] for d in dash_b.json()["decisions"]]
+        assert ids_a == ids_b
+
+        pend = next(d for d in dash_a.json()["decisions"] if d["approval_status"] == "pending")
+
+        # 3. Approve on Instance B (which did NOT create the company) -> 200 OK
+        ap = client_b.post(f"/api/c/{cid}/decisions/{pend['id']}/approve", headers=_spec_header(created_bp, actions))
+        assert ap.status_code == 200, ap.text
+        assert ap.json()["approval_status"] in ("approved", "executed")
+        actions.append({
+            "kind": "approve", "target_id": pend["id"], "cell_id": pend["cell_id"],
+            "decision_type": pend["decision_type"], "capability": pend["capability"],
+        })
+
+        # 4. Pause cell_udhaar on Instance A (must catch up the approval from B first!) -> 200 OK
+        pa = client_a.post(
+            f"/api/c/{cid}/cells/cell_udhaar/pause",
+            json={"reason": "Pause on A"},
+            headers=_spec_header(created_bp, actions),
+        )
+        assert pa.status_code == 200, pa.text
+        pause_evo_id = pa.json()["evolution"]["id"]
+        assert pa.json()["cell"]["status"] == "hibernating"
+        actions.append({"kind": "pause", "target_id": "cell_udhaar", "cell_id": "cell_udhaar", "reason": "Pause on A"})
+
+        # 5. Undo pause (revert) on Instance B (must catch up pause from A with identical evo_id!) -> 200 OK
+        rv = client_b.post(
+            f"/api/c/{cid}/evolution/{pause_evo_id}/revert",
+            json={"reason": "Undo on B"},
+            headers=_spec_header(created_bp, actions),
+        )
+        assert rv.status_code == 200, rv.text
+        assert rv.json()["kind"] == "cell.woken"
+        actions.append({"kind": "revert", "target_id": pause_evo_id, "reason": "Undo on B"})
+
+        # 6. Summary and Dashboard reads on BOTH B and A agree completely, zero 410s
+        sum_b = client_b.get(f"/api/custom/{cid}/summary", headers=_spec_header(created_bp, actions))
+        sum_a = client_a.get(f"/api/custom/{cid}/summary", headers=_spec_header(created_bp, actions))
+        assert sum_b.status_code == 200 and sum_a.status_code == 200
+        assert sum_b.json()["stats"]["pending"] == sum_a.json()["stats"]["pending"]
+        assert sum_b.json()["stats"]["approved"] == sum_a.json()["stats"]["approved"]
+        assert sum_b.json()["stats"]["helpers_active"] == sum_a.json()["stats"]["helpers_active"]
+        assert sum_b.json()["stats"]["helpers_paused"] == 0 and sum_a.json()["stats"]["helpers_paused"] == 0
+
+        final_a = client_a.get(f"/api/c/{cid}/dashboard", headers=_spec_header(created_bp, actions)).json()
+        final_b = client_b.get(f"/api/c/{cid}/dashboard", headers=_spec_header(created_bp, actions)).json()
+        dec_a = next(d for d in final_a["decisions"] if d["id"] == pend["id"])
+        dec_b = next(d for d in final_b["decisions"] if d["id"] == pend["id"])
+        assert dec_a["approval_status"] in ("approved", "executed")
+        assert dec_b["approval_status"] == dec_a["approval_status"]
+        assert len(final_a["evolution"]) == len(final_b["evolution"])
+
+        # 7. Rate-limit check: 35 cold-instance GET /dashboard rebuilds never hit 429 (mutating limit is 30/60s)
+        for _ in range(35):
+            app_b.custom.state.manager._drop(cid)
+            r = client_b.get(f"/api/c/{cid}/dashboard", headers=_spec_header(created_bp, actions))
+            assert r.status_code == 200
+
+        # 8. Invalid spec header returns 400 cleanly
+        bad = client_b.get(f"/api/c/{cid}/dashboard", headers={"X-Mycelium-Spec": "gz:not_valid_base64!!!"})
+        assert bad.status_code == 400
+
+
+

@@ -130,13 +130,7 @@ class MultiBusiness:
         cm = CUSTOM_API_PATH.match(path)
         if cm is not None:
             cid, rest = cm.group(1), cm.group(2) or "/"
-            sess = self.custom.state.manager.get(cid)
-            if sess is None:
-                body = JSONResponse({"error": "expired_or_unknown", "detail": "This temporary demo company expired or ran on another instance.", "path": path}, 410)
-                return await body(scope, receive, send)
-            inner = "/api" + rest if rest != "/" else "/api"
-            scope = {**scope, "path": inner, "raw_path": inner.encode()}
-            return await sess.app(scope, receive, send)
+            return await self.custom.state.manager.handle_custom_api(cid, rest, scope, receive, send)
         if path == "/api/businesses" or path.startswith("/api/businesses/"):
             return await self.front(scope, receive, send)
         m = BUSINESS_PATH.match(path)

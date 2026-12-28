@@ -1,4 +1,4 @@
-import { decodeSpecHash, loadCustom, saveCustom, type CustomStats, type OnboardBlueprint, type RecordedAction } from "./customStore";
+import { decodeSpecHash, encodeSpecHeader, loadCustom, saveCustom, type CustomStats, type OnboardBlueprint, type RecordedAction, type StoredCustom } from "./customStore";
 import type { BusEvent, ConveneBody, CouncilSession, CostSummary, DecisionDetail, DecisionRecord, EvolutionRecord, Forecast, MemoryCard, MemoryReads, OrgData, RouterSideBySide, Scoreboard, WhatIfBody, WhatIfResult } from "./types";
 
 export class ApiError extends Error {
@@ -23,44 +23,51 @@ export const scopedUrl = (p: string) => {
   return q;
 };
 
-let restoring: Promise<boolean> | null = null;
-async function tryRestoreCustom(cid: string): Promise<boolean> {
-  if (restoring) return restoring;
-  restoring = (async () => {
-    let saved = loadCustom(cid);
-    if (!saved) {
-      const fromHash = decodeSpecHash(location.hash);
-      if (fromHash) {
-        saved = { id: cid, blueprint: fromHash, actions: [], savedAt: new Date().toISOString() };
-        saveCustom(saved);
-      }
-    }
-    if (!saved) return false;
-    try {
-      const res = await fetch(`api/custom/${encodeURIComponent(cid)}/restore`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ blueprint: saved.initialBlueprint ?? saved.blueprint, actions: saved.actions ?? [] }),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    } finally {
-      restoring = null;
-    }
-  })();
-  return restoring;
+function customIdForUrl(url: string): string | null {
+  const m1 = /^api\/c\/([A-Za-z0-9_-]+)/.exec(url);
+  if (m1) return m1[1];
+  const m2 = /^api\/custom\/([A-Za-z0-9_-]+)(?:\/(summary|simulate-week|update))?$/.exec(url);
+  if (m2 && m2[1] !== "catalog" && m2[1] !== "create") return m2[1];
+  return null;
 }
 
-async function req<T>(path: string, init?: RequestInit, allowRestore = true): Promise<T> {
-  const res = await fetch(scopedUrl(path), {  // relative: works behind a /port/N/ prefix
-    ...init,
-    headers: init?.body ? { "content-type": "application/json" } : undefined,
-  });
-  if (res.status === 410 && customId && allowRestore && !path.includes("/api/custom/")) {
-    const ok = await tryRestoreCustom(customId);
-    if (ok) return req<T>(path, init, false);
+function getOrSeedStored(cid: string): StoredCustom | null {
+  let saved = loadCustom(cid);
+  if (!saved && cid === customId) {
+    const fromHash = decodeSpecHash(location.hash);
+    if (fromHash) {
+      saved = { id: cid, initialBlueprint: fromHash, blueprint: fromHash, actions: [], savedAt: new Date().toISOString() };
+      saveCustom(saved);
+    }
   }
+  return saved;
+}
+
+async function specHeadersFor(url: string, method = "GET"): Promise<Record<string, string>> {
+  if (method.toUpperCase() === "DELETE") return {};
+  const cid = customIdForUrl(url);
+  if (!cid) return {};
+  const saved = getOrSeedStored(cid);
+  if (!saved) return {};
+  try {
+    const spec = await encodeSpecHeader(saved);
+    return { "X-Mycelium-Spec": spec };
+  } catch {
+    return {};
+  }
+}
+
+async function fetchScopedRaw(path: string, init?: RequestInit): Promise<Response> {
+  const url = scopedUrl(path);
+  const method = init?.method ?? "GET";
+  const extra = await specHeadersFor(url, method);
+  const headers: Record<string, string> = { ...extra };
+  if (init?.body) headers["content-type"] = "application/json";
+  return fetch(url, { ...init, headers: Object.keys(headers).length ? headers : undefined });
+}
+
+async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetchScopedRaw(path, init);
   if (!res.ok) {
     let msg = res.statusText;
     try { const j = await res.json(); msg = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail ?? j); } catch { /* not json */ }
@@ -128,7 +135,18 @@ export interface CustomCreateResponse {
   blueprint: OnboardBlueprint;
 }
 
+export interface DashboardBundle {
+  org: OrgData;
+  decisions: DecisionRecord[];
+  costs: CostSummary;
+  evolution: EvolutionRecord[];
+  memory_reads: MemoryReads;
+  events: BusEvent[];
+}
+
 export const api = {
+  fetchScoped: fetchScopedRaw,
+  dashboard: (sinceSeq = 0) => req<DashboardBundle>(`/api/dashboard?since_seq=${sinceSeq}`),
   org: () => req<OrgData>("/api/org"),
   costs: () => req<CostSummary>("/api/costs"),
   costBackends: () => req<Record<string, { calls: number; tokens: number; cost_usd: number }>>("/api/costs/backends"),
@@ -169,24 +187,11 @@ export const api = {
     restore: (cid: string, blueprint: OnboardBlueprint, actions: RecordedAction[]) =>
       post<CustomCreateResponse>(`/api/custom/${encodeURIComponent(cid)}/restore`, { blueprint, actions }),
     summary: (cid: string) => req<CustomCreateResponse>(`/api/custom/${encodeURIComponent(cid)}/summary`),
-    update: async (cid: string, blueprint: OnboardBlueprint, extra_document_text = ""): Promise<CustomCreateResponse> => {
-      const run = () => fetch(`api/custom/${encodeURIComponent(cid)}`, {
+    update: (cid: string, blueprint: OnboardBlueprint, extra_document_text = "") =>
+      req<CustomCreateResponse>(`/api/custom/${encodeURIComponent(cid)}`, {
         method: "PATCH",
-        headers: { "content-type": "application/json" },
         body: JSON.stringify({ blueprint, extra_document_text }),
-      });
-      let res = await run();
-      if (res.status === 410) {
-        const ok = await tryRestoreCustom(cid);
-        if (ok) res = await run();
-      }
-      if (!res.ok) {
-        let msg = res.statusText;
-        try { const j = await res.json(); msg = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail ?? j); } catch { /* ignore */ }
-        throw new ApiError(res.status, msg || `HTTP ${res.status}`);
-      }
-      return res.json() as Promise<CustomCreateResponse>;
-    },
+      }),
     simulateWeek: (cid: string) => post<{ changed: boolean; record_id?: string; headline: string; detail?: string }>(`/api/custom/${encodeURIComponent(cid)}/simulate-week`, {}),
     remove: (cid: string) => req<{ closed: boolean }>(`/api/custom/${encodeURIComponent(cid)}`, { method: "DELETE" }),
   },

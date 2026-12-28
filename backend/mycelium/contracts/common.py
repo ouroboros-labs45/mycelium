@@ -3,15 +3,33 @@
 from __future__ import annotations
 
 import uuid
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from decimal import Decimal
 from enum import StrEnum
+from typing import Callable
 
 from pydantic import BaseModel, ConfigDict, Field
+
+_ID_GEN: ContextVar[Callable[[str], str] | None] = ContextVar("mycelium_id_gen", default=None)
+
+
+@contextmanager
+def use_id_generator(gen: Callable[[str], str]):
+    """Temporarily override ``new_id`` within the current async task (used for deterministic custom sandboxes)."""
+    token = _ID_GEN.set(gen)
+    try:
+        yield
+    finally:
+        _ID_GEN.reset(token)
 
 
 def new_id(prefix: str) -> str:
     """Prefixed opaque id, e.g. ``dec_3f9a...``. Prefixes: cell, mem, evt, dec, evo, cfg, sim, cns."""
+    gen = _ID_GEN.get()
+    if gen is not None:
+        return gen(prefix)
     return f"{prefix}_{uuid.uuid4().hex[:20]}"
 
 

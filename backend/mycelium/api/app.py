@@ -458,6 +458,45 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         evs = org().bus.replay(org().config.id, since_seq=since)
         return [dump(e) for e in evs[:limit]]
 
+    @app.get("/api/dashboard")
+    def dashboard(since_seq: int = 0, limit: int = 200):
+        """Combined dashboard payload (org, decisions, costs, evolution, memory_reads, events) in one request."""
+        from ..evolution import OrgEvolution
+        from .routes_memory_reads import compute_memory_reads
+
+        o = org()
+        cells = [{**dump(c), "kind": o.runtimes[c.id].kind} for c in o.cells.values()]
+        org_payload = {
+            "company": {"id": o.config.id, "name": o.config.name, "synthetic": True},
+            "sim_time": o.clock.now().isoformat(),
+            "cells": cells,
+            "partitions": [dump(p) for p in o.config.partitions],
+            "human_touch_lines": [dump(h) for h in o.config.human_touch_lines],
+            "reward_weights": o.config.reward_weights,
+        }
+        decs = [dump(r) for r in o.ledger.list(o.config.id, limit=max(1, min(limit, 1000)))]
+        spent = o.costs.summary(o.config.id)
+        counts = o.ledger.counts_by_cell(o.config.id) if hasattr(o.ledger, "counts_by_cell") else {}
+        if not counts:
+            for r in o.ledger.list(o.config.id, limit=100000):
+                counts[r.cell_id] = counts.get(r.cell_id, 0) + 1
+        costs_payload = {
+            cid: {"tokens": spent.get(cid, {}).get("tokens", 0), "cost_usd": spent.get(cid, {}).get("cost_usd", 0.0),
+                  "decisions": counts.get(cid, 0)}
+            for cid in o.cells
+        }
+        evo_payload = [x.model_dump(mode="json") for x in reversed(OrgEvolution(o).records())]
+        mem_payload = compute_memory_reads(o, limit=50)
+        evs_payload = [dump(e) for e in o.bus.replay(o.config.id, since_seq=since_seq)[:500]]
+        return {
+            "org": org_payload,
+            "decisions": decs,
+            "costs": costs_payload,
+            "evolution": evo_payload,
+            "memory_reads": mem_payload,
+            "events": evs_payload,
+        }
+
     @app.get("/api/forecast")
     def forecast(outlet_id: str | None = None):
         """Latest Prep Forecaster decision with its World Engine prediction and the drivers it stood on."""

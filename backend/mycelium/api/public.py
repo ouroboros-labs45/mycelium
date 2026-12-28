@@ -187,7 +187,8 @@ class PublicRateLimits:
             return
         request = Request(scope)
         path = request.url.path
-        mutating = request.method in {"POST", "PUT", "PATCH", "DELETE"} and path.startswith("/api/")
+        is_restore = request.method == "POST" and path.startswith("/api/custom/") and path.endswith("/restore")
+        mutating = request.method in {"POST", "PUT", "PATCH", "DELETE"} and path.startswith("/api/") and not is_restore
         costly = request.method == "GET" and path in COSTLY_GETS
         if mutating:
             if request.headers.get("transfer-encoding", "").lower() == "chunked":

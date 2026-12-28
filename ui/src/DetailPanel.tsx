@@ -391,7 +391,7 @@ export function DetailPanel({
                   onClick={async (e) => {
                     // Download the export with delivery-app names hidden (display only).
                     e.preventDefault();
-                    const res = await fetch(scopedUrl(`api/decisions/${encodeURIComponent(d.id)}/why?download=1`));
+                    const res = await api.fetchScoped(`/api/decisions/${encodeURIComponent(d.id)}/why?download=1`);
                     const name = /filename="?([^";]+)/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? `${d.id}-why.md`;
                     const url = URL.createObjectURL(new Blob([maskApps(await res.text())], { type: "text/markdown" }));
                     const a = document.createElement("a"); a.href = url; a.download = name; a.click();

@@ -2,9 +2,9 @@ import { helperName, plainText, placeName, ruleShown } from "./plain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cleanShopName } from "./story/storyData";
 import { capName } from "./capNames";
-import { api, ApiError, MOCK_FORECAST, setBusiness, setCustomCompany } from "./api";
+import { api, ApiError, MOCK_FORECAST, setBusiness, setCustomCompany, type DashboardBundle } from "./api";
 import { appendCustomAction, clearCustom, decodeSpecHash, encodeSpecHash, loadCustom, saveCustom, updateCustomMeta, type SeenCheckpoint } from "./customStore";
-import type { BusEvent, Cell, DialName, Partition, Scoreboard } from "./types";
+import type { BusEvent, Cell, CostSummary, DecisionRecord, DialName, EvolutionRecord, MemoryReads, OrgData, Partition, Scoreboard } from "./types";
 import { usePoll } from "./usePoll";
 import { Card, Dial, Dot, Empty, JudgeDetails, ReasonDialog, Tabs, Toasts, DIAL_WORD, type TabItem, type Toast } from "./ui";
 import { KpiStrip } from "./KpiStrip";
@@ -27,6 +27,7 @@ import { cellsAt, evoRecord, isEvoEvent, proposedSeq } from "./replay";
 import { StoryView } from "./story/StoryView";
 
 const POLL_MS = 3000;
+const CUSTOM_POLL_MS = 8000;
 const USE_MOCK = new URLSearchParams(location.search).has("mock");
 
 type ViewMode = "story" | "hood";
@@ -143,23 +144,59 @@ export default function App() {
   const noForecast = useCallback(async () => null, []);
   const noScoreboard = useCallback(async (): Promise<Scoreboard | undefined> => undefined, []);
   const noList = useCallback(async () => [], []);
-  const org = usePoll(api.org, POLL_MS);
-  const costs = usePoll(api.costs, POLL_MS);
-  const decisions = usePoll(api.decisions, POLL_MS);
+  const noUndef = useCallback(async () => undefined, []);
+
+  // Custom companies poll ONE combined /api/dashboard endpoint every 8s (paused when tab is hidden),
+  // instead of 6 separate 3s pollers that fan out across Vercel serverless instances.
+  const [bundle, setBundle] = useState<DashboardBundle | null>(null);
+  const [bundleErr, setBundleErr] = useState<string | null>(null);
+  const bundleInflight = useRef(false);
+  const pullBundle = useCallback(async () => {
+    if (!CUSTOM_ID || bundleInflight.current) return;
+    bundleInflight.current = true;
+    try {
+      const b = await api.dashboard(0);
+      setBundle(b);
+      setBundleErr(null);
+    } catch (e) {
+      setBundleErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      bundleInflight.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!CUSTOM_ID) return;
+    void pullBundle();
+    const t = setInterval(() => { if (!document.hidden) void pullBundle(); }, CUSTOM_POLL_MS);
+    const onVis = () => { if (!document.hidden) void pullBundle(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
+  }, [pullBundle]);
+
+  const pollOrg = usePoll(CUSTOM_ID ? (noUndef as () => Promise<OrgData | undefined>) : api.org, POLL_MS);
+  const pollCosts = usePoll(CUSTOM_ID ? (noUndef as () => Promise<CostSummary | undefined>) : api.costs, POLL_MS);
+  const pollDecisions = usePoll(CUSTOM_ID ? (noUndef as () => Promise<DecisionRecord[] | undefined>) : api.decisions, POLL_MS);
   const forecast = usePoll(CUSTOM_ID ? noForecast : api.forecast, POLL_MS * 2);
-  const evolution = usePoll(api.evolution, POLL_MS);
+  const pollEvolution = usePoll(CUSTOM_ID ? (noUndef as () => Promise<EvolutionRecord[] | undefined>) : api.evolution, POLL_MS);
   const council = usePoll(CUSTOM_ID ? noList : api.council, POLL_MS);
   const [convening, setConvening] = useState(false);
   const scoreboard = usePoll(CUSTOM_ID ? noScoreboard : api.scoreboard, POLL_MS * 4);
-  const memoryReads = usePoll(api.memoryReads, 5000);
+  const pollMemoryReads = usePoll(CUSTOM_ID ? (noUndef as () => Promise<MemoryReads | undefined>) : api.memoryReads, 5000);
 
-  // events: incremental fetch by seq, newest first
-  const [events, setEvents] = useState<BusEvent[]>();
-  const [evError, setEvError] = useState<string | null>(null);
+  const org = CUSTOM_ID ? { data: bundle?.org, error: bundleErr, reload: pullBundle } : pollOrg;
+  const costs = CUSTOM_ID ? { data: bundle?.costs, error: bundleErr, reload: pullBundle } : pollCosts;
+  const decisions = CUSTOM_ID ? { data: bundle?.decisions, error: bundleErr, reload: pullBundle } : pollDecisions;
+  const evolution = CUSTOM_ID ? { data: bundle?.evolution, error: bundleErr, reload: pullBundle } : pollEvolution;
+  const memoryReads = CUSTOM_ID ? { data: bundle?.memory_reads, error: bundleErr, reload: pullBundle } : pollMemoryReads;
+
+  // events: incremental fetch by seq (default demo) or directly from the combined dashboard bundle (custom company)
+  const [rawEvents, setEvents] = useState<BusEvent[]>();
+  const [rawEvError, setEvError] = useState<string | null>(null);
   const lastSeq = useRef(0);
   const inflight = useRef(false);
   const pullEvents = useCallback(async () => {
-    if (inflight.current) return;
+    if (CUSTOM_ID || inflight.current) return;
     inflight.current = true;
     try {
       const fresh: BusEvent[] = [];
@@ -180,10 +217,16 @@ export default function App() {
     finally { inflight.current = false; }
   }, []);
   useEffect(() => {
+    if (CUSTOM_ID) return;
     void pullEvents();
     const t = setInterval(() => { if (!document.hidden) void pullEvents(); }, POLL_MS);
     return () => clearInterval(t);
   }, [pullEvents]);
+  const events = useMemo(
+    () => (CUSTOM_ID ? (bundle ? [...bundle.events].sort((a, b) => b.seq - a.seq) : undefined) : rawEvents),
+    [bundle, rawEvents],
+  );
+  const evError = CUSTOM_ID ? bundleErr : rawEvError;
 
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toastId = useRef(0);
@@ -226,16 +269,21 @@ export default function App() {
   const [seenBase, setSeenBase] = useState<SeenCheckpoint | null>(() => (CUSTOM_ID ? loadCustom(CUSTOM_ID)?.lastSeen ?? null : null));
 
   const refreshAll = useCallback(() => {
-    org.reload();
-    costs.reload();
-    decisions.reload();
-    evolution.reload();
+    if (CUSTOM_ID) {
+      void pullBundle();
+      setDetailKey((k) => k + 1);
+      return;
+    }
+    pollOrg.reload();
+    pollCosts.reload();
+    pollDecisions.reload();
+    pollEvolution.reload();
     scoreboard.reload();
     council.reload();
-    memoryReads.reload();
+    pollMemoryReads.reload();
     void pullEvents();
     setDetailKey((k) => k + 1);
-  }, [org, costs, decisions, evolution, scoreboard, council, memoryReads, pullEvents]);
+  }, [pullBundle, pollOrg, pollCosts, pollDecisions, pollEvolution, scoreboard, council, pollMemoryReads, pullEvents]);
 
   const run = async (label: string, fn: () => Promise<string | void>) => {
     try { const msg = await fn(); toast(msg || label); } catch (e) { toast(`${label} failed: ${e instanceof Error ? e.message : e}`, "err"); }

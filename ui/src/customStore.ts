@@ -176,3 +176,55 @@ export function decodeSpecHash(hash: string): OnboardBlueprint | null {
     return null;
   }
 }
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function gzipBytes(bytes: Uint8Array): Promise<Uint8Array | null> {
+  if (typeof CompressionStream === "undefined") return null;
+  try {
+    const cs = new CompressionStream("gzip");
+    const writer = cs.writable.getWriter();
+    void writer.write(bytes as unknown as BufferSource);
+    void writer.close();
+    const out = await new Response(cs.readable).arrayBuffer();
+    return new Uint8Array(out);
+  } catch {
+    return null;
+  }
+}
+
+const MAX_HEADER_LEN = 14_000;
+let specCache: { key: string; val: string } | null = null;
+
+/** Build a compact, validated X-Mycelium-Spec header value ("gz:<b64url>" or "raw:<b64url>") for stateless multi-instance sync. */
+export async function encodeSpecHeader(entry: StoredCustom): Promise<string> {
+  const key = `${entry.id}|${entry.savedAt}|${entry.actions?.length ?? 0}`;
+  if (specCache && specCache.key === key) return specCache.val;
+
+  const baseBp = entry.initialBlueprint ?? entry.blueprint;
+  const actions = entry.actions ?? [];
+
+  const pack = async (bp: OnboardBlueprint, acts: RecordedAction[]): Promise<string> => {
+    const raw = new TextEncoder().encode(JSON.stringify({ blueprint: bp, actions: acts }));
+    if (raw.length > 300) {
+      const gz = await gzipBytes(raw);
+      if (gz && gz.length < raw.length) return "gz:" + bytesToBase64Url(gz);
+    }
+    return "raw:" + bytesToBase64Url(raw);
+  };
+
+  let val = await pack(baseBp, actions);
+  if (val.length > MAX_HEADER_LEN && baseBp.document_text.length > 4000) {
+    val = await pack({ ...baseBp, document_text: baseBp.document_text.slice(0, 4000) }, actions);
+  }
+  if (val.length > MAX_HEADER_LEN) {
+    val = await pack({ ...baseBp, document_text: "" }, actions.slice(-40));
+  }
+  specCache = { key, val };
+  return val;
+}
+
