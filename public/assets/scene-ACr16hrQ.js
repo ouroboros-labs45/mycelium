@@ -1,4 +1,4 @@
-import{P as Si}from"./Team-BCXe8K9p.js";import"./index-DK08qG88.js";import"./data-CN5qdC9n.js";import"./api-E2q5o8Uu.js";/**
+import{P as Si}from"./Team-CZplYKH0.js";import"./index-CnYJvOAO.js";import"./data-BN-_7XJi.js";import"./api-CYp1JQLO.js";/**
  * @license
  * Copyright 2010-2024 Three.js Authors
  * SPDX-License-Identifier: MIT

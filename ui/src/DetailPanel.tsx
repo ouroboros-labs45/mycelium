@@ -1,7 +1,7 @@
 import { plainText, placeName, appName, orderShort, maskApps, maskDeep } from "./plain";
 import { useEffect, useState } from "react";
 import { capName } from "./capNames";
-import { api } from "./api";
+import { api, scopedUrl } from "./api";
 import type { Cell, DecisionDetail, Finding, HumanTouchLine, MemoryCard, OrgData, SharedClaim } from "./types";
 import { fmtInr, fmtMoney, fmtNum, fmtTime, humanize, short } from "./format";
 import { Chip, Dial, Dot, Empty, ResidencyChip, Skeleton, Tag, VerdictChip, type DotTone } from "./ui";
@@ -387,11 +387,11 @@ export function DetailPanel({
               <div className="panel-f-r">
                 <a
                   className="btn btn-ghost"
-                  href={`api/decisions/${encodeURIComponent(d.id)}/why?download=1`}
+                  href={scopedUrl(`api/decisions/${encodeURIComponent(d.id)}/why?download=1`)}
                   onClick={async (e) => {
                     // Download the export with delivery-app names hidden (display only).
                     e.preventDefault();
-                    const res = await fetch(`api/decisions/${encodeURIComponent(d.id)}/why?download=1`);
+                    const res = await fetch(scopedUrl(`api/decisions/${encodeURIComponent(d.id)}/why?download=1`));
                     const name = /filename="?([^";]+)/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? `${d.id}-why.md`;
                     const url = URL.createObjectURL(new Blob([maskApps(await res.text())], { type: "text/markdown" }));
                     const a = document.createElement("a"); a.href = url; a.download = name; a.click();

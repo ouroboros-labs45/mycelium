@@ -75,7 +75,7 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
     api/multi.py runs several of these side by side in one process, so nothing is shared by accident.
     ``limiter`` lets those apps share one public-mode rate limiter (one visitor budget, one heavy-action cooldown)."""
     from . import public
-    state: dict = {}
+    state: dict = {"org": organism} if organism is not None else {}
     story_lock = asyncio.Lock()
     log = logging.getLogger("mycelium.api")
 

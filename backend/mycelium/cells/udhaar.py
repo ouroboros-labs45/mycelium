@@ -83,11 +83,11 @@ def score_client(states: list[dict]) -> dict:
             "billed_inr": billed, "avg_days_late_settled": round(avg_late, 1), "trend_days": round(trend, 1)}
 
 
-def reminder_text(name: str, rows: list[dict], total: int) -> str:
+def reminder_text(name: str, rows: list[dict], total: int, company_name: str = "Dum & Co. Biryani") -> str:
     lines = "\n".join(f"- {r['invoice_id']}: INR {r['outstanding']:,} due {r['due']} ({r['days_overdue']} days)"
                       for r in rows[:8])
-    return (f"Namaste {name}, a gentle reminder from Dum & Co. Biryani: INR {total:,} across {len(rows)} "
-            f"catering invoice(s) is past due.\n{lines}\nPlease share the payment date or UPI reference. Thank you!")
+    return (f"Namaste {name}, a gentle reminder from {company_name}: INR {total:,} across {len(rows)} "
+            f"invoice(s) is past due.\n{lines}\nPlease share the payment date or UPI reference. Thank you!")
 
 
 class Udhaar(BaseCell):
@@ -153,10 +153,11 @@ class Udhaar(BaseCell):
             family = FAMILY_TAG in c["tags"]
             amount = Money(amount=Decimal(c["overdue_inr"]), currency=Currency.INR)
             rec_id = new_id("dec")
+            biz_name = ctx.config.name.replace(" (SYNTHETIC demo company)", "").strip() or "Dum & Co. Biryani"
             prompt = (f"Write a short, polite payment reminder (English, Indian catering business) to "
                       f"{c['name']} for INR {c['overdue_inr']:,} overdue, worst {c['worst_days_overdue']} days.")
             res = llm.complete(ctx, purpose="udhaar.draft", prompt=prompt,
-                               fallback=reminder_text(c["name"], c["overdue_rows"], c["overdue_inr"]),
+                               fallback=reminder_text(c["name"], c["overdue_rows"], c["overdue_inr"], biz_name),
                                decision_id=rec_id)
             ev = c["evidence"]
             out.append(DecisionRecord(

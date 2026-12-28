@@ -30,10 +30,11 @@ def grow_requested() -> bool:
 
 
 def bootstrap(config: CompanyConfig, db_path: str | Path = ":memory:", *, sim_start: datetime | None = None,
-              world=None, grow: bool | None = None) -> Organism:
+              world=None, grow: bool | None = None, specs: list[dict] | None = None) -> Organism:
     """Open (or create) the organism. Idempotent: on restart the persisted cells are reused.
     ``grow`` (default: env MYCELIUM_START_FROM_ONE, else off): day 0 is the orchestrator alone; the other helper types
-    are kept as dormant specs and the first task of their kind starts them (grow.v1). A stored organism keeps its mode."""
+    are kept as dormant specs and the first task of their kind starts them (grow.v1). A stored organism keeps its mode.
+    ``specs`` overrides the helper specs for a runtime-created company (no seed file required)."""
     org = Organism(config, db_path, sim_start=sim_start, world=world)
     if org.cell_by_kind("orchestrator") is None:
         orch = org.spawn_cell("orchestrator", name="Orchestrator", role=CellRole.ORCHESTRATOR,
@@ -44,11 +45,13 @@ def bootstrap(config: CompanyConfig, db_path: str | Path = ":memory:", *, sim_st
     stored = org.kv.get(config.id, KV_GROW, None)
     if stored is None and (grow if grow is not None else grow_requested()) and len(org.cells) == 1:
         org.kv.set(config.id, KV_GROW, {"on": True})
-        org.kv.set(config.id, KV_DORMANT, specs_for(config.id))
+        org.kv.set(config.id, KV_DORMANT, specs if specs is not None else specs_for(config.id))
         stored = {"on": True}
     if stored and stored.get("on"):
         return org  # the helpers come later, one task at a time
-    if config.id in PLANS:
+    if specs is not None:
+        spawn_specs(org, orch, specs)
+    elif config.id in PLANS:
         PLANS[config.id](org, orch)
     elif (decl := declared(config.id)) is not None:  # a business added by config: its day-0 team is in its profile
         declared_plan(decl[1])(org, orch)

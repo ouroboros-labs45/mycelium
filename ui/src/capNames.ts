@@ -14,6 +14,16 @@ const CAP_NAMES: Record<string, string> = {
   "udhaar.hold_credit": "Pause credit",
   "udhaar.send_reminder": "Send credit reminders",
   "udhaar.summary": "Summarise credit owed",
+  "visa.check_documents": "Check visa papers",
+  "visa.request_documents": "Ask for missing papers",
+  "visa.submit_application": "File visa application",
+  "hotels.negotiate_block": "Counter hotel rates",
+  "hotels.negotiate_block.makkah": "Counter Makkah hotel rates",
+  "hotels.negotiate_block.madinah": "Counter Madinah hotel rates",
+  "hotels.rooming_list": "Prepare rooming list",
+  "hotels.special_assistance": "Special-assistance notes",
+  "sales.send_quote": "Send package quotes",
+  "sales.refund": "Process cancellation refunds",
 };
 
 export function capName(code: string): string {

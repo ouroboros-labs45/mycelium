@@ -28,6 +28,7 @@ from .. import shape
 from ..seed import DEFAULT_SEED, seed_names
 from . import public as public_api
 from .app import DEFAULT_DB, create_app
+from .custom import CUSTOM_API_PATH, create_custom_app
 
 BUSINESS_FOR_SANDBOX = "umrah"
 BUSINESS_PATH = re.compile(r"^/api/b/([A-Za-z0-9_-]+)(/.*)?$")
@@ -56,6 +57,7 @@ class MultiBusiness:
         self.apps: dict[str, FastAPI] = {b: create_app(self.paths[b], seed=b) for b in ids}
         self.front = self._front_app()
         self.sandbox = self._sandbox_app() if BUSINESS_FOR_SANDBOX in self.apps else None
+        self.custom = create_custom_app()
 
     # -------------------------------------------------------------- the /api/businesses routes
     def _look(self, business_id: str):
@@ -123,6 +125,18 @@ class MultiBusiness:
         path = scope["path"]
         if self.sandbox is not None and (path == "/api/sandbox" or path.startswith("/api/sandbox/")):
             return await self.sandbox(scope, receive, send)
+        if path == "/api/custom" or path.startswith("/api/custom/"):
+            return await self.custom(scope, receive, send)
+        cm = CUSTOM_API_PATH.match(path)
+        if cm is not None:
+            cid, rest = cm.group(1), cm.group(2) or "/"
+            sess = self.custom.state.manager.get(cid)
+            if sess is None:
+                body = JSONResponse({"error": "expired_or_unknown", "detail": "This temporary demo company expired or ran on another instance.", "path": path}, 410)
+                return await body(scope, receive, send)
+            inner = "/api" + rest if rest != "/" else "/api"
+            scope = {**scope, "path": inner, "raw_path": inner.encode()}
+            return await sess.app(scope, receive, send)
         if path == "/api/businesses" or path.startswith("/api/businesses/"):
             return await self.front(scope, receive, send)
         m = BUSINESS_PATH.match(path)
@@ -150,6 +164,8 @@ class MultiBusiness:
                         if not public_api.flag("MYCELIUM_LAZY_STORY"):
                             warm = asyncio.create_task(mgr.ensure_template())  # build the recorded history once, off the first visitor's wait
                             stack.callback(warm.cancel)
+                    if self.custom is not None:
+                        stack.callback(self.custom.state.manager.close)
                 except BaseException as e:
                     await stack.aclose()
                     await send({"type": "lifespan.startup.failed", "message": f"{type(e).__name__}: {e}"})

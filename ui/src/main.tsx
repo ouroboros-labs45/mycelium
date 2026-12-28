@@ -6,11 +6,14 @@ import { createRoot } from "react-dom/client";
 // Each loads only when asked for. ?view=film still works (same page as the plain address).
 const q = new URLSearchParams(location.search);
 const wantsApp = ["details", "hood", "story"].includes(q.get("view") ?? "") ||
-  ["tab", "mock", "replay"].some((k) => q.has(k));
+  ["tab", "mock", "replay", "c"].some((k) => q.has(k));
 
 const el = document.getElementById("root")!;
 
-if (q.get("view") === "classic") {
+if (q.get("view") === "onboard") {
+  // Bring-your-company onboarding flow: its own small chunk.
+  void import("./onboard/Onboard").then(({ Onboard }) => createRoot(el).render(<StrictMode><Onboard /></StrictMode>));
+} else if (q.get("view") === "classic") {
   // The earlier front page, kept as it was (client-rendered now: the plain address no longer prerenders it).
   void import("./front/FrontPage").then(({ FrontPage }) => createRoot(el).render(<StrictMode><FrontPage /></StrictMode>));
 } else if (q.get("view") === "grow") {

@@ -26,5 +26,11 @@ COUNTER_CAPABILITY = "procurement.counter_offer"
 COUNTER_DECISION_TYPE = "procurement.counter_offer"
 
 
+_PERISHABLE_WORDS = ("meat", "chicken", "mutton", "lamb", "fish", "prawn", "paneer", "dairy", "milk", "cream", "fresh", "produce", "fruit")
+
+
 def category_of(item: str) -> str:
-    return ITEM_CATEGORY[item]
+    if item in ITEM_CATEGORY:
+        return ITEM_CATEGORY[item]
+    low = item.lower()
+    return "meat" if any(w in low for w in _PERISHABLE_WORDS) else "staples"

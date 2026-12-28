@@ -350,7 +350,11 @@ export function Film() {
         </>
       )}
 
-      <footer className="fl-foot"><span>Example company, made-up data.</span>
+      <footer className="fl-foot">
+        <span className="fl-foot-l">
+          <span>Example company, made-up data.</span>
+          <a className="fl-onboard" href="?view=onboard">Bring your company →</a>
+        </span>
         <button className="fl-snd" onClick={toggleSound} aria-pressed={snd} aria-label={snd ? "Sound on" : "Sound off"}>
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />{snd ? <path d="M16 8c2 2 2 6 0 8M18.5 5.5c3.5 3.5 3.5 9.5 0 13" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" /> : <path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}</svg>
         </button>

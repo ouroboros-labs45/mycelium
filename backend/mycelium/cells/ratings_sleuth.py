@@ -176,22 +176,22 @@ def investigate_branch(
     }
 
 
-def _reply_fallback(finding: dict) -> str:
+def _reply_fallback(finding: dict, company_name: str = "Dum & Co.") -> str:
     branch = finding["branch_id"]
     theme = finding["theme"]
     slot_note = f" on {finding['dominant_slot'].replace('_', ' ')} orders" if finding.get("dominant_slot") else ""
     remedy = {
-        "temperature": "tightening our dispatch handoff and insulated packing so biryani arrives piping hot",
-        "delay": "rebalancing kitchen dispatch and rider handoff times to cut delivery delays",
-        "portion": "re-auditing our kitchen portioning weights and meat-to-rice ratios on every handi",
-        "taste": "reviewing our spice and cooking batch checks with the head chef",
+        "temperature": "tightening our dispatch handoff and insulated packing so orders arrive piping hot",
+        "delay": "rebalancing dispatch and rider handoff times to cut delivery delays",
+        "portion": "re-auditing our portioning and packing checks on every order",
+        "taste": "reviewing our quality and batch checks with the team lead",
         "packaging": "upgrading container sealing checks before handoff to delivery partners",
-        "rider": "escalating delivery partner handoff issues with Swiggy and Zomato support",
-    }.get(theme, "reviewing our kitchen and delivery operations immediately")
+        "rider": "escalating delivery partner handoff issues with the delivery app support",
+    }.get(theme, "reviewing our operations immediately")
     return (
-        f"Namaste! We are truly sorry your recent Dum & Co. order from {branch}{slot_note} "
+        f"Namaste! We are truly sorry your recent {company_name} order from {branch}{slot_note} "
         f"fell short on {theme}. We have flagged this with our branch team and are {remedy}. "
-        f"Please share your order ID via support so we can make your next meal right."
+        f"Please share your order ID via support so we can make your next order right."
     )
 
 
@@ -353,12 +353,13 @@ class RatingsSleuth(BaseCell):
                     f"Sample reviews:\n{sample_lines}\n"
                     f"Draft a concise, empathetic public reply to affected Swiggy/Zomato customers."
                 )
+                biz_name = ctx.config.name.replace(" (SYNTHETIC demo company)", "").strip() or "Dum & Co."
                 reply_id = new_id("dec")
                 res = llm.complete(
                     ctx,
                     purpose="ratings.reply_draft",
                     prompt=prompt,
-                    fallback=_reply_fallback(finding),
+                    fallback=_reply_fallback(finding, "Dum & Co." if me.company_id == "co_dum_pukht_demo" else biz_name),
                     decision_id=reply_id,
                 )
                 platforms = sorted({str(r["platform"]) for r in finding["sample_reviews"]})

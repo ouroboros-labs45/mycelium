@@ -198,3 +198,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
   .fl.phone .fl-links .fl-link{font-size:15px;min-height:36px;display:inline-flex;align-items:center}
 }
 .fl.scr-arrival .fl-head h1{white-space:normal}
+.fl-foot-l{display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap}
+.fl-onboard{pointer-events:auto;color:inherit;text-decoration:underline;text-underline-offset:3px;font-weight:700;cursor:pointer}
+.fl-onboard:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.fl.scr-helper .fl-foot-l{opacity:0;pointer-events:none}

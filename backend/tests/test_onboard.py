@@ -1,0 +1,240 @@
+"""Tests for Bring-Your-Company onboarding: runtime creation, parser, grow.v1, owner controls, restore, isolation."""
+
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+
+from mycelium.api.multi import create_multi_app
+from mycelium.onboard import parse_document
+
+
+def _client(tmp_path, monkeypatch) -> tuple[TestClient, object]:
+    monkeypatch.setenv("MYCELIUM_PUBLIC", "1")
+    monkeypatch.setenv("MYCELIUM_LLM", "cached")
+    monkeypatch.setenv("MYCELIUM_DB", str(tmp_path / "site.db"))
+    monkeypatch.setenv("MYCELIUM_LLM_CACHE", str(tmp_path / "llm_cache.json"))
+    monkeypatch.setenv("MYCELIUM_EPHEMERAL_SQLITE", "1")
+    monkeypatch.setenv("MYCELIUM_LAZY_STORY", "1")
+    monkeypatch.setenv("MYCELIUM_AUTO_STORY", "0")
+    monkeypatch.setenv("MYCELIUM_IDLE_RESET_S", "0")
+    multi = create_multi_app(["biryani", "umrah"], base_db=tmp_path / "site.db")
+    return TestClient(multi), multi
+
+
+def test_parse_document_extracts_structured_rows_and_notes():
+    doc = """
+    type, name, value
+    invoice, Anwar Textiles, 42000, 2026-11-10
+    invoice, Tariq Uncle, 15000, 2026-11-05, family
+    quote, Deccan Mills, cotton_rolls, 155, 80, standard
+    review, 2, Delivery was very late and packaging leaked
+    We also run a small warehouse in Dubai with UAE VAT filings.
+    """
+    p = parse_document(doc)
+    assert len(p.invoices) == 2
+    assert p.invoices[0]["client_name"] == "Anwar Textiles"
+    assert p.invoices[1]["tags"] == ["family_client"]
+    assert len(p.quotes) == 1
+    assert p.quotes[0]["item"] == "cotton_rolls"
+    assert len(p.reviews) == 1
+    assert p.reviews[0]["stars"] == 2
+    assert "UAE" in p.detected_regions
+    assert "tax_uae" in p.detected_helpers
+    assert len(p.notes) == 1
+
+
+def test_onboard_restaurant_grow_owner_controls_and_split_undo(tmp_path, monkeypatch):
+    client, multi = _client(tmp_path, monkeypatch)
+    with client:
+        cat = client.get("/api/custom/catalog")
+        assert cat.status_code == 200
+        assert len(cat.json()["helpers"]) >= 6
+
+        resp = client.post("/api/custom/create", json={
+            "company_name": "Deccan Spice Kitchen",
+            "business_kind": "restaurant",
+            "cities": ["Hyderabad", "Pune"],
+            "regions": ["IN"],
+            "helpers": ["credit", "buying", "reviews"],
+            "guardrails": {"approval_threshold_inr": 15000, "forbid_family_chase": True, "human_only_filing": True},
+            "document_text": (
+                "invoice, Metro Catering Hub, 54000, 2026-11-10\n"
+                "invoice, Salim Uncle, 18000, 2026-11-01, family\n"
+                "review, 2, Food arrived very late and cold\n"
+                "review, 1, Order was delayed over an hour and lukewarm\n"
+                "We serve corporate lunches in Hyderabad and Pune."
+            ),
+        })
+        assert resp.status_code == 200, resp.text
+        data = resp.json()
+        cid = data["id"]
+
+        # grow.v1: started from 1 cell (Coordinator), grew the 3 requested helpers, left unselected payouts dormant
+        growth = data["fitted"]["growth"]
+        assert growth["mode"] == "start_from_one"
+        grown_ids = [e["helper_id"] for e in growth["events"] if e["kind"] == "grew"]
+        assert set(grown_ids) == {"cell_udhaar", "cell_procurement_haggler", "cell_ratings_sleuth"}
+        assert "Delivery-app payouts" in data["fitted"]["dormant_not_needed"]
+        assert data["fitted"]["parsed_counts"]["invoices"] == 2
+        assert data["fitted"]["parsed_counts"]["reviews"] == 2
+
+        # Owner API works under /api/c/{cid}/...
+        org = client.get(f"/api/c/{cid}/org").json()
+        assert "Deccan Spice Kitchen" in org["company"]["name"]
+        part_ids = {p["id"] for p in org["partitions"]}
+        assert "branch:hyderabad" in part_ids
+        assert "branch:pune" in part_ids
+
+        decs = client.get(f"/api/c/{cid}/decisions").json()
+        # PolicyGuard enforced the family_client forbid rule on Salim Uncle!
+        denied = [d for d in decs if d["approval_status"] == "denied"]
+        assert any(d["proposed_action"]["params"].get("client_name") == "Salim Uncle" for d in denied)
+
+        # Drafts use the user's company name, not Dum & Co.
+        reminders = [d for d in decs if d["decision_type"] == "udhaar.reminder"]
+        assert reminders and all("Deccan Spice Kitchen" in (d["proposed_action"].get("draft") or "") for d in reminders)
+        assert all("Dum & Co." not in (d["proposed_action"].get("draft") or "") for d in reminders)
+
+        pending = [d for d in decs if d["approval_status"] == "pending"]
+        assert len(pending) >= 2
+
+        # Approve one, reject another with reason
+        ap = client.post(f"/api/c/{cid}/decisions/{pending[0]['id']}/approve")
+        assert ap.status_code == 200
+        assert ap.json()["approval_status"] in ("approved", "executed")
+
+        rj = client.post(f"/api/c/{cid}/decisions/{pending[1]['id']}/reject", json={"reason": "Will call them first"})
+        assert rj.status_code == 200
+        assert rj.json()["approval_status"] == "rejected"
+
+        # Why markdown export works
+        why = client.get(f"/api/c/{cid}/decisions/{pending[0]['id']}/why")
+        assert why.status_code == 200
+
+        # Autonomy dial works
+        dial = client.post(
+            f"/api/c/{cid}/cells/cell_udhaar/dial",
+            json={"capability": "udhaar.send_reminder", "level": "SUGGEST", "reason": "Keep reminders manual"},
+        )
+        assert dial.status_code == 200
+        assert dial.json()["autonomy"]["udhaar.send_reminder"] == 0
+
+        # Simulate a week -> real split.v1 fires -> owner can Undo (revert)
+        sim = client.post(f"/api/custom/{cid}/simulate-week")
+        assert sim.status_code == 200
+        assert sim.json()["changed"] is True
+        split_id = sim.json()["record_id"]
+
+        rev = client.post(f"/api/c/{cid}/evolution/{split_id}/revert", json={"reason": "Testing undo"})
+        assert rev.status_code == 200
+        assert rev.json()["kind"] == "cell.merged"
+
+        # Shared notes endpoint works
+        assert client.get(f"/api/c/{cid}/memory-reads").status_code == 200
+
+
+def test_onboard_travel_and_cold_start_restore(tmp_path, monkeypatch):
+    client, multi = _client(tmp_path, monkeypatch)
+    with client:
+        bp = {
+            "company_name": "Al-Safa Umrah Services",
+            "business_kind": "travel",
+            "cities": ["Lucknow"],
+            "regions": ["IN", "SA"],
+            "helpers": ["visas", "hotels", "sales"],
+            "guardrails": {"approval_threshold_inr": 25000, "forbid_family_chase": True, "human_only_filing": True},
+            "document_text": "visa, Family Group A, 5\nhotel, Nabawi Court, madinah, A, 600, 8, 5",
+        }
+        r = client.post("/api/custom/create", json=bp)
+        assert r.status_code == 200, r.text
+        cid = r.json()["id"]
+        grown = {e["helper_id"] for e in r.json()["fitted"]["growth"]["events"] if e["kind"] == "grew"}
+        assert grown == {"cell_visa_desk", "cell_hotels_desk", "cell_seasonal_sales"}
+
+        # Approve a pending decision and change a dial
+        decs = client.get(f"/api/c/{cid}/decisions").json()
+        pend = next(d for d in decs if d["approval_status"] == "pending")
+        client.post(f"/api/c/{cid}/decisions/{pend['id']}/approve")
+        client.post(f"/api/c/{cid}/cells/cell_seasonal_sales/dial",
+                    json={"capability": "sales.send_quote", "level": "SUGGEST", "reason": "Review every quote"})
+
+        # Simulate a Vercel cold start: wipe the session from memory + /tmp
+        multi.custom.state.manager._drop(cid)
+        assert client.get(f"/api/c/{cid}/org").status_code == 410
+
+        # Auto-restore from client-held blueprint + action log
+        restored = client.post(f"/api/custom/{cid}/restore", json={
+            "blueprint": bp,
+            "actions": [
+                {"kind": "approve", "target_id": pend["id"], "cell_id": pend["cell_id"],
+                 "decision_type": pend["decision_type"], "capability": pend["capability"]},
+                {"kind": "dial", "target_id": "cell_seasonal_sales", "capability": "sales.send_quote",
+                 "level": "SUGGEST", "reason": "Review every quote"},
+            ],
+        })
+        assert restored.status_code == 200, restored.text
+        org_after = client.get(f"/api/c/{cid}/org").json()
+        sales = next(c for c in org_after["cells"] if c["id"] == "cell_seasonal_sales")
+        assert sales["autonomy"]["sales.send_quote"] == 0
+        decs_after = client.get(f"/api/c/{cid}/decisions").json()
+        assert any(d["cell_id"] == pend["cell_id"] and d["decision_type"] == pend["decision_type"]
+                   and d["approval_status"] in ("approved", "executed") for d in decs_after)
+
+
+def test_onboard_isolation_and_brand_scrubbing(tmp_path, monkeypatch):
+    client, _ = _client(tmp_path, monkeypatch)
+    with client:
+        r1 = client.post("/api/custom/create", json={
+            "company_name": "Kiran Wholesale",
+            "business_kind": "shop",
+            "cities": ["Jaipur"],
+            "regions": ["IN"],
+            "helpers": ["credit"],
+            "document_text": "invoice, Swiggy Mart, 22000, 2026-11-12\nWe compare Zomato deliveries too.",
+        })
+        r2 = client.post("/api/custom/create", json={
+            "company_name": "Banyan Fabrics",
+            "business_kind": "shop",
+            "cities": ["Surat"],
+            "regions": ["IN"],
+            "helpers": ["credit"],
+        })
+        assert r1.status_code == 200 and r2.status_code == 200
+        # No delivery-app brand names leak in responses
+        raw = r1.text.lower()
+        assert "swiggy" not in raw and "zomato" not in raw
+
+        # Complete isolation between custom companies and built-in businesses
+        cid1, cid2 = r1.json()["id"], r2.json()["id"]
+        o1 = client.get(f"/api/c/{cid1}/org").json()
+        o2 = client.get(f"/api/c/{cid2}/org").json()
+        assert "Kiran Wholesale" in o1["company"]["name"]
+        assert "Banyan Fabrics" in o2["company"]["name"]
+        assert "Kiran Wholesale" not in client.get("/api/b/biryani/org").text
+        assert client.delete(f"/api/custom/{cid1}").status_code == 200
+        assert client.get(f"/api/c/{cid1}/org").status_code == 410
+        assert client.get(f"/api/c/{cid2}/org").status_code == 200
+
+
+def test_onboard_payouts_and_uae_residency(tmp_path, monkeypatch):
+    client, _ = _client(tmp_path, monkeypatch)
+    with client:
+        r = client.post("/api/custom/create", json={
+            "company_name": "Spice Route Kitchen",
+            "business_kind": "restaurant",
+            "cities": ["Bengaluru"],
+            "regions": ["IN", "UAE"],
+            "helpers": ["payouts", "tax_uae"],
+            "guardrails": {"approval_threshold_inr": 2000, "forbid_family_chase": True, "human_only_filing": True},
+        })
+        assert r.status_code == 200, r.text
+        cid = r.json()["id"]
+        grown = {e["helper_id"] for e in r.json()["fitted"]["growth"]["events"] if e["kind"] == "grew"}
+        assert grown == {"cell_payout_reconciler", "cell_dubai_compliance"}
+        decs = client.get(f"/api/c/{cid}/decisions").json()
+        assert any(d["decision_type"] == "payout.dispute" and d["approval_status"] == "pending" for d in decs)
+        assert any(d["decision_type"] == "compliance.prepare_vat_return" and d["approval_status"] == "pending" for d in decs)
+        # Ensure scrubbed output has no real delivery app names
+        raw = client.get(f"/api/c/{cid}/decisions").text.lower()
+        assert "swiggy" not in raw and "zomato" not in raw
+

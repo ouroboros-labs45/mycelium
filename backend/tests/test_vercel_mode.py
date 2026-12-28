@@ -114,6 +114,21 @@ def test_vercel_entrypoint_readonly_and_walkthrough(tmp_path, monkeypatch):
             assert len(end.get("new_helpers", [])) == 2
             assert client.delete(f"/api/sandbox/{sid}").status_code == 200
 
+            # Bring-your-company onboarding works in read-only Vercel mode (/tmp only)
+            ob = client.post("/api/custom/create", json={
+                "company_name": "Vercel Test Bistro",
+                "business_kind": "restaurant",
+                "cities": ["Mumbai"],
+                "regions": ["IN"],
+                "helpers": ["credit", "buying"],
+                "document_text": "invoice, Marine Traders, 35000, 2026-11-12",
+            })
+            assert ob.status_code == 200, ob.text
+            cid = ob.json()["id"]
+            assert client.get(f"/api/c/{cid}/org").status_code == 200
+            assert client.get(f"/api/c/{cid}/decisions").status_code == 200
+            assert client.delete(f"/api/custom/{cid}").status_code == 200
+
             # OpenAPI docs disabled in public mode
             assert client.get("/docs").status_code == 404
             assert client.get("/openapi.json").status_code == 404

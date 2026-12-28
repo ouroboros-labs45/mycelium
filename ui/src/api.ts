@@ -1,19 +1,66 @@
+import { decodeSpecHash, loadCustom, saveCustom, type OnboardBlueprint, type RecordedAction } from "./customStore";
 import type { BusEvent, ConveneBody, CouncilSession, CostSummary, DecisionDetail, DecisionRecord, EvolutionRecord, Forecast, MemoryCard, MemoryReads, OrgData, RouterSideBySide, Scoreboard, WhatIfBody, WhatIfResult } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-/** Which business the team page talks to: "" = the server's default, else api/b/<id>/… */
+/** Which business the page talks to: "" = default, biz = api/b/<id>/..., customId = api/c/<id>/... */
 let biz = "";
-export const setBusiness = (id: string) => { biz = id; };
-const scoped = (p: string) => { const q = p.replace(/^\//, ""); return biz && /^api\/(org|decisions|events)/.test(q) ? q.replace(/^api\//, `api/b/${biz}/`) : q; };
+let customId = "";
+export const setBusiness = (id: string) => { biz = id; customId = ""; };
+export const setCustomCompany = (id: string) => { customId = id; biz = ""; };
+export const getCustomCompany = () => customId;
 
-async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(scoped(path), {  // relative: works behind a /port/N/ prefix
+export const scopedUrl = (p: string) => {
+  const q = p.replace(/^\//, "");
+  if (customId && q.startsWith("api/") && !q.startsWith("api/custom/")) {
+    return q.replace(/^api\//, `api/c/${customId}/`);
+  }
+  if (biz && q.startsWith("api/") && !q.startsWith("api/businesses") && !q.startsWith("api/sandbox") && !q.startsWith("api/custom")) {
+    return q.replace(/^api\//, `api/b/${biz}/`);
+  }
+  return q;
+};
+
+let restoring: Promise<boolean> | null = null;
+async function tryRestoreCustom(cid: string): Promise<boolean> {
+  if (restoring) return restoring;
+  restoring = (async () => {
+    let saved = loadCustom(cid);
+    if (!saved) {
+      const fromHash = decodeSpecHash(location.hash);
+      if (fromHash) {
+        saved = { id: cid, blueprint: fromHash, actions: [], savedAt: new Date().toISOString() };
+        saveCustom(saved);
+      }
+    }
+    if (!saved) return false;
+    try {
+      const res = await fetch(`api/custom/${encodeURIComponent(cid)}/restore`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ blueprint: saved.blueprint, actions: saved.actions ?? [] }),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    } finally {
+      restoring = null;
+    }
+  })();
+  return restoring;
+}
+
+async function req<T>(path: string, init?: RequestInit, allowRestore = true): Promise<T> {
+  const res = await fetch(scopedUrl(path), {  // relative: works behind a /port/N/ prefix
     ...init,
     headers: init?.body ? { "content-type": "application/json" } : undefined,
   });
+  if (res.status === 410 && customId && allowRestore && !path.includes("/api/custom/")) {
+    const ok = await tryRestoreCustom(customId);
+    if (ok) return req<T>(path, init, false);
+  }
   if (!res.ok) {
     let msg = res.statusText;
     try { const j = await res.json(); msg = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail ?? j); } catch { /* not json */ }
@@ -23,6 +70,53 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 const post = <T,>(path: string, body: unknown = {}) => req<T>(path, { method: "POST", body: JSON.stringify(body) });
+
+export interface CustomCatalogHelper {
+  key: string;
+  label: string;
+  description: string;
+  tracks: string[];
+  requires_region: string | null;
+  splittable: boolean;
+  seasonal: boolean;
+}
+
+export interface CustomGrowthEvent {
+  id: string;
+  kind: "grew" | "no_growth";
+  when: string;
+  when_label: string;
+  day: number;
+  helper: string;
+  helper_id: string;
+  trigger: { what_arrived: string; task_kind: string; task_id: string };
+  team_size_before: number;
+  team_size: number;
+  explanation: string;
+}
+
+export interface CustomCreateResponse {
+  id: string;
+  started_in_ms?: number;
+  company: { id: string; name: string; business_kind: string; cities: string[]; synthetic: boolean; temporary: boolean };
+  session: { id: string; expires_in_s: number; note: string };
+  fitted: {
+    fitted_from_user: string[];
+    starter_examples: string[];
+    dormant_not_needed: string[];
+    can_simulate_split: boolean;
+    parsed_counts: Record<string, number>;
+    growth: {
+      mode: string;
+      team_at_start: { id: string; name: string; status: string }[];
+      team_now: { id: string; name: string; status: string }[];
+      events: CustomGrowthEvent[];
+      not_started: string[];
+      note: string;
+    };
+  };
+  blueprint: OnboardBlueprint;
+}
 
 export const api = {
   org: () => req<OrgData>("/api/org"),
@@ -43,18 +137,26 @@ export const api = {
   reconcile: () => post<DecisionRecord[]>("/api/tasks", { kind: "payout.weekly_reconcile" }),
   evolution: () => req<EvolutionRecord[]>("/api/evolution"),
   approveEvolution: (id: string) => post<EvolutionRecord>(`/api/evolution/${id}/approve`),
-  rejectEvolution: (id: string, reason: string) => post<EvolutionRecord>(`/api/evolution/${id}/reject`, { reason: reason || "no reason given" }),  // the API default says "owner reverted"
+  rejectEvolution: (id: string, reason: string) => post<EvolutionRecord>(`/api/evolution/${id}/reject`, { reason: reason || "no reason given" }),
   revertEvolution: (id: string, reason: string) => post<EvolutionRecord>(`/api/evolution/${id}/revert`, { reason }),
   scoreboard: () => req<Scoreboard>("/api/referee/scoreboard"),
   backtest: (days: number) => post<Scoreboard>("/api/referee/backtest", { days }),
   council: () => req<CouncilSession[]>("/api/council"),
   convene: (body: ConveneBody) => post<{ session: CouncilSession | null }>("/api/council", body),
   whatif: (body: WhatIfBody) => post<WhatIfResult>("/api/whatif", body),
-  /** 200 -> forecast, 404/anything else -> null (card hidden). */
   router: (outlet: string, day: string) => req<RouterSideBySide>(`/api/router/side-by-side?outlet_id=${encodeURIComponent(outlet)}&day=${encodeURIComponent(day)}`),
   story: () => post<{ steps: { id: string; title: string; ok: boolean; detail?: string; skipped?: boolean }[]; synthetic: boolean }>("/api/demo/story", {}),
   forecast: async (): Promise<Forecast | null> => {
     try { return await req<Forecast>("/api/forecast"); } catch { return null; }
+  },
+  custom: {
+    catalog: () => req<{ helpers: CustomCatalogHelper[]; defaults: Record<string, string[]>; demo_notice: string }>("/api/custom/catalog"),
+    create: (bp: OnboardBlueprint) => post<CustomCreateResponse>("/api/custom/create", bp),
+    restore: (cid: string, blueprint: OnboardBlueprint, actions: RecordedAction[]) =>
+      post<CustomCreateResponse>(`/api/custom/${encodeURIComponent(cid)}/restore`, { blueprint, actions }),
+    summary: (cid: string) => req<CustomCreateResponse>(`/api/custom/${encodeURIComponent(cid)}/summary`),
+    simulateWeek: (cid: string) => post<{ changed: boolean; record_id?: string; headline: string; detail?: string }>(`/api/custom/${encodeURIComponent(cid)}/simulate-week`, {}),
+    remove: (cid: string) => req<{ closed: boolean }>(`/api/custom/${encodeURIComponent(cid)}`, { method: "DELETE" }),
   },
 };
 

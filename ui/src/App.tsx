@@ -2,8 +2,9 @@ import { helperName, plainText, placeName, ruleShown } from "./plain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cleanShopName } from "./story/storyData";
 import { capName } from "./capNames";
-import { api, ApiError, MOCK_FORECAST } from "./api";
-import type { BusEvent, Cell, DialName, Partition } from "./types";
+import { api, ApiError, MOCK_FORECAST, setBusiness, setCustomCompany } from "./api";
+import { appendCustomAction, clearCustom, decodeSpecHash, encodeSpecHash, loadCustom, saveCustom } from "./customStore";
+import type { BusEvent, Cell, DialName, Partition, Scoreboard } from "./types";
 import { usePoll } from "./usePoll";
 import { Card, Dial, Dot, Empty, JudgeDetails, ReasonDialog, Tabs, Toasts, DIAL_WORD, type TabItem, type Toast } from "./ui";
 import { KpiStrip } from "./KpiStrip";
@@ -97,6 +98,19 @@ function deriveOutlets(partitions?: Partition[]): string | null {
   return `${branches.length} outlet${branches.length === 1 ? "" : "s"}${breakdown ? ` · ${breakdown}` : ""}`;
 }
 
+const INITIAL_PARAMS = new URLSearchParams(location.search);
+const CUSTOM_ID = INITIAL_PARAMS.get("c") ?? "";
+const BIZ_ID = !CUSTOM_ID ? (INITIAL_PARAMS.get("b") ?? "") : "";
+if (CUSTOM_ID) {
+  setCustomCompany(CUSTOM_ID);
+  if (!loadCustom(CUSTOM_ID)) {
+    const fromHash = decodeSpecHash(location.hash);
+    if (fromHash) saveCustom({ id: CUSTOM_ID, blueprint: fromHash, actions: [], savedAt: new Date().toISOString() });
+  }
+} else if (BIZ_ID) {
+  setBusiness(BIZ_ID);
+}
+
 export default function App() {
   const [view, setViewState] = useState<ViewMode>(readInitialView);
   const [tab, setTabState] = useState<TabId>(readInitialTab);
@@ -126,14 +140,17 @@ export default function App() {
   const [replayOpen, setReplayOpen] = useState(false);
   const [ledgerFilter, setLedgerFilter] = useState<LedgerFilter>("all");
 
+  const noForecast = useCallback(async () => null, []);
+  const noScoreboard = useCallback(async (): Promise<Scoreboard | undefined> => undefined, []);
+  const noList = useCallback(async () => [], []);
   const org = usePoll(api.org, POLL_MS);
   const costs = usePoll(api.costs, POLL_MS);
   const decisions = usePoll(api.decisions, POLL_MS);
-  const forecast = usePoll(api.forecast, POLL_MS * 2);
+  const forecast = usePoll(CUSTOM_ID ? noForecast : api.forecast, POLL_MS * 2);
   const evolution = usePoll(api.evolution, POLL_MS);
-  const council = usePoll(api.council, POLL_MS);
+  const council = usePoll(CUSTOM_ID ? noList : api.council, POLL_MS);
   const [convening, setConvening] = useState(false);
-  const scoreboard = usePoll(api.scoreboard, POLL_MS * 4);
+  const scoreboard = usePoll(CUSTOM_ID ? noScoreboard : api.scoreboard, POLL_MS * 4);
   const memoryReads = usePoll(api.memoryReads, 5000);
 
   // events: incremental fetch by seq, newest first
@@ -202,6 +219,7 @@ export default function App() {
   const [evoBusy, setEvoBusy] = useState(false);
   const [evoRejectAsk, setEvoRejectAsk] = useState<string | null>(null);
   const [backtesting, setBacktesting] = useState(false);
+  const [simulatingWeek, setSimulatingWeek] = useState(false);
 
   const refreshAll = useCallback(() => {
     org.reload();
@@ -220,35 +238,100 @@ export default function App() {
     refreshAll();
   };
 
-  const onApprove = async (id: string) => { setBusyId(id); await run("Approved", async () => { await api.approve(id); }); setBusyId(null); };
+  const onApprove = async (id: string) => {
+    setBusyId(id);
+    const rec = (decisions.data ?? []).find((d) => d.id === id);
+    await run("Approved", async () => {
+      await api.approve(id);
+      if (CUSTOM_ID) appendCustomAction(CUSTOM_ID, { kind: "approve", target_id: id, cell_id: rec?.cell_id, decision_type: rec?.decision_type, capability: rec?.capability });
+    });
+    setBusyId(null);
+  };
   const onRejectWithReason = async (id: string, reason: string) => {
     setBusyId(id);
-    await run("Held off", async () => { await api.reject(id, reason); });
+    const rec = (decisions.data ?? []).find((d) => d.id === id);
+    await run("Held off", async () => {
+      await api.reject(id, reason);
+      if (CUSTOM_ID) appendCustomAction(CUSTOM_ID, { kind: "reject", target_id: id, cell_id: rec?.cell_id, decision_type: rec?.decision_type, capability: rec?.capability, reason });
+    });
     setBusyId(null);
   };
   const doReject = async (reason: string) => {
     const id = rejectAsk!;
+    const rec = (decisions.data ?? []).find((d) => d.id === id);
     setRejectAsk(null); setBusyId(id);
-    await run("Rejected", async () => { await api.reject(id, reason); });
+    await run("Rejected", async () => {
+      await api.reject(id, reason);
+      if (CUSTOM_ID) appendCustomAction(CUSTOM_ID, { kind: "reject", target_id: id, cell_id: rec?.cell_id, decision_type: rec?.decision_type, capability: rec?.capability, reason });
+    });
     setBusyId(null);
   };
   const doDial = async (reason: string) => {
     const a = dialAsk!;
     setDialAsk(null);
-    await run(`${capName(a.cap)} → ${DIAL_WORD[a.level].toLowerCase()}`, async () => { await api.dial(a.cell.id, a.cap, a.level, reason); });
+    await run(`${capName(a.cap)} → ${DIAL_WORD[a.level].toLowerCase()}`, async () => {
+      await api.dial(a.cell.id, a.cap, a.level, reason);
+      if (CUSTOM_ID) appendCustomAction(CUSTOM_ID, { kind: "dial", target_id: a.cell.id, cell_id: a.cell.id, capability: a.cap, level: a.level, reason });
+    });
   };
-  const onApproveEvo = async (id: string) => { setEvoBusy(true); await run("Approved", async () => { await api.approveEvolution(id); return "Team change approved and applied"; }); setEvoBusy(false); };
+  const onApproveEvo = async (id: string) => {
+    setEvoBusy(true);
+    await run("Approved", async () => {
+      await api.approveEvolution(id);
+      if (CUSTOM_ID) appendCustomAction(CUSTOM_ID, { kind: "approve_evo", target_id: id });
+      return "Team change approved and applied";
+    });
+    setEvoBusy(false);
+  };
   const doRejectEvo = async (reason: string) => {
     const id = evoRejectAsk!;
     setEvoRejectAsk(null); setEvoBusy(true);
-    await run("Rejected", async () => { await api.rejectEvolution(id, reason); return "Team change rejected"; });
+    await run("Rejected", async () => {
+      await api.rejectEvolution(id, reason);
+      if (CUSTOM_ID) appendCustomAction(CUSTOM_ID, { kind: "reject_evo", target_id: id, reason });
+      return "Team change rejected";
+    });
     setEvoBusy(false);
   };
   const doRevertEvo = async (reason: string) => {
     const id = revertAsk!;
     setRevertAsk(null); setEvoBusy(true);
-    await run("Reverted", async () => { await api.revertEvolution(id, reason); return "Split undone: the two helpers joined back"; });
+    await run("Reverted", async () => {
+      await api.revertEvolution(id, reason);
+      if (CUSTOM_ID) appendCustomAction(CUSTOM_ID, { kind: "revert", target_id: id, reason });
+      return "Split undone: the two helpers joined back";
+    });
     setEvoBusy(false);
+  };
+  const runCustomSplitWeek = async () => {
+    if (!CUSTOM_ID || simulatingWeek) return;
+    setSimulatingWeek(true);
+    await run("Simulated week", async () => {
+      const r = await api.custom.simulateWeek(CUSTOM_ID);
+      appendCustomAction(CUSTOM_ID, { kind: "simulate_week" });
+      if (r.changed) setTab("org");
+      return r.headline;
+    });
+    setSimulatingWeek(false);
+  };
+  const copyCustomLink = async () => {
+    if (!CUSTOM_ID) return;
+    const saved = loadCustom(CUSTOM_ID);
+    const u = new URL(location.href);
+    u.search = `?view=details&c=${encodeURIComponent(CUSTOM_ID)}`;
+    if (saved) u.hash = encodeSpecHash(saved.blueprint);
+    try {
+      await navigator.clipboard.writeText(u.toString());
+      toast("Private link copied (demo sandbox — not stored on server)");
+    } catch {
+      toast("Copy the URL from your browser address bar");
+    }
+  };
+  const resetCustom = () => {
+    if (!CUSTOM_ID) return;
+    void api.custom.remove(CUSTOM_ID).catch(() => {});
+    clearCustom(CUSTOM_ID);
+    location.href = "?view=onboard";
   };
   const convene = async (outlet: string, item: string, pct: number) => {
     setConvening(true);
@@ -327,7 +410,8 @@ export default function App() {
   const lines = org.data?.human_touch_lines ?? [];
   const live = forecast.data ?? (USE_MOCK ? MOCK_FORECAST : null);
   const offline = Boolean(org.error && !org.data);
-  const isFood = !org.data || org.data.company.id === "co_dum_pukht_demo";
+  const isFood = !CUSTOM_ID && (!org.data || org.data.company.id === "co_dum_pukht_demo");
+  const canSimSplit = Boolean(CUSTOM_ID && cells.some((c) => c.kind === "procurement_haggler" || c.kind === "hotels_desk"));
   const outletSummary = useMemo(() => deriveOutlets(org.data?.partitions), [org.data?.partitions]);
 
   const demoRef = useRef<HTMLDetailsElement>(null);
@@ -369,7 +453,7 @@ export default function App() {
             <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21L6 21A3 3 0 0 0 9 18A3 3 0 0 0 6 15A3 3 0 0 1 3 12L3 6A3 3 0 0 1 6 3A3 3 0 0 1 9 6A3 3 0 0 0 12 9A3 3 0 0 0 15 6A3 3 0 0 1 18 3A3 3 0 0 1 21 6L21 12A3 3 0 0 1 18 15A3 3 0 0 0 15 18A3 3 0 0 0 18 21L21 21" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /><circle cx="3" cy="21" r="3" fill="#D9290F" /></svg>
             <span className="wordmark">mycelium</span>
           </a>
-          <Tabs items={TABS} value={tab} onChange={setTab} label="Dashboard views" className="top-tabs" />
+          <Tabs items={CUSTOM_ID ? TABS.slice(0, 3) : TABS} value={tab} onChange={setTab} label="Dashboard views" className="top-tabs" />
           <span className="top-spacer" />
           <div className="top-right">
             <details className="demo-menu" ref={demoRef}>
@@ -378,21 +462,35 @@ export default function App() {
                 <button type="button" className="btn btn-ghost" onClick={() => { setReplayOpen((o) => !o); closeDemo(); }}>
                   Replay what happened
                 </button>
-                <button type="button" className="btn btn-ghost" disabled={busyAction !== null} onClick={() => { void seed(); closeDemo(); }}>
-                  {busyAction === "seed" ? "Loading…" : "Load an example week"}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  disabled={!!story}
-                  onClick={() => { void runStory(); closeDemo(); }}
-                  title="Load an example week, run the weekly check, split a helper, hold a team review, then replay it"
-                >
-                  Run the story
-                </button>
-                <button type="button" className="btn btn-ghost" disabled={busyAction !== null} onClick={() => { void reconcile(); closeDemo(); }} title="weekly reconciliation">
-                  {busyAction === "reconcile" ? "Running…" : "Run weekly check"}
-                </button>
+                {!CUSTOM_ID && (
+                  <>
+                    <button type="button" className="btn btn-ghost" disabled={busyAction !== null} onClick={() => { void seed(); closeDemo(); }}>
+                      {busyAction === "seed" ? "Loading…" : "Load an example week"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      disabled={!!story}
+                      onClick={() => { void runStory(); closeDemo(); }}
+                      title="Load an example week, run the weekly check, split a helper, hold a team review, then replay it"
+                    >
+                      Run the story
+                    </button>
+                    <button type="button" className="btn btn-ghost" disabled={busyAction !== null} onClick={() => { void reconcile(); closeDemo(); }} title="weekly reconciliation">
+                      {busyAction === "reconcile" ? "Running…" : "Run weekly check"}
+                    </button>
+                  </>
+                )}
+                {CUSTOM_ID && canSimSplit && (
+                  <button type="button" className="btn btn-ghost" disabled={simulatingWeek} onClick={() => { void runCustomSplitWeek(); closeDemo(); }}>
+                    {simulatingWeek ? "Simulating…" : "Run a week (test split & undo)"}
+                  </button>
+                )}
+                {CUSTOM_ID && (
+                  <button type="button" className="btn btn-ghost" onClick={() => { resetCustom(); closeDemo(); }}>
+                    Start fresh / bring another company
+                  </button>
+                )}
               </div>
             </details>
             <button type="button" className="btn btn-primary" disabled={pendingList.length === 0} onClick={reviewWaiting}>
@@ -406,7 +504,24 @@ export default function App() {
         <div className="subbar-in">
           <span className="company-name">{org.data ? cleanShopName(org.data.company.name) : "Loading…"}</span>
           {outletSummary && <span className="company-outlets">{outletSummary}</span>}
-          <span className="example-note">Example shop, made-up orders</span>
+          {CUSTOM_ID ? (
+            <>
+              <span className="example-note">Your demo company · temporary sandbox (not saved on server, ₹0)</span>
+              <span style={{ marginLeft: "auto", display: "inline-flex", gap: 8, flexWrap: "wrap" }}>
+                {canSimSplit && (
+                  <button type="button" className="btn btn-ghost btn-sm" disabled={simulatingWeek} onClick={() => void runCustomSplitWeek()}>
+                    {simulatingWeek ? "Running week…" : "Run a week (test split)"}
+                  </button>
+                )}
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => void copyCustomLink()}>
+                  Copy link
+                </button>
+                <a className="btn btn-ghost btn-sm" href="?view=onboard">Bring another</a>
+              </span>
+            </>
+          ) : (
+            <span className="example-note">Example shop, made-up orders</span>
+          )}
         </div>
       </div>
 
@@ -655,26 +770,30 @@ export default function App() {
         )}
 
         {tab === "forecast" && (
-          <div className="stack">
-            {isFood && live && <ForecastCard forecast={live} mock={!forecast.data} onOpen={setSelected} />}
-            <JudgeDetails label="Show how the forecast is checked">
-              <div className="stack">
-                {isFood && (
+          isFood ? (
+            <div className="stack">
+              {live && <ForecastCard forecast={live} mock={!forecast.data} onOpen={setSelected} />}
+              <JudgeDetails label="Show how the forecast is checked">
+                <div className="stack">
                   <p className="sub">
                     The suggestion above is for the service day {String(live?.decision.proposed_action.params.day ?? "")}, forecast on {String(live?.decision.created_at ?? "").slice(0, 10)}. The comparison below starts on that same day.
                   </p>
-                )}
-                {isFood && <RouterCard org={org.data} day={String(live?.decision.proposed_action.params.day ?? "") || undefined} />}
-                <ScoreboardCard
-                  data={scoreboard.data}
-                  error={scoreboard.error}
-                  running={backtesting}
-                  onRun={() => void backtest()}
-                />
-                {isFood && <WhatIfCard org={org.data} />}
-              </div>
-            </JudgeDetails>
-          </div>
+                  <RouterCard org={org.data} day={String(live?.decision.proposed_action.params.day ?? "") || undefined} />
+                  <ScoreboardCard
+                    data={scoreboard.data}
+                    error={scoreboard.error}
+                    running={backtesting}
+                    onRun={() => void backtest()}
+                  />
+                  <WhatIfCard org={org.data} />
+                </div>
+              </JudgeDetails>
+            </div>
+          ) : (
+            <Card title="Forecast check">
+              <Empty>Kitchen forecast checks are only calibrated for the built-in food-shop example.</Empty>
+            </Card>
+          )
         )}
 
         {tab === "council" && (

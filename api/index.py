@@ -58,6 +58,8 @@ class _VercelASGI:
                     await stack.enter_async_context(sub.router.lifespan_context(sub))
                 if self._inner.sandbox is not None:
                     stack.callback(self._inner.sandbox.state.manager.close)
+                if getattr(self._inner, "custom", None) is not None:
+                    stack.callback(self._inner.custom.state.manager.close)
             except BaseException:
                 await stack.aclose()
                 raise
