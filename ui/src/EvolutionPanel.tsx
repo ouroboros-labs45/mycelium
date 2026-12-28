@@ -95,7 +95,7 @@ export function EvolutionBody({
   inline?: boolean;
 }) {
   const cellName = (id: string) => helperName(cells.find((c) => c.id === id)?.name) || id;
-  const canRevert = rec.status === "applied" && rec.kind === "cell.split";
+  const canRevert = rec.status === "applied" && (rec.kind === "cell.split" || rec.kind === "cell.hibernated");
 
   const bodyContent = (
     <>
@@ -212,7 +212,7 @@ export function EvolutionBody({
         right={
           canRevert ? (
             <button type="button" className="btn btn-danger btn-sm" disabled={busy} onClick={() => onRevert(rec.id)}>
-              Revert
+              {rec.kind === "cell.hibernated" ? "Undo pause" : "Undo split"}
             </button>
           ) : undefined
         }
@@ -260,7 +260,7 @@ export function EvolutionPanel({
     return () => window.removeEventListener("keydown", h);
   }, [onClose, blocked]);
 
-  const canRevert = rec?.status === "applied" && rec.kind === "cell.split";
+  const canRevert = rec?.status === "applied" && (rec.kind === "cell.split" || rec.kind === "cell.hibernated");
 
   return (
     <>
@@ -275,7 +275,7 @@ export function EvolutionPanel({
           <div className="kv-inline">
             {canRevert && rec && (
               <button type="button" className="btn btn-danger btn-sm" disabled={busy} onClick={() => onRevert(rec.id)}>
-                Revert
+                {rec.kind === "cell.hibernated" ? "Undo pause" : "Undo split"}
               </button>
             )}
             <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>Close</button>

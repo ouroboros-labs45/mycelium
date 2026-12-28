@@ -1,4 +1,4 @@
-import { decodeSpecHash, loadCustom, saveCustom, type OnboardBlueprint, type RecordedAction } from "./customStore";
+import { decodeSpecHash, loadCustom, saveCustom, type CustomStats, type OnboardBlueprint, type RecordedAction } from "./customStore";
 import type { BusEvent, ConveneBody, CouncilSession, CostSummary, DecisionDetail, DecisionRecord, EvolutionRecord, Forecast, MemoryCard, MemoryReads, OrgData, RouterSideBySide, Scoreboard, WhatIfBody, WhatIfResult } from "./types";
 
 export class ApiError extends Error {
@@ -40,7 +40,7 @@ async function tryRestoreCustom(cid: string): Promise<boolean> {
       const res = await fetch(`api/custom/${encodeURIComponent(cid)}/restore`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ blueprint: saved.blueprint, actions: saved.actions ?? [] }),
+        body: JSON.stringify({ blueprint: saved.initialBlueprint ?? saved.blueprint, actions: saved.actions ?? [] }),
       });
       return res.ok;
     } catch {
@@ -95,11 +95,21 @@ export interface CustomGrowthEvent {
   explanation: string;
 }
 
+export interface CustomRefitDiff {
+  grown: string[];
+  paused: string[];
+  woken: string[];
+  config_changed: boolean;
+  paperwork_added: Record<string, number>;
+}
+
 export interface CustomCreateResponse {
   id: string;
   started_in_ms?: number;
   company: { id: string; name: string; business_kind: string; cities: string[]; synthetic: boolean; temporary: boolean };
   session: { id: string; expires_in_s: number; note: string };
+  stats?: CustomStats;
+  refit?: CustomRefitDiff;
   fitted: {
     fitted_from_user: string[];
     starter_examples: string[];
@@ -133,6 +143,10 @@ export const api = {
   reject: (id: string, reason: string) => post<DecisionRecord>(`/api/decisions/${id}/reject`, { reason }),
   dial: (cellId: string, capability: string, level: string, reason: string) =>
     post(`/api/cells/${cellId}/dial`, { capability, level, reason }),
+  pauseCell: (cellId: string, reason: string) =>
+    post<{ cell: unknown; evolution: EvolutionRecord }>(`/api/cells/${cellId}/pause`, { reason }),
+  resumeCell: (cellId: string) =>
+    post<{ cell: unknown; evolution: EvolutionRecord }>(`/api/cells/${cellId}/resume`, {}),
   seedWeek: () => post<{ ingested: number }>("/api/demo/seed-week", {}),
   reconcile: () => post<DecisionRecord[]>("/api/tasks", { kind: "payout.weekly_reconcile" }),
   evolution: () => req<EvolutionRecord[]>("/api/evolution"),
@@ -155,6 +169,24 @@ export const api = {
     restore: (cid: string, blueprint: OnboardBlueprint, actions: RecordedAction[]) =>
       post<CustomCreateResponse>(`/api/custom/${encodeURIComponent(cid)}/restore`, { blueprint, actions }),
     summary: (cid: string) => req<CustomCreateResponse>(`/api/custom/${encodeURIComponent(cid)}/summary`),
+    update: async (cid: string, blueprint: OnboardBlueprint, extra_document_text = ""): Promise<CustomCreateResponse> => {
+      const run = () => fetch(`api/custom/${encodeURIComponent(cid)}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ blueprint, extra_document_text }),
+      });
+      let res = await run();
+      if (res.status === 410) {
+        const ok = await tryRestoreCustom(cid);
+        if (ok) res = await run();
+      }
+      if (!res.ok) {
+        let msg = res.statusText;
+        try { const j = await res.json(); msg = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail ?? j); } catch { /* ignore */ }
+        throw new ApiError(res.status, msg || `HTTP ${res.status}`);
+      }
+      return res.json() as Promise<CustomCreateResponse>;
+    },
     simulateWeek: (cid: string) => post<{ changed: boolean; record_id?: string; headline: string; detail?: string }>(`/api/custom/${encodeURIComponent(cid)}/simulate-week`, {}),
     remove: (cid: string) => req<{ closed: boolean }>(`/api/custom/${encodeURIComponent(cid)}`, { method: "DELETE" }),
   },

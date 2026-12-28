@@ -317,9 +317,40 @@ class OrgEvolution:
         org.set_dial(cell.id, rec.capability, to, by="rule", reason=out.reason)
         return out
 
+    def pause_cell(self, cell_id: str, *, by: str = "owner", reason: str = "") -> EvolutionRecord:
+        """Owner pauses an active worker helper (lossless HIBERNATE). Logged as an evolution record and can be undone."""
+        org = self.org
+        cell = org.cells.get(cell_id)
+        if cell is None:
+            raise KeyError(cell_id)
+        if cell.role == CellRole.ORCHESTRATOR:
+            raise ValueError("The Coordinator cannot be paused.")
+        if cell.status != CellStatus.ACTIVE:
+            raise ValueError(f"{cell.name} is {cell.status.value}, not active")
+        now = org.clock.now()
+        before = sum(c.status == CellStatus.ACTIVE for c in org.cells.values())
+        org.update_cell(cell_id, status=CellStatus.HIBERNATING)
+        after = sum(c.status == CellStatus.ACTIVE for c in org.cells.values())
+        why = reason.strip() or f"{by} paused {cell.name}; its memory and settings are kept while it sleeps."
+        rec = EvolutionRecord(
+            id=new_id("evo"), company_id=org.config.id, kind=EvolutionKind.HIBERNATE, axis=Axis.DIFFERENTIATION,
+            rule_id="owner.pause", status=EvolutionStatus.APPLIED, subject_cell_ids=[cell_id],
+            reason=why,
+            metrics_before=MetricSnapshot(window_start=now, window_end=now, cells={}, active_cells=before),
+            metrics_after=MetricSnapshot(window_start=now, window_end=now, cells={}, active_cells=after),
+            approved_by=by, created_at=now, applied_at=now)
+        self._save(rec)
+        org.emit(EventType.CELL_HIBERNATED, cell_id, rec.model_dump(mode="json"), cell.partition_id)
+        return rec
+
     async def revert(self, record_id: str, reason: str) -> EvolutionRecord:
-        """Undo a SPLIT: children retire, the parent gets its old job back. Logged as a new record."""
+        """Undo a SPLIT (children retire, parent restored) or a HIBERNATE/pause (helper wakes)."""
         org, old = self.org, self.get(record_id)
+        if old.status == EvolutionStatus.APPLIED and old.kind == EvolutionKind.HIBERNATE:
+            cid = old.subject_cell_ids[0]
+            if cid not in org.cells or org.cells[cid].status != CellStatus.HIBERNATING:
+                raise ValueError(f"{record_id} cannot be reverted (helper is no longer asleep)")
+            return self.wake(cid, "owner.undo")
         if old.status != EvolutionStatus.APPLIED or old.kind != EvolutionKind.SPLIT:
             raise ValueError(f"{record_id} cannot be reverted ({old.kind.value}, {old.status.value})")
         meta = self._meta().get(record_id, {})

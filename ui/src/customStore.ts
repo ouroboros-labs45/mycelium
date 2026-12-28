@@ -1,4 +1,4 @@
-/** Browser-local storage for temporary custom demo companies (enables refresh & Vercel cold-start recovery). */
+/** Browser-local storage for temporary custom demo companies (CRUD list, refresh, Vercel cold-start recovery, and last-seen monitoring). */
 
 export type BusinessKind = "restaurant" | "travel" | "shop";
 export type RegionCode = "IN" | "UAE" | "SA";
@@ -17,20 +17,49 @@ export interface OnboardBlueprint {
   document_text: string;
 }
 
+export interface CustomStats {
+  helpers_active: number;
+  helpers_paused: number;
+  helper_names: string[];
+  paused_names: string[];
+  pending: number;
+  approved: number;
+  rejected: number;
+  denied: number;
+  decisions_total: number;
+  money_at_stake_inr: number;
+  last_event_seq: number;
+  last_activity_at: string;
+}
+
+export interface SeenCheckpoint {
+  seq: number;
+  decisions: number;
+  evos: number;
+  at: string;
+}
+
 export interface RecordedAction {
-  kind: "approve" | "reject" | "dial" | "revert" | "approve_evo" | "reject_evo" | "simulate_week";
+  kind: "approve" | "reject" | "dial" | "pause" | "resume" | "revert" | "approve_evo" | "reject_evo" | "simulate_week" | "update";
   target_id?: string;
   cell_id?: string;
   decision_type?: string;
   capability?: string;
   level?: string;
   reason?: string;
+  blueprint?: OnboardBlueprint;
+  extra_document_text?: string;
 }
 
 export interface StoredCustom {
   id: string;
+  /** The initial blueprint used at creation (for deterministic cold-start replay before any 'update' actions). */
+  initialBlueprint?: OnboardBlueprint;
+  /** Latest blueprint reflecting all edits. */
   blueprint: OnboardBlueprint;
   actions: RecordedAction[];
+  stats?: CustomStats;
+  lastSeen?: SeenCheckpoint;
   canSimulateSplit?: boolean;
   savedAt: string;
 }
@@ -40,7 +69,11 @@ const LAST_KEY = "mycelium_custom_last_v1";
 
 export function saveCustom(entry: StoredCustom): void {
   try {
-    localStorage.setItem(PREFIX + entry.id, JSON.stringify(entry));
+    const toSave: StoredCustom = {
+      ...entry,
+      initialBlueprint: entry.initialBlueprint ?? entry.blueprint,
+    };
+    localStorage.setItem(PREFIX + entry.id, JSON.stringify(toSave));
     localStorage.setItem(LAST_KEY, entry.id);
   } catch {
     /* ignore storage quota / private mode failures */
@@ -57,10 +90,35 @@ export function loadCustom(id: string): StoredCustom | null {
   }
 }
 
+export function listCustom(): StoredCustom[] {
+  const out: StoredCustom[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(PREFIX)) continue;
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw) as StoredCustom;
+        if (parsed && parsed.id && parsed.blueprint?.company_name) out.push(parsed);
+      } catch {
+        /* skip corrupt item */
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return out.sort((a, b) => (b.savedAt || "").localeCompare(a.savedAt || ""));
+}
+
 export function loadLastCustom(): StoredCustom | null {
   try {
     const id = localStorage.getItem(LAST_KEY);
-    return id ? loadCustom(id) : null;
+    if (id) {
+      const hit = loadCustom(id);
+      if (hit) return hit;
+    }
+    return listCustom()[0] ?? null;
   } catch {
     return null;
   }
@@ -69,7 +127,11 @@ export function loadLastCustom(): StoredCustom | null {
 export function clearCustom(id: string): void {
   try {
     localStorage.removeItem(PREFIX + id);
-    if (localStorage.getItem(LAST_KEY) === id) localStorage.removeItem(LAST_KEY);
+    if (localStorage.getItem(LAST_KEY) === id) {
+      const remaining = listCustom();
+      if (remaining.length > 0) localStorage.setItem(LAST_KEY, remaining[0].id);
+      else localStorage.removeItem(LAST_KEY);
+    }
   } catch {
     /* ignore */
   }
@@ -80,6 +142,12 @@ export function appendCustomAction(id: string, action: RecordedAction): void {
   if (!cur) return;
   const actions = [...(cur.actions ?? []), action].slice(-100);
   saveCustom({ ...cur, actions, savedAt: new Date().toISOString() });
+}
+
+export function updateCustomMeta(id: string, patch: Partial<Pick<StoredCustom, "blueprint" | "stats" | "lastSeen" | "canSimulateSplit">>): void {
+  const cur = loadCustom(id);
+  if (!cur) return;
+  saveCustom({ ...cur, ...patch, savedAt: new Date().toISOString() });
 }
 
 /** Compact portable URL hash (#spec=...) so a private link can rebuild a company on another browser without a server DB. */

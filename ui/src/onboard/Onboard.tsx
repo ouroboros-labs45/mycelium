@@ -1,12 +1,15 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import "../tokens.css";
 import "./onboard.css";
 import { api, type CustomCatalogHelper, type CustomCreateResponse } from "../api";
 import {
+  appendCustomAction,
   clearCustom,
   encodeSpecHash,
-  loadLastCustom,
+  listCustom,
+  loadCustom,
   saveCustom,
+  updateCustomMeta,
   type BusinessKind,
   type OnboardBlueprint,
   type RegionCode,
@@ -81,18 +84,29 @@ const HONESTY_ROWS: { fitted: string; template: string }[] = [
     template: "Starter example workload when no structured rows are pasted (clearly tagged as starter examples).",
   },
   {
-    fitted: "Which helpers grow: the engine starts from 1 Coordinator and spawns each helper only when its work arrives (grow.v1); unselected ones stay dormant.",
+    fitted: "Which helpers grow: the engine starts from 1 Coordinator and spawns each helper only when its work arrives (grow.v1); removed or unselected ones go dormant.",
     template: "Draft replies and counter-offers use deterministic templates (zero live LLM calls and zero API keys on Vercel).",
   },
   {
-    fitted: "Real arithmetic, risk scoring, theme clustering, and memory traces on any invoices, quotes, reviews, visas, or notes you paste.",
+    fitted: "Real arithmetic, risk scoring, theme clustering, and memory traces on any invoices, quotes, reviews, visas, or notes you paste (now or when editing later).",
     template: "Kitchen Forecast check and Menu Pricing reviews are specific to the built-in food demo and stay hidden here.",
   },
   {
-    fitted: "Live owner controls: approve/reject with reasons (remembered in Hivemind), autonomy dials, team-change records, and split undo.",
+    fitted: "Live owner controls: approve/reject with reasons (remembered in Hivemind), autonomy dials, pause/resume helpers, team-change records, and undo.",
     template: "Demo only · ₹0 · No real sign-up, accounts, emails, payments, or external messages are ever sent.",
   },
 ];
+
+function relTime(iso?: string): string {
+  if (!iso) return "just now";
+  const ms = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(ms) || ms < 60_000) return "just now";
+  const mins = Math.floor(ms / 60_000);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
 
 function HonestyTable() {
   return (
@@ -128,7 +142,9 @@ export function Onboard() {
     travel: ["visas", "hotels", "sales"],
     shop: ["credit", "buying", "reviews"],
   });
-  const [lastSaved, setLastSaved] = useState<StoredCustom | null>(() => loadLastCustom());
+  const [companies, setCompanies] = useState<StoredCustom[]>(() => listCustom());
+  const [confirmDelId, setConfirmDelId] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(() => new URLSearchParams(location.search).get("edit"));
 
   const [companyName, setCompanyName] = useState("Deccan Spice Kitchen");
   const [kind, setKind] = useState<BusinessKind>("restaurant");
@@ -140,18 +156,73 @@ export function Onboard() {
   const [forbidFamily, setForbidFamily] = useState(true);
   const [humanFiling, setHumanFiling] = useState(true);
   const [docText, setDocText] = useState("");
+  const [priorDoc, setPriorDoc] = useState("");
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [created, setCreated] = useState<CustomCreateResponse | null>(null);
+  const [result, setResult] = useState<{ mode: "created" | "updated"; res: CustomCreateResponse } | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const loadIntoForm = useCallback((entry: StoredCustom) => {
+    const bp = entry.blueprint;
+    setEditId(entry.id);
+    setResult(null);
+    setError(null);
+    setCompanyName(bp.company_name);
+    setKind(bp.business_kind);
+    setCitiesRaw(bp.cities.join(", "));
+    setUseUae(bp.regions.includes("UAE"));
+    setUseSa(bp.regions.includes("SA"));
+    setHelpers(bp.helpers.length ? bp.helpers : (defaults[bp.business_kind] ?? []));
+    setThreshold(bp.guardrails.approval_threshold_inr);
+    setForbidFamily(bp.guardrails.forbid_family_chase);
+    setHumanFiling(bp.guardrails.human_only_filing);
+    setPriorDoc(bp.document_text || "");
+    setDocText("");
+    const u = new URL(location.href);
+    u.searchParams.set("view", "onboard");
+    u.searchParams.set("edit", entry.id);
+    history.replaceState(null, "", u.toString());
+  }, [defaults]);
+
+  const cancelEdit = () => {
+    setEditId(null);
+    setPriorDoc("");
+    setDocText("");
+    setError(null);
+    const u = new URL(location.href);
+    u.searchParams.delete("edit");
+    history.replaceState(null, "", u.toString());
+  };
+
   useEffect(() => {
-    document.title = "Bring your company · mycelium";
+    document.title = editId ? "Edit company · mycelium" : "My companies · Bring your company · mycelium";
+  }, [editId]);
+
+  useEffect(() => {
     void api.custom.catalog().then((res) => {
       setCatalog(res.helpers);
       setDefaults(res.defaults);
     }).catch(() => { /* fallback defaults already loaded */ });
+
+    // Load initial ?edit=<cid> if present
+    const qEdit = new URLSearchParams(location.search).get("edit");
+    if (qEdit) {
+      const found = loadCustom(qEdit);
+      if (found) loadIntoForm(found);
+    }
+
+    // Quietly refresh live stats for saved companies that are still warm on the server
+    const saved = listCustom();
+    saved.slice(0, 8).forEach((entry) => {
+      void api.custom.summary(entry.id).then((s) => {
+        if (s.stats) {
+          updateCustomMeta(entry.id, { stats: s.stats, canSimulateSplit: s.fitted.can_simulate_split });
+          setCompanies(listCustom());
+        }
+      }).catch(() => { /* cold/expired on server — browser-cached stats stay shown until opened */ });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const pickKind = (next: BusinessKind) => {
@@ -161,16 +232,16 @@ export function Onboard() {
     if (next === "travel") {
       setUseUae(false);
       setUseSa(true);
-      if (companyName === "Deccan Spice Kitchen" || companyName === "Kiran Wholesale") setCompanyName("Al-Safa Umrah Services");
+      if (!editId && (companyName === "Deccan Spice Kitchen" || companyName === "Kiran Wholesale")) setCompanyName("Al-Safa Umrah Services");
     } else if (next === "shop") {
       setUseSa(false);
-      if (companyName === "Deccan Spice Kitchen" || companyName === "Al-Safa Umrah Services") setCompanyName("Kiran Wholesale");
+      if (!editId && (companyName === "Deccan Spice Kitchen" || companyName === "Al-Safa Umrah Services")) setCompanyName("Kiran Wholesale");
     } else {
       setUseSa(false);
-      if (companyName === "Al-Safa Umrah Services" || companyName === "Kiran Wholesale") setCompanyName("Deccan Spice Kitchen");
+      if (!editId && (companyName === "Al-Safa Umrah Services" || companyName === "Kiran Wholesale")) setCompanyName("Deccan Spice Kitchen");
     }
     const info = KIND_INFO.find((k) => k.id === next);
-    if (info && (citiesRaw === "Hyderabad, Pune" || citiesRaw === "Lucknow, Hyderabad" || citiesRaw === "Jaipur, Surat")) {
+    if (!editId && info && (citiesRaw === "Hyderabad, Pune" || citiesRaw === "Lucknow, Hyderabad" || citiesRaw === "Jaipur, Surat")) {
       setCitiesRaw(info.sampleCity);
     }
   };
@@ -193,6 +264,14 @@ export function Onboard() {
     const text = await file.text();
     setDocText(text.slice(0, 32_000));
     setError(null);
+  };
+
+  const onDeleteCompany = (id: string) => {
+    void api.custom.remove(id).catch(() => {});
+    clearCustom(id);
+    setConfirmDelId(null);
+    if (editId === id) cancelEdit();
+    setCompanies(listCustom());
   };
 
   const onSubmit = async (e: FormEvent) => {
@@ -220,25 +299,40 @@ export function Onboard() {
         forbid_family_chase: forbidFamily,
         human_only_filing: humanFiling,
       },
-      document_text: docText,
+      document_text: editId ? priorDoc : docText,
     };
 
     setBusy(true);
     try {
-      const res = await api.custom.create(bp);
-      const entry: StoredCustom = {
-        id: res.id,
-        blueprint: res.blueprint,
-        actions: [],
-        canSimulateSplit: res.fitted.can_simulate_split,
-        savedAt: new Date().toISOString(),
-      };
-      saveCustom(entry);
-      setLastSaved(entry);
-      setCreated(res);
+      if (editId) {
+        const res = await api.custom.update(editId, bp, docText);
+        appendCustomAction(editId, { kind: "update", blueprint: res.blueprint, extra_document_text: docText });
+        updateCustomMeta(editId, {
+          blueprint: res.blueprint,
+          stats: res.stats,
+          canSimulateSplit: res.fitted.can_simulate_split,
+        });
+        setCompanies(listCustom());
+        setResult({ mode: "updated", res });
+        cancelEdit();
+      } else {
+        const res = await api.custom.create(bp);
+        const entry: StoredCustom = {
+          id: res.id,
+          initialBlueprint: res.blueprint,
+          blueprint: res.blueprint,
+          actions: [],
+          stats: res.stats,
+          canSimulateSplit: res.fitted.can_simulate_split,
+          savedAt: new Date().toISOString(),
+        };
+        saveCustom(entry);
+        setCompanies(listCustom());
+        setResult({ mode: "created", res });
+      }
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not build your demo company. Please try again.");
+      setError(err instanceof Error ? err.message : "Could not save your demo company. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -263,6 +357,8 @@ export function Onboard() {
     }
   };
 
+  const created = result?.res ?? null;
+
   return (
     <div className="ob-page">
       <header className="ob-top">
@@ -280,7 +376,7 @@ export function Onboard() {
 
       <div className="ob-notice" role="note">
         <div className="ob-notice-in">
-          <b>Demo only · ₹0 · No account, email, or payment.</b> Your company runs in a temporary sandbox and is not kept on our servers (your browser holds a local copy so you can refresh). Clearing browser data erases it, and nothing is sent to real people.
+          <b>Demo only · ₹0 · No account, email, or payment.</b> Your companies run in temporary sandboxes and are not kept on our servers (your browser holds a local list so you can refresh, edit, or resume). Clearing browser data erases them, and nothing is sent to real people.
         </div>
       </div>
 
@@ -288,40 +384,94 @@ export function Onboard() {
         {!created ? (
           <>
             <div className="ob-head">
-              <h1>Bring your company</h1>
+              <h1>{editId ? `Edit ${companyName}` : "Bring your company"}</h1>
               <p>
-                Describe your business and optionally paste a few invoices, supplier quotes, reviews, or notes. Mycelium starts from one Coordinator, grows only the helpers your work calls for, and opens the full owner controls.
+                {editId
+                  ? "Update your company details, helpers, guardrails, or add more paperwork. Mycelium re-fits the team in place, records every change in the evolution log, and lets you undo pauses or splits."
+                  : "Create, manage, and monitor temporary demo companies in your browser. Mycelium starts from one Coordinator, grows only the helpers your work calls for, and opens full owner controls."}
               </p>
             </div>
 
-            {lastSaved && (
-              <div className="ob-resume" role="region" aria-label="Resume previous demo company">
+            {companies.length > 0 && !editId && (
+              <section className="ob-card" aria-label="My companies">
                 <div>
-                  <b>Resume your last demo company:</b> {lastSaved.blueprint.company_name} ({lastSaved.blueprint.cities.join(", ")})
+                  <h2>My companies ({companies.length})</h2>
+                  <p className="ob-sub">Saved locally in this browser. Open to monitor and manage, Edit to re-fit or add paperwork, or Delete to erase.</p>
                 </div>
-                <div className="ob-resume-actions">
-                  <a className="ob-btn ob-btn-primary ob-btn-sm" href={`?view=details&c=${encodeURIComponent(lastSaved.id)}${encodeSpecHash(lastSaved.blueprint)}`}>
-                    Open owner dashboard
-                  </a>
-                  <button
-                    type="button"
-                    className="ob-btn ob-btn-sm"
-                    onClick={() => {
-                      void api.custom.remove(lastSaved.id).catch(() => {});
-                      clearCustom(lastSaved.id);
-                      setLastSaved(null);
-                    }}
-                  >
-                    Discard
-                  </button>
-                </div>
-              </div>
+                <ul className="ob-co-list">
+                  {companies.map((co) => {
+                    const st = co.stats;
+                    const activeCount = st ? st.helpers_active : co.blueprint.helpers.length;
+                    const pausedCount = st ? st.helpers_paused : 0;
+                    const pendingCount = st?.pending ?? 0;
+                    const dashHref = `?view=details&c=${encodeURIComponent(co.id)}${encodeSpecHash(co.blueprint)}`;
+                    return (
+                      <li key={co.id} className="ob-co-item">
+                        <div className="ob-co-top">
+                          <div>
+                            <div className="ob-co-title">{co.blueprint.company_name}</div>
+                            <div className="ob-co-meta">
+                              {co.blueprint.business_kind} · {co.blueprint.cities.join(", ")} · Last activity {relTime(co.savedAt)}
+                            </div>
+                          </div>
+                          <div className="ob-co-stats">
+                            <span className="ob-chip">
+                              {activeCount} helper{activeCount === 1 ? "" : "s"} active
+                              {pausedCount > 0 ? ` · ${pausedCount} paused` : ""}
+                            </span>
+                            <span className={`ob-chip ${pendingCount > 0 ? "ob-chip-wait" : ""}`}>
+                              {pendingCount} waiting for you
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="ob-co-actions">
+                          <a className="ob-btn ob-btn-primary ob-btn-sm" href={dashHref}>Open</a>
+                          <button type="button" className="ob-btn ob-btn-sm" onClick={() => loadIntoForm(co)}>Edit</button>
+                          <button
+                            type="button"
+                            className="ob-btn ob-btn-danger ob-btn-sm"
+                            onClick={() => setConfirmDelId((cur) => (cur === co.id ? null : co.id))}
+                          >
+                            Delete
+                          </button>
+                        </div>
+
+                        {confirmDelId === co.id && (
+                          <div className="ob-confirm" role="alert">
+                            <span>Remove <b>{co.blueprint.company_name}</b> and delete its sandbox data from this browser and server?</span>
+                            <div className="ob-co-actions">
+                              <button type="button" className="ob-btn ob-btn-chilli ob-btn-sm" onClick={() => onDeleteCompany(co.id)}>
+                                Yes, delete company
+                              </button>
+                              <button type="button" className="ob-btn ob-btn-sm" onClick={() => setConfirmDelId(null)}>
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             )}
 
             <form className="ob-card" onSubmit={onSubmit}>
-              <div>
-                <h2>1. Tell Mycelium about your company</h2>
-                <p className="ob-sub">Takes 30 seconds. No real credentials or integrations required.</p>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
+                <div>
+                  <h2>{editId ? "Update settings, helpers & paperwork" : "Create a new company"}</h2>
+                  <p className="ob-sub">
+                    {editId
+                      ? "Adding helpers grows them via grow.v1; unchecking helpers pauses them cleanly in the evolution log."
+                      : "Takes 30 seconds. No real credentials or integrations required."}
+                  </p>
+                </div>
+                {editId && (
+                  <button type="button" className="ob-btn ob-btn-sm" onClick={cancelEdit}>
+                    Cancel edit
+                  </button>
+                )}
               </div>
 
               <div className="ob-field">
@@ -393,8 +543,8 @@ export function Onboard() {
               </div>
 
               <div className="ob-field">
-                <span className="ob-label">Which helpers should be ready to grow?</span>
-                <p className="ob-sub">Checked helpers get work and grow from the Coordinator via <code>grow.v1</code>; unchecked ones stay dormant.</p>
+                <span className="ob-label">Which helpers should be active?</span>
+                <p className="ob-sub">Checked helpers grow via <code>grow.v1</code>; unchecked ones stay dormant (or pause if removed during an update).</p>
                 <div className="ob-checks">
                   {visibleHelpers.map((h) => {
                     const checked = helpers.includes(h.key);
@@ -448,9 +598,18 @@ export function Onboard() {
               </div>
 
               <div className="ob-field">
-                <label htmlFor="ob-doc">Optional: paste a few facts, invoices, quotes, reviews, or upload a small .csv / .txt</label>
+                <label htmlFor="ob-doc">
+                  {editId
+                    ? "Add more paperwork, invoices, quotes, reviews, or notes (optional)"
+                    : "Optional: paste a few facts, invoices, quotes, reviews, or upload a small .csv / .txt"}
+                </label>
+                {editId && priorDoc && (
+                  <div className="ob-prior-doc" aria-label="Previously added paperwork">
+                    <b>Previously added:</b>{"\n"}{priorDoc}
+                  </div>
+                )}
                 <p className="ob-sub">
-                  Leave blank to use starter example data, or paste lines like <code>invoice, Client, 45000, 2026-11-10, family</code>, <code>quote, Supplier, item, 150, 80</code>, or <code>review, 2, Food arrived cold and late</code>.
+                  Lines like <code>invoice, Client, 45000, 2026-11-10, family</code>, <code>quote, Supplier, item, 150, 80</code>, or <code>review, 2, Order arrived cold and late</code> are parsed deterministically.
                 </p>
                 <div className="ob-samples">
                   {SAMPLES.map((s) => (
@@ -459,7 +618,7 @@ export function Onboard() {
                       type="button"
                       className="ob-btn ob-btn-sm"
                       onClick={() => {
-                        pickKind(s.kind);
+                        if (!editId) pickKind(s.kind);
                         setDocText(s.text);
                       }}
                     >
@@ -477,7 +636,7 @@ export function Onboard() {
                   value={docText}
                   maxLength={32000}
                   onChange={(e) => setDocText(e.target.value)}
-                  placeholder="Optional: paste notes or CSV lines here..."
+                  placeholder={editId ? "Paste additional invoices, quotes, reviews, or notes to ingest now..." : "Optional: paste notes or CSV lines here..."}
                 />
               </div>
 
@@ -485,7 +644,9 @@ export function Onboard() {
 
               <div className="ob-actions-bar">
                 <button type="submit" className="ob-btn ob-btn-primary" disabled={busy}>
-                  {busy ? "Growing your team…" : "Build & grow my team (₹0 demo)"}
+                  {busy
+                    ? (editId ? "Re-fitting your team…" : "Growing your team…")
+                    : (editId ? "Save changes & re-fit team" : "Build & grow my team (₹0 demo)")}
                 </button>
                 <span className="ob-sub" style={{ margin: 0 }}>
                   Runs in a private temporary sandbox. No data is kept on our servers.
@@ -498,11 +659,13 @@ export function Onboard() {
         ) : (
           <>
             <div className="ob-head">
-              <h1>{created.company.name}: team grown</h1>
+              <h1>
+                {created.company.name}: {result?.mode === "updated" ? "team re-fitted" : "team grown"}
+              </h1>
               <p>
-                Mycelium started from <b>1 helper (Coordinator)</b> and grew{" "}
-                <b>{created.fitted.growth.events.filter((e) => e.kind === "grew").length} fitted helper(s)</b> as work arrived.
-                Your private sandbox is ready to inspect and manage.
+                {result?.mode === "updated"
+                  ? "Your company settings and paperwork were updated in place. Every helper change was recorded in the evolution log (pauses and splits can be undone in the Team tab)."
+                  : <>Mycelium started from <b>1 helper (Coordinator)</b> and grew <b>{created.fitted.growth.events.filter((e) => e.kind === "grew").length} fitted helper(s)</b> as work arrived. Your private sandbox is ready to inspect and manage.</>}
               </p>
             </div>
 
@@ -516,10 +679,39 @@ export function Onboard() {
               <button type="button" className="ob-btn" onClick={() => void copyLink(created)}>
                 {copied ? "Private link copied" : "Copy private link"}
               </button>
-              <button type="button" className="ob-btn" onClick={() => setCreated(null)}>
-                Edit / start another
+              <button type="button" className="ob-btn" onClick={() => setResult(null)}>
+                Back to My companies
               </button>
             </div>
+
+            {result?.mode === "updated" && created.refit && (
+              <section className="ob-card" aria-label="What changed during re-fit">
+                <h2>What changed during this re-fit</h2>
+                <ul className="ob-timeline">
+                  {created.refit.grown.length > 0 && (
+                    <li className="ob-step"><b>Grew new helper(s) (grow.v1):</b> {created.refit.grown.join(", ")}</li>
+                  )}
+                  {created.refit.woken.length > 0 && (
+                    <li className="ob-step"><b>Woke dormant helper(s):</b> {created.refit.woken.join(", ")}</li>
+                  )}
+                  {created.refit.paused.length > 0 && (
+                    <li className="ob-step"><b>Paused unused helper(s) (can be undone in Team tab):</b> {created.refit.paused.join(", ")}</li>
+                  )}
+                  {created.refit.config_changed && (
+                    <li className="ob-step"><b>Updated settings & PolicyGuard guardrails</b> (recorded in the event timeline).</li>
+                  )}
+                  {Object.values(created.refit.paperwork_added).some((n) => n > 0) && (
+                    <li className="ob-step">
+                      <b>Ingested new paperwork:</b>{" "}
+                      {Object.entries(created.refit.paperwork_added)
+                        .filter(([, n]) => n > 0)
+                        .map(([k, n]) => `${n} ${k.replace("_", " ")}`)
+                        .join(", ")}
+                    </li>
+                  )}
+                </ul>
+              </section>
+            )}
 
             <section className="ob-card" aria-label="How your team grew">
               <div>

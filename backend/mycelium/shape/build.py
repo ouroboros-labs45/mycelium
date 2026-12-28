@@ -93,7 +93,7 @@ class Roster:
 
 def _replay(org, profile: Profile):
     """Yield (record, roster_before, roster_after) in time order, plus the starting and final team."""
-    records = sorted(OrgEvolution(org).records(), key=lambda r: (r.created_at, r.id))
+    records = sorted(OrgEvolution(org).records(), key=lambda r: (r.created_at, r.kind != EvolutionKind.GROW, r.id))
     children = {c for r in records if r.kind in (EvolutionKind.SPLIT, EvolutionKind.GROW) and r.status in APPLIED
                 for c in r.result_cell_ids}
     roster = Roster(org, profile)
@@ -111,10 +111,12 @@ def _replay(org, profile: Profile):
                         roster.add(cid, "active")
             elif r.kind == EvolutionKind.HIBERNATE:
                 for cid in r.subject_cell_ids:
-                    roster.entries[cid]["status"] = "asleep"
+                    if cid in roster.entries:
+                        roster.entries[cid]["status"] = "asleep"
             elif r.kind == EvolutionKind.WAKE:
                 for cid in r.subject_cell_ids:
-                    roster.entries[cid]["status"] = "active"
+                    if cid in roster.entries:
+                        roster.entries[cid]["status"] = "active"
             elif r.kind in (EvolutionKind.RETIRE, EvolutionKind.MERGE):
                 for cid in r.subject_cell_ids:
                     roster.entries.pop(cid, None)

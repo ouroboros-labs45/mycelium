@@ -35,8 +35,10 @@ from ..onboard import (
     HELPER_CATALOG,
     OnboardBlueprint,
     build_company_config,
+    company_stats,
     parse_document,
     populate_custom_company,
+    refit_custom_company,
     resolve_helpers_and_regions,
     simulate_split_week,
 )
@@ -51,13 +53,20 @@ SAFE_CID = re.compile(r"^[A-Za-z0-9_-]{6,32}$")
 
 
 class RecordedAction(BaseModel):
-    kind: Literal["approve", "reject", "dial", "revert", "approve_evo", "reject_evo", "simulate_week"]
+    kind: Literal["approve", "reject", "dial", "pause", "resume", "revert", "approve_evo", "reject_evo", "simulate_week", "update"]
     target_id: str = Field(default="", max_length=80)
     cell_id: str = Field(default="", max_length=80)
     decision_type: str = Field(default="", max_length=80)
     capability: str = Field(default="", max_length=80)
     level: str = Field(default="", max_length=20)
     reason: str = Field(default="", max_length=public.MAX_TEXT_CHARS)
+    blueprint: OnboardBlueprint | None = None
+    extra_document_text: str = Field(default="", max_length=32_000)
+
+
+class UpdateIn(BaseModel):
+    blueprint: OnboardBlueprint
+    extra_document_text: str = Field(default="", max_length=32_000)
 
 
 class RestoreIn(BaseModel):
@@ -161,7 +170,7 @@ class CustomCompanyManager:
 
         # Optional deterministic replay of owner actions on cold-start restore
         if actions:
-            await self._replay_actions(org, actions)
+            bp, profile, fitted = await self._replay_actions(org, sid, bp, profile, fitted, actions)
             fitted["growth"] = growth_story(org, profile)
 
         sub_app = create_app(path, organism=org)
@@ -173,7 +182,24 @@ class CustomCompanyManager:
         self.sessions[sid] = sess
         return sess
 
-    async def _replay_actions(self, org: Organism, actions: list[RecordedAction]) -> None:
+    async def update(self, s: CustomSession, new_bp: OnboardBlueprint, extra_document_text: str = "") -> dict:
+        async with s.lock:
+            combined_doc = "\n".join(x for x in (new_bp.document_text.strip(), extra_document_text.strip()) if x)[:32_000]
+            stored_bp = new_bp.model_copy(update={"document_text": combined_doc})
+            new_profile, updated_fitted, refit = await refit_custom_company(
+                s.org, s.id, s.blueprint, stored_bp, extra_document_text, s.fitted,
+            )
+            s.profile = new_profile
+            s.fitted = updated_fitted
+            s.blueprint = stored_bp
+            s.touched = self.clock()
+            out = self.summary_payload(s)
+            out["refit"] = refit
+            return out
+
+    async def _replay_actions(
+        self, org: Organism, sid: str, bp: OnboardBlueprint, profile: Profile, fitted: dict, actions: list[RecordedAction],
+    ) -> tuple[OnboardBlueprint, Profile, dict]:
         evo = OrgEvolution(org)
 
         def find_pending(act: RecordedAction) -> str | None:
@@ -195,14 +221,14 @@ class CustomCompanyManager:
                 return rec.id
             return None
 
-        def find_evo(act: RecordedAction, *, want_kind: str | None = None, want_status: str = "applied") -> str | None:
+        def find_evo(act: RecordedAction, *, want_kinds: tuple[str, ...] | None = None, want_status: str = "applied") -> str | None:
             recs = evo.records()
             if act.target_id and any(r.id == act.target_id for r in recs):
                 return act.target_id
             for r in reversed(recs):
                 if r.status.value != want_status:
                     continue
-                if want_kind and r.kind.value != want_kind:
+                if want_kinds and r.kind.value not in want_kinds:
                     continue
                 return r.id
             return None
@@ -219,10 +245,19 @@ class CustomCompanyManager:
                         await org.reject(did, by="owner", reason=act.reason)
                 elif act.kind == "dial" and act.level.upper() in Autonomy.__members__:
                     org.set_dial(act.target_id or act.cell_id, act.capability, Autonomy[act.level.upper()], reason=act.reason)
+                elif act.kind == "pause":
+                    evo.pause_cell(act.target_id or act.cell_id, by="owner", reason=act.reason)
+                elif act.kind == "resume":
+                    cid_cell = act.target_id or act.cell_id
+                    if cid_cell in org.cells and org.cells[cid_cell].status.value == "hibernating":
+                        evo.wake(cid_cell, "owner.resume")
+                elif act.kind == "update" and act.blueprint is not None:
+                    profile, fitted, _ = await refit_custom_company(org, sid, bp, act.blueprint, act.extra_document_text, fitted)
+                    bp = act.blueprint
                 elif act.kind == "simulate_week":
                     await simulate_split_week(org)
                 elif act.kind == "revert":
-                    rid = find_evo(act, want_kind="cell.split", want_status="applied")
+                    rid = find_evo(act, want_kinds=("cell.split", "cell.hibernated"), want_status="applied")
                     if rid:
                         await evo.revert(rid, act.reason or "owner reverted")
                 elif act.kind == "approve_evo":
@@ -235,6 +270,7 @@ class CustomCompanyManager:
                         evo.reject(rid, by="owner", reason=act.reason or "owner rejected")
             except (KeyError, ValueError):
                 continue
+        return bp, profile, fitted
 
     def summary_payload(self, s: CustomSession) -> dict:
         return {
@@ -252,6 +288,7 @@ class CustomCompanyManager:
                 "expires_in_s": max(0, int(self.ttl_s - (self.clock() - s.touched))),
                 "note": "Temporary demo sandbox in server memory/tmp; browser local copy lets you refresh.",
             },
+            "stats": company_stats(s.org),
             "fitted": s.fitted,
             "blueprint": s.blueprint.model_dump(mode="json"),
         }
@@ -314,6 +351,14 @@ def create_custom_app(manager: CustomCompanyManager | None = None, *, limiter: p
             return gone(cid)
         s.fitted["growth"] = growth_story(s.org, s.profile)
         return mgr.summary_payload(s)
+
+    @app.patch("/api/custom/{cid}")
+    @app.post("/api/custom/{cid}/update")
+    async def update(cid: str, body: UpdateIn):
+        s = mgr.get(cid)
+        if s is None:
+            return gone(cid)
+        return await mgr.update(s, body.blueprint, extra_document_text=body.extra_document_text)
 
     @app.post("/api/custom/{cid}/simulate-week")
     async def sim_week(cid: str):

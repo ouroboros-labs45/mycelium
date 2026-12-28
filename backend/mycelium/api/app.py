@@ -388,6 +388,30 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
         except ValueError as e:
             raise HTTPException(400, str(e))
 
+    @app.post("/api/cells/{cell_id}/pause")
+    def pause_cell(cell_id: str, body: RejectIn = RejectIn()):
+        from ..evolution import OrgEvolution
+        try:
+            rec = OrgEvolution(org()).pause_cell(cell_id, by="owner", reason=body.reason)
+            return {"cell": dump(org().cells[cell_id]), "evolution": dump(rec)}
+        except KeyError as e:
+            raise HTTPException(404, str(e))
+        except ValueError as e:
+            raise HTTPException(409, str(e))
+
+    @app.post("/api/cells/{cell_id}/resume")
+    def resume_cell(cell_id: str):
+        from ..contracts import CellStatus
+        from ..evolution import OrgEvolution
+        o = org()
+        cell = o.cells.get(cell_id)
+        if cell is None:
+            raise HTTPException(404, f"no cell {cell_id}")
+        if cell.status != CellStatus.HIBERNATING:
+            raise HTTPException(409, f"{cell.name} is {cell.status.value}, not paused")
+        rec = OrgEvolution(o).wake(cell_id, "owner.resume")
+        return {"cell": dump(o.cells[cell_id]), "evolution": dump(rec)}
+
     @app.post("/api/tasks")
     async def submit(body: TaskIn):
         o = org()

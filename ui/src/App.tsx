@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cleanShopName } from "./story/storyData";
 import { capName } from "./capNames";
 import { api, ApiError, MOCK_FORECAST, setBusiness, setCustomCompany } from "./api";
-import { appendCustomAction, clearCustom, decodeSpecHash, encodeSpecHash, loadCustom, saveCustom } from "./customStore";
+import { appendCustomAction, clearCustom, decodeSpecHash, encodeSpecHash, loadCustom, saveCustom, updateCustomMeta, type SeenCheckpoint } from "./customStore";
 import type { BusEvent, Cell, DialName, Partition, Scoreboard } from "./types";
 import { usePoll } from "./usePoll";
 import { Card, Dial, Dot, Empty, JudgeDetails, ReasonDialog, Tabs, Toasts, DIAL_WORD, type TabItem, type Toast } from "./ui";
@@ -11,7 +11,7 @@ import { KpiStrip } from "./KpiStrip";
 import { OrgGraph } from "./OrgGraph";
 import { MemoryTraces } from "./MemoryTraces";
 import { Ledger, subjectOf, detailLine, type LedgerFilter } from "./Ledger";
-import { fmtMoney } from "./format";
+import { fmtInr, fmtMoney } from "./format";
 import { AutonomyPanel, findLockLine } from "./AutonomyPanel";
 import { DetailPanel } from "./DetailPanel";
 import { ForecastCard } from "./ForecastCard";
@@ -220,6 +220,10 @@ export default function App() {
   const [evoRejectAsk, setEvoRejectAsk] = useState<string | null>(null);
   const [backtesting, setBacktesting] = useState(false);
   const [simulatingWeek, setSimulatingWeek] = useState(false);
+  const [pauseAsk, setPauseAsk] = useState<Cell | null>(null);
+  const [cellBusy, setCellBusy] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [seenBase, setSeenBase] = useState<SeenCheckpoint | null>(() => (CUSTOM_ID ? loadCustom(CUSTOM_ID)?.lastSeen ?? null : null));
 
   const refreshAll = useCallback(() => {
     org.reload();
@@ -295,13 +299,33 @@ export default function App() {
   };
   const doRevertEvo = async (reason: string) => {
     const id = revertAsk!;
+    const rec = (evolution.data ?? []).find((r) => r.id === id);
     setRevertAsk(null); setEvoBusy(true);
     await run("Reverted", async () => {
       await api.revertEvolution(id, reason);
       if (CUSTOM_ID) appendCustomAction(CUSTOM_ID, { kind: "revert", target_id: id, reason });
-      return "Split undone: the two helpers joined back";
+      return rec?.kind === "cell.hibernated" ? "Pause undone: helper is active again" : "Split undone: the two helpers joined back";
     });
     setEvoBusy(false);
+  };
+  const doPauseCell = async (reason: string) => {
+    const cell = pauseAsk!;
+    setPauseAsk(null); setCellBusy(cell.id);
+    await run("Paused helper", async () => {
+      await api.pauseCell(cell.id, reason);
+      if (CUSTOM_ID) appendCustomAction(CUSTOM_ID, { kind: "pause", target_id: cell.id, cell_id: cell.id, reason });
+      return `${helperName(cell.name)} paused (memories & settings kept)`;
+    });
+    setCellBusy(null);
+  };
+  const onResumeCell = async (cell: Cell) => {
+    setCellBusy(cell.id);
+    await run("Resumed helper", async () => {
+      await api.resumeCell(cell.id);
+      if (CUSTOM_ID) appendCustomAction(CUSTOM_ID, { kind: "resume", target_id: cell.id, cell_id: cell.id });
+      return `${helperName(cell.name)} is active again`;
+    });
+    setCellBusy(null);
   };
   const runCustomSplitWeek = async () => {
     if (!CUSTOM_ID || simulatingWeek) return;
@@ -412,6 +436,94 @@ export default function App() {
   const offline = Boolean(org.error && !org.data);
   const isFood = !CUSTOM_ID && (!org.data || org.data.company.id === "co_dum_pukht_demo");
   const canSimSplit = Boolean(CUSTOM_ID && cells.some((c) => c.kind === "procurement_haggler" || c.kind === "hotels_desk"));
+
+  // Monitoring metrics + localStorage sync for custom companies
+  const mon = useMemo(() => {
+    const decs = decisions.data ?? [];
+    const evos = evolution.data ?? [];
+    const workers = cells.filter((c) => c.role !== "orchestrator");
+    const activeW = workers.filter((c) => c.status === "active");
+    const pausedW = workers.filter((c) => c.status === "hibernating");
+    const waiting = decs.filter((d) => d.approval_status === "pending").length;
+    const approved = decs.filter((d) => ["approved", "executed", "auto"].includes(d.approval_status)).length;
+    const rejected = decs.filter((d) => d.approval_status === "rejected").length;
+    const denied = decs.filter((d) => d.approval_status === "denied").length;
+    const moneyInr = decs.reduce((acc, d) => {
+      if (d.approval_status === "rejected" || d.approval_status === "denied") return acc;
+      const amt = d.proposed_action.amount;
+      if (!amt) return acc;
+      const n = Number(amt.amount);
+      if (!Number.isFinite(n)) return acc;
+      const fx = amt.currency === "AED" ? 23 : amt.currency === "SAR" ? 22.5 : 1;
+      return acc + n * fx;
+    }, 0);
+    const maxSeq = eventsAsc.length ? eventsAsc[eventsAsc.length - 1].seq : 0;
+    const lastAt = eventsAsc.length ? eventsAsc[eventsAsc.length - 1].sim_time : new Date().toISOString();
+    return {
+      activeW, pausedW, waiting, approved, rejected, denied,
+      decisionsTotal: decs.length, evosTotal: evos.length, moneyInr, maxSeq, lastAt,
+    };
+  }, [cells, decisions.data, evolution.data, eventsAsc]);
+
+  useEffect(() => {
+    if (!CUSTOM_ID || !org.data || !decisions.data) return;
+    updateCustomMeta(CUSTOM_ID, {
+      stats: {
+        helpers_active: mon.activeW.length,
+        helpers_paused: mon.pausedW.length,
+        helper_names: mon.activeW.map((c) => c.name),
+        paused_names: mon.pausedW.map((c) => c.name),
+        pending: mon.waiting,
+        approved: mon.approved,
+        rejected: mon.rejected,
+        denied: mon.denied,
+        decisions_total: mon.decisionsTotal,
+        money_at_stake_inr: Math.round(mon.moneyInr * 100) / 100,
+        last_event_seq: mon.maxSeq,
+        last_activity_at: mon.lastAt,
+      },
+    });
+  }, [mon, org.data, decisions.data]);
+
+  const markSeenNow = useCallback(() => {
+    if (!CUSTOM_ID) return;
+    const next: SeenCheckpoint = { seq: mon.maxSeq, decisions: mon.decisionsTotal, evos: mon.evosTotal, at: new Date().toISOString() };
+    updateCustomMeta(CUSTOM_ID, { lastSeen: next });
+    setSeenBase(next);
+  }, [mon.maxSeq, mon.decisionsTotal, mon.evosTotal]);
+
+  // Save a checkpoint when the owner leaves this company page so the next visit reports what changed since then
+  const monRef = useRef(mon);
+  monRef.current = mon;
+  useEffect(() => {
+    if (!CUSTOM_ID) return;
+    const onBye = () => {
+      const m = monRef.current;
+      if (m.maxSeq > 0) {
+        updateCustomMeta(CUSTOM_ID, {
+          lastSeen: { seq: m.maxSeq, decisions: m.decisionsTotal, evos: m.evosTotal, at: new Date().toISOString() },
+        });
+      }
+    };
+    addEventListener("pagehide", onBye);
+    return () => removeEventListener("pagehide", onBye);
+  }, []);
+
+  const sinceText = useMemo(() => {
+    if (!CUSTOM_ID) return "";
+    if (!seenBase) return "First visit to this company — everything below is from its initial run.";
+    const dEv = Math.max(0, mon.maxSeq - seenBase.seq);
+    const dDec = Math.max(0, mon.decisionsTotal - seenBase.decisions);
+    const dEvo = Math.max(0, mon.evosTotal - seenBase.evos);
+    const mins = Math.max(0, Math.floor((Date.now() - new Date(seenBase.at).getTime()) / 60_000));
+    const ago = mins < 1 ? "just now" : mins < 60 ? `${mins}m ago` : `${Math.floor(mins / 60)}h ago`;
+    if (dEv === 0 && dDec === 0 && dEvo === 0) return `Nothing new since you last looked (${ago}).`;
+    const parts: string[] = [];
+    if (dDec > 0) parts.push(`${dDec} new decision${dDec === 1 ? "" : "s"}`);
+    if (dEvo > 0) parts.push(`${dEvo} team change${dEvo === 1 ? "" : "s"}`);
+    if (dEv > 0 && parts.length === 0) parts.push(`${dEv} new event${dEv === 1 ? "" : "s"}`);
+    return `Since you last looked (${ago}): ${parts.join(", ")}.`;
+  }, [seenBase, mon.maxSeq, mon.decisionsTotal, mon.evosTotal]);
   const outletSummary = useMemo(() => deriveOutlets(org.data?.partitions), [org.data?.partitions]);
 
   const demoRef = useRef<HTMLDetailsElement>(null);
@@ -487,9 +599,17 @@ export default function App() {
                   </button>
                 )}
                 {CUSTOM_ID && (
-                  <button type="button" className="btn btn-ghost" onClick={() => { resetCustom(); closeDemo(); }}>
-                    Start fresh / bring another company
-                  </button>
+                  <>
+                    <a className="btn btn-ghost" href={`?view=onboard&edit=${encodeURIComponent(CUSTOM_ID)}`} onClick={closeDemo}>
+                      Edit company &amp; add paperwork
+                    </a>
+                    <a className="btn btn-ghost" href="?view=onboard" onClick={closeDemo}>
+                      My companies
+                    </a>
+                    <button type="button" className="btn btn-ghost" onClick={() => { setConfirmDelete(true); closeDemo(); }}>
+                      Delete this company
+                    </button>
+                  </>
                 )}
               </div>
             </details>
@@ -508,6 +628,8 @@ export default function App() {
             <>
               <span className="example-note">Your demo company · temporary sandbox (not saved on server, ₹0)</span>
               <span style={{ marginLeft: "auto", display: "inline-flex", gap: 8, flexWrap: "wrap" }}>
+                <a className="btn btn-ghost btn-sm" href="?view=onboard">My companies</a>
+                <a className="btn btn-ghost btn-sm" href={`?view=onboard&edit=${encodeURIComponent(CUSTOM_ID)}`}>Edit &amp; add paperwork</a>
                 {canSimSplit && (
                   <button type="button" className="btn btn-ghost btn-sm" disabled={simulatingWeek} onClick={() => void runCustomSplitWeek()}>
                     {simulatingWeek ? "Running week…" : "Run a week (test split)"}
@@ -516,7 +638,9 @@ export default function App() {
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => void copyCustomLink()}>
                   Copy link
                 </button>
-                <a className="btn btn-ghost btn-sm" href="?view=onboard">Bring another</a>
+                <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete((v) => !v)}>
+                  Delete
+                </button>
               </span>
             </>
           ) : (
@@ -524,6 +648,18 @@ export default function App() {
           )}
         </div>
       </div>
+
+      {CUSTOM_ID && confirmDelete && (
+        <div className="mon-confirm" role="alert">
+          <span>
+            Delete <b>{org.data ? cleanShopName(org.data.company.name) : "this company"}</b> and remove its sandbox data from this server and your browser?
+          </span>
+          <span style={{ display: "inline-flex", gap: 8 }}>
+            <button type="button" className="btn btn-danger btn-sm" onClick={resetCustom}>Yes, delete company</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmDelete(false)}>Cancel</button>
+          </span>
+        </div>
+      )}
 
       {offline && (
         <div className="banner" role="alert">
@@ -553,6 +689,35 @@ export default function App() {
       )}
 
       <main className="page">
+        {CUSTOM_ID && org.data && (
+          <section className="mon-bar" aria-label="Company monitoring summary">
+            <div className="mon-grid">
+              <div className="mon-tile">
+                <div className="mon-k">Helpers</div>
+                <div className="mon-v">{mon.activeW.length} active{mon.pausedW.length > 0 ? ` · ${mon.pausedW.length} paused` : ""}</div>
+                <div className="mon-sub">
+                  {mon.activeW.length ? mon.activeW.map((c) => helperName(c.name)).join(", ") : "Coordinator only"}
+                </div>
+              </div>
+              <div className="mon-tile">
+                <div className="mon-k">Decisions</div>
+                <div className="mon-v">{mon.waiting} waiting</div>
+                <div className="mon-sub">{mon.approved} approved · {mon.rejected} rejected · {mon.denied} blocked</div>
+              </div>
+              {mon.moneyInr > 0 && (
+                <div className="mon-tile">
+                  <div className="mon-k">Money found or at stake</div>
+                  <div className="mon-v">{fmtInr(mon.moneyInr)}</div>
+                  <div className="mon-sub">Computed by helpers (example/pasted records)</div>
+                </div>
+              )}
+            </div>
+            <div className="mon-since">
+              <span><b>What changed:</b> {sinceText}</span>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={markSeenNow}>Mark seen</button>
+            </div>
+          </section>
+        )}
         <div className="hood-intro">
           <h1 className="hood-intro-title">
             <span title={tabGuide.term}>{tabGuide.title}</span>
@@ -698,17 +863,58 @@ export default function App() {
                     </ul>
                   </Card>
                 )}
+                {CUSTOM_ID && viewCells.some((c) => c.role !== "orchestrator") && (
+                  <Card title="Manage helpers" sub="pause or resume any worker helper (keeps its memories and settings)" flush>
+                    <ul className="helper-mgr-list">
+                      {viewCells.filter((c) => c.role !== "orchestrator" && c.status !== "retired").map((c) => {
+                        const paused = c.status === "hibernating";
+                        return (
+                          <li key={c.id} className="helper-mgr-row">
+                            <span className="helper-mgr-l">
+                              <Dot tone={paused ? "idle" : "memory"} />
+                              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOrgCellId(c.id)}>
+                                <b>{helperName(c.name)}</b>
+                              </button>
+                              <span className="mono-sm dim">{paused ? "paused" : "active"}</span>
+                            </span>
+                            {paused ? (
+                              <button type="button" className="btn btn-primary btn-sm" disabled={cellBusy === c.id} onClick={() => void onResumeCell(c)}>
+                                {cellBusy === c.id ? "Resuming…" : "Resume"}
+                              </button>
+                            ) : (
+                              <button type="button" className="btn btn-sm" disabled={cellBusy === c.id} onClick={() => setPauseAsk(c)}>
+                                {cellBusy === c.id ? "Pausing…" : "Pause"}
+                              </button>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </Card>
+                )}
               </div>
               <div className="col-side">
                 {selCell ? (
                   <Card
                     title={<span title={selCell.name}>{helperName(selCell.name)}</span>}
-                    sub={<span title={selCell.partition_id}>{placeName(selCell.partition_id)}</span>}
+                    sub={<span title={selCell.partition_id}>{placeName(selCell.partition_id)} · {selCell.status === "hibernating" ? "paused" : selCell.status}</span>}
                     flush
                     right={
-                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOrgCellId(null)}>
-                        Back
-                      </button>
+                      <span style={{ display: "inline-flex", gap: 6 }}>
+                        {selCell.role !== "orchestrator" && selCell.status === "active" && (
+                          <button type="button" className="btn btn-sm" disabled={cellBusy === selCell.id} onClick={() => setPauseAsk(selCell)}>
+                            Pause
+                          </button>
+                        )}
+                        {selCell.role !== "orchestrator" && selCell.status === "hibernating" && (
+                          <button type="button" className="btn btn-primary btn-sm" disabled={cellBusy === selCell.id} onClick={() => void onResumeCell(selCell)}>
+                            Resume
+                          </button>
+                        )}
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOrgCellId(null)}>
+                          Back
+                        </button>
+                      </span>
                     }
                   >
                     <ul className="auto-list">
@@ -860,16 +1066,31 @@ export default function App() {
           }
         />
       )}
-      {revertAsk && (
+      {pauseAsk && (
         <ReasonDialog
-          title="Undo this split"
-          tone="danger"
-          confirmLabel="Undo split"
-          onCancel={() => setRevertAsk(null)}
-          onConfirm={doRevertEvo}
-          body={<p>The two helpers join back into one. This is logged as its own record. <code>{revertAsk}</code></p>}
+          title={`Pause ${helperName(pauseAsk.name)}?`}
+          confirmLabel="Pause helper"
+          optional
+          onCancel={() => setPauseAsk(null)}
+          onConfirm={doPauseCell}
+          body={<p><b>{helperName(pauseAsk.name)}</b> stops taking new work while paused. Nothing is deleted; you can resume or undo this anytime.</p>}
         />
       )}
+      {revertAsk && (() => {
+        const target = (evolution.data ?? []).find((r) => r.id === revertAsk);
+        const isPause = target?.kind === "cell.hibernated";
+        return (
+          <ReasonDialog
+            title={isPause ? "Undo this pause" : "Undo this split"}
+            tone="danger"
+            confirmLabel={isPause ? "Wake helper" : "Undo split"}
+            optional={isPause}
+            onCancel={() => setRevertAsk(null)}
+            onConfirm={doRevertEvo}
+            body={<p>{isPause ? "The paused helper wakes back up and resumes taking work." : "The two helpers join back into one."} This is logged as its own record. <code>{revertAsk}</code></p>}
+          />
+        );
+      })()}
       {evoRejectAsk && (
         <ReasonDialog
           title="Reject this team change"

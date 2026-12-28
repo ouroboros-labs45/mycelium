@@ -238,3 +238,88 @@ def test_onboard_payouts_and_uae_residency(tmp_path, monkeypatch):
         raw = client.get(f"/api/c/{cid}/decisions").text.lower()
         assert "swiggy" not in raw and "zomato" not in raw
 
+
+def test_onboard_update_refit_pause_resume_undo_and_stats(tmp_path, monkeypatch):
+    client, multi = _client(tmp_path, monkeypatch)
+    with client:
+        bp1 = {
+            "company_name": "Nizam Kitchens",
+            "business_kind": "restaurant",
+            "cities": ["Hyderabad"],
+            "regions": ["IN"],
+            "helpers": ["credit", "reviews"],
+            "guardrails": {"approval_threshold_inr": 10000, "forbid_family_chase": True, "human_only_filing": True},
+        }
+        r = client.post("/api/custom/create", json=bp1)
+        assert r.status_code == 200, r.text
+        d1 = r.json()
+        cid = d1["id"]
+        assert d1["stats"]["helpers_active"] == 2
+        assert d1["stats"]["helpers_paused"] == 0
+        assert d1["stats"]["pending"] >= 1
+        assert d1["stats"]["money_at_stake_inr"] > 0
+
+        # Update: rename, add city Mumbai, drop 'reviews' (goes dormant/paused), add 'buying' (grows via grow.v1),
+        # tighten approval threshold, and append new invoice paperwork
+        bp2 = {
+            "company_name": "Nizam Royal Kitchens",
+            "business_kind": "restaurant",
+            "cities": ["Hyderabad", "Mumbai"],
+            "regions": ["IN"],
+            "helpers": ["credit", "buying"],
+            "guardrails": {"approval_threshold_inr": 5000, "forbid_family_chase": True, "human_only_filing": True},
+        }
+        upd = client.patch(f"/api/custom/{cid}", json={
+            "blueprint": bp2,
+            "extra_document_text": "invoice, Colaba Banquets, 67000, 2026-11-05\nExpanded to Mumbai catering.",
+        })
+        assert upd.status_code == 200, upd.text
+        u = upd.json()
+        assert u["company"]["name"] == "Nizam Royal Kitchens"
+        assert "Buying & supplier quotes" in u["refit"]["grown"]
+        assert "Reviews & complaints" in u["refit"]["paused"]
+        assert u["refit"]["paperwork_added"]["invoices"] == 1
+        assert u["stats"]["helpers_active"] == 2
+        assert u["stats"]["helpers_paused"] == 1
+
+        # New city partition is live & new invoice was scored
+        org = client.get(f"/api/c/{cid}/org").json()
+        assert any(p["id"] == "branch:mumbai" for p in org["partitions"])
+        decs = client.get(f"/api/c/{cid}/decisions").json()
+        assert any(d["proposed_action"]["params"].get("client_name") == "Colaba Banquets" for d in decs)
+
+        # Evolution log recorded the pause, and Undo (revert) wakes the paused helper back up!
+        evos = client.get(f"/api/c/{cid}/evolution").json()
+        hib = next(e for e in evos if e["kind"] == "cell.hibernated" and e["status"] == "applied")
+        rev = client.post(f"/api/c/{cid}/evolution/{hib['id']}/revert", json={"reason": "Bring reviews helper back"})
+        assert rev.status_code == 200
+        assert rev.json()["kind"] == "cell.woken"
+
+        # Direct Pause and Resume endpoints on a worker cell (+ Coordinator cannot be paused)
+        assert client.post(f"/api/c/{cid}/cells/cell_orchestrator/pause", json={"reason": "nope"}).status_code == 409
+        p = client.post(f"/api/c/{cid}/cells/cell_udhaar/pause", json={"reason": "Holiday pause"})
+        assert p.status_code == 200
+        assert p.json()["cell"]["status"] == "hibernating"
+
+        # Verify cold-start restore replays update + pause faithfully
+        multi.custom.state.manager._drop(cid)
+        assert client.get(f"/api/c/{cid}/org").status_code == 410
+        rest = client.post(f"/api/custom/{cid}/restore", json={
+            "blueprint": bp1,
+            "actions": [
+                {"kind": "update", "blueprint": bp2, "extra_document_text": "invoice, Colaba Banquets, 67000, 2026-11-05"},
+                {"kind": "pause", "target_id": "cell_udhaar", "reason": "Holiday pause"},
+            ],
+        })
+        assert rest.status_code == 200, rest.text
+        assert rest.json()["company"]["name"] == "Nizam Royal Kitchens"
+        org_after = client.get(f"/api/c/{cid}/org").json()
+        udhaar = next(c for c in org_after["cells"] if c["id"] == "cell_udhaar")
+        assert udhaar["status"] == "hibernating"
+
+        # Resume brings it back active
+        res = client.post(f"/api/c/{cid}/cells/cell_udhaar/resume")
+        assert res.status_code == 200
+        assert res.json()["cell"]["status"] == "active"
+
+

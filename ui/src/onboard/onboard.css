@@ -453,6 +453,113 @@
   gap: 12px;
 }
 
+/* My companies CRUD list */
+.ob-co-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ob-co-item {
+  border: 1.5px solid var(--beet);
+  background: var(--turmeric-tint-1);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ob-co-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ob-co-title {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.ob-co-meta {
+  font-size: 13px;
+  color: var(--beet-2);
+  margin-top: 3px;
+}
+
+.ob-co-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ob-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--beet);
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ob-chip-wait {
+  border-color: var(--chilli);
+  color: var(--chilli-ink);
+  background: #fff5f3;
+}
+
+.ob-co-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.ob-confirm {
+  padding: 10px 12px;
+  border: 2px solid var(--chilli);
+  background: #fff5f3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--chilli-ink);
+}
+
+.ob-btn-danger {
+  border-color: var(--chilli);
+  color: var(--chilli-ink);
+  background: #fff;
+}
+
+.ob-btn-danger:hover:not(:disabled) {
+  background: var(--chilli);
+  color: #fff;
+}
+
+.ob-prior-doc {
+  padding: 10px 12px;
+  border: 1px solid var(--turmeric-tint-3);
+  background: var(--turmeric-tint-1);
+  font-size: 13px;
+  color: var(--beet-2);
+  white-space: pre-wrap;
+  max-height: 90px;
+  overflow-y: auto;
+}
+
 @media (max-width: 720px) {
   .ob-row,
   .ob-kinds,

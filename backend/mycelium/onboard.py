@@ -20,10 +20,13 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel, Field, field_validator
 
 from .api import public
-from .contracts.cell import Autonomy, Task
+from .contracts.cell import Autonomy, CellRole, CellStatus, Task
 from .contracts.common import Partition, PartitionKind, Residency, new_id
 from .contracts.config import CompanyConfig, EvolutionParams, HumanTouchLine, HumanTouchRule, RewardTerm
+from .contracts.decision import ApprovalStatus
+from .contracts.events import EventType
 from .contracts.hivemind import MemoryItem, Modality
+from .contracts.policy import ConfigPolicyGuard
 from .domain.platform_terms import PLATFORMS, q2
 from .domain.procurement import QUOTE_KIND, category_of
 from .domain.umrah import (
@@ -1128,3 +1131,273 @@ async def simulate_split_week(org) -> dict:
         return {"changed": False, "headline": "Simulated 2 weeks ran, but override thresholds were not crossed."}
 
     return {"changed": False, "headline": "No splittable helper (Buying or Hotels) is active in this company."}
+
+
+def company_stats(org) -> dict:
+    """Live monitoring summary read straight from the organism's ledger, cells, and event log."""
+    cid = org.config.id
+    rows = org.db.execute("SELECT status, COUNT(*) n FROM decisions WHERE company_id=? GROUP BY status", (cid,)).fetchall()
+    counts = {r["status"]: r["n"] for r in rows}
+
+    # Sum money found or at stake ONLY where helpers computed an explicit amount (never invented)
+    money_inr = 0.0
+    for rec in org.ledger.list(cid, limit=1000):
+        if rec.approval_status in (ApprovalStatus.REJECTED, ApprovalStatus.DENIED):
+            continue
+        amt = rec.proposed_action.amount
+        if amt is None:
+            continue
+        val = float(amt.amount)
+        if amt.currency.value != "INR":
+            val *= float(org.config.fx_to_inr.get(amt.currency.value, 1.0))
+        money_inr += val
+
+    active_helpers = [c for c in org.cells.values() if c.status == CellStatus.ACTIVE and c.role != CellRole.ORCHESTRATOR]
+    paused_helpers = [c for c in org.cells.values() if c.status == CellStatus.HIBERNATING and c.role != CellRole.ORCHESTRATOR]
+
+    last_row = org.db.execute(
+        "SELECT seq, sim_time, type FROM events WHERE company_id=? ORDER BY seq DESC LIMIT 1",
+        (cid,),
+    ).fetchone()
+
+    return {
+        "helpers_active": len(active_helpers),
+        "helpers_paused": len(paused_helpers),
+        "helper_names": [c.name for c in active_helpers],
+        "paused_names": [c.name for c in paused_helpers],
+        "pending": counts.get(ApprovalStatus.PENDING.value, 0),
+        "approved": counts.get(ApprovalStatus.APPROVED.value, 0) + counts.get(ApprovalStatus.EXECUTED.value, 0) + counts.get(ApprovalStatus.AUTO.value, 0),
+        "rejected": counts.get(ApprovalStatus.REJECTED.value, 0),
+        "denied": counts.get(ApprovalStatus.DENIED.value, 0),
+        "decisions_total": sum(counts.values()),
+        "money_at_stake_inr": round(money_inr, 2),
+        "last_event_seq": int(last_row["seq"]) if last_row else 0,
+        "last_activity_at": last_row["sim_time"] if last_row else org.clock.now().isoformat(),
+    }
+
+
+async def refit_custom_company(
+    org,
+    cid_short: str,
+    old_bp: OnboardBlueprint,
+    new_bp: OnboardBlueprint,
+    extra_document_text: str,
+    prior_fitted: dict,
+) -> tuple[Profile, dict, dict]:
+    """Update a running custom company in place: merge partitions/guardrails, grow newly needed helpers,
+    pause removed ones (recorded in evolution log, undoable), and ingest any newly added paperwork."""
+    from .evolution import OrgEvolution
+
+    extra_clean = public.scrub_names((extra_document_text or "").replace("\r\n", "\n").strip())
+    parsed_extra = parse_document(extra_clean)
+    active_keys, dormant_keys, regions = resolve_helpers_and_regions(new_bp, parsed_extra)
+
+    new_cfg, new_specs, new_profile = build_company_config(cid_short, new_bp, active_keys, dormant_keys, regions)
+    # Preserve all existing partitions so older memories/cells stay valid, then append any new ones
+    existing_parts = {p.id: p for p in org.config.partitions}
+    for p in new_cfg.partitions:
+        existing_parts.setdefault(p.id, p)
+    merged_parts = list(existing_parts.values())
+    merged_cfg = new_cfg.model_copy(update={"id": org.config.id, "partitions": merged_parts})
+
+    org.config = merged_cfg
+    org.guard = ConfigPolicyGuard(merged_cfg)
+    if hasattr(org.hivemind, "partitions"):
+        org.hivemind.partitions = {p.id: p for p in merged_parts}
+
+    org.clock.advance(minutes=1)  # keep update/refit records strictly after prior grow/decision timestamps
+    evo = OrgEvolution(org)
+    key_by_cell_id = {v["id"]: k for k, v in HELPER_CATALOG.items()}
+    key_by_kind = {v["kind"]: k for k, v in HELPER_CATALOG.items()}
+
+    # 1. Pause active worker cells whose helper key was removed
+    paused: list[str] = []
+    for cell_id, cell in list(org.cells.items()):
+        if cell.role == CellRole.ORCHESTRATOR or cell.status != CellStatus.ACTIVE:
+            continue
+        k = key_by_cell_id.get(cell_id) or key_by_kind.get(org.runtimes[cell_id].kind)
+        if k and k not in active_keys:
+            evo.pause_cell(cell_id, by="owner", reason=f"Company updated: {HELPER_CATALOG[k]['label']} paused as no longer selected.")
+            paused.append(HELPER_CATALOG[k]["label"])
+
+    # 2. Wake sleeping cells whose helper key was re-selected
+    woken: list[str] = []
+    for cell_id, cell in list(org.cells.items()):
+        if cell.role == CellRole.ORCHESTRATOR or cell.status != CellStatus.HIBERNATING:
+            continue
+        k = key_by_cell_id.get(cell_id) or key_by_kind.get(org.runtimes[cell_id].kind)
+        if k and k in active_keys:
+            evo.wake(cell_id, "owner.refit")
+            woken.append(HELPER_CATALOG[k]["label"])
+
+    # 3. Ensure dormant_specs contains specs for any helper not yet instantiated in org.cells
+    current_dormant = {s["id"]: s for s in org.dormant_specs()}
+    for spec in new_specs:
+        if spec["id"] not in org.cells:
+            current_dormant[spec["id"]] = spec
+    org.kv.set(org.config.id, "dormant_specs", list(current_dormant.values()))
+
+    # 4. Determine which helpers need tasks run now: newly added ones OR ones with newly added paperwork
+    existing_cell_ids = set(org.cells.keys())
+    newly_added_keys = [k for k in active_keys if HELPER_CATALOG[k]["id"] not in existing_cell_ids]
+
+    org.clock.advance(minutes=5)
+    cid = org.config.id
+    first_branch_slug = _slug(new_bp.cities[0], "main")
+    stamp = hashlib.sha1(f"{org.clock.now().isoformat()}:{extra_clean[:120]}".encode()).hexdigest()[:6]
+
+    # Store any newly added notes
+    if parsed_extra.notes:
+        brief_partition = PARTITION_OPS if new_bp.business_kind == "travel" else "dept:finance"
+        org.ingest([MemoryItem(
+            id=_mem_id(f"{cid}:brief:{stamp}:{i}"),
+            company_id=cid, partition_id=brief_partition, residency=Residency.IN,
+            modality=Modality.TEXT, kind="company_brief", content=note,
+            metadata={"source": "user_added", "line": i + 1},
+            source_ref=f"owner:brief/{stamp}/{i + 1}", created_at=org.clock.now(), synthetic=True,
+        ) for i, note in enumerate(parsed_extra.notes[:30])])
+
+    grown_before = {r.id for r in evo.records() if r.kind.value == "cell.grown"}
+
+    # Trigger newly added helpers and/or newly pasted paperwork
+    if "payouts" in newly_added_keys:
+        org.ingest(_starter_payout_memories(org, first_branch_slug))
+        await org.submit(Task(id=new_id("task"), company_id=cid, kind="payout.reconcile_week", partition_id="dept:finance", payload={}))
+
+    if "credit" in newly_added_keys or ("credit" in active_keys and parsed_extra.invoices):
+        invs = parsed_extra.invoices if parsed_extra.invoices else _starter_invoices(new_bp)
+        from_user = bool(parsed_extra.invoices)
+        org.ingest([MemoryItem(
+            id=_mem_id(f"{cid}:inv:{stamp}:{inv['invoice_id']}"),
+            company_id=cid, partition_id="dept:finance", residency=Residency.IN,
+            modality=Modality.TABLE, kind="catering_invoice", content=json.dumps(inv, sort_keys=True),
+            metadata={"client_id": inv["client_id"], "client_name": inv["client_name"], "tags": inv["tags"],
+                      "source": "user_added" if from_user else "starter_example"},
+            source_ref=f"{'user' if from_user else 'starter'}:invoice/{stamp}/{inv['invoice_id']}",
+            created_at=datetime.combine(date.fromisoformat(inv["issued"]), time(9, 0), tzinfo=IST), synthetic=True,
+        ) for inv in invs])
+        max_due = max(date.fromisoformat(inv["due"]) for inv in invs)
+        as_of = max(BASE_DATE + timedelta(days=7), max_due + timedelta(days=20))
+        await org.submit(Task(id=new_id("task"), company_id=cid, kind="udhaar.review", partition_id="dept:finance", payload={"as_of": as_of.isoformat()}))
+
+    if "buying" in newly_added_keys or ("buying" in active_keys and parsed_extra.quotes):
+        quotes = parsed_extra.quotes if parsed_extra.quotes else _starter_quotes(new_bp)
+        from_user = bool(parsed_extra.quotes)
+        mems = [MemoryItem(
+            id=_mem_id(f"{cid}:quote:{stamp}:{q['quote_id']}"),
+            company_id=cid, partition_id="dept:procurement", residency=Residency.IN,
+            modality=Modality.TABLE, kind=QUOTE_KIND, content=json.dumps(q, sort_keys=True),
+            metadata={"supplier_id": q["supplier_id"], "item": q["item"], "grade": q["grade"],
+                      "source": "user_added" if from_user else "starter_example"},
+            source_ref=f"quote/{stamp}/{q['quote_id']}", created_at=datetime.fromisoformat(q["quoted_at"]), synthetic=True,
+        ) for q in quotes]
+        org.ingest(mems)
+        for m in mems[-min(2, len(mems)):]:
+            q = json.loads(m.content)
+            await org.submit(Task(id=new_id("task"), company_id=cid, kind="procurement.quote", partition_id="dept:procurement",
+                                  payload={"quote_memory_id": m.id, "category": category_of(q["item"])}))
+
+    if "reviews" in newly_added_keys or ("reviews" in active_keys and parsed_extra.reviews):
+        rev_mems, _ = _review_memories(org, first_branch_slug, parsed_extra.reviews)
+        # Ensure fresh memory ids when adding new reviews on top of existing ones
+        if parsed_extra.reviews:
+            rev_mems = [m.model_copy(update={"id": _mem_id(f"{m.id}:{stamp}")}) for m in rev_mems]
+        org.ingest(rev_mems)
+        await org.submit(Task(id=new_id("task"), company_id=cid, kind="ratings.investigate", partition_id="dept:customer",
+                              payload={"branch_id": first_branch_slug, "as_of": (BASE_DATE + timedelta(days=6)).isoformat()}))
+
+    if "tax_uae" in newly_added_keys:
+        from .synth.dubai import generate_dubai_quarter, to_memory_items as dubai_items
+        org.ingest(dubai_items(generate_dubai_quarter(), cid))
+        await org.submit(Task(id=new_id("task"), company_id=cid, kind="compliance.vat_return", partition_id="branch:dubai-karama", payload={"quarter": "2026-Q4"}))
+
+    if "visas" in newly_added_keys or ("visas" in active_keys and parsed_extra.visas):
+        visas = parsed_extra.visas if parsed_extra.visas else [
+            {"application_id": "ST-VISA-001", "group_id": "grp_101", "visa_type": "group", "applicants": 6,
+             "travel_date": "2027-02-20", "docs_provided": list(REQUIRED_DOCS["group"]), "passport_expiry": "2027-11-15", "attempt": 1},
+        ]
+        mems = [MemoryItem(
+            id=_mem_id(f"{cid}:visa:{stamp}:{v['application_id']}"),
+            company_id=cid, partition_id=PARTITION_OPS, residency=Residency.IN,
+            modality=Modality.TABLE, kind=VISA_KIND, content=json.dumps(v, sort_keys=True),
+            metadata={"group_id": v["group_id"], "source": "user_added" if parsed_extra.visas else "starter_example"},
+            source_ref=f"visa/{stamp}/{v['application_id']}", created_at=org.clock.now(), synthetic=True,
+        ) for v in visas]
+        org.ingest(mems)
+        for m in mems:
+            await org.submit(Task(id=new_id("task"), company_id=cid, kind="visa.check", partition_id=PARTITION_OPS, payload={"application_memory_id": m.id}))
+
+    if "hotels" in newly_added_keys or ("hotels" in active_keys and parsed_extra.hotel_quotes):
+        hquotes = parsed_extra.hotel_quotes if parsed_extra.hotel_quotes else [
+            {"quote_id": "ST-HQ-001", "vendor_id": "ven_mk_b1", "vendor_name": "Aziziyah Comfort Hotel", "city": "makkah", "band": "B",
+             "rooms": 10, "nights": 5, "rate_sar": 380.0, "quoted_at": datetime.combine(BASE_DATE, time(10, 0), tzinfo=IST).isoformat()},
+            {"quote_id": "ST-HQ-002", "vendor_id": "ven_md_a1", "vendor_name": "Nabawi Court Hotel", "city": "madinah", "band": "A",
+             "rooms": 10, "nights": 5, "rate_sar": 610.0, "quoted_at": datetime.combine(BASE_DATE + timedelta(days=2), time(11, 0), tzinfo=IST).isoformat()},
+        ]
+        mems = [MemoryItem(
+            id=_mem_id(f"{cid}:hq:{stamp}:{q['quote_id']}"),
+            company_id=cid, partition_id=PARTITION_OPS, residency=Residency.IN,
+            modality=Modality.TABLE, kind=HOTEL_QUOTE_KIND, content=json.dumps(q, sort_keys=True),
+            metadata={"city": q["city"], "band": q["band"], "source": "user_added" if parsed_extra.hotel_quotes else "starter_example"},
+            source_ref=f"hotel/{stamp}/{q['quote_id']}", created_at=datetime.fromisoformat(q["quoted_at"]), synthetic=True,
+        ) for q in hquotes]
+        org.ingest(mems)
+        for m in mems[-min(2, len(mems)):]:
+            q = json.loads(m.content)
+            await org.submit(Task(id=new_id("task"), company_id=cid, kind="hotels.quote", partition_id=PARTITION_OPS,
+                                  payload={"quote_memory_id": m.id, "city": q["city"], "band": q["band"]}))
+
+    if "sales" in newly_added_keys:
+        booking = {
+            "booking_id": f"ST-BK-{stamp}", "group_id": "grp_101", "lead_name": f"{new_bp.cities[0]} Family Group",
+            "pax": 6, "package": "standard", "visa_type": "group", "season": "ramadan",
+            "price_per_head_inr": 115_000, "total_inr": 690_000, "travel_date": "2027-02-20", "booked_at": org.clock.now().isoformat(),
+        }
+        bmem = MemoryItem(
+            id=_mem_id(f"{cid}:bk:{stamp}"), company_id=cid, partition_id=PARTITION_SALES, residency=Residency.IN,
+            modality=Modality.TABLE, kind=BOOKING_KIND, content=json.dumps(booking, sort_keys=True),
+            metadata={"package": "standard", "source": "starter_example"}, source_ref=f"starter:booking/{stamp}",
+            created_at=org.clock.now(), synthetic=True,
+        )
+        org.ingest([bmem])
+        await org.submit(Task(id=new_id("task"), company_id=cid, kind="sales.inquiry", partition_id=PARTITION_SALES, payload={"booking_memory_id": bmem.id}))
+
+    grown_after = [r for r in evo.records() if r.kind.value == "cell.grown" and r.id not in grown_before]
+    grown_labels = [new_profile.job(org.cells[r.subject_cell_ids[0]].name) for r in grown_after if r.subject_cell_ids and r.subject_cell_ids[0] in org.cells]
+
+    config_changed = (
+        old_bp.company_name != new_bp.company_name
+        or old_bp.cities != new_bp.cities
+        or old_bp.regions != new_bp.regions
+        or old_bp.guardrails != new_bp.guardrails
+    )
+    if config_changed:
+        orch = org.cell_by_kind("orchestrator")
+        org.emit(EventType.CONTROL_CHANGED, orch.id if orch else None, {
+            "capability": "company.settings",
+            "by": "owner",
+            "reason": f"Updated company settings for {new_bp.company_name} (cities: {', '.join(new_bp.cities)}; approval limit INR {new_bp.guardrails.approval_threshold_inr:,}).",
+        })
+
+    updated_fitted = {
+        **prior_fitted,
+        "dormant_not_needed": [HELPER_CATALOG[k]["label"] for k in dormant_keys],
+        "growth": growth_story(org, new_profile),
+        "can_simulate_split": any(k in active_keys for k in ("buying", "hotels")),
+    }
+    refit = {
+        "grown": grown_labels,
+        "paused": paused,
+        "woken": woken,
+        "config_changed": config_changed,
+        "paperwork_added": {
+            "invoices": len(parsed_extra.invoices),
+            "quotes": len(parsed_extra.quotes),
+            "reviews": len(parsed_extra.reviews),
+            "hotel_quotes": len(parsed_extra.hotel_quotes),
+            "visas": len(parsed_extra.visas),
+            "notes": len(parsed_extra.notes),
+        },
+    }
+    return new_profile, updated_fitted, refit
+
