@@ -182,6 +182,10 @@ export const api = {
     try { return await req<Forecast>("/api/forecast"); } catch { return null; }
   },
   custom: {
+    preview: (document_text: string) => post<{
+      invoices: {client_name: string; amount: number; due: string}[];
+      errors: string[]; regions: string[]; counts: Record<string, number>;
+    }>("/api/custom/preview", { document_text }),
     catalog: () => req<{ helpers: CustomCatalogHelper[]; defaults: Record<string, string[]>; demo_notice: string }>("/api/custom/catalog"),
     create: (bp: OnboardBlueprint) => post<CustomCreateResponse>("/api/custom/create", bp),
     restore: (cid: string, blueprint: OnboardBlueprint, actions: RecordedAction[]) =>

@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 
@@ -329,7 +329,12 @@ class CustomCompanyManager:
     async def update(self, s: CustomSession, new_bp: OnboardBlueprint, extra_document_text: str = "") -> dict:
         async with s.lock:
             with use_id_generator(s.id_gen):
-                combined_doc = "\n".join(x for x in (new_bp.document_text.strip(), extra_document_text.strip()) if x)[:32_000]
+                combined_doc = "\n".join(x for x in (new_bp.document_text.strip(), extra_document_text.strip()) if x)
+                if len(combined_doc) > 32_000:
+                    raise HTTPException(422, "Combined documents exceed 32,000 characters. No changes saved.")
+                errors = parse_document(public.scrub_names(extra_document_text)).errors
+                if errors:
+                    raise HTTPException(422, errors[0])
                 stored_bp = new_bp.model_copy(update={"document_text": combined_doc})
                 new_profile, updated_fitted, refit = await refit_custom_company(
                     s.org, s.id, s.blueprint, stored_bp, extra_document_text, s.fitted,
@@ -583,6 +588,15 @@ def create_custom_app(manager: CustomCompanyManager | None = None, *, limiter: p
             "defaults": DEFAULT_HELPERS,
             "demo_notice": "Demo only · Rs 0 · No account, email, or payment. Nothing is saved on our servers or sent to real people.",
         }
+
+    @app.post("/api/custom/preview")
+    def preview(body: dict[str, str]):
+        text = body.get("document_text", "")
+        if len(text) > 32_000:
+            raise HTTPException(422, "Import at most 32,000 characters.")
+        parsed = parse_document(public.scrub_names(text.strip()))
+        return {"errors": parsed.errors, "invoices": parsed.invoices, "regions": parsed.detected_regions,
+                "counts": {k: len(getattr(parsed, k)) for k in ("quotes", "reviews", "visas", "hotel_quotes", "notes")}}
 
     @app.post("/api/custom/create")
     async def create(body: OnboardBlueprint, request: Request):

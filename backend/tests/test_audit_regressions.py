@@ -11,3 +11,17 @@ def test_dispute_only_actual_overcharges(rate, fee, expected):
     credit = dict(order_id="1", kind="commission_deduction", amount=5)
     stmt = dict(platform="swiggy", branch_id="B", lines=[line], adjustments=[credit])
     assert [x["claim_inr"] for x in reconcile_statement(stmt, {})] == expected
+
+
+def test_import_is_lossless_or_rejected():
+    from mycelium.onboard import parse_document
+    p = parse_document('invoice, A, "42,000", 2026-11-01\ninvoice, B, "1,23,456.78", 2026-11-10')
+    assert [v["amount"] for v in p.invoices] == [42000, 123456.78]
+    assert p.invoices[0]["due"] == "2026-11-01"
+    for line in ("invoice, A, 42,000, 2026-11-01", "invoice, A, 100",
+                 "invoice, A, -12, 2026-11-10", "invoice, A, 1, 2026-02-30"):
+        p = parse_document(line)
+        assert p.errors and not p.invoices
+    assert not parse_document("private booking").detected_regions
+    assert not parse_document("A owes ₹100").invoices
+    assert len(parse_document("invoice, A, 100, 2026-11-01\n" * 121).invoices) == 121

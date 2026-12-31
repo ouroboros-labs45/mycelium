@@ -156,6 +156,8 @@ export function Onboard() {
   const [forbidFamily, setForbidFamily] = useState(true);
   const [humanFiling, setHumanFiling] = useState(true);
   const [docText, setDocText] = useState("");
+  const [review, setReview] = useState<{text: string; data: Awaited<ReturnType<typeof api.custom.preview>>} | null>(null);
+  const preview = review?.text === docText ? review.data : null;
   const [priorDoc, setPriorDoc] = useState("");
 
   const [busy, setBusy] = useState(false);
@@ -304,6 +306,11 @@ export function Onboard() {
 
     setBusy(true);
     try {
+      if (docText.trim() && !preview) {
+        setReview({text: docText, data: await api.custom.preview(docText)});
+        return;
+      }
+      if (preview?.errors.length) return;
       if (editId) {
         const res = await api.custom.update(editId, bp, docText);
         appendCustomAction(editId, { kind: "update", blueprint: res.blueprint, extra_document_text: docText });
@@ -634,22 +641,34 @@ export function Onboard() {
                   id="ob-doc"
                   className="ob-textarea"
                   value={docText}
-                  maxLength={32000}
                   onChange={(e) => setDocText(e.target.value)}
                   placeholder={editId ? "Paste additional invoices, quotes, reviews, or notes to ingest now..." : "Optional: paste notes or CSV lines here..."}
                 />
               </div>
 
+              {preview && <section className="ob-import" aria-live="polite">
+                <h3>Check this import</h3>
+                {preview.errors.length > 0 && <div role="alert" className="ob-err">
+                  <strong>Nothing saved. Fix these rows to continue.</strong>
+                  {preview.errors.map(msg => <p key={msg}>{msg}</p>)}
+                </div>}
+                <p>{preview.invoices.length} invoices · {Object.entries(preview.counts).map(([key, n]) => n ? n + " " + key.replace("_", " ") : "").filter(Boolean).join(" · ") || "No other records"}</p>
+                {preview.regions.length > 0 && <p>Detected regions: {preview.regions.join(", ")}. Check your region settings before continuing.</p>}
+                {preview.invoices.map((inv, i) => <div className="ob-invoice" key={i}>
+                  <strong>{inv.client_name}</strong><span>{inv.amount.toLocaleString("en-IN", {style:"currency", currency:"INR"})}</span>
+                  <span>Due {inv.due}</span></div>)}
+                <small>Only structured invoice rows create imported debts. Free text stays in notes. The demo may add labelled examples for missing work.</small>
+              </section>}
               {error && <div className="ob-err" role="alert">{error}</div>}
 
               <div className="ob-actions-bar">
-                <button type="submit" className="ob-btn ob-btn-primary" disabled={busy}>
-                  {busy
+                <button type="submit" className="ob-btn ob-btn-primary" disabled={busy || !!preview?.errors.length}>
+                  {docText.trim() && !preview ? (busy ? "Checking rows…" : "Review import") : busy
                     ? (editId ? "Re-fitting your team…" : "Growing your team…")
                     : (editId ? "Save changes & re-fit team" : "Build & grow my team (₹0 demo)")}
                 </button>
                 <span className="ob-sub" style={{ margin: 0 }}>
-                  Runs in a private temporary sandbox. No data is kept on our servers.
+                  Temporary demo. Use fictional or redacted records only.
                 </span>
               </div>
             </form>

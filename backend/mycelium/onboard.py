@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import csv
 import hashlib
-import io
 import json
 import re
 from dataclasses import dataclass, field
@@ -216,12 +215,17 @@ class OnboardBlueprint(BaseModel):
     @field_validator("document_text")
     @classmethod
     def _clean_doc(cls, v: str) -> str:
-        return public.scrub_names(v.replace("\r\n", "\n").strip())
+        clean = public.scrub_names(v.replace("\r\n", "\n").strip())
+        errors = parse_document(clean).errors
+        if errors:
+            raise ValueError(errors[0])
+        return clean
 
 
 # --------------------------------------------------------------------------- deterministic parser
 @dataclass
 class ParsedDocument:
+    errors: list[str] = field(default_factory=list)
     invoices: list[dict] = field(default_factory=list)
     quotes: list[dict] = field(default_factory=list)
     reviews: list[dict] = field(default_factory=list)
@@ -243,13 +247,11 @@ def _slug(s: str, fallback: str = "main") -> str:
 
 
 def _num(raw: str) -> float | None:
-    cleaned = re.sub(r"[^\d.]", "", raw or "")
-    if not cleaned:
+    value = re.sub(r"^(?:₹|inr|rs\.?)\s*", "", raw.strip(), flags=re.I)
+    if not re.fullmatch(r"(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,2}(?:,[0-9]{2})+,[0-9]{3})(?:\.[0-9]{1,2})?", value):
         return None
-    try:
-        return float(cleaned)
-    except ValueError:
-        return None
+    amount = Decimal(value.replace(",", ""))
+    return float(amount) if amount <= 999_999_999_999 else None
 
 
 def _parse_iso(raw: str, default: date) -> str:
@@ -270,33 +272,49 @@ def parse_document(text: str) -> ParsedDocument:
         return parsed
 
     low_all = text.lower()
+    words = set(re.findall(r"\w+", low_all))
     for key, kws in DOC_KEYWORDS.items():
-        if any(kw in low_all for kw in kws):
+        if any((kw in words if kw.isalnum() else kw in low_all) for kw in kws):
             parsed.detected_helpers.append(key)
-    if any(w in low_all for w in ("dubai", "uae", "vat", "trn", "aed")):
+    if any(w in words for w in ("dubai", "uae", "vat", "trn", "aed")):
         parsed.detected_regions.append("UAE")
-    if any(w in low_all for w in ("makkah", "madinah", "saudi", "umrah")):
+    if any(w in words for w in ("makkah", "madinah", "saudi", "umrah")):
         parsed.detected_regions.append("SA")
 
-    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    lines = text.lstrip("\ufeff").splitlines()
     inv_idx, quote_idx, rev_idx, hotel_idx, visa_idx = 0, 0, 0, 0, 0
 
-    for ln in lines[:120]:
+    for row, ln in enumerate(lines, 1):
+        ln = ln.strip()
+        if not ln:
+            continue
         # Skip obvious CSV header lines
         low = ln.lower()
         if low.startswith(("type,", "client,", "supplier,", "stars,", "vendor,", "group,")):
             continue
 
-        parts = [p.strip() for p in next(csv.reader(io.StringIO(ln)))]
+        try:
+            parts = [p.strip() for p in next(csv.reader([ln], skipinitialspace=True, strict=True))]
+        except csv.Error:
+            parsed.errors.append(f"Row {row}: check CSV quotes and keep each record on one line.")
+            continue
         tag = parts[0].lower() if parts else ""
 
-        # 1. Explicit invoice row: invoice, Client Name, amount[, due_date][, family]
-        if tag in ("invoice", "credit", "udhaar") and len(parts) >= 3:
-            amt = _num(parts[2])
-            if amt and amt > 0:
+        if tag in ("invoice", "credit", "udhaar"):
+            amt = _num(parts[2]) if len(parts) >= 3 else None
+            try:
+                due = date.fromisoformat(parts[3]).isoformat()
+                if due != parts[3] or due < "1900-01-01":
+                    raise ValueError
+            except (ValueError, IndexError):
+                parsed.errors.append(f"Row {row}: provide a valid YYYY-MM-DD due date. Quote amounts containing commas.")
+                continue
+            if len(parts) not in (4, 5) or not 1 <= len(parts[1]) <= 60 or not amt or amt < 0:
+                parsed.errors.append(f"Row {row}: expected invoice, client, positive amount, YYYY-MM-DD and optional family tag.")
+                continue
+            if amt > 0:
                 inv_idx += 1
-                client = parts[1][:60] or f"Client {inv_idx}"
-                due = _parse_iso(parts[3] if len(parts) > 3 else "", BASE_DATE - timedelta(days=18))
+                client = parts[1]
                 due_d = date.fromisoformat(due)
                 issued = (due_d - timedelta(days=30)).isoformat()
                 rest = " ".join(parts[3:]).lower()
@@ -308,7 +326,7 @@ def parse_document(text: str) -> ParsedDocument:
                     "client_name": client,
                     "segment": "family" if is_family else "account",
                     "tags": ["family_client"] if is_family else [],
-                    "amount": int(round(amt)),
+                    "amount": amt,
                     "issued": issued,
                     "due": due,
                     "payments": [],
@@ -411,28 +429,10 @@ def parse_document(text: str) -> ParsedDocument:
             })
             continue
 
-        money_m = _MONEY_RE.search(ln)
-        if money_m and any(w in low for w in ("overdue", "invoice", "owes", "due", "credit", "udhaar")):
-            amt = _num(money_m.group(1))
-            if amt and amt > 0:
-                inv_idx += 1
-                client = re.split(r"[-:—,(]|₹|\brs\b|\binr\b", ln, maxsplit=1, flags=re.I)[0].strip()[:50] or f"Client {inv_idx}"
-                due = _parse_iso(ln, BASE_DATE - timedelta(days=22))
-                issued = (date.fromisoformat(due) - timedelta(days=30)).isoformat()
-                is_family = any(w in low for w in ("family", "vip", "regular", "uncle", "friend"))
-                parsed.invoices.append({
-                    "invoice_id": f"USR-INV-{inv_idx:03d}",
-                    "client_id": "cl_" + hashlib.sha1(client.lower().encode()).hexdigest()[:8],
-                    "client_name": client,
-                    "segment": "family" if is_family else "account",
-                    "tags": ["family_client"] if is_family else [],
-                    "amount": int(round(amt)),
-                    "issued": issued,
-                    "due": due,
-                    "payments": [],
-                })
-                continue
-
+        # Unstructured text is evidence, never an actionable debt.
+        if tag in {"quote", "supplier", "hotel", "review", "visa"}:
+            parsed.errors.append(f"Row {row}: check the fields for {tag}.")
+            continue
         # Otherwise keep as a company brief note
         parsed.notes.append(ln[:400])
 

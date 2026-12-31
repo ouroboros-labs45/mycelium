@@ -592,3 +592,21 @@
     margin-bottom: 4px;
   }
 }
+
+.ob-import {
+  margin-block: 16px;
+  padding: 16px;
+  border: 1px solid var(--beet);
+  background: white;
+  overflow-wrap: anywhere;
+}
+.ob-import h3 { margin: 0; }
+.ob-invoice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  border-top: 1px solid #d8d3cb;
+  padding-block: 10px;
+  font-variant-numeric: tabular-nums;
+}
