@@ -3,7 +3,24 @@
 export type BusinessKind = string;
 export type RegionCode = "IN" | "UAE" | "SA";
 
+export interface BusinessRequest {
+  queue: string;
+  action: string;
+  evidence: string;
+  metric: string;
+  context: string;
+  method: "phrase" | "similarity" | "owner";
+}
+
+export interface Understanding {
+  observations: {category: string; evidence: string; count: number | null}[];
+  suggestions: (BusinessRequest & {question: string})[];
+  questions: string[];
+  engine: string;
+}
+
 export interface OnboardBlueprint {
+  initial_requests?: BusinessRequest[];
   company_name: string;
   business_kind: BusinessKind;
   business_description?: string;
@@ -156,6 +173,8 @@ export function encodeSpecHash(bp: OnboardBlueprint): string {
   const compact: OnboardBlueprint = {
     ...bp,
     document_text: "",
+    business_description: "",
+    initial_requests: [],
   };
   const bytes = new TextEncoder().encode(JSON.stringify(compact));
   let bin = "";

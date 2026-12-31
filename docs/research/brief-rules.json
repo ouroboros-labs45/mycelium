@@ -1,0 +1,40 @@
+{
+  "engines": [
+    "rules"
+  ],
+  "cases": 20,
+  "exact": 16,
+  "correct_labels": 14,
+  "extra_labels": 0,
+  "missed_labels": 4,
+  "errors": [
+    {
+      "text": "Our shipments reach buyers several days after the promised date.",
+      "expected": [
+        "Delivery"
+      ],
+      "predicted": []
+    },
+    {
+      "text": "People reserve appointments but fail to turn up.",
+      "expected": [
+        "Scheduling"
+      ],
+      "predicted": []
+    },
+    {
+      "text": "Bags of flour end up in the bin during mixing.",
+      "expected": [
+        "Resource use"
+      ],
+      "predicted": []
+    },
+    {
+      "text": "The inbox fills up faster than we can answer it.",
+      "expected": [
+        "Customer support"
+      ],
+      "predicted": []
+    }
+  ]
+}

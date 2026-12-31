@@ -266,6 +266,7 @@ export default function App() {
   const [pauseAsk, setPauseAsk] = useState<Cell | null>(null);
   const [cellBusy, setCellBusy] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [brief] = useState(() => CUSTOM_ID ? loadCustom(CUSTOM_ID)?.blueprint : undefined);
   const [seenBase, setSeenBase] = useState<SeenCheckpoint | null>(() => (CUSTOM_ID ? loadCustom(CUSTOM_ID)?.lastSeen ?? null : null));
 
   const refreshAll = useCallback(() => {
@@ -750,6 +751,15 @@ export default function App() {
       )}
 
       <main className="page">
+        {!!brief?.initial_requests?.length && <details style={{padding:16, border:"2px solid var(--beet)", marginBottom:16, overflowWrap:"anywhere"}}>
+          <summary style={{cursor:"pointer", fontWeight:700}}>Business brief · {brief.initial_requests.length} initial {brief.initial_requests.length === 1 ? "request" : "requests"}</summary>
+          <p>{brief.business_description}</p>
+          {brief.initial_requests.map((r,i) => <div key={i} style={{borderTop:"1px solid currentColor",paddingBlock:10}}>
+            <strong>{r.queue}</strong> · {r.action}
+            <p>Suggested measure · {r.metric}</p>
+            {r.context && <p>Owner note · {r.context}</p>}
+          </div>)}
+        </details>}
         {CUSTOM_ID && org.data && (
           <section className="mon-bar" aria-label="Company monitoring summary">
             <div className="mon-grid">

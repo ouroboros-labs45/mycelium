@@ -503,3 +503,31 @@ def test_open_company_has_no_industry_work_by_default(tmp_path, monkeypatch):
         assert created["stats"]["helpers_active"] == 0
         assert not created["fitted"]["starter_examples"]
         assert parse_document("work, Legal, Renew contract, 2026-02-30").errors
+
+
+def test_owner_brief_is_opt_in_and_replays_once(tmp_path, monkeypatch):
+    client, multi = _client(tmp_path, monkeypatch)
+    with client:
+        text = "We teach music. No-shows and unpaid invoices are common."
+        for bad in (" ", "a" * 2401):
+            assert client.post("/api/custom/understand", json={"description": bad}).status_code == 422
+        suggestions = client.post("/api/custom/understand", json={"description": text}).json()["suggestions"]
+        assert len(suggestions) == 2
+        body = {"company_name": "Lyric", "business_description": text}
+        assert client.post("/api/custom/create", json=body).json()["stats"]["pending"] == 0
+        choice = next(s for s in suggestions if s["queue"] == "Scheduling")
+        choice.pop("question")
+        choice.update(queue="Attendance", context="Use the lesson register", action="Check last week")
+        body["initial_requests"] = [dict(choice, evidence="fiction")]
+        assert client.post("/api/custom/create", json=body).status_code == 422
+        body.update(initial_requests=[choice], document_text="work, Attendance, Check last week")
+        created = client.post("/api/custom/create", json=body).json()
+        assert created["fitted"]["starter_examples"] == []
+        cid = created["id"]
+        manager = multi.custom.state.manager
+        manager._drop(cid)
+        assert client.post(f"/api/custom/{cid}/restore", json={"blueprint": created["blueprint"], "actions": []}).status_code == 200
+        record, = manager.get(cid).org.pending()
+        assert record.policy.executor.value == "human"
+        assert choice["context"] in record.rationale and choice["evidence"] in record.rationale
+        assert record.proposed_action.draft == "Check last week"

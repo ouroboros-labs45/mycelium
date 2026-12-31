@@ -2,8 +2,10 @@
 
 ## What to demonstrate
 
-1. Start at the root URL. Choose Repair workshop, preview three requests and create the team. Both inspection requests go to Repairs. The collection request goes to Dispatch. Open the dashboard to inspect each source and decision.
-2. Add a request for a new team using Edit. Add a structured invoice alongside it to activate the receivables helper. The company description is a label. It does not select a fixed list of tools.
+Start with **Furniture maker → Suggest a team**. Read the three quoted problems. Choose only Delivery, rename it Dispatch and add “Use the warehouse log” as the owner note. Create the team and open the dashboard. One request should be waiting. Open Business brief to show the measure and note. A suggestion does not send a message, move stock or collect a payment.
+
+1. Return to the root URL. Choose Repair workshop, preview three requests and create the team. Both inspection requests go to Repairs. The collection request goes to Dispatch. Open the dashboard to inspect each source and decision.
+2. Add a request for a new team using Edit. Add a structured invoice alongside it to activate the receivables helper. The owner chooses which suggested requests become work. Structured records activate their own tools independently.
 3. For the original restaurant example, open `?view=classic`. Compare what the kitchen expected with what it received. Open the draft and contract terms, then save it to the simulated outbox. No platform message or credit occurs.
 4. Open **Check a CSV**. Load the four-row example and compare. The overcharge is ₹5, the lower fee is ₹5 and one row is unmatched. Export the review. This calculation happens in the browser, independent of the server demo.
 5. For an import, open `?view=onboard`. Paste `invoice, A, "42,000", 2026-11-01`. Review ₹42,000 and its date before saving. A missing date blocks the import. Use fictional data. This route uses a temporary server sandbox and browser storage.
@@ -14,6 +16,40 @@
 Each line of `work, Team, Requested action, YYYY-MM-DD` creates a review request. The date is optional. Quote fields containing commas. Desk names are case-insensitive. An unseen team grows a new desk and later requests reuse it. Approval records a decision without running arbitrary actions. Additional record types dispatch independently to built-in handlers. An organization can mix these handlers and custom queues.
 
 The workspace uses a simulated calendar starting 21 December 2026. The template link intentionally excludes documents and requests. A local export includes those records. Custom desks are review queues, not autonomous subject-matter experts. Existing financial specialists still use INR, supported units and regional rules.
+
+## Business understanding
+
+An English description of up to 2,400 characters goes to `POST /api/custom/understand`. The analysis endpoint has no write step. It returns source excerpts, quantities, questions about gaps and a proposed set of requests. Counts are mentions in the owner's text. They may be historical or refer to different locations. Suggested measures are definitions and have no measured baseline until someone checks the records.
+
+The engine looks for 12 common operational problems. When a new problem is stated explicitly, such as “We struggle with veneer colour matching”, the owner can rename a general Operations request. For anything else, add a team and request directly. Selected items become human-reviewed work with the source excerpt, measure and optional note attached. Original requests remain in the initial blueprint for replay. New paperwork can be added later. A copied template excludes the description, requests, notes and documents. Local exports contain them. Use synthetic or redacted data.
+
+The design draws on the [W3C provenance model](https://www.w3.org/TR/prov-dm/) for retaining a source alongside a derived record and [Microsoft's human-AI interaction guidelines](https://www.microsoft.com/en-us/research/publication/guidelines-for-human-ai-interaction/) for correction and dismissal. The app does not claim standards conformance.
+
+### How well does it interpret a description?
+
+These 20 synthetic development cases include multiple problems, healthy operations and paraphrases. Exact means the proposed set of queues matches the expected set. The cases informed tuning and include the two model regression examples. They cannot estimate real-world accuracy.
+
+| Mode | Exact sets | Correct labels out of 18 | Extra labels |
+| --- | ---: | ---: | ---: |
+| [Default English rules](research/brief-rules.json) | 16/20 | 14 | 0 |
+| [Rules with optional MiniLM](research/brief-model.json) | 18/20 | 16 | 0 |
+
+The optional model missed indirect descriptions of flour going in the bin and an inbox filling faster than staff could reply. An earlier model pass wrongly flagged early deliveries. The current pass requires a similarity of at least 0.62 and a margin of 0.10 over both the runner-up and a healthy example of the same process. These are heuristics. The next evaluation should use unseen descriptions from owners, label the desired work before showing suggestions and count corrections and missed requests.
+
+### Reproduce locally
+
+The default install uses the rules. To add [MiniLM](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), run these commands from the repository root after Quickstart. The installer fetches pinned files and checks their digests. The quantized CPU model was tested on Linux ARM64 with Python 3.12. No description goes to a model provider.
+
+```sh
+PYTHONPATH=backend .venv/bin/python scripts/evaluate_briefs.py
+.venv/bin/pip install -e 'backend[understanding]'
+export MYCELIUM_ENCODER="$HOME/.cache/mycelium/minilm"
+.venv/bin/python scripts/install_encoder.py "$MYCELIUM_ENCODER"
+PYTHONPATH=backend .venv/bin/python scripts/evaluate_briefs.py
+.venv/bin/python -m pytest -q backend/tests/test_business.py
+```
+
+Start the backend in the same shell to use the model. The optional model only compares the first 12 unmatched sentences, truncated to 128 tokens each. Run `node ui/scripts/brief-check.mjs http://127.0.0.1:8765/` with `CHROME_PATH` pointing to Chromium on an isolated local demo to verify the owner flow.
 
 ## Two synthetic controls
 

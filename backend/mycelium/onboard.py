@@ -16,7 +16,9 @@ from decimal import Decimal
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from .business import Request as BusinessRequest
 
 from .api import public
 from .contracts.cell import Autonomy, CellRole, CellStatus, Task
@@ -173,12 +175,21 @@ class OnboardGuardrails(BaseModel):
 class OnboardBlueprint(BaseModel):
     company_name: str = Field(min_length=2, max_length=80)
     business_kind: BusinessKind = Field(default="custom", min_length=1, max_length=80)
-    business_description: str = Field(default="", max_length=80)
+    business_description: str = Field(default="", max_length=2400)
+    initial_requests: list[BusinessRequest] = Field(default_factory=list, max_length=12)
+
     cities: list[str] = Field(default_factory=lambda: ["Main office"], max_length=8)
     regions: list[RegionCode] = Field(default_factory=lambda: ["IN"], max_length=3)
     helpers: list[str] = Field(default_factory=list, max_length=10)
     guardrails: OnboardGuardrails = Field(default_factory=OnboardGuardrails)
     document_text: str = Field(default="", max_length=32_000)
+
+    @model_validator(mode="after")
+    def check_sources(self):
+        for request in self.initial_requests:
+            if request.evidence not in self.business_description:
+                raise ValueError("Each request needs an excerpt from the business description.")
+        return self
 
     @field_validator("company_name")
     @classmethod
@@ -267,6 +278,24 @@ def _parse_iso(raw: str, default: date) -> str:
     return default.isoformat()
 
 
+def work_row(queue: str, action: str, due: str = "") -> dict:
+    queue = " ".join(queue.split())
+    queue_id = "cell_work_" + hashlib.sha256(queue.casefold().encode()).hexdigest()[:16]
+    return dict(queue=queue, queue_id=queue_id, action=action, due=due)
+
+
+def add_initial_requests(bp: OnboardBlueprint, parsed: ParsedDocument) -> None:
+    for request in bp.initial_requests:
+        row = work_row(request.queue, request.action)
+        duplicate = next((r for r in parsed.work if r["queue_id"] == row["queue_id"]
+                          and r["action"] == row["action"]), None)
+        if duplicate is None:
+            parsed.work.append(row)
+        else:
+            row = duplicate
+        row["brief"] = request.model_dump(exclude={"queue", "action"})
+
+
 def parse_document(text: str) -> ParsedDocument:
     """Deterministic parser for user-pasted CSV or plain-text facts. Zero LLM calls, never raises."""
     parsed = ParsedDocument()
@@ -314,8 +343,7 @@ def parse_document(text: str) -> ParsedDocument:
             except ValueError:
                 parsed.errors.append(f"Row {row}: use YYYY-MM-DD for the deadline or leave it blank.")
                 continue
-            queue_id = "cell_work_" + hashlib.sha256(queue.casefold().encode()).hexdigest()[:16]
-            parsed.work.append(dict(queue=queue, queue_id=queue_id, action=parts[2], due=due))
+            parsed.work.append(work_row(queue, parts[2], due))
             continue
 
         if tag in ("invoice", "credit", "udhaar"):
@@ -663,7 +691,7 @@ def build_company_config(cid: str, bp: OnboardBlueprint, active_keys: list[str],
     profile = Profile(
         id=f"custom_{cid}",
         name=bp.company_name,
-        description=f"{bp.company_name} ({bp.business_description or bp.business_kind}) in {', '.join(bp.cities)}. Temporary demo sandbox.",
+        description=f"{bp.company_name} ({bp.business_description[:80] or bp.business_kind}) in {', '.join(bp.cities)}. Temporary demo sandbox.",
         owner="the owner",
         jobs=jobs,
         clusters={"meat": "Meat / perishables", "staples": "Staples / goods", "makkah": "Makkah", "madinah": "Madinah"},

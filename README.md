@@ -1,6 +1,6 @@
 # Mycelium
 
-**Open the homepage to build a team from your work.** Choose a sample or name any team, enter a request and preview its route. Industry examples are optional. [Demo instructions, comparison results and pilot boundaries](docs/product-review.md).
+**Open the homepage to build a team from your work.** Try **Furniture maker → Suggest a team**. Pick one proposal, change its name and create your team. You can also add requests directly for any kind of business. [Demo instructions, comparison results and pilot boundaries](docs/product-review.md).
 
 An AI organism that joins a business as one cell, splits into specialists (axis 1) and has owner-set autonomy
 dials per cell and capability (axis 2), with one shared hivemind memory partitioned for data residency
@@ -23,6 +23,18 @@ Second seed on the same engine: **Noor Umrah Tours**, a SYNTHETIC Hyderabad ↔ 
 python3 -m venv .venv && .venv/bin/pip install -e 'backend[dev]'
 cd backend && ../.venv/bin/python -m pytest -q
 ```
+
+## Run the packaged demo
+
+From the extracted release folder with Python 3.12, use the bundled frontend.
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -e backend
+.venv/bin/python scripts/run_demo.py
+```
+
+Open http://127.0.0.1:8765 after startup. Use fictional data. See [business understanding](docs/product-review.md#business-understanding) for optional local language matching and evaluation results.
 
 ## Quickstart (both seeds)
 Needs Python 3.12 and Node 22. Company data is SYNTHETIC; the real local signals come from a cached driver snapshot.

@@ -18,7 +18,7 @@ An AI org that grows specialists with code-enforced limits
 
 ## First-minute demo
 
-Start with the repair workshop. Three requests create two desks. Add a new kind of work and watch the team change without picking a new industry. Custom actions always need a human.
+Choose Furniture maker and click Suggest a team. Show the three source phrases. Select only Delivery, rename it Dispatch and create the team. One request waits for the owner. Then try the repair workshop. Three requests create two desks. Add a new kind of work and watch the team change without picking a new industry. Custom actions always need a human.
 
 As a separate example, open `?view=classic`. A kitchen received ₹431.44 on an order due ₹461.24. Open the fee calculation and review the draft in a simulated outbox. Then use **Check a CSV** to compare a different pair of order and commission files locally. The browser checker does not transmit them.
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { BusinessBrief, selectedRequests, type Plan } from "./BusinessBrief";
 import "../tokens.css";
 import "./onboard.css";
 import { api, type CustomCatalogHelper, type CustomCreateResponse } from "../api";
@@ -17,6 +18,7 @@ import {
 } from "../customStore";
 
 const EXAMPLES = [
+  { title: "Furniture maker", name: "Grain & Form", type: "We make furniture for schools with 32 employees, three warehouses and 18 suppliers. We struggle with delayed deliveries, material wastage and unpaid invoices.", text: "" },
   { title: "Design studio", name: "Paper Kite", type: "Creative services", text: "work, Design, Sign off the launch artwork, 2026-12-23\nwork, Production, Confirm proof delivery\ninvoice, North Studio, 42000, 2026-12-12" },
   { title: "Repair workshop", name: "Axle Works", type: "Equipment repair", text: "work, Repairs, Review the inspection for job 145\nwork, Dispatch, Confirm collection with the customer\nwork, Repairs, Verify replacement parts for job 151" },
   { title: "Training centre", name: "Orbit Learning", type: "Education", text: "work, Admissions, Review the weekend cohort list\nwork, Faculty, Confirm the lab schedule\nreview, 2, Course materials arrived late" },
@@ -132,6 +134,9 @@ export function Onboard() {
   const [editId, setEditId] = useState<string | null>(() => new URLSearchParams(location.search).get("edit"));
 
   const [companyName, setCompanyName] = useState("");
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [generation, setGeneration] = useState(0);
+  const resetPlan = () => { setPlan(null); setGeneration(g => g + 1); };
   const [kind, setKind] = useState("");
   const [citiesRaw, setCitiesRaw] = useState("");
   const [useUae, setUseUae] = useState(false);
@@ -157,6 +162,7 @@ export function Onboard() {
     setResult(null);
     setError(null);
     setCompanyName(bp.company_name);
+    resetPlan();
     setKind(bp.business_description ?? (bp.business_kind === "custom" ? "" : bp.business_kind));
     setCitiesRaw(bp.cities.join(", "));
     setUseUae(bp.regions.includes("UAE"));
@@ -175,6 +181,7 @@ export function Onboard() {
 
   const cancelEdit = () => {
     setQueue(""); setAction(""); setDue(""); setReview(null);
+    resetPlan();
     setEditId(null);
     setPriorDoc("");
     setDocText("");
@@ -224,7 +231,8 @@ export function Onboard() {
     setQueue(""); setAction(""); setDue(""); setError(null);
   };
   const selectExample = (eg: typeof EXAMPLES[number]) => {
-    if ((docText || action || companyName) && !window.confirm("Replace the current company form with this example?")) return;
+    if ((docText || action || companyName || kind) && !window.confirm("Replace the current company form with this example?")) return;
+    resetPlan();
     setCompanyName(eg.name); setKind(eg.type); setCitiesRaw(""); setHelpers([]);
     setUseSa(false); setUseUae(false); setDocText(eg.text); setReview(null);
     setQueue(""); setAction(""); setDue(""); setError(null);
@@ -281,7 +289,13 @@ export function Onboard() {
     if (useSa) regions.push("SA");
     const chosen = helpers;
 
+    const requests = editId ? loadCustom(editId)?.blueprint.initial_requests ?? [] : selectedRequests(plan);
+    if (requests.some(r => !r.queue || !r.action || !r.metric)) {
+      setError("Give each selected request a team, action and measure.");
+      return;
+    }
     const bp: OnboardBlueprint = {
+      initial_requests: requests,
       company_name: name,
       business_kind: editId ? loadCustom(editId)?.blueprint.business_kind ?? "custom" : "custom",
       business_description: kind.trim(),
@@ -340,7 +354,14 @@ export function Onboard() {
   const visibleHelpers = catalog;
   const routes = new Map<string, {title:string; count:number; description:string}>();
   if (preview) {
-    for (const w of preview.work) {
+    const combined: { queue: string; action: string }[] = [...preview.work];
+    for (const r of selectedRequests(plan)) {
+      const name = r.queue.replace(/\s+/g, " ");
+      if (!combined.some(w => w.queue.toLowerCase() === name.toLowerCase() && w.action === r.action)) {
+        combined.push({queue:name, action:r.action});
+      }
+    }
+    for (const w of combined) {
       const key = "work:" + w.queue.toLocaleLowerCase();
       const group = routes.get(key) ?? {title:w.queue, count:0, description:"Owner review"};
       group.count++;
@@ -406,7 +427,7 @@ export function Onboard() {
               <p>
                 {editId
                   ? "Update your company details, helpers, guardrails, or add more paperwork. Mycelium re-fits the team in place, records every change in the evolution log, and lets you undo pauses or splits."
-                  : "Give Mycelium a few tasks. It builds a team around the work, keeps the evidence and brings decisions back to you."}
+                  : "Describe your business or add tasks directly. Mycelium builds a team around the work you choose and brings decisions back to you."}
               </p>
             </div>
 
@@ -429,7 +450,7 @@ export function Onboard() {
                           <div>
                             <div className="ob-co-title">{co.blueprint.company_name}</div>
                             <div className="ob-co-meta">
-                              {co.blueprint.business_description || co.blueprint.business_kind} · {co.blueprint.cities.join(", ")} · Last activity {relTime(co.savedAt)}
+                              {co.blueprint.business_description?.slice(0,80) || co.blueprint.business_kind} · {co.blueprint.cities.join(", ")} · Last activity {relTime(co.savedAt)}
                             </div>
                           </div>
                           <div className="ob-co-stats">
@@ -521,9 +542,9 @@ export function Onboard() {
                 </div>
               </div>
 
-              <label className="ob-field"><span className="ob-label">Business description (optional)</span>
-                <input className="ob-input" value={kind} maxLength={80} placeholder="Describe your business in your own words" onChange={e=>setKind(e.target.value)} />
-              </label>
+              <BusinessBrief key={generation} description={kind} onChange={setKind} plan={plan}
+                setPlan={setPlan}
+                editing={!!editId} locked={!!(editId && loadCustom(editId)?.blueprint.initial_requests?.length)} />
               <div className="ob-work">
                 <h2>Add a request</h2>
                 <p className="ob-sub">Use any team name. Requests with the same name go to the same desk. Your approval records a decision here. It does not perform the task externally.</p>
@@ -663,7 +684,10 @@ export function Onboard() {
               </section>}
               {error && <div className="ob-err" role="alert">{error}</div>}
 
-              <div className="ob-actions-bar">
+              {plan && <p className="ob-sub" role="status">{selectedRequests(plan).length
+                ? "From your description · " + selectedRequests(plan).map(r => r.queue).join(" · ")
+                : "No suggested requests selected. Only manual requests, imports and chosen demos will be included."}</p>}
+              <div className="ob-actions-bar" id="ob-submit">
                 <button type="submit" className="ob-btn ob-btn-primary" disabled={busy || !!preview?.errors.length}>
                   {queue.trim() || action.trim() || due ? "Add request" : docText.trim() && !preview ? (busy ? "Checking rows…" : "Review import") : busy
                     ? (editId ? "Re-fitting your team…" : "Growing your team…")

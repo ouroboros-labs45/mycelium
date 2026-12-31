@@ -29,11 +29,16 @@ class WorkQueue(BaseCell):
             timing = f"{-days} days overdue" if days < 0 else ("Due today" if not days else f"Due in {days} days")
         else:
             timing = "No deadline supplied"
+        rationale = f"{row['queue']} · {timing}. Approval records your decision only."
+        if brief := row.get("brief"):
+            rationale += f" From your description: “{brief['evidence']}”. Suggested measure: {brief['metric']}."
+            if brief["context"]:
+                rationale += f" Owner note: {brief['context']}"
         return [DecisionRecord(
             id=new_id("dec"), company_id=self.cell.company_id, cell_id=self.cell.id,
             partition_id=self.cell.partition_id, decision_type="work.review", capability="work.review",
             proposed_action=ProposedAction(
                 kind="work.review", capability="work.review", target_partition=self.cell.partition_id,
                 params={**row, "timing": timing}, draft=row["action"]),
-            rationale=f"{row['queue']} · {timing}. Review the requested action. Approval records your decision only.",
+            rationale=rationale,
             evidence_memory_ids=[source.id], created_at=ctx.now())]

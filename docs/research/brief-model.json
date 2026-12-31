@@ -1,0 +1,27 @@
+{
+  "engines": [
+    "rules",
+    "rules + MiniLM"
+  ],
+  "cases": 20,
+  "exact": 18,
+  "correct_labels": 16,
+  "extra_labels": 0,
+  "missed_labels": 2,
+  "errors": [
+    {
+      "text": "Bags of flour end up in the bin during mixing.",
+      "expected": [
+        "Resource use"
+      ],
+      "predicted": []
+    },
+    {
+      "text": "The inbox fills up faster than we can answer it.",
+      "expected": [
+        "Customer support"
+      ],
+      "predicted": []
+    }
+  ]
+}

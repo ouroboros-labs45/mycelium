@@ -36,7 +36,9 @@ from pydantic import BaseModel, Field, ValidationError
 from ..contracts import Autonomy
 from ..contracts.common import use_id_generator
 from ..evolution import OrgEvolution
+from ..business import Brief, Understanding, understand
 from ..onboard import (
+    add_initial_requests,
     DEFAULT_HELPERS,
     HELPER_CATALOG,
     OnboardBlueprint,
@@ -265,6 +267,7 @@ class CustomCompanyManager:
         id_gen = _DeterministicIdCounter(sid)
         with use_id_generator(id_gen):
             parsed = parse_document(bp.document_text)
+            add_initial_requests(bp, parsed)
             active_keys, dormant_keys, regions = resolve_helpers_and_regions(bp, parsed)
             config, specs, profile = build_company_config(sid, bp, active_keys, dormant_keys, regions)
             org = bootstrap(config, path, grow=True, specs=specs)
@@ -329,6 +332,8 @@ class CustomCompanyManager:
     async def update(self, s: CustomSession, new_bp: OnboardBlueprint, extra_document_text: str = "") -> dict:
         async with s.lock:
             with use_id_generator(s.id_gen):
+                if new_bp.initial_requests != s.blueprint.initial_requests:
+                    raise HTTPException(422, "Initial requests are historical. Add new work as paperwork.")
                 combined_doc = "\n".join(x for x in (new_bp.document_text.strip(), extra_document_text.strip()) if x)
                 if len(combined_doc) > 32_000:
                     raise HTTPException(422, "Combined documents exceed 32,000 characters. No changes saved.")
@@ -395,6 +400,8 @@ class CustomCompanyManager:
                     if cid_cell in org.cells and org.cells[cid_cell].status.value == "hibernating":
                         evo.wake(cid_cell, "owner.resume")
                 elif act.kind == "update" and act.blueprint is not None:
+                    if act.blueprint.initial_requests != bp.initial_requests:
+                        raise HTTPException(409, "Cannot change initial requests during replay.")
                     profile, fitted, _ = await refit_custom_company(org, sid, bp, act.blueprint, act.extra_document_text, fitted)
                     bp = act.blueprint
                 elif act.kind == "simulate_week":
@@ -577,6 +584,10 @@ def create_custom_app(manager: CustomCompanyManager | None = None, *, limiter: p
             "defaults": DEFAULT_HELPERS,
             "demo_notice": "Demo only · Rs 0 · No account, email, or payment. Nothing is saved on our servers or sent to real people.",
         }
+
+    @app.post("/api/custom/understand")
+    def analyze(body: Brief) -> Understanding:
+        return understand(body)
 
     @app.post("/api/custom/preview")
     def preview(body: dict[str, str]):

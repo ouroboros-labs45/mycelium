@@ -1,4 +1,4 @@
-import { decodeSpecHash, encodeSpecHeader, loadCustom, saveCustom, type CustomStats, type OnboardBlueprint, type RecordedAction, type StoredCustom } from "./customStore";
+import { decodeSpecHash, encodeSpecHeader, loadCustom, saveCustom, type Understanding, type CustomStats, type OnboardBlueprint, type RecordedAction, type StoredCustom } from "./customStore";
 import type { BusEvent, ConveneBody, CouncilSession, CostSummary, DecisionDetail, DecisionRecord, EvolutionRecord, Forecast, MemoryCard, MemoryReads, OrgData, RouterSideBySide, Scoreboard, WhatIfBody, WhatIfResult } from "./types";
 
 export class ApiError extends Error {
@@ -27,7 +27,7 @@ function customIdForUrl(url: string): string | null {
   const m1 = /^api\/c\/([A-Za-z0-9_-]+)/.exec(url);
   if (m1) return m1[1];
   const m2 = /^api\/custom\/([A-Za-z0-9_-]+)(?:\/(summary|simulate-week|update))?$/.exec(url);
-  if (m2 && m2[1] !== "preview" && m2[1] !== "catalog" && m2[1] !== "create") return m2[1];
+  if (m2 && m2[1] !== "understand" && m2[1] !== "preview" && m2[1] !== "catalog" && m2[1] !== "create") return m2[1];
   return null;
 }
 
@@ -181,6 +181,7 @@ export const api = {
     try { return await req<Forecast>("/api/forecast"); } catch { return null; }
   },
   custom: {
+    understand: (description: string) => post<Understanding>("/api/custom/understand", {description}),
     preview: (document_text: string) => post<{
       work: {queue: string; action: string; due: string}[];
       invoices: {client_name: string; amount: number; due: string}[];
