@@ -58,6 +58,8 @@ Set `MYCELIUM_BUSINESSES=single` only for a headless single-seed API.
 - API errors are always JSON `{detail}` (or `{error, detail, path}`); unexpected errors return a reference id, never a stack trace.
 - UI dev server: `cd ui && npm run dev` (127.0.0.1:5173, proxies /api). Docker and deploy options: [docs/deploy.md](docs/deploy.md). Demo video script: [docs/demo-script.md](docs/demo-script.md).
 
+Trace where delays start: open **Bring your company**, then **Find where delays start, using dated records**. Method and limits: [docs/product-review.md](docs/product-review.md#how-one-problem-feeds-another).
+
 ## Layout
 - `backend/mycelium/contracts/`: signed-off v0 interfaces (pydantic + Protocols)
 - `store/`: SQLite Hivemind (residency partitions), event log, decision + cost ledgers

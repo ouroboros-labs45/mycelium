@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { CauseCheck } from "./CauseCheck";
 import { BusinessBrief, selectedRequests, type Plan } from "./BusinessBrief";
 import "../tokens.css";
 import "./onboard.css";
@@ -229,6 +230,10 @@ export function Onboard() {
     if (!queue.trim() || !action.trim()) {setError("Give the team a name and describe the action.");return;}
     setDocText(cur => [cur.trim(), makeRow()].filter(Boolean).join("\n"));
     setQueue(""); setAction(""); setDue(""); setError(null);
+  };
+  const addReview = (team: string, request: string) => {
+    const row = ["work", team, request, ""].map(v => '"' + v.replaceAll('"', '""') + '"').join(",");
+    setDocText(cur => cur.includes(row) ? cur : [cur.trim(), row].filter(Boolean).join("\n"));
   };
   const selectExample = (eg: typeof EXAMPLES[number]) => {
     if ((docText || action || companyName || kind) && !window.confirm("Replace the current company form with this example?")) return;
@@ -545,6 +550,7 @@ export function Onboard() {
               <BusinessBrief key={generation} description={kind} onChange={setKind} plan={plan}
                 setPlan={setPlan}
                 editing={!!editId} locked={!!(editId && loadCustom(editId)?.blueprint.initial_requests?.length)} />
+              <CauseCheck key={"check" + generation} onAdd={addReview} />
               <div className="ob-work">
                 <h2>Add a request</h2>
                 <p className="ob-sub">Use any team name. Requests with the same name go to the same desk. Your approval records a decision here. It does not perform the task externally.</p>

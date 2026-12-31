@@ -649,3 +649,21 @@ body { margin: 0; }
 .ob-fields label { font-size:14px; font-weight:700; }
 .ob-fields .ob-input { margin-top:5px; }
 .ob-brief a { color:var(--beet); font-weight:700; }
+
+.ob-links-map { border:2px solid var(--beet); padding:16px; display:grid; gap:10px; font-size:15px; line-height:1.45; }
+.ob-links-map h3, .ob-trace h3 { margin:0; font-size:20px; }
+.ob-links-map ul { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+.ob-links-map li { border-top:1px solid var(--beet); padding-top:10px; display:flex; flex-wrap:wrap; gap:4px 12px; justify-content:space-between; }
+.ob-links-map li p { flex-basis:100%; }
+.ob-links-map li span { background:var(--turmeric-tint-1); padding:2px 8px; font-size:14px; }
+.ob-check-records { border:2px solid var(--beet); padding:16px; min-width:0; }
+.ob-check-records summary { font-weight:700; cursor:pointer; }
+.ob-check-records .ob-textarea { margin-block:6px 12px; }
+.ob-trace { display:grid; gap:16px; margin-top:20px; font-size:15px; line-height:1.45; overflow-wrap:break-word; min-width:0; }
+.ob-trace p { margin:0; }
+.ob-trace table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.ob-trace caption { text-align:left; font-weight:700; padding-bottom:6px; }
+.ob-trace th, .ob-trace td { text-align:left; vertical-align:top; padding:8px 8px 8px 0; border-top:1px solid #d8d3cb; }
+.ob-trace td i { display:inline-block; height:12px; background:var(--turmeric); vertical-align:middle; }
+.ob-trace .ob-btn { justify-self:start; }
+@media(max-width:520px){ .ob-trace { font-size:13px; } .ob-trace th, .ob-trace td { padding-right:6px; } .ob-check-records { padding:12px; } }

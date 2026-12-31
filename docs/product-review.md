@@ -51,6 +51,35 @@ PYTHONPATH=backend .venv/bin/python scripts/evaluate_briefs.py
 
 Start the backend in the same shell to use the model. The optional model only compares the first 12 unmatched sentences, truncated to 128 tokens each. Run `node ui/scripts/brief-check.mjs http://127.0.0.1:8765/` with `CHROME_PATH` pointing to Chromium on an isolated local demo to verify the owner flow.
 
+## How one problem feeds another
+
+After reading a description, the app lists how the named problems may connect. It keeps three kinds of evidence apart.
+
+| Label | Where it comes from | What it means |
+| --- | --- | --- |
+| You said this | The owner's sentence joins two problems with a word such as “because” or “so” | The owner's view, quoted |
+| Worth checking | One of 17 common dependencies between two teams the owner mentioned | A question, with the record that would answer it |
+| Dated records | `case,step,due,done` rows sent to `POST /api/custom/trace` | Where lateness entered finished cases |
+
+The trace splits each case's final lateness between its steps. A day belongs to the last step that pushed the case past that day, so the parts add up exactly and days recovered later are not counted. It names a first step only when at least five cases ended late and the same step leads in 90% of 300 resamples. A handoff is marked “Follows” only when a [Newcombe score interval](https://www.site.uottawa.ca/~nat/Courses/csi5388/Newcombe.1998.pdf), widened for the number of handoffs tested, stays above zero with at least five late and five on-time cases. Open steps are counted but never bridged. Any invalid row stops the whole analysis.
+
+**This is not proof of a cause.** One shared cause can make two steps late together. [Process-mining research](https://arxiv.org/abs/2102.13490v2) makes the same distinction between association and cause. The owner's next step is a review, then one change to test.
+
+Reproduce with `PYTHONPATH=backend python scripts/evaluate_causes.py`. [Raw results](research/causes.json).
+
+| Simulated logs (200 each) | Trace | Step late most often | First late step |
+| --- | ---: | ---: | ---: |
+| Delay carries forward | 200 | 68 | 199 |
+| Early slips that are recovered | 200 | 41 | 42 |
+
+With unrelated steps, 6 of 200 logs showed a false “Follows”. We wrote the simulator, and its second scenario suits this method. These numbers check the arithmetic. They say nothing about accuracy on real records.
+
+## Public demo on several servers
+
+Serverless copies share no storage. Two faults came from that. A decision listed by one server could be missing on another, so the example story now uses repeatable ids. “Run a week in your own copy” needed several requests to reach the same server, so it now runs in one. An approval still lives only on the server that received it. A shared database is the proper fix.
+
+Every refund claim in the restaurant example now needs the owner's yes in code, whatever its size or setting. Before, claims under ₹2,000 relied on a setting the owner could turn off.
+
 ## Two synthetic controls
 
 Reproduce from the repository root with the backend environment activated.

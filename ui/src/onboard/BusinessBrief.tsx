@@ -56,6 +56,16 @@ export function BusinessBrief({description, onChange, plan, setPlan, editing, lo
         {excerpts.map(o => <p key={o.category}><b>{o.category}</b> · {o.evidence}</p>)}</details>}
       {!!plan.questions.length && <div className="ob-clarify"><b>Still unclear</b>
         <p>{plan.questions.join(" ")}</p></div>}
+      {!!plan.links.length && <div className="ob-links-map">
+        <h3>How these may connect</h3>
+        {plan.start_here && <p><b>Look at {plan.start_here.queue} first.</b> It may feed {plan.start_here.may_affect.join(", ")}.</p>}
+        <ul>{plan.links.map(l => <li key={l.source + l.target}>
+          <strong>{l.source} → {l.target}</strong>
+          <span>{l.basis === "stated" ? "You said this" : "Worth checking"}</span>
+          <p>{l.basis === "stated" ? `“${l.evidence}” ` : ""}{l.check}</p>
+        </li>)}</ul>
+        <small>These are questions to check, not proven causes.</small>
+      </div>}
       <p className="ob-sub">Edit the description to start over. {plan.suggestions.length
         ? "Select a suggestion to edit the team, action and measure. Each request will wait for your review."
         : "Add a request in your own words below. Any team name works."}</p>

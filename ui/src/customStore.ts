@@ -16,7 +16,25 @@ export interface Understanding {
   observations: {category: string; evidence: string; count: number | null}[];
   suggestions: (BusinessRequest & {question: string})[];
   questions: string[];
+  links: {source: string; target: string; basis: "stated" | "possible"; evidence: string; check: string}[];
+  start_here: {queue: string; may_affect: string[]} | null;
   engine: string;
+}
+
+export interface CaseReport {
+  errors: string[];
+  cases: number;
+  finished_late: number;
+  days_late: number;
+  open_rows: number;
+  steps: {step: string; cases: number; late: number; days_added: number; started: number}[];
+  handoffs: {source: string; target: string; cases: number; late_after_late: [number, number];
+    late_after_on_time: [number, number]; low: number | null; high: number | null;
+    verdict: "follows" | "no clear link" | "not enough records"}[];
+  first_step: string | null;
+  stability: number | null;
+  most_often_late: string | null;
+  message: string;
 }
 
 export interface OnboardBlueprint {
