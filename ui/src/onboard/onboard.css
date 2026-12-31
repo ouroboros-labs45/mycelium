@@ -616,6 +616,7 @@ body { margin: 0; }
 .ob-trace th, .ob-trace td { text-align:left; vertical-align:top; padding:8px 8px 8px 0; border-top:1px solid #d8d3cb; }
 .ob-trace td:nth-child(2) { white-space:nowrap; }
 .ob-trace td i { display:inline-block; height:12px; background:var(--turmeric); vertical-align:middle; }
+.ob-trace .ob-flow td i { display:block; height:8px; margin-bottom:4px; }
 .ob-trace .ob-btn { justify-self:start; }
 @media(max-width:520px){ .ob-trace { font-size:13px; } .ob-trace th, .ob-trace td { padding-right:6px; } .ob-check-records { padding:12px; } }
 

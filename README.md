@@ -1,6 +1,6 @@
 # Mycelium
 
-**Open the homepage and say what keeps going wrong at work.** Tap **Bakery** to see it: three problems in the owner’s own words, which one to look at first, and a first job for each. Approve the jobs you want and tick them off as you finish. [Demo instructions, comparison results and pilot boundaries](docs/product-review.md).
+**[Try the live demo](https://mycelium-liard-seven.vercel.app/) and say what keeps going wrong at work.** Tap **Bakery** to see it: three problems in the owner’s own words, which one to look at first, and a first job for each. Approve the jobs you want and tick them off as you finish. [Demo instructions, comparison results and pilot boundaries](docs/product-review.md).
 
 An AI organism that joins a business as one cell, splits into specialists (axis 1) and has owner-set autonomy
 dials per cell and capability (axis 2), with one shared hivemind memory partitioned for data residency
@@ -58,7 +58,7 @@ Set `MYCELIUM_BUSINESSES=single` only for a headless single-seed API.
 - API errors are always JSON `{detail}` (or `{error, detail, path}`); unexpected errors return a reference id, never a stack trace.
 - UI dev server: `cd ui && npm run dev` (127.0.0.1:5173, proxies /api). Docker and deploy options: [docs/deploy.md](docs/deploy.md). Demo video script: [docs/demo-script.md](docs/demo-script.md).
 
-Trace where delays start: open **Bring your company**, then **Find where delays start, using dated records**. Method and limits: [docs/product-review.md](docs/product-review.md#how-one-problem-feeds-another).
+Paste a list you already keep: on the homepage, open **Got a list with dates?**. Unpaid bills show who to chase first, with the reminder written. A job tracker shows where the days go and what is stuck. Due dates for each step show where delays start. Method and limits: [docs/product-review.md](docs/product-review.md#how-one-problem-feeds-another).
 
 ## Layout
 - `backend/mycelium/contracts/`: signed-off v0 interfaces (pydantic + Protocols)

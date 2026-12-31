@@ -47,7 +47,14 @@ export interface CaseReport {
   undated: number;
   no_amount: number;
   currency: string;
+  flow: Flow | null;
 }
+
+/** Where the days pass, from a list that only has the dates things happened. */
+export interface Flow {stages: string[]; finished: number; average_total: number | null;
+  gaps: {source: string; target: string; average: number; longest: number}[]; slowest: number | null;
+  stuck: {case: string; who: string; since: string; waiting_for: string; days: number; limit: number}[];
+  stuck_count: number; out_of_order: number}
 
 /** Past its date and still open, for one customer or supplier. */
 export interface Overdue {name: string; count: number; amount: number | null; days: number;

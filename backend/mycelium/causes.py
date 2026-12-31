@@ -329,17 +329,35 @@ class Log(BaseModel):
     currency: str = ""
 
 
+def table(text: str) -> tuple[list[str], list[tuple[int, list[str]]], str]:
+    """-> (headings, [(line number, cells)], error). A title above the headings is skipped."""
+    text = text.lstrip("\ufeff").strip(" \r\n")      # keep the tab before an empty last cell
+    top = text.split("\n", 5)[:5]
+    first = next((line for line in top if re.search("[,\t;]", line)), "")
+    rows = csv.reader(io.StringIO(text), strict=True, delimiter="\t" if "\t" in "".join(top) else max(",;", key=first.count))
+    try:
+        cells = [(rows.line_num, [" ".join(c.split()) for c in row]) for row in rows if any(c.strip() for c in row)]
+    except csv.Error as e:
+        return [], [], f"Line {rows.line_num}: {e}."
+    start = next((i for i, (_, row) in enumerate(cells[:5]) if sum(map(bool, row)) > 1), 0)
+    return (cells[start][1] if cells else []), cells[start + 1:], ""
+
+
+def name_column(header: list[str], body: list[tuple[int, list[str]]], taken: set) -> int | None:
+    """No heading we know names the row, so use the first unused column that mostly holds words: Candidate, Property, Pet."""
+    for i in range(len(header)):
+        cells = [r[i] for _, r in body if i < len(r) and r[i]]
+        if i not in taken and cells and sum(bool(re.search(r"[^\W\d_]", c)) for c in cells) > len(cells) / 2:
+            return i
+    return None
+
+
 def read_log(text: str, dates: str = "auto") -> Log:
     """Any spreadsheet with a due date and a done date per row. Any error means no analysis."""
-    text = text.lstrip("\ufeff").strip(" \r\n")      # keep the tab before an empty last cell
-    first = text.split("\n", 1)[0]
-    rows = csv.reader(io.StringIO(text), strict=True, delimiter=max(",\t;", key=first.count))
+    header, body, broken = table(text)
+    if broken:
+        return Log(errors=[broken])
     out, seen, spelled = Log(), set(), {}
-    try:
-        header = [" ".join(h.split()) for h in next(rows, [])]
-        body = [(rows.line_num, [" ".join(c.split()) for c in row]) for row in rows if any(c.strip() for c in row)]
-    except csv.Error as e:
-        return Log(errors=[f"Line {rows.line_num}: {e}."])
     where, pairs, problem = _columns(header)
     if problem:
         return Log(errors=[problem])
@@ -347,6 +365,9 @@ def read_log(text: str, dates: str = "auto") -> Log:
         return Log(errors=[f"Use at most {MAX_ROWS:,} rows."])
     if not body:
         return Log(errors=["Add at least one row under the headings."])
+    if not {"case", "who"} & set(where):
+        if (i := name_column(header, body, {*where.values(), *(i for p in pairs for i in p[1:])})) is not None:
+            where["who"] = i
     used = {where.get("case"), where.get("step"), where.get("who"), where.get("amount"), *(i for p in pairs for i in p[1:])}
     named = lambda ids: ", ".join(header[i] for i in ids)
     out.columns = Columns(case=header[where["case"]] if "case" in where else "each row", step=header[where["step"]] if "step" in where else "",

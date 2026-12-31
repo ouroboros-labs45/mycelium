@@ -44,6 +44,13 @@ try {
   await trace.getByText(/Less is overdue.+₹29,400. Now: ₹11,000/).waitFor();
   await shot(trace, "bills");
 
+  // A job tracker has no due dates. The order of the work, the slow stage and the stuck jobs come from the dates alone.
+  await page.getByRole("button", { name: "Try a job tracker" }).click();
+  await trace.getByRole("heading", { name: "Most time goes between Delivered and Paid" }).waitFor();
+  await trace.getByText("3 waiting too long today").waitFor();
+  assert.deepEqual(await trace.locator(".ob-flow tbody th").allInnerTexts(), ["Ordered → Parts in", "Parts in → Made", "Made → Delivered", "Delivered → Paid"]);
+  await shot(trace, "tracker");
+
   await page.getByRole("button", { name: "Try supplier orders" }).click();
   await trace.getByRole("heading", { name: "4 of 9 on time" }).waitFor();
   assert.equal(await page.getByText(/Name one column/).count(), 0);
@@ -81,5 +88,5 @@ try {
   await page.getByText(/7 Madinah offers were turned down in a week/).waitFor({ timeout: 30000 }).catch(async e => { console.log(await page.locator("body").innerText(), calls, errors); throw e; });
   assert.deepEqual(calls, ["/api/sandbox/umrah/run-week"]);
   assert.deepEqual(errors, []);
-  console.log("Cause map, own spreadsheet, unpaid bills, date question, who is late, trace, phone layout, job creation and the one-request week passed.");
+  console.log("Cause map, own spreadsheet, unpaid bills, job tracker, date question, who is late, trace, phone layout, job creation and the one-request week passed.");
 } finally { await browser.close(); }

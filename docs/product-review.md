@@ -4,7 +4,7 @@
 
 Tap **Bakery**. One sentence becomes three quoted problems, a link the owner stated (late flour, so no stock) and a first job for each. Untick one, press **Set up my 2 teams**, then **Decide now**. Approve a job and it moves to a to-do list. Mark it done and write what you found. Nothing sends a message, moves stock or collects a payment.
 
-1. On the same page, open **Got a list with dates?** and tap **Try unpaid bills**. It totals what is overdue, says who to chase first and writes the reminder. The owner copies and sends it. **Try supplier orders** reads the owner's own headings and shows that one supplier was on time once in six orders, usually four days late. **Try jobs with steps** shows where a delay first enters.
+1. On the same page, open **Got a list with dates?** and tap **Try unpaid bills**. It totals what is overdue, says who to chase first and writes the reminder. The owner copies and sends it. **Try a job tracker** needs no due dates. It works out the order of the work, the stage where most days pass and which jobs are stuck today. **Try supplier orders** reads the owner's own headings and shows that one supplier was on time once in six orders, usually four days late. **Try jobs with steps** shows where a delay first enters.
 2. Under More options, paste three `work` rows to route tasks to named teams. Add a request for a new team using Edit. Add a structured invoice alongside it to activate the receivables helper. The owner chooses which suggested requests become work. Structured records activate their own tools independently.
 3. For the original restaurant example, open `?view=classic`. Compare what the kitchen expected with what it received. Open the draft and contract terms, then save it to the simulated outbox. No platform message or credit occurs.
 4. Open **Check a CSV**. Load the four-row example and compare. The overcharge is ₹5, the lower fee is ₹5 and one row is unmatched. Export the review. This calculation happens in the browser, independent of the server demo.
@@ -72,11 +72,21 @@ After reading a description, the app lists how the named problems may connect. I
 | --- | --- | --- |
 | You said this | The owner's sentence joins two problems with a word such as “because” or “so” | The owner's view, quoted |
 | Worth checking | One of 21 common dependencies between two teams the owner mentioned | A question, with the record that would answer it |
-| Dated records | The owner's list, sent to `POST /api/custom/trace` | Who is late, how often, and where lateness entered |
+| Dated records | The owner's list, sent to `POST /api/custom/trace` | Who is late, how often, where lateness entered, and where the days go |
 
 The list can come straight from a spreadsheet. Headings such as “Promised” and “Arrived” are recognised, unused columns are named, and a date like 03/04/2026 gets a question instead of a guess. One pair of dates per order gives on-time counts by supplier or customer and by month. Dates for each step, as rows or as column pairs, also allow the trace below. Names with fewer than three finished orders go last and are marked as too few to judge.
 
 **Late and still open.** With one pair of dates per row, a blank finish date means it has not happened yet. The app totals what is past its date by customer or supplier, largest amount first, or longest wait first when there are no amounts. The reminder uses only the owner's own rows and nothing is sent. Amounts such as “₹18,400/-”, “Rs. 5,600.50” and “1,20,000” are read. “1,50” and mixed currencies stop the check, because a wrong total is worse than none. A blank amount makes the total “at least”. With steps, one job is open in several rows at once, so no total is given. The owner can keep the total and its date in the browser to compare with the next list. The list itself is not kept.
+
+**No due dates at all.** Many owners only write down when things happened: ordered, made, delivered, paid. The app puts the stages in their usual order, whatever order the columns are in, and averages the days between them over jobs that reached every stage, so the parts add up to the total. It names a slow stage only with at least five finished jobs and the same leader in 90% of 300 resamples. A job is “waiting too long” when it has waited longer than nine in ten finished jobs did at the same point. Jobs whose dates run backwards are left out and counted. One row per event (ticket, stage, date) works too.
+
+| Simulated trackers, 200 each | Named a slow stage when all were alike | One stage 4 days slower: right | Wrong | Declined |
+| --- | ---: | ---: | ---: | ---: |
+| 8 jobs | 19 | 185 | 0 | 15 |
+| 20 jobs | 10 | 200 | 0 | 0 |
+| 40 jobs | 7 | 200 | 0 | 0 |
+
+We wrote this simulator too, with stages of 1 to 9 days. Averages use finished jobs only, so a slow job still open shows up in the waiting list, not in the average.
 
 The trace splits each case's final lateness between its steps. A day belongs to the last step that pushed the case past that day, so the parts add up exactly and days recovered later are not counted. It names a first step only when at least five cases ended late and the same step leads in 90% of 300 resamples. A handoff is marked “Follows” only when a [Newcombe score interval](https://www.site.uottawa.ca/~nat/Courses/csi5388/Newcombe.1998.pdf), widened for the number of handoffs tested, stays above zero with at least five late and five on-time cases. Open steps are counted but never bridged. Any invalid row stops the whole analysis.
 

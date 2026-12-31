@@ -37,7 +37,8 @@ from ..contracts import Autonomy
 from ..contracts.common import use_id_generator
 from ..evolution import OrgEvolution
 from ..business import Brief, Understanding, understand
-from ..causes import CaseLog, CaseReport, trace
+from ..causes import CaseLog
+from ..flow import Report, check
 from ..onboard import (
     add_initial_requests,
     DEFAULT_HELPERS,
@@ -591,8 +592,8 @@ def create_custom_app(manager: CustomCompanyManager | None = None, *, limiter: p
         return understand(body)
 
     @app.post("/api/custom/trace")
-    def trace_cases(body: CaseLog) -> CaseReport:
-        return trace(body)
+    def trace_cases(body: CaseLog) -> Report:
+        return check(body)
 
     @app.post("/api/custom/preview")
     def preview(body: dict[str, str]):

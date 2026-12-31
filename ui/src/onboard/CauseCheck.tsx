@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { api } from "../api";
 import type { CaseReport } from "../customStore";
 import { Chase } from "./Chase";
+import { WhereTimeGoes } from "./WhereTimeGoes";
 
 // Invented lists. The first is what a bakery might keep, the second has dates for every step of a job.
 const ORDERS = `Order no,Supplier,Promised,Arrived
@@ -20,6 +21,13 @@ const BILLS = ["Bill no,Customer,Amount (₹),Due,Paid on", ...([[201, "Cafe Ros
   [204, "Cafe Rosa", 7600, 72, 16], [205, "Cafe Rosa", 8100, 64, 12], [206, "Blue Door", 5400, 9, null], [207, "Cafe Rosa", 7900, 55, 14],
   [208, "Cafe Rosa", 5600, 12, null], [209, "Hill School", 9000, -14, null]] as [number, string, number, number, number | null][])
   .map(([no, who, amount, due, late]) => [no, who, amount, ago(due), late === null ? "" : ago(due - late)].join(","))].join("\n");
+// Days from order to parts, to made, to delivered, to paid. The last four jobs are still open.
+const TRACKER = ["Job,Customer,Ordered,Parts in,Made,Delivered,Paid", ...[[7, 3, 1, 21], [6, 2, 2, 18], [9, 3, 1, 27], [5, 4, 3, 16], [8, 2, 1, 24], [6, 3, 2, 30], [7, 2, 2, 19], [8, 3, 1, 22],
+  [6, 3, 2], [7, 2], [8]].map((gaps, i) => {
+    let left = 118 - i * 9;
+    const dates = [ago(left), ...gaps.map(g => ago(left -= g))];
+    return [`Job ${301 + i}`, ["Hill School", "Oak College", "Bay Library"][i % 3], ...dates, ...Array(5 - dates.length).fill("")].join(",");
+  })].join("\n");
 const STEPS = ["Supplier parts", "Production", "Dispatch", "Payment"];
 const LATE = ["0000", "5556", "0001", "4455", "0000", "6667", "0010", "3334", "0000", "0002", "7778", "0000",
   "5545", "0000", "0100", "4456", "0000", "6677", "0001", "0000", "3355", "0000", "5566", "0002", "0000", "4445"];
@@ -70,11 +78,12 @@ export function CauseCheck({ onAdd }: { onAdd: (team: string, request: string) =
       <tbody>{report.months.map(m => <tr key={m.name}><th scope="row">{month(m.name)}</th>
         <td><i style={{ width: `${m.on_time / m.finished * 50}%` }} aria-hidden="true" /> {m.on_time} of {m.finished}</td></tr>)}</tbody></table>}
   </>;
-  return <details className="ob-check-records" id="ob-check"><summary>Got a list with dates? See who is late and who to chase first</summary>
-    <p className="ob-sub">Paste it straight from your spreadsheet. It needs headings, a due date, and when it was paid or done. Leave that blank if it hasn’t happened yet. We check it once and don’t save it. Please remove private details.</p>
+  return <details className="ob-check-records" id="ob-check"><summary>Got a list with dates? See who is late, who to chase and what is stuck</summary>
+    <p className="ob-sub">Paste it straight from your spreadsheet, with its headings. Due dates help, but the dates things happened are enough. Leave a date blank if it hasn’t happened yet. We check it once and don’t save it. Please remove private details.</p>
     <div className="ob-samples">
       <button type="button" className="ob-btn ob-btn-sm" onClick={() => example(BILLS)}>Try unpaid bills</button>
       <button type="button" className="ob-btn ob-btn-sm" onClick={() => example(ORDERS)}>Try supplier orders</button>
+      <button type="button" className="ob-btn ob-btn-sm" onClick={() => example(TRACKER)}>Try a job tracker</button>
       <button type="button" className="ob-btn ob-btn-sm" onClick={() => example(JOBS)}>Try jobs with steps</button>
       <label className="ob-btn ob-btn-sm" style={{ cursor: "pointer" }}>Upload a .csv
         <input type="file" accept=".csv,.tsv,text/csv" style={{ display: "none" }} onChange={async e => {
@@ -92,7 +101,11 @@ export function CauseCheck({ onAdd }: { onAdd: (team: string, request: string) =
       <button type="button" className="ob-btn ob-btn-sm" onClick={() => check(csv, "day first")}>Day first (3 April)</button>
       <button type="button" className="ob-btn ob-btn-sm" onClick={() => check(csv, "month first")}>Month first (March 4)</button></div></div>
       : !!report?.errors.length && <div role="alert" className="ob-err">{report.errors.map(e => <div key={e}>{e}</div>)}</div>}
-    {report && !report.errors.length && <div className="ob-trace">
+    {report?.flow && !report.errors.length && <div className="ob-trace">
+      <WhereTimeGoes report={report} flow={report.flow} added={added} onAdd={add} />
+      <p className="ob-sub">Read as: {[c?.case, c?.who, c?.step].filter(Boolean).join(", ")}. Dates: {c?.done}.{!!c?.ignored.length && ` Not used: ${c.ignored.join(", ")}.`}</p>
+    </div>}
+    {report && !report.flow && !report.errors.length && <div className="ob-trace">
       <Chase key={asked.current} report={report} added={added} onAdd={add} />
       {!report.overdue.length ? <><div role="status" className="ob-lead">
           <h2>{report.first_step ? `Start with ${report.first_step}` : single ? onTime : "No clear starting point"}</h2>
