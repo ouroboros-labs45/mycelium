@@ -36,17 +36,24 @@ def reconcile_statement(stmt: dict, orders: dict[str, dict]) -> list[dict]:
     comp_for = {a["order_id"] for a in stmt["adjustments"] if a["kind"] == "cancel_compensation"}
 
     def add(kind, oid, expected, actual, note):
+        # Charges and credits have opposite directions. Never dispute a saving.
+        delta = D(expected) - D(actual) if kind in {"missing_order", "uncompensated_cancel_after_prep"} else D(actual) - D(expected)
+        if q2(delta) <= 0:
+            return
         findings.append({"kind": kind, "order_id": oid, "expected_inr": str(q2(expected)),
-                         "actual_inr": str(q2(actual)), "claim_inr": str(q2(abs(D(expected) - D(actual)))),
+                         "actual_inr": str(q2(actual)), "claim_inr": str(q2(delta)),
                          "note": note})
 
     for l in stmt["lines"]:
         oid, o = l["order_id"], orders.get(l["order_id"], {})
         charged_rate = D(l["commission_rate"])
-        if charged_rate != rate:
-            right = q2(D(l["gross"]) * rate)
-            add("wrong_commission_rate", oid, right, D(l["commission"]),
-                f"commission charged at {charged_rate:.0%} instead of the contracted {rate:.0%}")
+        right = q2(D(l["gross"]) * rate)
+        fee = q2(D(l["commission"]))
+        if fee > right:
+            note = (f"commission charged at {charged_rate:.0%} instead of the contracted {rate:.0%}"
+                    if charged_rate != rate and q2(D(l["gross"]) * charged_rate) == fee
+                    else f"commission INR {fee} exceeds INR {right} at the contracted {rate:.0%}")
+            add("wrong_commission_rate", oid, right, fee, note)
         if D(l["refund_charged"]) > 0 and o.get("refund_reason") in PLATFORM_FAULT_REASONS:
             add("platform_fault_refund_charged", oid, D(0), D(l["refund_charged"]),
                 f"refund for '{o['refund_reason']}' (platform fault) was charged to us")
@@ -164,7 +171,8 @@ class PayoutReconciler(BaseCell):
                     target_partition=partition),
                 rationale=(f"Checked {len(stmt['lines'])} payout lines and {len(window_orders)} of our "
                            f"{stmt['platform']} orders for {branch}: {len(findings)} problem(s)"
-                           + (f" ({', '.join(kinds)}), INR {total:,.2f} owed to us." if findings else ".")),
+                           + (f" ({', '.join(kinds)}), INR {total:,.2f} owed to us." if findings else ".")
+                           + (" Statement totals disagree. Review before disputing." if expected != stated else "")),
                 evidence_memory_ids=[*evidence, report_id],
                 actual_outcome=Outcome(source=OutcomeSource.ARITHMETIC, observed_at=now,
                                        values={"stated_net_inr": float(stated), "summary_check_inr":
@@ -173,7 +181,7 @@ class PayoutReconciler(BaseCell):
                                        note="deterministic recomputation from orders + public terms"),
                 created_at=now)
             out.append(recon)
-            if not findings:
+            if not findings or expected != stated:
                 continue
             key = (stmt["platform"], tuple(kinds))
             if key not in cited:
