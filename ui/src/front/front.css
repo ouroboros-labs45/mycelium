@@ -59,3 +59,7 @@ footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;paddin
 .bw{width:min(370px,90%)}.thr{left:-70px;top:-60px;width:800px;height:1000px}.pp{padding:34px 28px 34px}.pp .big{font-size:28px}.bit .in{padding:32px 28px 22px}.bit b{font-size:42px}.sum b{font-size:28px}
 .jobs{padding:76px 0 84px}.jobs .top{display:block;margin-bottom:38px}.jobs .top p{font-size:20px;margin-top:18px}.jb{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px}.jb li{padding:20px 16px;min-height:158px;font-size:16.500px}.jb b{font-size:21px;margin-bottom:9px}.jb path{stroke-width:14}.cnt{padding-top:80px}.cnt .top{display:block;margin-bottom:36px}.cnt p{font-size:20px;margin-top:22px}#c{height:460px}
 .duo{grid-template-columns:minmax(0,1fr)}.duo>div,.duo>.hag{min-height:560px;padding:50px 22px}#r{top:225px}.duo p{font-size:20px}.who{padding-top:80px;padding-bottom:60px}.who h2{margin-bottom:36px}.row{padding:18px 0;gap:16px}}
+
+.claim-preview { margin: 16px 0; max-width: 38rem; font: 500 16px/1.5 system-ui, sans-serif; }
+.claim-preview summary { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.claim-preview p { white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; background: #fff8ec; color: #321828; border-radius: 8px; }

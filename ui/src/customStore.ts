@@ -76,7 +76,7 @@ export function saveCustom(entry: StoredCustom): void {
     localStorage.setItem(PREFIX + entry.id, JSON.stringify(toSave));
     localStorage.setItem(LAST_KEY, entry.id);
   } catch {
-    /* ignore storage quota / private mode failures */
+    throw new Error("This browser could not save the demo. Check available storage before continuing.");
   }
 }
 
@@ -140,7 +140,7 @@ export function clearCustom(id: string): void {
 export function appendCustomAction(id: string, action: RecordedAction): void {
   const cur = loadCustom(id);
   if (!cur) return;
-  const actions = [...(cur.actions ?? []), action].slice(-100);
+  const actions = [...(cur.actions ?? []), action];
   saveCustom({ ...cur, actions, savedAt: new Date().toISOString() });
 }
 
@@ -150,11 +150,11 @@ export function updateCustomMeta(id: string, patch: Partial<Pick<StoredCustom, "
   saveCustom({ ...cur, ...patch, savedAt: new Date().toISOString() });
 }
 
-/** Compact portable URL hash (#spec=...) so a private link can rebuild a company on another browser without a server DB. */
+/** Share only template settings. A URL fragment is readable by anyone with the link. */
 export function encodeSpecHash(bp: OnboardBlueprint): string {
   const compact: OnboardBlueprint = {
     ...bp,
-    document_text: bp.document_text.length <= 1500 ? bp.document_text : "",
+    document_text: "",
   };
   const bytes = new TextEncoder().encode(JSON.stringify(compact));
   let bin = "";
@@ -202,7 +202,7 @@ let specCache: { key: string; val: string } | null = null;
 
 /** Build a compact, validated X-Mycelium-Spec header value ("gz:<b64url>" or "raw:<b64url>") for stateless multi-instance sync. */
 export async function encodeSpecHeader(entry: StoredCustom): Promise<string> {
-  const key = `${entry.id}|${entry.savedAt}|${entry.actions?.length ?? 0}`;
+  const key = JSON.stringify([entry.id, entry.initialBlueprint ?? entry.blueprint, entry.actions]);
   if (specCache && specCache.key === key) return specCache.val;
 
   const baseBp = entry.initialBlueprint ?? entry.blueprint;
@@ -217,12 +217,10 @@ export async function encodeSpecHeader(entry: StoredCustom): Promise<string> {
     return "raw:" + bytesToBase64Url(raw);
   };
 
-  let val = await pack(baseBp, actions);
-  if (val.length > MAX_HEADER_LEN && baseBp.document_text.length > 4000) {
-    val = await pack({ ...baseBp, document_text: baseBp.document_text.slice(0, 4000) }, actions);
-  }
-  if (val.length > MAX_HEADER_LEN) {
-    val = await pack({ ...baseBp, document_text: "" }, actions.slice(-40));
+  const val = await pack(baseBp, actions);
+  if (val.length > MAX_HEADER_LEN || actions.length > 100 ||
+      new TextEncoder().encode(JSON.stringify({blueprint: baseBp, actions})).length > 65536) {
+    throw new Error("This demo exceeds the restore limit. Your local data is intact. Export your records before starting a smaller demo.");
   }
   specCache = { key, val };
   return val;

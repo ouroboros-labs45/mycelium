@@ -9,7 +9,7 @@
 
 /* progress line */
 .gp { display: flex; gap: 0; margin: 0; padding: 0; list-style: none; font-size: 16px; font-weight: 600; }
-.gp li { display: flex; align-items: center; opacity: .5; white-space: nowrap; }
+.gp li { display: flex; align-items: center; opacity: .85; white-space: nowrap; }
 .gp li + li::before { content: ""; width: 34px; height: 3px; background: currentColor; margin: 0 12px; opacity: .45; }
 .gp li.done { opacity: .8; }
 .gp li.now { opacity: 1; }

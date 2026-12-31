@@ -137,7 +137,7 @@ export function Ledger({
                 <th className="num">Amount</th>
                 <th title="dial">How much it may do alone</th>
                 <th>Status</th>
-                <th />
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>

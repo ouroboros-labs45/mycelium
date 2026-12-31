@@ -390,13 +390,15 @@ export default function App() {
     if (!CUSTOM_ID) return;
     const saved = loadCustom(CUSTOM_ID);
     const u = new URL(location.href);
-    u.search = `?view=details&c=${encodeURIComponent(CUSTOM_ID)}`;
-    if (saved) u.hash = encodeSpecHash(saved.blueprint);
+    if (!saved) return;
+    if (!window.confirm("Copy a template with your company name, cities, regions, helper choices and rules? The recipient will get a separate demo without documents or history.")) return;
+    u.search = "?view=details&c=" + crypto.randomUUID().replaceAll("-", "");
+    u.hash = encodeSpecHash(saved.blueprint);
     try {
       await navigator.clipboard.writeText(u.toString());
-      toast("Private link copied (demo sandbox — not stored on server)");
+      toast("Template copied without documents or history");
     } catch {
-      toast("Copy the URL from your browser address bar");
+      toast("Copy failed. Check clipboard permissions and try again.");
     }
   };
   const resetCustom = () => {
@@ -576,7 +578,16 @@ export default function App() {
 
   const demoRef = useRef<HTMLDetailsElement>(null);
   const closeDemo = () => { if (demoRef.current) demoRef.current.open = false; };
-  const pendingList = (decisions.data ?? []).filter((d) => d.approval_status === "pending");
+  // Group by currency before comparing amounts. A proposal amount is not a saving.
+  const pendingList = (decisions.data ?? []).filter((d) => d.approval_status === "pending")
+    .sort((a, b) => {
+      const left = a.proposed_action.amount, right = b.proposed_action.amount;
+      return Number(b.decision_type === "payout.dispute") - Number(a.decision_type === "payout.dispute")
+        || Number(!!right) - Number(!!left)
+        || (left?.currency ?? "").localeCompare(right?.currency ?? "")
+        || Number(right?.amount ?? 0) - Number(left?.amount ?? 0)
+        || a.created_at.localeCompare(b.created_at);
+    });
   const reviewWaiting = () => {
     const first = pendingList[0];
     if (first) setSelected(first.id);
@@ -668,7 +679,7 @@ export default function App() {
         </div>
       </header>
 
-      <div className="subbar">
+      <div className="subbar" role="region" aria-label="Company">
         <div className="subbar-in">
           <span className="company-name">{org.data ? cleanShopName(org.data.company.name) : "Loading…"}</span>
           {outletSummary && <span className="company-outlets">{outletSummary}</span>}
@@ -684,7 +695,7 @@ export default function App() {
                   </button>
                 )}
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => void copyCustomLink()}>
-                  Copy link
+                  Copy template
                 </button>
                 <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete((v) => !v)}>
                   Delete
@@ -780,7 +791,7 @@ export default function App() {
                   <header className="card-h">
                     <div className="card-h-l">
                       <h2>{pendingList.length ? `Needs you now (${pendingList.length})` : "Needs you now"}</h2>
-                      <span className="card-sub">things the team won't do without your yes</span>
+                      <span className="card-sub">Claims first, then amounts by currency. Review evidence before approval.</span>
                     </div>
                   </header>
                   {!decisions.data ? (
@@ -789,7 +800,7 @@ export default function App() {
                     <Empty>Nothing needs you right now. The team is working on its own within the limits you set.</Empty>
                   ) : (
                     <ul className="needs-list">
-                      {(showAllNeeds ? pendingList : pendingList.slice(0, 8)).map((d) => {
+                      {(showAllNeeds ? pendingList : pendingList.slice(0, 3)).map((d) => {
                         const cell = cells.find((c) => c.id === d.cell_id);
                         return (
                           <li key={d.id} className="needs-row">
@@ -810,7 +821,7 @@ export default function App() {
                       })}
                     </ul>
                   )}
-                  {pendingList.length > 8 && (
+                  {pendingList.length > 3 && (
                     <div className="needs-more">
                       <button type="button" className="btn btn-ghost" onClick={() => setShowAllNeeds((v) => !v)}>
                         {showAllNeeds ? "Show fewer" : `Show all ${pendingList.length}`}

@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import "./film.css";
 import { decide, loadBusinesses, loadTeam, paymentsFinding, type Biz, type Helper, type Team } from "../team/data";
 import { Player } from "./player";
-import { FILM_KEY, HAS_SHOT, anchors, at, type Fmt, type Pt, type Shot } from "./manifest";
+import { videoUrl, FILM_KEY, HAS_SHOT, anchors, at, type Fmt, type Pt, type Shot } from "./manifest";
 import { sound } from "./sound";
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -365,7 +365,6 @@ export function Film() {
 
 /** read the next shots into the browser cache, one at a time, at idle */
 async function warm(shots: Shot[]) {
-  const { videoUrl } = await import("./manifest");
-  const c = (navigator as any).connection; if (c?.saveData) return;
+  const c = (navigator as any).connection; if (c?.saveData || /2g|3g/.test(c?.effectiveType ?? "") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   for (const s of shots) { const u = videoUrl(s); if (u) { try { await (await fetch(u, { priority: "low" } as RequestInit)).arrayBuffer(); } catch { /* ignore */ } } await sleep(300); }
 }

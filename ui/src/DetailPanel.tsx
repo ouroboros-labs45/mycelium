@@ -276,7 +276,7 @@ export function DetailPanel({
                 <>
                   <div className="kv-inline">
                     <span className="eyebrow">Draft</span>
-                    <Chip tone="amber">Draft{d.proposed_action.external_facing ? " · external-facing" : ""}</Chip>
+                    <Chip tone="amber">Draft{d.proposed_action.external_facing ? " · simulated delivery" : ""}</Chip>
                   </div>
                   <pre className="draft">{d.proposed_action.draft}</pre>
                 </>

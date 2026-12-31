@@ -76,7 +76,7 @@ const SAMPLES: { label: string; kind: BusinessKind; text: string }[] = [
 
 const HONESTY_ROWS: { fitted: string; template: string }[] = [
   {
-    fitted: "Your company name, city branches, and India / UAE / Saudi Arabia data-residency boundaries.",
+    fitted: "Your company name, city branches, and logical data partitions for India, the UAE and Saudi Arabia. These are not a physical hosting guarantee.",
     template: "Fixed catalog of built-in helper runtimes (no custom Python code is generated for arbitrary industries).",
   },
   {
@@ -268,6 +268,14 @@ export function Onboard() {
     setError(null);
   };
 
+  const exportDemo = (entry: StoredCustom) => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(entry, null, 2)], {type: "application/json"}));
+    link.download = "mycelium-local-records.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+
   const onDeleteCompany = (id: string) => {
     void api.custom.remove(id).catch(() => {});
     clearCustom(id);
@@ -349,18 +357,19 @@ export function Onboard() {
 
   const shareUrl = (entry: { id: string; blueprint: OnboardBlueprint }) => {
     const u = new URL(location.href);
-    u.search = `?view=details&c=${encodeURIComponent(entry.id)}`;
+    u.search = "?view=details&c=" + crypto.randomUUID().replaceAll("-", "");
     u.hash = encodeSpecHash(entry.blueprint);
     return u.toString();
   };
 
   const copyLink = async (entry: { id: string; blueprint: OnboardBlueprint }) => {
     try {
+      if (!window.confirm("Copy company name, cities, regions, helper choices and rules into a new demo? Documents and history are excluded.")) return;
       await navigator.clipboard.writeText(shareUrl(entry));
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      /* fallback ignored */
+      setError("Clipboard access failed. Please try again.");
     }
   };
 
@@ -381,9 +390,9 @@ export function Onboard() {
         </div>
       </header>
 
-      <div className="ob-notice" role="note">
+      <div className="ob-notice" role="region" aria-label="Demo data">
         <div className="ob-notice-in">
-          <b>Demo only · ₹0 · No account, email, or payment.</b> Your companies run in temporary sandboxes and are not kept on our servers (your browser holds a local list so you can refresh, edit, or resume). Clearing browser data erases them, and nothing is sent to real people.
+          <b>Demo only · ₹0 · No account, email, or payment.</b> Use fictional records only. This demo processes data in a temporary server sandbox and saves a copy in this browser. Local exports contain pasted documents and actions. Clearing browser storage removes the local copy.
         </div>
       </div>
 
@@ -411,7 +420,7 @@ export function Onboard() {
                     const activeCount = st ? st.helpers_active : co.blueprint.helpers.length;
                     const pausedCount = st ? st.helpers_paused : 0;
                     const pendingCount = st?.pending ?? 0;
-                    const dashHref = `?view=details&c=${encodeURIComponent(co.id)}${encodeSpecHash(co.blueprint)}`;
+                    const dashHref = `?view=details&c=${encodeURIComponent(co.id)}`;
                     return (
                       <li key={co.id} className="ob-co-item">
                         <div className="ob-co-top">
@@ -435,6 +444,7 @@ export function Onboard() {
                         <div className="ob-co-actions">
                           <a className="ob-btn ob-btn-primary ob-btn-sm" href={dashHref}>Open</a>
                           <button type="button" className="ob-btn ob-btn-sm" onClick={() => loadIntoForm(co)}>Edit</button>
+                          <button type="button" className="ob-btn ob-btn-sm" onClick={() => exportDemo(co)}>Export local records</button>
                           <button
                             type="button"
                             className="ob-btn ob-btn-danger ob-btn-sm"
@@ -691,12 +701,12 @@ export function Onboard() {
             <div className="ob-actions-bar">
               <a
                 className="ob-btn ob-btn-chilli"
-                href={`?view=details&c=${encodeURIComponent(created.id)}${encodeSpecHash(created.blueprint)}`}
+                href={`?view=details&c=${encodeURIComponent(created.id)}`}
               >
                 Open owner dashboard →
               </a>
               <button type="button" className="ob-btn" onClick={() => void copyLink(created)}>
-                {copied ? "Private link copied" : "Copy private link"}
+                {copied ? "Template copied" : "Copy template"}
               </button>
               <button type="button" className="ob-btn" onClick={() => setResult(null)}>
                 Back to My companies

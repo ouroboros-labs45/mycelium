@@ -1,0 +1,19 @@
+.fees{max-width:1000px;margin:auto;padding:0 5% 6rem;font-size:18px}
+.fees nav,.fee-tools{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.fees nav{font-size:16px}
+.fees h1{font-size:clamp(2.6rem,7vw,5rem);max-width:14ch}
+.fees p{margin:1rem 0;max-width:68ch}
+.fees form,.fees section{background:#fffaf0;padding:clamp(16px,4vw,36px);margin-top:24px;border-radius:12px}
+.fees label{font-weight:700}
+.fees button:not(.yes){text-decoration:underline;text-underline-offset:4px;padding:8px 0}
+.fees .yes{font-size:18px;padding:14px 20px;margin-right:16px}
+.fee-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px;margin-top:24px}
+.fee-inputs>div{min-width:0}
+.fees textarea,.fees input{max-width:100%;font-size:16px}
+.fees textarea,.fee-tools input{padding:12px;border:1px solid #77636b;background:white;border-radius:6px}
+.fees textarea{display:block;width:100%;min-height:155px;margin:8px 0}
+.fee-tools input{width:85px}
+.fees [role=alert]{color:#961500}
+.fee-scroll{overflow:auto}
+.fees table{width:100%;text-align:left;font-size:16px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.fees td,.fees th{padding:12px 8px;border-bottom:1px solid #d7cfc0;white-space:nowrap}

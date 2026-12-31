@@ -27,7 +27,7 @@ function customIdForUrl(url: string): string | null {
   const m1 = /^api\/c\/([A-Za-z0-9_-]+)/.exec(url);
   if (m1) return m1[1];
   const m2 = /^api\/custom\/([A-Za-z0-9_-]+)(?:\/(summary|simulate-week|update))?$/.exec(url);
-  if (m2 && m2[1] !== "catalog" && m2[1] !== "create") return m2[1];
+  if (m2 && m2[1] !== "preview" && m2[1] !== "catalog" && m2[1] !== "create") return m2[1];
   return null;
 }
 
@@ -49,12 +49,10 @@ async function specHeadersFor(url: string, method = "GET"): Promise<Record<strin
   if (!cid) return {};
   const saved = getOrSeedStored(cid);
   if (!saved) return {};
-  try {
-    const spec = await encodeSpecHeader(saved);
-    return { "X-Mycelium-Spec": spec };
-  } catch {
-    return {};
+  if (method.toUpperCase() !== "GET" && saved.actions.length >= 100) {
+    throw new Error("This demo reached 100 actions. Start a new demo to continue. Your history has been preserved.");
   }
+  return { "X-Mycelium-Spec": await encodeSpecHeader(saved) };
 }
 
 async function fetchScopedRaw(path: string, init?: RequestInit): Promise<Response> {
@@ -145,6 +143,7 @@ export interface DashboardBundle {
 }
 
 export const api = {
+  payoutCount: () => req<{ count: number | null }>("/api/payout/order-count"),
   fetchScoped: fetchScopedRaw,
   dashboard: (sinceSeq = 0) => req<DashboardBundle>(`/api/dashboard?since_seq=${sinceSeq}`),
   org: () => req<OrgData>("/api/org"),

@@ -18,7 +18,7 @@ async function remaining(exceptId: string): Promise<number | null> {
 function trouble(e: unknown): Said {
   if (e instanceof ApiError && e.status === 429)
     return { h: "One moment.", p: "Lots of people are trying this right now. Wait a few seconds and try again.", t: "" };
-  return { h: "Can’t reach the shop right now.", p: "Nothing was sent. Check your connection and try again.", t: "" };
+  return { h: "Can’t reach the shop right now.", p: "Check your connection and review the decision status before trying again.", t: "" };
 }
 
 export function FrontPage() {
@@ -114,7 +114,7 @@ export function FrontPage() {
     return () => { alive = false; removeEventListener("resize", onResize); clearTimeout(z); };
   }, [data]);
 
-  const reset = () => { document.getElementById("b")?.classList.remove("done"); setSaid(null); busy.current = false; };
+  const reset = () => { window.location.href = "?tab=decisions"; };
 
   /** Buttons work from the first paint: a click waits for the live claim if it hasn't arrived yet. */
   const liveData = async (): Promise<FrontData | null> => (data.disputeId ? data : (await live.current) ?? null);
@@ -131,7 +131,7 @@ export function FrontPage() {
         const n = await remaining(data.disputeId);
         setSaid(st === "rejected"
           ? { h: "You already let this one go.", p: "Nothing was sent for this claim.", t: left(n) }
-          : { h: "Already asked.", p: "This one went out earlier. Nothing new was sent.", t: left(n) });
+          : { h: "Draft already saved.", p: "The demo outbox already has this draft.", t: left(n) });
       } else setSaid(trouble(e));
       return;
     }
@@ -144,7 +144,7 @@ export function FrontPage() {
       st.animate([{ transform: "rotate(-7deg) scale(2)", opacity: 0 }, { transform: "rotate(-7deg) scale(1)", opacity: 1 }], { duration: 150, easing: "cubic-bezier(.7,0,1,.6)" });
       b.animate([{ transform: "rotate(3deg)" }, { transform: "rotate(1.8deg) translateY(8px)" }, { transform: "rotate(3deg)" }], { duration: 230, delay: 140 });
     }
-    setSaid({ h: "Done. We asked for it.", p: "The message has the order, the bill and the cut you agreed on. It’s ready for you to read.", t: left(await n) });
+    setSaid({ h: "Draft saved to demo outbox.", p: "No message was sent and no money has been recovered. Review the draft below.", t: left(await n) });
   };
 
   const no = async () => {
@@ -159,32 +159,33 @@ export function FrontPage() {
         const st = await api.decision(data.disputeId).then((d) => d.decision.approval_status).catch(() => "");
         setSaid(st === "rejected"
           ? { h: "Okay. Leaving it.", p: "You’d already let this one go. No message sent.", t: "" }
-          : { h: "This one was already asked for.", p: "It went out earlier, so there’s nothing to stop now.", t: "" });
+          : { h: "Draft already saved.", p: "The draft is in the demo outbox. Nothing was sent.", t: "" });
       } else setSaid(trouble(e));
     }
   };
 
-  const H = "A full back office, without hiring one.";
-  const P = `Mycelium is a team of AI helpers that runs your shop’s office work: payments, buying, complaints, tax. Right now it’s caught a delivery app paying you ${inr(data.gap)} less.`;
+  const H = "Find the missing money.";
+  const P = `This example kitchen was paid ${inr(data.gap)} too little. Mycelium checked the fee against the agreement and prepared a claim. You decide what happens next.`;
 
   const nav = (
-    <nav><a className="logo" href="#"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21L6 21A3 3 0 0 0 9 18A3 3 0 0 0 6 15A3 3 0 0 1 3 12L3 6A3 3 0 0 1 6 3A3 3 0 0 1 9 6A3 3 0 0 0 12 9A3 3 0 0 0 15 6A3 3 0 0 1 18 3A3 3 0 0 1 21 6L21 12A3 3 0 0 1 18 15A3 3 0 0 0 15 18A3 3 0 0 0 18 21L21 21" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /><circle cx="3" cy="21" r="3" fill="#D9290F" /></svg><span>mycelium</span></a><a className="l" href="#jobs">What it does</a><a className="l" href="#who">Who decides</a><a className="l" href="?view=grow">Run a different business</a><a className="go" href="#try">Try it</a></nav>
+    <nav><a className="logo" href="#"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21L6 21A3 3 0 0 0 9 18A3 3 0 0 0 6 15A3 3 0 0 1 3 12L3 6A3 3 0 0 1 6 3A3 3 0 0 1 9 6A3 3 0 0 0 12 9A3 3 0 0 0 15 6A3 3 0 0 1 18 3A3 3 0 0 1 21 6L21 12A3 3 0 0 1 18 15A3 3 0 0 0 15 18A3 3 0 0 0 18 21L21 21" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /><circle cx="3" cy="21" r="3" fill="#D9290F" /></svg><span>mycelium</span></a><a className="l" href="#jobs">What it does</a><a className="l" href="#who">Who decides</a><a className="l" href="?view=film">Meet the teams</a><a className="go" href="?view=fees">Check a CSV</a></nav>
   );
 
     return (
     <>
       <header className="hero"><div className="w">{nav}
         <div className="st" id="try"><div><h1 id="h">{said ? said.h : H}</h1><p className="lead" id="p">{said ? said.p : P}</p>
+          {data.draft && <details className="claim-preview"><summary>Read the draft and contract terms</summary><p>{data.draft}</p></details>}
           <div className="act">
-            <button className="yes" id="y" hidden={!!said} onClick={yes}>Ask for it back</button>
+            <button className="yes" id="y" hidden={!!said} onClick={yes}>Save demo draft</button>
             <button className="no" id="n" hidden={!!said} onClick={no}>Let it go</button>
-            <div className="said" id="s" aria-live="polite" hidden={!said}>{said?.t}{said && <button id="ag" ref={again} onClick={reset}>Start again</button>}</div>
+            <div className="said" id="s" aria-live="polite" hidden={!said}>{said?.t}{said && <button id="ag" ref={again} onClick={reset}>Review decisions</button>}</div>
           </div></div>
           <div className="bw"><svg className="thr" viewBox="0 0 1000 1120" aria-hidden="true"><path d="M1100 95H640A70 70 0 0 0 570 165V170A70 70 0 0 0 640 240H650A70 70 0 0 1 720 310V340A70 70 0 0 1 650 410H115A70 70 0 0 0 45 480V545A70 70 0 0 0 115 615H545A72 72 0 0 1 617 687V720A72 72 0 0 1 545 792H400A70 70 0 0 0 330 862V1300" /></svg>
             <div className="bill" id="b"><div className="sh"><div className="pp"><div className="big">{data.shop}</div><small>{data.area}, {data.dateLong}</small>
               {data.items.map((it, i) => <div className="ln" key={i}>{it.name}<span>{it.qty}</span></div>)}
               <hr /><div className="sum">You should get<b>{inr(data.should)}</b></div><div className="sum">You got<b>{inr(data.got)}</b></div></div></div>
-              <div className="bit sh" id="bit"><div className="in">Missing<b>{inr(data.gap)}</b></div></div><div className="stamp" id="st">Asked.</div></div></div>
+              <div className="bit sh" id="bit"><div className="in">Missing<b>{inr(data.gap)}</b></div></div><div className="stamp" id="st">Saved.</div></div></div>
         </div></div></header>
       <main><section className="jobs" id="jobs"><div className="w"><div className="top"><h2>Eight office jobs.<br />One team.</h2><p>They share one memory. When one helper learns something, the others in that country can use it.</p></div>
         <ul className="jb" id="jb"><svg aria-hidden="true"><path id="jp" /></svg>
