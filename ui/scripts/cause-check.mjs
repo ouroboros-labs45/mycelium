@@ -30,6 +30,20 @@ try {
   await list.fill("Order no,Supplier\n1,Sri Mills");
   await run.click();
   await page.getByText(/Name one column for the promised or due date/).waitFor();
+  // Unpaid bills: who owes what, who first, the words to send, and what changed since last time.
+  await page.getByRole("button", { name: "Try unpaid bills" }).click();
+  await trace.getByRole("heading", { name: "₹29,400 is overdue" }).waitFor();
+  assert.match(await trace.locator("tbody tr").first().innerText(), /Cafe Rosa\s+₹24,000 \(2\)\s+41 days/);
+  await trace.getByText("Write a reminder to Cafe Rosa").click();
+  assert.match(await trace.getByLabel("Reminder to Cafe Rosa").inputValue(), /bill 201, due .+ ₹18,400\n- bill 208, due .+ ₹5,600\nTotal: ₹24,000/);
+  await trace.getByText("Remember today’s total").click();
+  await trace.getByText(/Remembered in this browser/).waitFor();
+  const paid = (await list.inputValue()).split("\n").map(l => l.startsWith("201,") ? l + "yes" : l).join("\n");
+  await list.fill(paid);
+  await run.click();
+  await trace.getByText(/Less is overdue.+₹29,400. Now: ₹11,000/).waitFor();
+  await shot(trace, "bills");
+
   await page.getByRole("button", { name: "Try supplier orders" }).click();
   await trace.getByRole("heading", { name: "4 of 9 on time" }).waitFor();
   assert.equal(await page.getByText(/Name one column/).count(), 0);
@@ -67,5 +81,5 @@ try {
   await page.getByText(/7 Madinah offers were turned down in a week/).waitFor({ timeout: 30000 }).catch(async e => { console.log(await page.locator("body").innerText(), calls, errors); throw e; });
   assert.deepEqual(calls, ["/api/sandbox/umrah/run-week"]);
   assert.deepEqual(errors, []);
-  console.log("Cause map, own spreadsheet, date question, who is late, trace, phone layout, job creation and the one-request week passed.");
+  console.log("Cause map, own spreadsheet, unpaid bills, date question, who is late, trace, phone layout, job creation and the one-request week passed.");
 } finally { await browser.close(); }

@@ -626,6 +626,13 @@ body { margin: 0; }
 .ob-lead { border-left:6px solid var(--chilli); padding:4px 0 4px 16px; }
 .ob-lead h2 { margin:0 0 4px; font-size:clamp(24px,6vw,32px); line-height:1.1; color:var(--beet); }
 .ob-lead p { font-size:17px; }
+.ob-chase { display:grid; gap:16px; min-width:0; }
+.ob-remind .ob-textarea { field-sizing:content; font-family:inherit; }
+.ob-remind [role=status] { margin-left:8px; }
+.ob-remind summary { font-weight:700; cursor:pointer; padding-block:8px; }
+.ob-since .ob-link { display:block; text-align:left; }
+.ob-then { border-top:2px solid var(--beet); padding-top:14px; }
+.ob-then[open] { display:grid; gap:16px; }
 .ob-links-map { list-style:none; margin:0; padding:0; display:grid; font-size:15px; line-height:1.45; }
 .ob-links-map li { border-top:1px solid var(--beet); padding-block:10px; }
 .ob-links-map li span { background:var(--turmeric-tint-1); padding:2px 8px; font-size:14px; margin-left:6px; }

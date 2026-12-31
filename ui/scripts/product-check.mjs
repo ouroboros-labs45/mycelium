@@ -80,6 +80,22 @@ try {
   await slow.goto(new URL("?b=umrah",base).href);
   await slow.getByText("The team did not load. Reload the page to try again.").waitFor();
   console.log("Slow and failed team loading handled; the one-request week ran.");
+  // Another server never heard the yes and keeps sending the old list. The answer must still stand.
+  const twin = await browser.newPage({ viewport: {width:1200,height:800}, reducedMotion:"reduce" });
+  twin.on("pageerror", e => errors.push(e.message));
+  let stale;
+  await twin.route("**/api/decisions", async r => { stale ??= await (await r.fetch()).text(); await r.fulfill({ body: stale, contentType: "application/json" }); });
+  await twin.goto(new URL("?view=details",base).href);
+  const waiting = async () => Number((await twin.locator("section.needs h2").first().innerText()).match(/\d+/)[0]);
+  const yes = twin.getByRole("button", { name: /^(Approve|Yes|Save demo draft)/ }).first();
+  await yes.waitFor();
+  const before = await waiting();
+  await yes.click();
+  await twin.getByText(`Needs you now (${before - 1})`).waitFor();
+  await twin.reload();
+  await yes.waitFor();
+  assert.equal(await waiting(), before - 1);
+  console.log("An answer stands when another server still sends the old list.");
   assert.deepEqual(errors, []);
   console.log("Import validation, preview, save and document-free dashboard URL verified.");
 } finally { await browser.close(); }

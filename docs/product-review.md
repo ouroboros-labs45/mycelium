@@ -4,7 +4,7 @@
 
 Tap **Bakery**. One sentence becomes three quoted problems, a link the owner stated (late flour, so no stock) and a first job for each. Untick one, press **Set up my 2 teams**, then **Decide now**. Approve a job and it moves to a to-do list. Mark it done and write what you found. Nothing sends a message, moves stock or collects a payment.
 
-1. On the same page, open **Got a list with dates?** and tap **Try supplier orders**. The app reads the owner's own headings and shows that one supplier was on time once in six orders, usually four days late. **Try jobs with steps** shows where a delay first enters.
+1. On the same page, open **Got a list with dates?** and tap **Try unpaid bills**. It totals what is overdue, says who to chase first and writes the reminder. The owner copies and sends it. **Try supplier orders** reads the owner's own headings and shows that one supplier was on time once in six orders, usually four days late. **Try jobs with steps** shows where a delay first enters.
 2. Under More options, paste three `work` rows to route tasks to named teams. Add a request for a new team using Edit. Add a structured invoice alongside it to activate the receivables helper. The owner chooses which suggested requests become work. Structured records activate their own tools independently.
 3. For the original restaurant example, open `?view=classic`. Compare what the kitchen expected with what it received. Open the draft and contract terms, then save it to the simulated outbox. No platform message or credit occurs.
 4. Open **Check a CSV**. Load the four-row example and compare. The overcharge is ₹5, the lower fee is ₹5 and one row is unmatched. Export the review. This calculation happens in the browser, independent of the server demo.
@@ -76,6 +76,8 @@ After reading a description, the app lists how the named problems may connect. I
 
 The list can come straight from a spreadsheet. Headings such as “Promised” and “Arrived” are recognised, unused columns are named, and a date like 03/04/2026 gets a question instead of a guess. One pair of dates per order gives on-time counts by supplier or customer and by month. Dates for each step, as rows or as column pairs, also allow the trace below. Names with fewer than three finished orders go last and are marked as too few to judge.
 
+**Late and still open.** With one pair of dates per row, a blank finish date means it has not happened yet. The app totals what is past its date by customer or supplier, largest amount first, or longest wait first when there are no amounts. The reminder uses only the owner's own rows and nothing is sent. Amounts such as “₹18,400/-”, “Rs. 5,600.50” and “1,20,000” are read. “1,50” and mixed currencies stop the check, because a wrong total is worse than none. A blank amount makes the total “at least”. With steps, one job is open in several rows at once, so no total is given. The owner can keep the total and its date in the browser to compare with the next list. The list itself is not kept.
+
 The trace splits each case's final lateness between its steps. A day belongs to the last step that pushed the case past that day, so the parts add up exactly and days recovered later are not counted. It names a first step only when at least five cases ended late and the same step leads in 90% of 300 resamples. A handoff is marked “Follows” only when a [Newcombe score interval](https://www.site.uottawa.ca/~nat/Courses/csi5388/Newcombe.1998.pdf), widened for the number of handoffs tested, stays above zero with at least five late and five on-time cases. Open steps are counted but never bridged. Any invalid row stops the whole analysis.
 
 **This is not proof of a cause.** One shared cause can make two steps late together. [Process-mining research](https://arxiv.org/abs/2102.13490v2) makes the same distinction between association and cause. The owner's next step is a review, then one change to test.
@@ -91,7 +93,7 @@ With unrelated steps, 6 of 200 logs showed a false “Follows”. We wrote the s
 
 ## Public demo on several servers
 
-Serverless copies share no storage. Two faults came from that. A decision listed by one server could be missing on another, so the example story now uses repeatable ids. “Run a week in your own copy” needed several requests to reach the same server, so it now runs in one. An approval still lives only on the server that received it. A shared database is the proper fix.
+Serverless copies share no storage. Two faults came from that. A decision listed by one server could be missing on another, so the example story now uses repeatable ids. “Run a week in your own copy” needed several requests to reach the same server, so it now runs in one. An approval in the example companies still lives only on the server that received it, so the visitor's tab keeps the answer that server returned and shows it when another server has not heard it. Companies set up by a visitor send their answers with every request. A shared database is the proper fix.
 
 Every refund claim in the restaurant example now needs the owner's yes in code, whatever its size or setting. Before, claims under ₹2,000 relied on a setting the owner could turn off.
 

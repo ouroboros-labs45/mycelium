@@ -179,7 +179,8 @@ def test_an_owners_own_list_pasted_from_a_spreadsheet():
     report = trace(CaseLog(csv=BAKERY))
     assert not report.errors
     assert (report.columns.case, report.columns.who, report.columns.due, report.columns.done) == ("Order no", "Supplier", "Promised", "Arrived")
-    assert report.columns.ignored == ["Order date", "Amount"]          # said out loud, never silently dropped
+    assert report.columns.ignored == ["Order date"]                    # said out loud, never silently dropped
+    assert report.columns.amount == "Amount"
     assert (report.cases, report.finished_late, report.open_rows) == (8, 5, 1)
     assert [(w.name, w.on_time, w.finished, w.typical_days) for w in report.who] == [("Sri Mills", 1, 6, 4), ("City Dairy", 2, 2, None)]
     assert [(m.name, m.on_time, m.finished) for m in report.months] == [("2026-09", 2, 4), ("2026-10", 1, 4)]
@@ -212,3 +213,90 @@ def test_one_row_per_order_with_a_pair_of_dates_for_each_step():
     one, two = trace(CaseLog(csv="\n".join(long))), trace(CaseLog(csv="\n".join(wide)))
     assert two.first_step == one.first_step == "Parts"
     assert [s.model_dump() for s in one.steps] == [s.model_dump() for s in two.steps]
+
+
+# ------------------------------------------------------------------ who owes what
+BILLS = """Bill no\tCustomer\tAmount\tDue\tPaid on
+101\tCafe Rosa\t₹18,400/-\t20 Nov 2026\t
+102\tCafe Rosa\tRs. 5,600.50\t05-Dec-2026\tnot paid
+103\tBlue Door\t9000\t1 Nov 2026\t-
+104\tcafe rosa\t1,20,000\t15 Jan 2027\t
+105\tBlue Door\t4000\t1 Oct 2026\t12 Oct 2026
+106\tHill School\t7,000\t1 Oct 2026\tpaid"""
+TODAY = date(2026, 12, 31)
+
+
+def test_unpaid_bills_say_who_owes_what_and_who_to_chase_first():
+    r = trace(CaseLog(csv=BILLS, today=TODAY))
+    assert not r.errors
+    assert [(o.name, o.count, o.amount, o.days) for o in r.overdue] == [("Cafe Rosa", 2, 24000.5, 41), ("Blue Door", 1, 9000, 60)]
+    assert [i.case for i in r.overdue[0].items] == ["101", "102"]                # oldest first; 104 is not due yet
+    assert (r.overdue_count, r.overdue_amount, r.not_due_yet, r.undated, r.currency) == (3, 33000.5, 1, 1, "₹")
+    assert (r.cases, r.finished_late, r.open_rows) == (1, 1, 4)
+
+
+def test_due_today_is_not_overdue():
+    one = "Bill,Customer,Amount,Due,Paid\n1,A,50,2026-12-31,"
+    assert trace(CaseLog(csv=one, today=TODAY)).overdue_count == 0
+    r = trace(CaseLog(csv=one, today=TODAY + timedelta(days=1)))
+    assert (r.overdue_count, r.overdue[0].days) == (1, 1)
+
+
+def test_a_paid_unpaid_column_is_enough():
+    r = trace(CaseLog(csv="Invoice,Client,Total,Due date,Status\n1,A,50,2026-12-01,Paid\n2,B,70,2026-12-01,Unpaid", today=TODAY))
+    assert not r.errors and [o.name for o in r.overdue] == ["B"] and r.undated == 1
+    assert "no lateness to measure" in r.message
+
+
+def test_late_items_without_amounts_or_names_still_get_an_order():
+    r = trace(CaseLog(csv="Order,Promised,Arrived\n7,2026-12-20,\n8,2026-12-01,\n9,2027-01-09,", today=TODAY))
+    assert [(o.name, o.days, o.amount) for o in r.overdue] == [("8", 30, None), ("7", 11, None)]
+    assert r.overdue_amount is None and r.not_due_yet == 1
+
+
+def test_a_blank_amount_makes_the_total_a_minimum():
+    r = trace(CaseLog(csv="Bill,Customer,Amount,Due,Paid\n1,A,50,2026-12-01,\n2,A,,2026-12-02,", today=TODAY))
+    assert (r.overdue_amount, r.no_amount, r.overdue[0].count) == (50, 1, 2)
+
+
+@pytest.mark.parametrize("headings, chosen", [
+    ("Bill,Customer,Total,Balance due,Due date,Paid on", "Balance due"),
+    ("Bill,Customer,Amount paid,Amount,Due date,Paid on", "Amount"),
+    ("Bill,Customer,Items total qty,Amount (₹),Due date,Paid on", "Amount (₹)"),
+])
+def test_the_amount_still_owed_is_the_one_used(headings, chosen):
+    r = trace(CaseLog(csv=headings + "\n1,A,10,20,2026-12-01,", today=TODAY))
+    assert not r.errors and (r.columns.amount, r.overdue_amount) == (chosen, 20)
+
+
+@pytest.mark.parametrize("amount", ["1,50", "abc", "-500", "1.500", "₹500 INR", "12,34"])
+def test_an_unclear_amount_stops_the_check(amount):
+    r = trace(CaseLog(csv=f"Bill\tCustomer\tAmount\tDue\tPaid\n1\tA\t{amount}\t2026-12-01\t", today=TODAY))
+    assert "is not an amount" in r.errors[0] and not r.overdue
+
+
+def test_two_currencies_are_never_added():
+    r = trace(CaseLog(csv="Bill,Customer,Amount,Due,Paid\n1,A,$50,2026-12-01,\n2,A,₹70,2026-12-02,", today=TODAY))
+    assert "one currency" in r.errors[0]
+
+
+def test_a_comma_inside_an_amount_gets_a_useful_hint():
+    r = trace(CaseLog(csv="Bill,Customer,Amount,Due,Paid\n1,A,18,400,2026-12-01,", today=TODAY))
+    assert "quotes" in r.errors[-1]
+
+
+def test_steps_of_one_job_are_not_counted_as_separate_debts():
+    r = trace(CaseLog(csv="Job,Step,Amount,Due,Done\n1,Cut,50,2026-12-01,\n1,Ship,50,2026-12-02,", today=TODAY))
+    assert not r.errors and r.overdue == [] and r.overdue_amount is None
+
+
+@pytest.mark.parametrize("sheet, name, owed", [
+    ("Student\tFees\tDue date\tPaid\nAsha\t2500\t5 Dec 2026\tyes\nKabir\t2500\t5 Dec 2026\tno", "Kabir", 2500),
+    ("Tenant,Rent,Due on,Received on\nFlat 2,18000,2026-12-05,\nFlat 3,17500,2026-12-05,2026-12-09", "Flat 2", 18000),
+    ("Student,Due date,Fees paid\nAsha,2026-12-05,yes\nKabir,2026-12-05,no", "Kabir", None),
+    ("Patient,Callback due,Called\nP1,2026-12-20,\nP2,2026-12-28,2026-12-28", "P1", None),
+    ("Member,Kit,Due back,Returned\nIra,Drill,2026-12-20,\nSam,Saw,2026-12-28,2026-12-28", "Ira", None),
+])
+def test_schools_landlords_clinics_and_clubs_can_use_their_own_headings(sheet, name, owed):
+    r = trace(CaseLog(csv=sheet, today=TODAY))
+    assert not r.errors and [(o.name, o.amount) for o in r.overdue] == [(name, owed)]

@@ -37,10 +37,21 @@ export interface CaseReport {
   most_often_late: string | null;
   message: string;
   ask_dates: boolean;
-  columns: {case: string; step: string; due: string; done: string; who: string; ignored: string[]} | null;
+  columns: {case: string; step: string; due: string; done: string; who: string; amount: string; ignored: string[]} | null;
   who: Tally[];
   months: Tally[];
+  overdue: Overdue[];
+  overdue_count: number;
+  overdue_amount: number | null;
+  not_due_yet: number;
+  undated: number;
+  no_amount: number;
+  currency: string;
 }
+
+/** Past its date and still open, for one customer or supplier. */
+export interface Overdue {name: string; count: number; amount: number | null; days: number;
+  items: {case: string; due: string; amount: number | null}[]}
 
 /** On time, out of those finished, for one name or one month. */
 export interface Tally {name: string; on_time: number; finished: number; typical_days: number | null}
