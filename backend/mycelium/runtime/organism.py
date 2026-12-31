@@ -256,7 +256,7 @@ class Organism:
         start it now (evolution GROW, stored with the task that caused it). Only data decides: no task, no helper."""
         dormant = self.dormant_specs()
         for spec in dormant:
-            if any(task.kind.startswith(p) for p in self.runtime_types[spec["kind"]].task_prefixes):
+            if self.runtime_types[spec["kind"]].matches_spec(spec, task):
                 from ..evolution.engine import OrgEvolution  # lazy: evolution imports the runtime package
                 from .bootstrap import spawn_spec
                 rest = [d for d in dormant if d["id"] != spec["id"]]

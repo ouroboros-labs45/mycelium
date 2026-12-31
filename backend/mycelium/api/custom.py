@@ -585,6 +585,7 @@ def create_custom_app(manager: CustomCompanyManager | None = None, *, limiter: p
             raise HTTPException(422, "Import at most 32,000 characters.")
         parsed = parse_document(public.scrub_names(text.strip()))
         return {"errors": parsed.errors, "invoices": parsed.invoices, "regions": parsed.detected_regions,
+                "work": parsed.work,
                 "counts": {k: len(getattr(parsed, k)) for k in ("quotes", "reviews", "visas", "hotel_quotes", "notes")}}
 
     @app.post("/api/custom/create")

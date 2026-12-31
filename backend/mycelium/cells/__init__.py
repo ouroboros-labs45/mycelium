@@ -1,6 +1,7 @@
 """Cell runtimes. RUNTIMES maps the persisted ``kind`` to the implementation (restart-safe)."""
 
 from .base import BaseCell
+from .work_queue import WorkQueue
 from .council import Council
 from .dept_head import DeptHead
 from .orchestrator import Orchestrator
@@ -14,7 +15,7 @@ from .seasonal_sales import SeasonalSales
 from .udhaar import Udhaar
 from .visa_desk import VisaDesk
 
-RUNTIMES: dict[str, type[BaseCell]] = {c.kind: c for c in (Udhaar, RatingsSleuth, Orchestrator, PayoutReconciler, PrepForecaster, Council,
+RUNTIMES: dict[str, type[BaseCell]] = {c.kind: c for c in (WorkQueue, Udhaar, RatingsSleuth, Orchestrator, PayoutReconciler, PrepForecaster, Council,
                                                                   ProcurementHaggler, DeptHead, DubaiCompliance, VisaDesk, HotelsDesk,
                                                                   SeasonalSales)}
 

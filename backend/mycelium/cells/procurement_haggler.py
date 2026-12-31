@@ -89,7 +89,8 @@ class ProcurementHaggler(BaseCell):
 
         ref_lines = "\n".join(f"- {r['supplier_name']} {r['item']} ({r['grade']}) INR {p}/kg on {r['quoted_at'][:10]}"
                               for p, _, r in refs[:20])
-        prompt = (f"You are the procurement haggler for a Hyderabad biryani kitchen. Scope: "
+        buyer = ctx.config.name if imported else "a Hyderabad biryani kitchen"
+        prompt = (f"You are the procurement haggler for {buyer}. Scope: "
                   f"{', '.join(scope) or 'all items'}. Compare by {basis}.\nQuote: {q['supplier_name']} offers "
                   f"{q['qty_kg']} kg {q['item']} ({q['grade']}) at INR {quote_price}/kg.\nEarlier quotes:\n"
                   f"{ref_lines or '(none)'}\nDraft a short, polite counter-offer message in English.")

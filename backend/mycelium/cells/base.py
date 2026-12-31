@@ -22,6 +22,11 @@ class BaseCell:
     def __init__(self, cell: Cell):
         self.cell = cell
 
+    @classmethod
+    def matches_spec(cls, spec: dict, task: Task) -> bool:
+        """May this dormant implementation handle the work that just arrived?"""
+        return any(task.kind.startswith(prefix) for prefix in cls.task_prefixes)
+
     async def handle(self, task: Task, ctx) -> list[DecisionRecord]:  # pragma: no cover - abstract
         raise NotImplementedError
 

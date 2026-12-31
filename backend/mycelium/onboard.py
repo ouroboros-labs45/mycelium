@@ -47,7 +47,7 @@ from .synth.payouts import build_line, build_statement
 IST = ZoneInfo("Asia/Kolkata")
 BASE_DATE = date(2026, 12, 14)
 
-BusinessKind = Literal["restaurant", "travel", "shop"]
+BusinessKind = str  # Optional preset or free-form industry label. Work determines routing.
 RegionCode = Literal["IN", "UAE", "SA"]
 
 
@@ -172,8 +172,9 @@ class OnboardGuardrails(BaseModel):
 
 class OnboardBlueprint(BaseModel):
     company_name: str = Field(min_length=2, max_length=80)
-    business_kind: BusinessKind = "restaurant"
-    cities: list[str] = Field(default_factory=lambda: ["Hyderabad"], max_length=8)
+    business_kind: BusinessKind = Field(default="custom", min_length=1, max_length=80)
+    business_description: str = Field(default="", max_length=80)
+    cities: list[str] = Field(default_factory=lambda: ["Main office"], max_length=8)
     regions: list[RegionCode] = Field(default_factory=lambda: ["IN"], max_length=3)
     helpers: list[str] = Field(default_factory=list, max_length=10)
     guardrails: OnboardGuardrails = Field(default_factory=OnboardGuardrails)
@@ -197,7 +198,7 @@ class OnboardBlueprint(BaseModel):
             if c and c.lower() not in seen:
                 seen.add(c.lower())
                 out.append(c)
-        return out or ["Hyderabad"]
+        return out or ["Main office"]
 
     @field_validator("regions")
     @classmethod
@@ -226,6 +227,7 @@ class OnboardBlueprint(BaseModel):
 @dataclass
 class ParsedDocument:
     errors: list[str] = field(default_factory=list)
+    work: list[dict] = field(default_factory=list)
     invoices: list[dict] = field(default_factory=list)
     quotes: list[dict] = field(default_factory=list)
     reviews: list[dict] = field(default_factory=list)
@@ -299,6 +301,22 @@ def parse_document(text: str) -> ParsedDocument:
             parsed.errors.append(f"Row {row}: check CSV quotes and keep each record on one line.")
             continue
         tag = parts[0].lower() if parts else ""
+
+        if tag == "work":
+            if len(parts) not in (3, 4) or not 1 <= len(parts[1]) <= 60 or not 1 <= len(parts[2]) <= 500:
+                parsed.errors.append(f"Row {row}: use work, team, requested action, optional YYYY-MM-DD.")
+                continue
+            queue = " ".join(parts[1].split())
+            due = parts[3] if len(parts) == 4 else ""
+            try:
+                if due and date.fromisoformat(due).isoformat() != due:
+                    raise ValueError
+            except ValueError:
+                parsed.errors.append(f"Row {row}: use YYYY-MM-DD for the deadline or leave it blank.")
+                continue
+            queue_id = "cell_work_" + hashlib.sha256(queue.casefold().encode()).hexdigest()[:16]
+            parsed.work.append(dict(queue=queue, queue_id=queue_id, action=parts[2], due=due))
+            continue
 
         if tag in ("invoice", "credit", "udhaar"):
             amt = _num(parts[2]) if len(parts) >= 3 else None
@@ -433,7 +451,7 @@ def parse_document(text: str) -> ParsedDocument:
             parsed.errors.append(f"Row {row}: check the fields for {tag}.")
             continue
         # Otherwise keep as a company brief note
-        parsed.notes.append(ln[:400])
+        parsed.notes.append(ln)
 
     # Record structured detections
     if parsed.invoices and "credit" not in parsed.detected_helpers:
@@ -455,16 +473,16 @@ def resolve_helpers_and_regions(bp: OnboardBlueprint, parsed: ParsedDocument) ->
     regions: list[RegionCode] = list(bp.regions)
     for r in parsed.detected_regions:
         if r not in regions:
-            if r == "UAE" and bp.business_kind != "travel":
+            if r == "UAE":
                 regions.append(r)
-            elif r == "SA" and bp.business_kind == "travel":
+            elif r == "SA":
                 regions.append(r)
 
-    chosen = list(bp.helpers) if bp.helpers else list(DEFAULT_HELPERS[bp.business_kind])
-    if "UAE" in regions and bp.business_kind != "travel" and "tax_uae" not in chosen and not bp.helpers:
+    chosen = list(bp.helpers) if bp.helpers else list(DEFAULT_HELPERS.get(bp.business_kind, []))
+    if "UAE" in regions and bp.business_kind in ("restaurant", "shop") and "tax_uae" not in chosen and not bp.helpers:
         chosen.append("tax_uae")
 
-    # Add helpers explicitly backed by parsed records in the pasted doc
+    # Combine independent capabilities instead of restricting them by sector.
     for key, has_data in (
         ("credit", bool(parsed.invoices)),
         ("buying", bool(parsed.quotes)),
@@ -475,13 +493,16 @@ def resolve_helpers_and_regions(bp: OnboardBlueprint, parsed: ParsedDocument) ->
         if has_data and key not in chosen:
             chosen.append(key)
 
+    if set(chosen).intersection({"visas", "hotels", "sales"}) and "SA" not in regions:
+        regions.append("SA")
+
     # Filter UAE tax if UAE region isn't enabled
     if "tax_uae" in chosen and "UAE" not in regions:
         regions.append("UAE")
 
     # Keep unselected helpers from the same track as dormant specs so grow.v1 honestly shows what stayed unstarted
     dormant_only = [
-        k for k in TRACK_HELPERS[bp.business_kind]
+        k for k in TRACK_HELPERS.get(bp.business_kind, [])
         if k not in chosen and (HELPER_CATALOG[k].get("requires_region") in (None, *regions))
     ]
     return chosen, dormant_only, regions
@@ -507,7 +528,7 @@ def branch_ids_for(bp: OnboardBlueprint, regions: list[RegionCode]) -> list[tupl
 def build_company_config(cid: str, bp: OnboardBlueprint, active_keys: list[str], dormant_keys: list[str], regions: list[RegionCode]) -> tuple[CompanyConfig, list[dict], Profile]:
     all_keys = active_keys + dormant_keys
     partitions: list[Partition] = [Partition(id="global", kind=PartitionKind.GLOBAL, residency=Residency.GLOBAL)]
-    needed_depts: set[str] = {"dept:finance"}
+    needed_depts: set[str] = {"dept:finance", "dept:work"}
     for k in all_keys:
         p = HELPER_CATALOG[k]["partition"]
         if p.startswith("dept:"):
@@ -520,7 +541,9 @@ def build_company_config(cid: str, bp: OnboardBlueprint, active_keys: list[str],
 
     # Human-touch lines directly wired from the owner's guardrail form
     thresh = Decimal(bp.guardrails.approval_threshold_inr)
-    lines: list[HumanTouchLine] = []
+    lines: list[HumanTouchLine] = [HumanTouchLine(
+        id="owner_defined_work", description="Only the owner can perform a custom action.",
+        rule=HumanTouchRule.HUMAN_ONLY, capabilities=["work.review"])]
     if "payouts" in all_keys:
         lines.append(HumanTouchLine(
             id="payout_claim_limit",
@@ -584,6 +607,7 @@ def build_company_config(cid: str, bp: OnboardBlueprint, active_keys: list[str],
         ))
 
     autonomy_defaults = {
+        "work.review": Autonomy.SUGGEST,
         "payout.reconcile": Autonomy.AUTO,
         "payout.raise_dispute": Autonomy.APPROVE,
         "procurement.counter_offer": Autonomy.SUGGEST,
@@ -639,12 +663,13 @@ def build_company_config(cid: str, bp: OnboardBlueprint, active_keys: list[str],
     profile = Profile(
         id=f"custom_{cid}",
         name=bp.company_name,
-        description=f"{bp.company_name} ({bp.business_kind}) in {', '.join(bp.cities)}. Temporary demo sandbox.",
+        description=f"{bp.company_name} ({bp.business_description or bp.business_kind}) in {', '.join(bp.cities)}. Temporary demo sandbox.",
         owner="the owner",
         jobs=jobs,
         clusters={"meat": "Meat / perishables", "staples": "Staples / goods", "makkah": "Makkah", "madinah": "Madinah"},
         branches={pid: {"label": lbl, "region": res.value} for pid, lbl, res in branches},
         task_names={
+            "work.review": "owner-defined request",
             "payout.reconcile_week": "delivery-app payout sheet",
             "procurement.quote": "supplier quote",
             "udhaar.review": "overdue credit review",
@@ -793,9 +818,7 @@ def _review_memories(org, branch_slug: str, user_reviews: list[dict]) -> tuple[l
     used_starter = not user_reviews
     if user_reviews:
         curr_reviews = list(user_reviews)
-        # Ensure at least 2 reviews so the theme cluster rule can evaluate cleanly
-        if len(curr_reviews) == 1:
-            curr_reviews.append({**curr_reviews[0], "review_id": "USR-REV-002"})
+
     else:
         curr_reviews = [
             {"review_id": "ST-REV-1", "stars": 2, "text": "Order arrived very late and cold.", "date": (BASE_DATE + timedelta(days=1)).isoformat(), "platform": PLATFORMS[0], "slot": "dinner"},
@@ -807,6 +830,8 @@ def _review_memories(org, branch_slug: str, user_reviews: list[dict]) -> tuple[l
         (prior_start, prior_reviews, "baseline_reference"),
         (BASE_DATE, curr_reviews, "starter_example" if used_starter else "user_pasted"),
     ]
+    if user_reviews:
+        batches = batches[1:]  # Never fabricate a comparison week for a real import.
     items = []
     for ws, revs, src in batches:
         we = ws + timedelta(days=6)
@@ -826,6 +851,26 @@ def _review_memories(org, branch_slug: str, user_reviews: list[dict]) -> tuple[l
     return items, not used_starter
 
 
+async def submit_work(org, rows: list[dict], batch: str) -> None:
+    """One runtime per named queue, grown only when its first record arrives."""
+    dormant = {s["id"]: s for s in org.dormant_specs()}
+    for row in rows:
+        key = row["queue_id"]
+        if key not in org.cells:
+            dormant.setdefault(key, dict(id=key, name=row["queue"] + " desk", kind="work_queue",
+                                        partition="dept:work", capabilities=["work.review"]))
+    org.kv.set(org.config.id, "dormant_specs", list(dormant.values()))
+    for index, row in enumerate(rows):
+        source = MemoryItem(
+            id=_mem_id(f"{org.config.id}:work:{batch}:{index}"), company_id=org.config.id,
+            partition_id="dept:work", residency=Residency.IN, modality=Modality.TABLE, kind="work_item",
+            content=json.dumps(row, sort_keys=True), metadata={"source": "owner", "queue": row["queue"]},
+            source_ref=f"owner:work/{batch}/{index + 1}", created_at=org.clock.now(), synthetic=True)
+        org.ingest([source])
+        await org.submit(Task(id=new_id("task"), company_id=org.config.id, kind="work.review",
+                              partition_id="dept:work", payload={"queue_id": row["queue_id"], "work_memory_id": source.id}))
+
+
 async def populate_custom_company(org, bp: OnboardBlueprint, parsed: ParsedDocument, active_keys: list[str], dormant_keys: list[str], profile: Profile) -> dict:
     """Ingest user-supplied data + starter examples and run initial tasks so grow.v1 spawns each fitted helper."""
     cid = org.config.id
@@ -839,6 +884,9 @@ async def populate_custom_company(org, bp: OnboardBlueprint, parsed: ParsedDocum
         + ").",
     ]
     starter_used: list[str] = []
+    if parsed.work:
+        await submit_work(org, parsed.work, "initial")
+        fitted_from_user.append(f"Routed {len(parsed.work)} requests to your named teams for human review.")
 
     # 1. Ingest free-text notes as real company_brief memories
     if parsed.notes:
@@ -855,8 +903,8 @@ async def populate_custom_company(org, bp: OnboardBlueprint, parsed: ParsedDocum
             source_ref=f"owner:brief/{i + 1}",
             created_at=org.clock.now(),
             synthetic=True,
-        ) for i, note in enumerate(parsed.notes[:30])])
-        fitted_from_user.append(f"Stored {min(len(parsed.notes), 30)} company note(s) in shared memory.")
+        ) for i, note in enumerate(parsed.notes)])
+        fitted_from_user.append(f"Stored {len(parsed.notes)} company note(s) in shared memory.")
 
     # 2. Run each active helper's initial work in order so grow.v1 starts each helper from its real triggering task
     if "payouts" in active_keys:
@@ -930,7 +978,7 @@ async def populate_custom_company(org, bp: OnboardBlueprint, parsed: ParsedDocum
             payload={"branch_id": first_branch_slug, "as_of": (BASE_DATE + timedelta(days=6)).isoformat()},
         ))
         if from_user:
-            fitted_from_user.append(f"Reviews & complaints clustered {len(parsed.reviews)} review(s) from your pasted text against a 4.4-star starter baseline week.")
+            fitted_from_user.append(f"Imported {len(parsed.reviews)} review(s). A trend needs another week of evidence.")
         else:
             starter_used.append(f"Reviews & complaints: starter example review drop at {bp.cities[0]}.")
 
@@ -1018,6 +1066,7 @@ async def populate_custom_company(org, bp: OnboardBlueprint, parsed: ParsedDocum
         "dormant_not_needed": [HELPER_CATALOG[k]["label"] for k in dormant_keys],
         "growth": growth_story(org, profile),
         "parsed_counts": {
+            "work": len(parsed.work),
             "invoices": len(parsed.invoices),
             "quotes": len(parsed.quotes),
             "reviews": len(parsed.reviews),
@@ -1179,7 +1228,9 @@ async def refit_custom_company(
 
     extra_clean = public.scrub_names((extra_document_text or "").replace("\r\n", "\n").strip())
     parsed_extra = parse_document(extra_clean)
-    active_keys, dormant_keys, regions = resolve_helpers_and_regions(new_bp, parsed_extra)
+    # Include earlier work when re-fitting an open-ended company. Only submit new rows below.
+    context = parse_document(new_bp.document_text) if new_bp.business_kind not in DEFAULT_HELPERS else parsed_extra
+    active_keys, dormant_keys, regions = resolve_helpers_and_regions(new_bp, context)
 
     new_cfg, new_specs, new_profile = build_company_config(cid_short, new_bp, active_keys, dormant_keys, regions)
     # Preserve all existing partitions so older memories/cells stay valid, then append any new ones
@@ -1235,6 +1286,10 @@ async def refit_custom_company(
     first_branch_slug = _slug(new_bp.cities[0], "main")
     stamp = hashlib.sha1(f"{org.clock.now().isoformat()}:{extra_clean[:120]}".encode()).hexdigest()[:6]
 
+    grown_before = {r.id for r in evo.records() if r.kind.value == "cell.grown"}
+    if parsed_extra.work:
+        await submit_work(org, parsed_extra.work, stamp)
+
     # Store any newly added notes
     if parsed_extra.notes:
         brief_partition = PARTITION_OPS if new_bp.business_kind == "travel" else "dept:finance"
@@ -1244,9 +1299,8 @@ async def refit_custom_company(
             modality=Modality.TEXT, kind="company_brief", content=note,
             metadata={"source": "user_added", "line": i + 1},
             source_ref=f"owner:brief/{stamp}/{i + 1}", created_at=org.clock.now(), synthetic=True,
-        ) for i, note in enumerate(parsed_extra.notes[:30])])
+        ) for i, note in enumerate(parsed_extra.notes)])
 
-    grown_before = {r.id for r in evo.records() if r.kind.value == "cell.grown"}
 
     # Trigger newly added helpers and/or newly pasted paperwork
     if "payouts" in newly_added_keys:
@@ -1356,6 +1410,7 @@ async def refit_custom_company(
 
     config_changed = (
         old_bp.company_name != new_bp.company_name
+        or old_bp.business_description != new_bp.business_description
         or old_bp.cities != new_bp.cities
         or old_bp.regions != new_bp.regions
         or old_bp.guardrails != new_bp.guardrails
@@ -1380,6 +1435,7 @@ async def refit_custom_company(
         "woken": woken,
         "config_changed": config_changed,
         "paperwork_added": {
+            "work": len(parsed_extra.work),
             "invoices": len(parsed_extra.invoices),
             "quotes": len(parsed_extra.quotes),
             "reviews": len(parsed_extra.reviews),

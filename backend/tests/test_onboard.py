@@ -461,3 +461,45 @@ def test_missing_replay_target_never_substitutes_another_approval(tmp_path, monk
         result = client.post(f"/api/custom/{cid}/restore", json={"blueprint": created["blueprint"], "actions": [action]})
         assert result.status_code == 409
         assert [d.id for d in multi.custom.state.manager.get(cid).org.pending()] == [d.id for d in original]
+
+
+def test_work_driven_queues_compose_with_builtins_and_restore(tmp_path, monkeypatch):
+    client, multi = _client(tmp_path, monkeypatch)
+    with client:
+        body = {"company_name": "North", "business_kind": "Industrial design",
+                "document_text": 'work, Proofs, "Verify ink, finish", 2026-12-23\nwork, Logistics, Confirm pickup\n'
+                                 'work, proofs, Confirm colour\ninvoice, Atlas, 2400, 2026-12-01'}
+        response = client.post("/api/custom/create", json=body)
+        assert response.status_code == 200, response.text
+        created = response.json()
+        cid = created["id"]
+        assert created["fitted"]["starter_examples"] == []
+        assert created["fitted"]["parsed_counts"]["work"] == 3
+        org = multi.custom.state.manager.get(cid).org
+        desks = [c for c in org.cells.values() if "work.review" in c.capabilities]
+        assert {c.name for c in desks} == {"Proofs desk", "Logistics desk"}
+        work = [r for r in org.pending() if r.capability == "work.review"]
+        assert len(work) == 3
+        assert all(r.evidence_memory_ids and r.policy.executor.value == "human" for r in work)
+        assert "cell_udhaar" in org.cells
+        assert "cell_payout_reconciler" not in org.cells
+        extra = "work, Quality, Inspect batch 122"
+        added = client.post(f"/api/custom/{cid}/update", json={"blueprint": created["blueprint"], "extra_document_text": extra})
+        assert added.status_code == 200, added.text
+        assert "Quality desk" in added.json()["stats"]["helper_names"]
+        assert "Quality desk" in added.json()["refit"]["grown"]
+        assert org.cells["cell_udhaar"].status.value == "active"
+        multi.custom.state.manager._drop(cid)
+        restored = client.post(f"/api/custom/{cid}/restore", json={"blueprint": created["blueprint"], "actions": [
+            {"kind": "update", "blueprint": added.json()["blueprint"], "extra_document_text": extra}]})
+        assert restored.status_code == 200
+        assert sorted(restored.json()["stats"]["helper_names"]) == sorted(added.json()["stats"]["helper_names"])
+
+
+def test_open_company_has_no_industry_work_by_default(tmp_path, monkeypatch):
+    client, _ = _client(tmp_path, monkeypatch)
+    with client:
+        created = client.post("/api/custom/create", json={"company_name": "Any Co"}).json()
+        assert created["stats"]["helpers_active"] == 0
+        assert not created["fitted"]["starter_examples"]
+        assert parse_document("work, Legal, Renew contract, 2026-02-30").errors
