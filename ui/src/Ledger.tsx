@@ -28,6 +28,7 @@ function fmtHHMM(iso: string | undefined | null): string {
 
 export function subjectOf(d: DecisionRecord): string {
   const p = d.proposed_action.params ?? {};
+  if (d.capability === "work.review") return String(p.action);
   const platform = typeof p.platform === "string" ? p.platform : null;
   const orderId = typeof p.order_id === "string" ? p.order_id : null;
   if (platform && orderId) return `${appName(platform)} · ${orderShort(orderId)}`;
@@ -50,6 +51,7 @@ const tailNum = (id: string) => `#${id.split("-").pop() ?? id}`;
 /** One short second line that tells similar rows apart. Stored decision data only; null when there is nothing to add. */
 export function detailLine(d: DecisionRecord): string | null {
   const p = (d.proposed_action.params ?? {}) as Record<string, unknown>;
+  if (d.capability === "work.review") return p.due ? `Due ${p.due} · ${p.timing}` : "Owner review only";
   if (d.capability === "payout.raise_dispute" && Array.isArray(p.order_ids) && p.order_ids.length) {
     const ids = p.order_ids.map(String);
     const who = typeof p.platform === "string" ? `${PLATFORM(p.platform)} · ` : "";

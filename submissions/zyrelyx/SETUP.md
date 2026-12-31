@@ -82,7 +82,7 @@ cd backend
 MYCELIUM_PUBLIC=1 MYCELIUM_AUTO_STORY=1 MYCELIUM_LLM=cached MYCELIUM_DB=var/demo.db ../.venv/bin/python -m mycelium.api.run
 ```
 
-At http://127.0.0.1:8765 review the receipt and save a simulated draft.
+At http://127.0.0.1:8765 create a team from your work. Open `?view=classic` to review the receipt and save a simulated draft.
 Use `?view=film` to pick a business and `?view=onboard` to preview sample CSV rows.
 
 Optional UI hot-reload server (proxies `/api` to `127.0.0.1:8765`):

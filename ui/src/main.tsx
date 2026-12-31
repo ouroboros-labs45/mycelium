@@ -1,7 +1,7 @@
 import { StrictMode, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 
-// The receipt opens at the plain address. ?view=details is the inside view,
+// Open the business builder at the plain address. ?view=details is the inside view,
 // ?view=classic the earlier front page, ?view=grow the earlier grow screen, ?view=team the earlier team page.
 // Each loads only when asked for. ?view=film opens the animated business chooser.
 const q = new URLSearchParams(location.search);
@@ -12,10 +12,10 @@ const el = document.getElementById("root")!;
 
 if (q.get("view") === "fees") {
   void import("./Fees").then(({ Fees }) => createRoot(el).render(<Fees />));
-} else if (q.get("view") === "onboard") {
+} else if (q.get("view") === "onboard" || (!q.has("view") && !wantsApp && !q.has("b"))) {
   // Bring-your-company onboarding flow: its own small chunk.
   void import("./onboard/Onboard").then(({ Onboard }) => createRoot(el).render(<StrictMode><Onboard /></StrictMode>));
-} else if (q.get("view") === "classic" || (!q.has("view") && !wantsApp && !q.has("b"))) {
+} else if (q.get("view") === "classic") {
   // Start with one reviewable decision.
   void import("./front/FrontPage").then(({ FrontPage }) => createRoot(el).render(<StrictMode><FrontPage /></StrictMode>));
 } else if (q.get("view") === "grow") {

@@ -11,6 +11,14 @@ try {
   page.on("response", r => { if (r.status() >= 400) errors.push(r.status()+" "+r.url()); });
   page.setDefaultTimeout(30000);
   await page.goto(base.href);
+  await page.getByText("Repair workshop").click();
+  await page.getByText("Review import").click();
+  await page.getByText("Create my team").click();
+  await page.locator('a[href*="view=details&c="]').first().click();
+  await page.getByText(/Review the inspection/).first().waitFor();
+  assert.match(await page.locator("body").innerText(), /Dispatch desk/);
+  console.log("Work-driven homepage created two desks for three requests.");
+  await page.goto(new URL("?view=classic",base).href);
   await page.locator(".claim-preview summary").click();
   assert.match(await page.locator(".claim-preview p").innerText(), /commission/i);
   await page.locator(".claim-preview summary").click();
@@ -40,6 +48,7 @@ try {
   page.off("request", observe);
   console.log("CSV comparison, rounding, download, duplicate guard and no network calls verified.");
   await page.goto(new URL("?view=onboard",base).href);
+  await page.locator("#ob-name").fill("Example Co");
   await page.locator("#ob-doc").fill("invoice, A, 42,000, 2026-11-01");
   await page.getByText("Review import").click();
   await page.getByText(/Nothing saved/).waitFor();
@@ -48,6 +57,7 @@ try {
   await page.getByText("₹42,000.00").waitFor();
   await page.getByText("Due 2026-11-01").waitFor();
   await page.locator("button[type=submit]").click();
+  await page.locator(".ob-invoice").waitFor({state:"hidden"});
   await page.locator('a[href*="view=details&c="]').first().waitFor();
   const url = await page.locator('a[href*="view=details&c="]').first().getAttribute("href");
   assert(!url.includes("#spec"));

@@ -182,6 +182,7 @@ export const api = {
   },
   custom: {
     preview: (document_text: string) => post<{
+      work: {queue: string; action: string; due: string}[];
       invoices: {client_name: string; amount: number; due: string}[];
       errors: string[]; regions: string[]; counts: Record<string, number>;
     }>("/api/custom/preview", { document_text }),

@@ -18,21 +18,23 @@ An AI org that grows specialists with code-enforced limits
 
 ## First-minute demo
 
-A kitchen received ₹431.44 on an order due ₹461.24. Open the fee calculation and review the draft in a simulated outbox. Then use **Check a CSV** to compare a different pair of order and commission files locally. The browser checker does not transmit them.
+Start with the repair workshop. Three requests create two desks. Add a new kind of work and watch the team change without picking a new industry. Custom actions always need a human.
+
+As a separate example, open `?view=classic`. A kitchen received ₹431.44 on an order due ₹461.24. Open the fee calculation and review the draft in a simulated outbox. Then use **Check a CSV** to compare a different pair of order and commission files locally. The browser checker does not transmit them.
 
 The synthetic examples demonstrate provenance and control. Across three generated payout weeks, joining the same tickets by order ID and sharing them through memory both found 32 of 32 planted cases. A grade-aware generalist beat the historical adaptive buyer on simulated rejections. Imported quotes now check grade from the start. See [methods and limits](../../docs/product-review.md).
 
 ## What it does
 
-Small multi-branch businesses leak money in places nobody has time to audit: delivery platform payouts deducting rider-fault refunds, daily kitchen prep guesswork, unchallenged supplier quotes, overdue catering credit, and separate compliance rules for an overseas branch. Hiring a dedicated analyst for each function is out of reach, while dropping a single chatbot into operations leaves no audit trail and no safe boundary on what it can execute.
+A repair workshop needs to coordinate inspections and dispatch. A design studio needs artwork approval, print production and invoice follow-up. The people involved are different, but both teams need to route work, keep evidence and decide who can approve an action. Mycelium starts with one coordinator and builds the team from incoming requests.
 
 Mycelium is a glass-box AI operating system modelled as an organism of typed, role-specific cells. **It starts small and grows specialists when the work demands it.**
 
 - **Two independent axes of change:** Structure (splitting generalists into specialists, hibernating idle seasonal cells) is strictly separated from authority (per-cell, per-capability autonomy dials: `SUGGEST`, `APPROVE`, `AUTO`). Fresh specialist children always start at `SUGGEST`; only the owner turns a dial up.
 - **Hard red lines in executable code:** `PolicyGuard` evaluates every proposed decision before any side effect. Built-in lines (irreversible external actions, staff decisions, food safety) and company lines (such as never chasing family catering clients for credit, or keeping tax filings and pricing human-only) run in Python, never inside prompts.
-- **Shared memory with country residency:** All cells share one append-only Hivemind partitioned by jurisdiction (`IN`, `UAE`, `SA`, `GLOBAL`). Cross-cell reads let one cell reuse another cell's findings inside the same jurisdiction, while blocking cross-border leaks and exposing every read in the UI.
+- **Shared memory with logical country partitions:** All cells share one append-only Hivemind partitioned by jurisdiction (`IN`, `UAE`, `SA`, `GLOBAL`). Cross-cell reads let one cell reuse another cell's findings inside the same jurisdiction, while blocking cross-border leaks and exposing every read in the UI.
 - **Calibrated simulation scored by an independent Referee:** Quantitative prep and pricing decisions are tested in a Monte Carlo **World Engine** fed real local weather, Ramadan/festival, and cricket signals. An independent **Referee** pre-registers predictions and scores them against an isolated held-out generator; a **Router** promotes the simulator only when it earns a 60% paired win rate.
-- **One engine, two businesses:** Swapping only `CompanyConfig` runs **Dum & Co. Biryani** (Hyderabad cloud kitchens + Dubai outlet: splits procurement, federates Dubai under UAE residency) and **Noor Umrah Tours** (Hyderabad ↔ Saudi operator: splits hotels into Makkah and Madinah, hibernates seasonal sales after Eid and wakes on the next booking, federates Makkah under Saudi residency). Both company datasets are **SYNTHETIC** and labelled as such throughout the UI.
+- **One engine, different teams.** A named request creates or reuses a review desk. Typed records such as invoices and supplier quotes activate dedicated tools. The same organization can combine both. The restaurant and travel simulations show advanced specialist workflows.
 
 ---
 
@@ -63,7 +65,7 @@ Mycelium is a glass-box AI operating system modelled as an organism of typed, ro
 - **Measured shared-memory ablation:** Across the Biryani story (seed 7), shared Hivemind memory lifted `PayoutReconciler` recall from **10/14 (0.714)** isolated to **14/14 (1.0)** shared (on SQLite, and on Meko with our sidecar) by letting it read `RatingsSleuth`'s `refund_cause` triage; across 30 generated weeks on SQLite, recall rose from **295/365** to **365/365** (0 false claims) at **+0.17%** estimated token overhead (+91 tokens, 52,064 → 52,155; `PayoutReconciler` itself uses 0 tokens).
 - **One core, two companies, three evolution shapes:** The same runtime executes Biryani (split + federate) and Umrah (split + seasonal hibernate/wake + federate) purely from config and day-0 plans.
 - **Honest negative results surfaced in the UI:** Rather than lowering the 60% Referee bar to force a demo win, the Router visibly keeps the calibrated World Engine in `SHADOW` and shows the win rate, sample count, and `ASSUMED` mandi price flags on screen.
-- **Full auditability & test coverage:** **360 automated tests passed and 4 live Meko checks were skipped**, across contracts, residency, PolicyGuard, Meko parity, evolution rules, calibration no-lookahead, `test_separation.py`, and hardened API routes, plus one-click Markdown `Export why` audit traces for every decision.
+- **Full auditability & test coverage:** **362 automated tests passed and 4 live Meko checks were skipped**, across contracts, residency, PolicyGuard, Meko parity, evolution rules, calibration no-lookahead, `test_separation.py`, and hardened API routes, plus one-click Markdown `Export why` audit traces for every decision.
 
 ---
 
@@ -78,7 +80,7 @@ Mycelium is a glass-box AI operating system modelled as an organism of typed, ro
 ## What's next
 
 - Implement automatic `merge.v1` (low-share child consolidation) and `delegate.v1` (earned autonomy promotion up to human-touch ceilings) as designed in `docs/interfaces-v0.md` §8.
-- Connect real Swiggy/Zomato payout CSV imports for a single pilot outlet and enable live Agmarknet mandi feeds via `DATA_GOV_IN_KEY`.
+- Test three different operating teams on redacted work. Compare time to route, wrong assignments and owner corrections against their current process.
 - Add Gulf-specific weekend segment multipliers and longer multi-month history to test whether the World Engine can honestly clear the 60% Referee bar, alongside live Referee outcome capture.
 - Extend `MYCELIUM_FISSION=1` from memory-only SQLite org splitting to full live cells, ledgers, and Meko datapacks.
 

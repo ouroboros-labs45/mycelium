@@ -16,25 +16,10 @@ import {
   type StoredCustom,
 } from "../customStore";
 
-const KIND_INFO: { id: BusinessKind; title: string; sub: string; sampleCity: string }[] = [
-  {
-    id: "restaurant",
-    title: "Restaurant / Food group",
-    sub: "Delivery-app payouts, supplier buying, customer credit, reviews, optional UAE VAT.",
-    sampleCity: "Hyderabad, Pune",
-  },
-  {
-    id: "travel",
-    title: "Travel / Umrah & group tours",
-    sub: "Visa paper checks, Makkah & Madinah hotel blocks, seasonal package sales.",
-    sampleCity: "Lucknow, Hyderabad",
-  },
-  {
-    id: "shop",
-    title: "Shop / Wholesale / B2B",
-    sub: "Customer credit (udhaar), supplier quotes, customer reviews, optional UAE VAT.",
-    sampleCity: "Jaipur, Surat",
-  },
+const EXAMPLES = [
+  { title: "Design studio", name: "Paper Kite", type: "Creative services", text: "work, Design, Sign off the launch artwork, 2026-12-23\nwork, Production, Confirm proof delivery\ninvoice, North Studio, 42000, 2026-12-12" },
+  { title: "Repair workshop", name: "Axle Works", type: "Equipment repair", text: "work, Repairs, Review the inspection for job 145\nwork, Dispatch, Confirm collection with the customer\nwork, Repairs, Verify replacement parts for job 151" },
+  { title: "Training centre", name: "Orbit Learning", type: "Education", text: "work, Admissions, Review the weekend cohort list\nwork, Faculty, Confirm the lab schedule\nreview, 2, Course materials arrived late" },
 ];
 
 const SAMPLES: { label: string; kind: BusinessKind; text: string }[] = [
@@ -77,7 +62,7 @@ const SAMPLES: { label: string; kind: BusinessKind; text: string }[] = [
 const HONESTY_ROWS: { fitted: string; template: string }[] = [
   {
     fitted: "Your company name, city branches, and logical data partitions for India, the UAE and Saudi Arabia. These are not a physical hosting guarantee.",
-    template: "Fixed catalog of built-in helper runtimes (no custom Python code is generated for arbitrary industries).",
+    template: "You can name any team. Custom teams track and route actions for your approval. Calculations and integrations require a supported tool.",
   },
   {
     fitted: "Your owner guardrails (approval rupee limit, never-chase-family rule, human-only filing locks) enforced by PolicyGuard.",
@@ -112,8 +97,8 @@ function HonestyTable() {
   return (
     <section className="ob-card" aria-label="What is fitted and what is template">
       <div>
-        <h2>What is truly fitted vs. what is template or example</h2>
-        <p className="ob-sub">Plain breakdown so this demo never overclaims.</p>
+        <h2>What your team can do</h2>
+        <p className="ob-sub">Named desks route requests for review. Specialist tools handle supported records.</p>
       </div>
       <table className="ob-honesty">
         <thead>
@@ -146,12 +131,12 @@ export function Onboard() {
   const [confirmDelId, setConfirmDelId] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(() => new URLSearchParams(location.search).get("edit"));
 
-  const [companyName, setCompanyName] = useState("Deccan Spice Kitchen");
-  const [kind, setKind] = useState<BusinessKind>("restaurant");
-  const [citiesRaw, setCitiesRaw] = useState("Hyderabad, Pune");
+  const [companyName, setCompanyName] = useState("");
+  const [kind, setKind] = useState("");
+  const [citiesRaw, setCitiesRaw] = useState("");
   const [useUae, setUseUae] = useState(false);
   const [useSa, setUseSa] = useState(false);
-  const [helpers, setHelpers] = useState<string[]>(["payouts", "buying", "credit", "reviews"]);
+  const [helpers, setHelpers] = useState<string[]>([]);
   const [threshold, setThreshold] = useState(15000);
   const [forbidFamily, setForbidFamily] = useState(true);
   const [humanFiling, setHumanFiling] = useState(true);
@@ -167,11 +152,12 @@ export function Onboard() {
 
   const loadIntoForm = useCallback((entry: StoredCustom) => {
     const bp = entry.blueprint;
+    setQueue(""); setAction(""); setDue(""); setReview(null);
     setEditId(entry.id);
     setResult(null);
     setError(null);
     setCompanyName(bp.company_name);
-    setKind(bp.business_kind);
+    setKind(bp.business_description ?? (bp.business_kind === "custom" ? "" : bp.business_kind));
     setCitiesRaw(bp.cities.join(", "));
     setUseUae(bp.regions.includes("UAE"));
     setUseSa(bp.regions.includes("SA"));
@@ -188,6 +174,7 @@ export function Onboard() {
   }, [defaults]);
 
   const cancelEdit = () => {
+    setQueue(""); setAction(""); setDue(""); setReview(null);
     setEditId(null);
     setPriorDoc("");
     setDocText("");
@@ -227,25 +214,20 @@ export function Onboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const pickKind = (next: BusinessKind) => {
-    setKind(next);
-    const defs = defaults[next] ?? [];
-    setHelpers(defs);
-    if (next === "travel") {
-      setUseUae(false);
-      setUseSa(true);
-      if (!editId && (companyName === "Deccan Spice Kitchen" || companyName === "Kiran Wholesale")) setCompanyName("Al-Safa Umrah Services");
-    } else if (next === "shop") {
-      setUseSa(false);
-      if (!editId && (companyName === "Deccan Spice Kitchen" || companyName === "Al-Safa Umrah Services")) setCompanyName("Kiran Wholesale");
-    } else {
-      setUseSa(false);
-      if (!editId && (companyName === "Al-Safa Umrah Services" || companyName === "Kiran Wholesale")) setCompanyName("Deccan Spice Kitchen");
-    }
-    const info = KIND_INFO.find((k) => k.id === next);
-    if (!editId && info && (citiesRaw === "Hyderabad, Pune" || citiesRaw === "Lucknow, Hyderabad" || citiesRaw === "Jaipur, Surat")) {
-      setCitiesRaw(info.sampleCity);
-    }
+  const [queue, setQueue] = useState("");
+  const [action, setAction] = useState("");
+  const [due, setDue] = useState("");
+  const makeRow = () => ["work", queue.trim(), action.trim(), due].map(v => '"' + v.replaceAll('"', '""') + '"').join(",");
+  const addRow = () => {
+    if (!queue.trim() || !action.trim()) {setError("Give the team a name and describe the action.");return;}
+    setDocText(cur => [cur.trim(), makeRow()].filter(Boolean).join("\n"));
+    setQueue(""); setAction(""); setDue(""); setError(null);
+  };
+  const selectExample = (eg: typeof EXAMPLES[number]) => {
+    if ((docText || action || companyName) && !window.confirm("Replace the current company form with this example?")) return;
+    setCompanyName(eg.name); setKind(eg.type); setCitiesRaw(""); setHelpers([]);
+    setUseSa(false); setUseUae(false); setDocText(eg.text); setReview(null);
+    setQueue(""); setAction(""); setDue(""); setError(null);
   };
 
   const toggleHelper = (key: string) => {
@@ -287,6 +269,7 @@ export function Onboard() {
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (queue.trim() || action.trim() || due) {addRow(); return;}
     const name = companyName.trim();
     if (name.length < 2) {
       setError("Please enter a company name (at least 2 characters).");
@@ -294,14 +277,15 @@ export function Onboard() {
     }
     const cities = citiesRaw.split(",").map((s) => s.trim()).filter(Boolean);
     const regions: RegionCode[] = ["IN"];
-    if (useUae && kind !== "travel") regions.push("UAE");
-    if (useSa && kind === "travel") regions.push("SA");
-    const chosen = helpers.length ? helpers : (defaults[kind] ?? []);
+    if (useUae) regions.push("UAE");
+    if (useSa) regions.push("SA");
+    const chosen = helpers;
 
     const bp: OnboardBlueprint = {
       company_name: name,
-      business_kind: kind,
-      cities: cities.length ? cities : ["Hyderabad"],
+      business_kind: editId ? loadCustom(editId)?.blueprint.business_kind ?? "custom" : "custom",
+      business_description: kind.trim(),
+      cities: cities.length ? cities : ["Main office"],
       regions,
       helpers: chosen,
       guardrails: {
@@ -353,7 +337,25 @@ export function Onboard() {
     }
   };
 
-  const visibleHelpers = catalog.filter((h) => h.tracks.includes(kind));
+  const visibleHelpers = catalog;
+  const routes = new Map<string, {title:string; count:number; description:string}>();
+  if (preview) {
+    for (const w of preview.work) {
+      const key = "work:" + w.queue.toLocaleLowerCase();
+      const group = routes.get(key) ?? {title:w.queue, count:0, description:"Owner review"};
+      group.count++;
+      routes.set(key, group);
+    }
+    for (const [key, title, count, description] of [
+      ["credit", "Receivables", preview.invoices.length, "Check unpaid invoices"],
+      ["buying", "Purchasing", preview.counts.quotes, "Compare supplier quotes"],
+      ["reviews", "Feedback", preview.counts.reviews, "Review customer feedback"],
+      ["hotels", "Hotel booking", preview.counts.hotel_quotes, "Review room blocks"],
+      ["visas", "Visa paperwork", preview.counts.visas, "Check documents"],
+    ] as const) {
+      if (count) routes.set(key, {title, count, description});
+    }
+  }
 
   const shareUrl = (entry: { id: string; blueprint: OnboardBlueprint }) => {
     const u = new URL(location.href);
@@ -386,13 +388,13 @@ export function Onboard() {
             </svg>
             <span>mycelium</span>
           </a>
-          <a className="ob-back" href="./">Back to example demos</a>
+          <nav className="ob-links"><a href="?view=fees">Check fees</a><a href="?view=classic">Receipt</a><a href="?view=film">Explore demos →</a></nav>
         </div>
       </header>
 
       <div className="ob-notice" role="region" aria-label="Demo data">
         <div className="ob-notice-in">
-          <b>Demo only · ₹0 · No account, email, or payment.</b> Use fictional records only. This demo processes data in a temporary server sandbox and saves a copy in this browser. Local exports contain pasted documents and actions. Clearing browser storage removes the local copy.
+          <b>Demo · Use fictional records.</b> Requests run in a temporary server workspace and are saved in this browser.
         </div>
       </div>
 
@@ -400,11 +402,11 @@ export function Onboard() {
         {!created ? (
           <>
             <div className="ob-head">
-              <h1>{editId ? `Edit ${companyName}` : "Bring your company"}</h1>
+              <h1>{editId ? `Edit ${companyName}` : "What work needs doing?"}</h1>
               <p>
                 {editId
                   ? "Update your company details, helpers, guardrails, or add more paperwork. Mycelium re-fits the team in place, records every change in the evolution log, and lets you undo pauses or splits."
-                  : "Create, manage, and monitor temporary demo companies in your browser. Mycelium starts from one Coordinator, grows only the helpers your work calls for, and opens full owner controls."}
+                  : "Give Mycelium a few tasks. It builds a team around the work, keeps the evidence and brings decisions back to you."}
               </p>
             </div>
 
@@ -427,7 +429,7 @@ export function Onboard() {
                           <div>
                             <div className="ob-co-title">{co.blueprint.company_name}</div>
                             <div className="ob-co-meta">
-                              {co.blueprint.business_kind} · {co.blueprint.cities.join(", ")} · Last activity {relTime(co.savedAt)}
+                              {co.blueprint.business_description || co.blueprint.business_kind} · {co.blueprint.cities.join(", ")} · Last activity {relTime(co.savedAt)}
                             </div>
                           </div>
                           <div className="ob-co-stats">
@@ -481,7 +483,7 @@ export function Onboard() {
                   <p className="ob-sub">
                     {editId
                       ? "Adding helpers grows them via grow.v1; unchecking helpers pauses them cleanly in the evolution log."
-                      : "Takes 30 seconds. No real credentials or integrations required."}
+                      : "Start with a blank team or load a sample. Each company starts with one coordinator."}
                   </p>
                 </div>
                 {editId && (
@@ -491,25 +493,8 @@ export function Onboard() {
                 )}
               </div>
 
-              <div className="ob-field">
-                <span className="ob-label">Kind of business</span>
-                <div className="ob-kinds" role="radiogroup" aria-label="Kind of business">
-                  {KIND_INFO.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={kind === item.id}
-                      className={`ob-kind ${kind === item.id ? "on" : ""}`}
-                      onClick={() => pickKind(item.id)}
-                    >
-                      <b>{item.title}</b>
-                      <span>{item.sub}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
+              {!editId && <div className="ob-examples"><b>Try an example</b>{EXAMPLES.map(eg =>
+                <button className="ob-btn ob-btn-sm" type="button" key={eg.title} onClick={() => selectExample(eg)}>{eg.title}</button>)}</div>}
               <div className="ob-row">
                 <div className="ob-field">
                   <label htmlFor="ob-name">Company name</label>
@@ -520,27 +505,69 @@ export function Onboard() {
                     maxLength={80}
                     required
                     onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="e.g. Deccan Spice Kitchen"
+                    placeholder="Your company name"
                   />
                 </div>
                 <div className="ob-field">
-                  <label htmlFor="ob-cities">Cities / branches (comma-separated)</label>
+                  <label htmlFor="ob-cities">Locations (optional)</label>
                   <input
                     id="ob-cities"
                     className="ob-input"
                     value={citiesRaw}
                     maxLength={120}
                     onChange={(e) => setCitiesRaw(e.target.value)}
-                    placeholder="e.g. Hyderabad, Pune"
+                    placeholder="Main office"
                   />
                 </div>
               </div>
 
+              <label className="ob-field"><span className="ob-label">Business description (optional)</span>
+                <input className="ob-input" value={kind} maxLength={80} placeholder="Describe your business in your own words" onChange={e=>setKind(e.target.value)} />
+              </label>
+              <div className="ob-work">
+                <h2>Add a request</h2>
+                <p className="ob-sub">Use any team name. Requests with the same name go to the same desk. Your approval records a decision here. It does not perform the task externally.</p>
+                <div className="ob-work-fields">
+                  <label>Team<input className="ob-input" placeholder="Quality control" maxLength={60} value={queue} onChange={e=>setQueue(e.target.value)} /></label>
+                  <label>Requested action<input className="ob-input" placeholder="Check batch 42 before dispatch" maxLength={500} value={action} onChange={e=>setAction(e.target.value)} /></label>
+                  <label>Due (optional)<input className="ob-input" type="date" value={due} onChange={e=>setDue(e.target.value)} /></label>
+                  <button className="ob-btn" type="button" onClick={addRow}>+ Add</button>
+                </div>
+              </div>
               <div className="ob-field">
-                <span className="ob-label">Data residency zones (enforced by the Hivemind)</span>
+                <label htmlFor="ob-doc">
+                  {editId
+                    ? "Add more paperwork, invoices, quotes, reviews, or notes (optional)"
+                    : "Optional: paste a few facts, invoices, quotes, reviews, or upload a small .csv / .txt"}
+                </label>
+                {editId && priorDoc && (
+                  <div className="ob-prior-doc" aria-label="Previously added paperwork">
+                    <b>Previously added:</b>{"\n"}{priorDoc}
+                  </div>
+                )}
+                <p className="ob-sub">Add requests above or paste CSV rows. For example, <code>work, Dispatch, Check shipment</code> or <code>invoice, Client, 45000, 2026-11-10</code>. Plain notes stay in memory. The demo clock starts on 21 December 2026.</p>
+                <div className="ob-samples">
+                  {SAMPLES.map(s => <button key={s.label} className="ob-btn ob-btn-sm" type="button" onClick={() => setDocText(v=> [v.trim(),s.text].filter(Boolean).join("\n"))}>{s.label}</button>)}
+                  <label className="ob-btn ob-btn-sm" style={{ cursor: "pointer" }}>
+                    Upload .csv / .txt
+                    <input type="file" accept=".txt,.csv,text/plain,text/csv" style={{ display: "none" }} onChange={onFile} />
+                  </label>
+                </div>
+                <textarea
+                  id="ob-doc"
+                  className="ob-textarea"
+                  value={docText}
+                  onChange={(e) => setDocText(e.target.value)}
+                  placeholder={editId ? "Paste additional invoices, quotes, reviews, or notes to ingest now..." : "Optional: paste notes or CSV lines here..."}
+                />
+              </div>
+
+              <details className="ob-options"><summary>Optional specialist demos and approval rules</summary>
+              <div className="ob-field">
+                <span className="ob-label">Logical data regions</span>
                 <div className="ob-regions">
                   <span className="ob-pill on">India (IN) — default</span>
-                  {kind !== "travel" && (
+                  {(
                     <label className={`ob-pill ${useUae ? "on" : ""}`}>
                       <input type="checkbox" checked={useUae} onChange={(e) => {
                         setUseUae(e.target.checked);
@@ -550,7 +577,7 @@ export function Onboard() {
                       Dubai / UAE (UAE partition)
                     </label>
                   )}
-                  {kind === "travel" && (
+                  {(
                     <label className={`ob-pill ${useSa ? "on" : ""}`}>
                       <input type="checkbox" checked={useSa} onChange={(e) => setUseSa(e.target.checked)} />
                       Makkah Ops (Saudi Arabia SA partition)
@@ -561,7 +588,7 @@ export function Onboard() {
 
               <div className="ob-field">
                 <span className="ob-label">Which helpers should be active?</span>
-                <p className="ob-sub">Checked helpers grow via <code>grow.v1</code>; unchecked ones stay dormant (or pause if removed during an update).</p>
+                <p className="ob-sub">Choose extra demonstrations here. If a selected helper lacks records, the demo adds labelled examples.</p>
                 <div className="ob-checks">
                   {visibleHelpers.map((h) => {
                     const checked = helpers.includes(h.key);
@@ -584,7 +611,7 @@ export function Onboard() {
               </div>
 
               <div className="ob-field">
-                <span className="ob-label">Owner guardrails (enforced by PolicyGuard — hard lines beat autonomy dials)</span>
+                <span className="ob-label">Owner approval rules</span>
                 <div className="ob-row">
                   <div className="ob-field">
                     <label htmlFor="ob-thresh">Require my yes on amounts from (₹)</label>
@@ -600,7 +627,7 @@ export function Onboard() {
                     />
                   </div>
                   <div className="ob-field" style={{ justifyContent: "center", gap: 10 }}>
-                    {kind !== "travel" && (
+                    {(
                       <label className="ob-pill on" style={{ cursor: "pointer" }}>
                         <input type="checkbox" checked={forbidFamily} onChange={(e) => setForbidFamily(e.target.checked)} />
                         Never auto-chase family / regular clients
@@ -614,68 +641,33 @@ export function Onboard() {
                 </div>
               </div>
 
-              <div className="ob-field">
-                <label htmlFor="ob-doc">
-                  {editId
-                    ? "Add more paperwork, invoices, quotes, reviews, or notes (optional)"
-                    : "Optional: paste a few facts, invoices, quotes, reviews, or upload a small .csv / .txt"}
-                </label>
-                {editId && priorDoc && (
-                  <div className="ob-prior-doc" aria-label="Previously added paperwork">
-                    <b>Previously added:</b>{"\n"}{priorDoc}
-                  </div>
-                )}
-                <p className="ob-sub">
-                  Lines like <code>invoice, Client, 45000, 2026-11-10, family</code>, <code>quote, Supplier, item, 150, 80</code>, or <code>review, 2, Order arrived cold and late</code> are parsed deterministically.
-                </p>
-                <div className="ob-samples">
-                  {SAMPLES.map((s) => (
-                    <button
-                      key={s.label}
-                      type="button"
-                      className="ob-btn ob-btn-sm"
-                      onClick={() => {
-                        if (!editId) pickKind(s.kind);
-                        setDocText(s.text);
-                      }}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                  <label className="ob-btn ob-btn-sm" style={{ cursor: "pointer" }}>
-                    Upload .csv / .txt
-                    <input type="file" accept=".txt,.csv,text/plain,text/csv" style={{ display: "none" }} onChange={onFile} />
-                  </label>
-                </div>
-                <textarea
-                  id="ob-doc"
-                  className="ob-textarea"
-                  value={docText}
-                  onChange={(e) => setDocText(e.target.value)}
-                  placeholder={editId ? "Paste additional invoices, quotes, reviews, or notes to ingest now..." : "Optional: paste notes or CSV lines here..."}
-                />
-              </div>
-
+              </details>
               {preview && <section className="ob-import" aria-live="polite">
-                <h3>Check this import</h3>
+                <h3>Where the work goes</h3>
+                {!!routes.size && <div className="ob-routing" aria-label="Proposed assignment by team">
+                  <strong>Coordinator</strong>
+                  <ul>{[...routes].map(([key, row]) =>
+                    <li key={key}><b>{row.title}</b><span>{row.description}</span><strong>{row.count}</strong></li>)}</ul>
+                </div>}
+                {preview.work.map((w,i)=><div className="ob-invoice" key={i}><strong>{w.queue}</strong><span>{w.action}</span><span>{w.due || "No deadline"}</span></div>)}
                 {preview.errors.length > 0 && <div role="alert" className="ob-err">
                   <strong>Nothing saved. Fix these rows to continue.</strong>
                   {preview.errors.map(msg => <p key={msg}>{msg}</p>)}
                 </div>}
-                <p>{preview.invoices.length} invoices · {Object.entries(preview.counts).map(([key, n]) => n ? n + " " + key.replace("_", " ") : "").filter(Boolean).join(" · ") || "No other records"}</p>
+                {preview.counts.notes > 0 && <p>{preview.counts.notes} notes saved for context. Notes do not create tasks.</p>}
                 {preview.regions.length > 0 && <p>Detected regions: {preview.regions.join(", ")}. Check your region settings before continuing.</p>}
                 {preview.invoices.map((inv, i) => <div className="ob-invoice" key={i}>
                   <strong>{inv.client_name}</strong><span>{inv.amount.toLocaleString("en-IN", {style:"currency", currency:"INR"})}</span>
                   <span>Due {inv.due}</span></div>)}
-                <small>Only structured invoice rows create imported debts. Free text stays in notes. The demo may add labelled examples for missing work.</small>
+                <small>Check the assignments before saving. Custom requests stay with the owner for a decision.</small>
               </section>}
               {error && <div className="ob-err" role="alert">{error}</div>}
 
               <div className="ob-actions-bar">
                 <button type="submit" className="ob-btn ob-btn-primary" disabled={busy || !!preview?.errors.length}>
-                  {docText.trim() && !preview ? (busy ? "Checking rows…" : "Review import") : busy
+                  {queue.trim() || action.trim() || due ? "Add request" : docText.trim() && !preview ? (busy ? "Checking rows…" : "Review import") : busy
                     ? (editId ? "Re-fitting your team…" : "Growing your team…")
-                    : (editId ? "Save changes & re-fit team" : "Build & grow my team (₹0 demo)")}
+                    : (editId ? "Save changes & re-fit team" : "Create my team")}
                 </button>
                 <span className="ob-sub" style={{ margin: 0 }}>
                   Temporary demo. Use fictional or redacted records only.
@@ -694,7 +686,7 @@ export function Onboard() {
               <p>
                 {result?.mode === "updated"
                   ? "Your company settings and paperwork were updated in place. Every helper change was recorded in the evolution log (pauses and splits can be undone in the Team tab)."
-                  : <>Mycelium started from <b>1 helper (Coordinator)</b> and grew <b>{created.fitted.growth.events.filter((e) => e.kind === "grew").length} fitted helper(s)</b> as work arrived. Your private sandbox is ready to inspect and manage.</>}
+                  : <>Mycelium started from <b>1 helper (Coordinator)</b> and grew <b>{created.fitted.growth.events.filter((e) => e.kind === "grew").length} fitted helper(s)</b> as work arrived. Open the dashboard to review the work.</>}
               </p>
             </div>
 
@@ -744,7 +736,7 @@ export function Onboard() {
 
             <section className="ob-card" aria-label="How your team grew">
               <div>
-                <h2>How your team grew from one cell (grow.v1)</h2>
+                <h2>How your team grew</h2>
                 <p className="ob-sub">{created.fitted.growth.note}</p>
               </div>
               <ol className="ob-timeline">

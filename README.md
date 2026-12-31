@@ -1,6 +1,6 @@
 # Mycelium
 
-**Try the receipt at the root URL or open `?view=fees` to compare two CSVs entirely in your browser.** [Demo instructions, comparison results and pilot boundaries](docs/product-review.md).
+**Open the homepage to build a team from your work.** Choose a sample or name any team, enter a request and preview its route. Industry examples are optional. [Demo instructions, comparison results and pilot boundaries](docs/product-review.md).
 
 An AI organism that joins a business as one cell, splits into specialists (axis 1) and has owner-set autonomy
 dials per cell and capability (axis 2), with one shared hivemind memory partitioned for data residency
@@ -34,7 +34,7 @@ cd backend
 MYCELIUM_PUBLIC=1 MYCELIUM_AUTO_STORY=1 MYCELIUM_LLM=cached MYCELIUM_DB=var/demo.db ../.venv/bin/python -m mycelium.api.run
 ```
 Open http://127.0.0.1:8765 after startup. Both businesses run in separate databases.
-Use `?view=classic` for the receipt, `?view=film` for both examples, and `?view=onboard` for fictional records.
+Use `?view=classic` for the receipt, `?view=fees` for a browser-only commission check, `?view=film` for both examples, and `?view=onboard` for fictional records.
 The receipt saves to a simulated outbox. No payment or message leaves the demo.
 Set `MYCELIUM_BUSINESSES=single` only for a headless single-seed API.
 

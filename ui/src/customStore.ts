@@ -1,11 +1,12 @@
 /** Browser-local storage for temporary custom demo companies (CRUD list, refresh, Vercel cold-start recovery, and last-seen monitoring). */
 
-export type BusinessKind = "restaurant" | "travel" | "shop";
+export type BusinessKind = string;
 export type RegionCode = "IN" | "UAE" | "SA";
 
 export interface OnboardBlueprint {
   company_name: string;
   business_kind: BusinessKind;
+  business_description?: string;
   cities: string[];
   regions: RegionCode[];
   helpers: string[];

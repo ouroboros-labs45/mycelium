@@ -2,10 +2,18 @@
 
 ## What to demonstrate
 
-1. Start at the receipt. Compare what the kitchen expected with what it received. Open the draft and contract terms, then save it to the simulated outbox. No platform message or credit occurs.
-2. Open **Check a CSV**. Load the four-row example and compare. The overcharge is ₹5, the lower fee is ₹5 and one row is unmatched. Export the review. This calculation happens in the browser, independent of the server demo.
-3. For an import, open `?view=onboard`. Paste `invoice, A, "42,000", 2026-11-01`. Review ₹42,000 and its date before saving. A missing date blocks the import. Use fictional data. This route uses a temporary server sandbox and browser storage.
-4. Open `?view=film` for the two industries or `?tab=decisions` for evidence, owner decisions, replay and the forecast promotion gate.
+1. Start at the root URL. Choose Repair workshop, preview three requests and create the team. Both inspection requests go to Repairs. The collection request goes to Dispatch. Open the dashboard to inspect each source and decision.
+2. Add a request for a new team using Edit. Add a structured invoice alongside it to activate the receivables helper. The company description is a label. It does not select a fixed list of tools.
+3. For the original restaurant example, open `?view=classic`. Compare what the kitchen expected with what it received. Open the draft and contract terms, then save it to the simulated outbox. No platform message or credit occurs.
+4. Open **Check a CSV**. Load the four-row example and compare. The overcharge is ₹5, the lower fee is ₹5 and one row is unmatched. Export the review. This calculation happens in the browser, independent of the server demo.
+5. For an import, open `?view=onboard`. Paste `invoice, A, "42,000", 2026-11-01`. Review ₹42,000 and its date before saving. A missing date blocks the import. Use fictional data. This route uses a temporary server sandbox and browser storage.
+6. Open `?view=film` for the two industries or `?tab=decisions` for evidence, owner decisions, replay and the forecast promotion gate.
+
+## How work is routed
+
+Each line of `work, Team, Requested action, YYYY-MM-DD` creates a review request. The date is optional. Quote fields containing commas. Desk names are case-insensitive. An unseen team grows a new desk and later requests reuse it. Approval records a decision without running arbitrary actions. Additional record types dispatch independently to built-in handlers. An organization can mix these handlers and custom queues.
+
+The workspace uses a simulated calendar starting 21 December 2026. The template link intentionally excludes documents and requests. A local export includes those records. Custom desks are review queues, not autonomous subject-matter experts. Existing financial specialists still use INR, supported units and regional rules.
 
 ## Two synthetic controls
 

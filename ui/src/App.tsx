@@ -582,7 +582,9 @@ export default function App() {
   const pendingList = (decisions.data ?? []).filter((d) => d.approval_status === "pending")
     .sort((a, b) => {
       const left = a.proposed_action.amount, right = b.proposed_action.amount;
-      return Number(b.decision_type === "payout.dispute") - Number(a.decision_type === "payout.dispute")
+      const byDeadline = String(a.proposed_action.params?.due || "9999-99-99")
+        .localeCompare(String(b.proposed_action.params?.due || "9999-99-99"));
+      return byDeadline || Number(b.decision_type === "payout.dispute") - Number(a.decision_type === "payout.dispute")
         || Number(!!right) - Number(!!left)
         || (left?.currency ?? "").localeCompare(right?.currency ?? "")
         || Number(right?.amount ?? 0) - Number(left?.amount ?? 0)
@@ -791,7 +793,7 @@ export default function App() {
                   <header className="card-h">
                     <div className="card-h-l">
                       <h2>{pendingList.length ? `Needs you now (${pendingList.length})` : "Needs you now"}</h2>
-                      <span className="card-sub">Claims first, then amounts by currency. Review evidence before approval.</span>
+                      <span className="card-sub">Requests with deadlines come first. Review the evidence before approval.</span>
                     </div>
                   </header>
                   {!decisions.data ? (
