@@ -10,6 +10,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .causes import Link, link_up, start_here, stated_links
+
 
 class Brief(BaseModel):
     description: str = Field(min_length=1, max_length=2400, pattern=r"\S")
@@ -36,10 +38,17 @@ class Observation(BaseModel):
     count: int | None = None
 
 
+class StartHere(BaseModel):
+    queue: str
+    may_affect: list[str]
+
+
 class Understanding(BaseModel):
     observations: list[Observation]
     questions: list[str]
     suggestions: list[Suggestion]
+    links: list[Link] = []
+    start_here: StartHere | None = None
     engine: Literal["rules", "rules + MiniLM"]
 
 
@@ -181,6 +190,12 @@ def _encoder(directory):
     return compare
 
 
+def _named(text: str) -> list[str]:
+    """Teams whose problem is named in ``text``, in reading order."""
+    hits = [(m.start(), p.queue) for p in PROCESSES if (m := re.search(r"\b(?:" + p.pattern + r")\b", text, re.I))]
+    return [queue for _, queue in sorted(hits)]
+
+
 def understand(brief: Brief) -> Understanding:
     text = brief.description
     facts, questions, suggestions = [], [], {}
@@ -261,4 +276,7 @@ def understand(brief: Brief) -> Understanding:
                 break
     if not suggestions:
         questions.insert(0, "Which recurring handoff, delay or loss should your team review first?")
-    return Understanding(observations=facts, questions=list(dict.fromkeys(questions)), suggestions=list(suggestions.values()), engine=engine)
+    links = link_up(list(suggestions), stated_links(sentences, _named, NEGATIVE))
+    first = start_here(links)
+    return Understanding(observations=facts, questions=list(dict.fromkeys(questions)), suggestions=list(suggestions.values()),
+                         links=links, start_here=StartHere(queue=first[0], may_affect=first[1]) if first else None, engine=engine)

@@ -1,0 +1,22 @@
+{
+  "delay carries forward": {
+    "logs": 200,
+    "trace_correct": 200,
+    "trace_wrong": 0,
+    "trace_declined": 0,
+    "most_often_late_correct": 68,
+    "first_late_step_correct": 199
+  },
+  "early slips that are recovered": {
+    "logs": 200,
+    "trace_correct": 200,
+    "trace_wrong": 0,
+    "trace_declined": 0,
+    "most_often_late_correct": 41,
+    "first_late_step_correct": 42
+  },
+  "unrelated steps": {
+    "logs": 200,
+    "any_false_follows": 6
+  }
+}
