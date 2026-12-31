@@ -1,6 +1,6 @@
 # Mycelium
 
-**Open the homepage to build a team from your work.** Try **Furniture maker → Suggest a team**. Pick one proposal, change its name and create your team. You can also add requests directly for any kind of business. [Demo instructions, comparison results and pilot boundaries](docs/product-review.md).
+**Open the homepage and say what keeps going wrong at work.** Tap **Bakery** to see it: three problems in the owner’s own words, which one to look at first, and a first job for each. Approve the jobs you want and tick them off as you finish. [Demo instructions, comparison results and pilot boundaries](docs/product-review.md).
 
 An AI organism that joins a business as one cell, splits into specialists (axis 1) and has owner-set autonomy
 dials per cell and capability (axis 2), with one shared hivemind memory partitioned for data residency

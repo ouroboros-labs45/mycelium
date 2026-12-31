@@ -2,10 +2,10 @@
 
 ## What to demonstrate
 
-Start with **Furniture maker → Suggest a team**. Read the three quoted problems. Choose only Delivery, rename it Dispatch and add “Use the warehouse log” as the owner note. Create the team and open the dashboard. One request should be waiting. Open Business brief to show the measure and note. A suggestion does not send a message, move stock or collect a payment.
+Tap **Bakery**. One sentence becomes three quoted problems, a link the owner stated (late flour, so no stock) and a first job for each. Untick one, press **Set up my 2 teams**, then **Decide now**. Approve a job and it moves to a to-do list. Mark it done and write what you found. Nothing sends a message, moves stock or collects a payment.
 
-1. Return to the root URL. Choose Repair workshop, preview three requests and create the team. Both inspection requests go to Repairs. The collection request goes to Dispatch. Open the dashboard to inspect each source and decision.
-2. Add a request for a new team using Edit. Add a structured invoice alongside it to activate the receivables helper. The owner chooses which suggested requests become work. Structured records activate their own tools independently.
+1. On the same page, open **Got a list with dates?** and tap **Try supplier orders**. The app reads the owner's own headings and shows that one supplier was on time once in six orders, usually four days late. **Try jobs with steps** shows where a delay first enters.
+2. Under More options, paste three `work` rows to route tasks to named teams. Add a request for a new team using Edit. Add a structured invoice alongside it to activate the receivables helper. The owner chooses which suggested requests become work. Structured records activate their own tools independently.
 3. For the original restaurant example, open `?view=classic`. Compare what the kitchen expected with what it received. Open the draft and contract terms, then save it to the simulated outbox. No platform message or credit occurs.
 4. Open **Check a CSV**. Load the four-row example and compare. The overcharge is ₹5, the lower fee is ₹5 and one row is unmatched. Export the review. This calculation happens in the browser, independent of the server demo.
 5. For an import, open `?view=onboard`. Paste `invoice, A, "42,000", 2026-11-01`. Review ₹42,000 and its date before saving. A missing date blocks the import. Use fictional data. This route uses a temporary server sandbox and browser storage.
@@ -19,22 +19,35 @@ The workspace uses a simulated calendar starting 21 December 2026. The template 
 
 ## Business understanding
 
-An English description of up to 2,400 characters goes to `POST /api/custom/understand`. The analysis endpoint has no write step. It returns source excerpts, quantities, questions about gaps and a proposed set of requests. Counts are mentions in the owner's text. They may be historical or refer to different locations. Suggested measures are definitions and have no measured baseline until someone checks the records.
+An English description of up to 2,400 characters goes to `POST /api/custom/understand`. The analysis endpoint has no write step. It returns source excerpts, quantities, complaints it could not place and a proposed set of jobs. Counts are mentions in the owner's text. They may be historical or refer to different locations. Suggested measures are definitions and have no measured baseline until someone checks the records.
 
-The engine looks for 12 common operational problems. When a new problem is stated explicitly, such as “We struggle with veneer colour matching”, the owner can rename a general Operations request. For anything else, add a team and request directly. Selected items become human-reviewed work with the source excerpt, measure and optional note attached. Original requests remain in the initial blueprint for replay. New paperwork can be added later. A copied template excludes the description, requests, notes and documents. Local exports contain them. Use synthetic or redacted data.
+The engine looks for 16 common problems. Costs, finding customers, cash and paperwork are new. The first two top the [Fed's 2026 survey of employer firms](https://www.fedsmallbusiness.org/2026-report-on-employer-firms), and we had no team for either. A complaint it cannot place is shown back with one button that keeps the owner's words as a job. Silence would look like a clean bill of health. For anything else, add a team and request directly. Selected items become human-reviewed work with the source excerpt, measure and optional note attached. Original requests remain in the initial blueprint for replay. New paperwork can be added later. A copied template excludes the description, requests, notes and documents. Local exports contain them. Use synthetic or redacted data.
 
 The design draws on the [W3C provenance model](https://www.w3.org/TR/prov-dm/) for retaining a source alongside a derived record and [Microsoft's human-AI interaction guidelines](https://www.microsoft.com/en-us/research/publication/guidelines-for-human-ai-interaction/) for correction and dismissal. The app does not claim standards conformance.
 
-### How well does it interpret a description?
+### How well does it understand real owners?
+
+**It finds about half.** We scored it on comments that owners wrote for the [NFIB survey](https://www.nfib.com/news/monthly_report/sbet/), labelled before the engine saw them.
+
+| Unseen owner comments | Before | Now |
+| --- | ---: | ---: |
+| First half, 77 with a problem | 0 found | 45 found, 5 wrong labels |
+| Second half, 88 with a problem | not run | 46 found (52%), 1 wrong label |
+
+One person labelled them. The comments come from US owners answering a survey, so another setting may score differently. We then tuned on the misses, which means the current rules have no clean test left. [Full record](research/owner-words.json).
+
+The rules join who or what (a supplier, a parcel, a worker) to what goes wrong. A “not” between the two ends the match, so “suppliers are never late” raises nothing. What the owner sells (“we collect food waste”) is ignored.
+
+### The older benchmark
 
 These 20 synthetic development cases include multiple problems, healthy operations and paraphrases. Exact means the proposed set of queues matches the expected set. The cases informed tuning and include the two model regression examples. They cannot estimate real-world accuracy.
 
 | Mode | Exact sets | Correct labels out of 18 | Extra labels |
 | --- | ---: | ---: | ---: |
-| [Default English rules](research/brief-rules.json) | 16/20 | 14 | 0 |
+| [Default English rules](research/brief-rules.json) | 18/20 | 16 | 0 |
 | [Rules with optional MiniLM](research/brief-model.json) | 18/20 | 16 | 0 |
 
-The optional model missed indirect descriptions of flour going in the bin and an inbox filling faster than staff could reply. An earlier model pass wrongly flagged early deliveries. The current pass requires a similarity of at least 0.62 and a margin of 0.10 over both the runner-up and a healthy example of the same process. These are heuristics. The next evaluation should use unseen descriptions from owners, label the desired work before showing suggestions and count corrections and missed requests.
+The optional model missed indirect descriptions of flour going in the bin and an inbox filling faster than staff could reply. An earlier model pass wrongly flagged early deliveries. The current pass requires a similarity of at least 0.62 and a margin of 0.10 over both the runner-up and a healthy example of the same process. These are heuristics. The MiniLM row was measured with the older rules and has not been re-run. The next evaluation needs owners using the page themselves, with corrections and missed problems counted.
 
 ### Reproduce locally
 
@@ -58,8 +71,10 @@ After reading a description, the app lists how the named problems may connect. I
 | Label | Where it comes from | What it means |
 | --- | --- | --- |
 | You said this | The owner's sentence joins two problems with a word such as “because” or “so” | The owner's view, quoted |
-| Worth checking | One of 17 common dependencies between two teams the owner mentioned | A question, with the record that would answer it |
-| Dated records | `case,step,due,done` rows sent to `POST /api/custom/trace` | Where lateness entered finished cases |
+| Worth checking | One of 21 common dependencies between two teams the owner mentioned | A question, with the record that would answer it |
+| Dated records | The owner's list, sent to `POST /api/custom/trace` | Who is late, how often, and where lateness entered |
+
+The list can come straight from a spreadsheet. Headings such as “Promised” and “Arrived” are recognised, unused columns are named, and a date like 03/04/2026 gets a question instead of a guess. One pair of dates per order gives on-time counts by supplier or customer and by month. Dates for each step, as rows or as column pairs, also allow the trace below. Names with fewer than three finished orders go last and are marked as too few to judge.
 
 The trace splits each case's final lateness between its steps. A day belongs to the last step that pushed the case past that day, so the parts add up exactly and days recovered later are not counted. It names a first step only when at least five cases ended late and the same step leads in 90% of 300 resamples. A handoff is marked “Follows” only when a [Newcombe score interval](https://www.site.uottawa.ca/~nat/Courses/csi5388/Newcombe.1998.pdf), widened for the number of handoffs tested, stays above zero with at least five late and five on-time cases. Open steps are counted but never bridged. Any invalid row stops the whole analysis.
 

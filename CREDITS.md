@@ -21,6 +21,9 @@ Open-source libraries and data sources we use are listed here.
 ## Methods
 - Interval for a difference between two rates: R. G. Newcombe, *Statistics in Medicine* 17 (1998), 873-890, method 10. Implemented from the formula in `backend/mycelium/causes.py`.
 
+- Which problems to cover: Federal Reserve Banks, [2026 Report on Employer Firms](https://www.fedsmallbusiness.org/2026-report-on-employer-firms) (Small Business Credit Survey).
+- Real owner wording for evaluation: comments printed in NFIB [Small Business Economic Trends](https://www.nfib.com/news/monthly_report/sbet/) reports, July 2025 to November 2026. Used to test the rules. Not copied into this repository.
+
 ## Data sources
 (see also docs/research/data-sources.md)
 

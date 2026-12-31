@@ -1,0 +1,27 @@
+{
+  "question": "Does the engine find the problem when owners describe it in their own words?",
+  "source": "Owner comments printed in NFIB Small Business Economic Trends reports, July 2025 to November 2026. Comments are not copied here.",
+  "method": "Rules were tuned on 160 comments from three reports. The rest (206) were split by position. Each half was labelled before the engine saw it, then scored once with the rules frozen. Misses from a half were used for tuning only after that score.",
+  "labeller": "One person on the project. No second reader.",
+  "first_unseen_half": {
+    "comments_with_a_problem": 77,
+    "found_before_this_change": 0,
+    "found": 45,
+    "wrong_labels": 5
+  },
+  "second_unseen_half": {
+    "comments_with_a_problem": 88,
+    "found": 46,
+    "wrong_labels": 1,
+    "comments_without_a_task": 15,
+    "stayed_quiet": 14
+  },
+  "headline": "46 of 88 (52%) on the last unseen half, with 1 wrong label",
+  "after_tuning_on_the_misses": {
+    "first_half": "65 of 77",
+    "second_half": "68 of 88",
+    "note": "Seen data. Not evidence of accuracy."
+  },
+  "own_sentences": "80 sentences in scripts/owner_sentences.json, 80 of 80 after tuning. The same person wrote the sentences and the rules, so this only guards against breakage.",
+  "healthy_descriptions": "0 false alarms in 30, after fixing 2 found by the same list"
+}
