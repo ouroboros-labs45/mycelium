@@ -1,5 +1,7 @@
 # Mycelium
 
+**Try the receipt at the root URL or open `?view=fees` to compare two CSVs entirely in your browser.** [Demo instructions, comparison results and pilot boundaries](docs/product-review.md).
+
 An AI organism that joins a business as one cell, splits into specialists (axis 1) and has owner-set autonomy
 dials per cell and capability (axis 2), with one shared hivemind memory partitioned for data residency
 (India / UAE / Saudi). Decisions are tested in a World Engine fed real local signals and scored by an independent
@@ -28,14 +30,14 @@ Needs Python 3.12 and Node 22. Company data is SYNTHETIC; the real local signals
 python3 -m venv .venv && .venv/bin/pip install -e 'backend[dev]'
 (cd ui && npm ci && npm run build)                       # FastAPI serves ui/dist at /
 
-# Seed 1: Dum & Co. Biryani (Hyderabad cloud kitchen + 1 Dubai outlet)
-cd backend && MYCELIUM_SEED=biryani MYCELIUM_DB=var/demo.db ../.venv/bin/python -m mycelium.api.run
-#   → http://127.0.0.1:8765, click "Run the story" (11 steps, ~11 s)
-
-# Seed 2: Noor Umrah Tours (Hyderabad ↔ Saudi), same engine, a separate DB and port
-cd backend && MYCELIUM_SEED=umrah MYCELIUM_DB=var/umrah.db MYCELIUM_PORT=8766 ../.venv/bin/python -m mycelium.api.run
-#   → http://127.0.0.1:8766, "Run the story" (8 steps, ~15 s)
+cd backend
+MYCELIUM_PUBLIC=1 MYCELIUM_AUTO_STORY=1 MYCELIUM_LLM=cached MYCELIUM_DB=var/demo.db ../.venv/bin/python -m mycelium.api.run
 ```
+Open http://127.0.0.1:8765 after startup. Both businesses run in separate databases.
+Use `?view=classic` for the receipt, `?view=film` for both examples, and `?view=onboard` for fictional records.
+The receipt saves to a simulated outbox. No payment or message leaves the demo.
+Set `MYCELIUM_BUSINESSES=single` only for a headless single-seed API.
+
 - Or headless: `curl -XPOST 127.0.0.1:8765/api/demo/story`.
 - The story is idempotent: clicking it again (or after a restart) skips the steps already done. A second click while it's still running gets a 409.
 - To start over, stop the server and delete the DB file (`rm backend/var/demo.db*`).

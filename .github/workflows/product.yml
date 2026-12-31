@@ -1,0 +1,25 @@
+name: Product checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -e 'backend[dev]'
+      - run: cd backend && python -m pytest -q
+      - run: cd ui && npm ci && npm run build && npx playwright-core install --with-deps chromium
+      - name: Check a fresh local demo
+        run: |
+          MYCELIUM_DB="$RUNNER_TEMP/check.db" MYCELIUM_PUBLIC=1 MYCELIUM_AUTO_STORY=1 MYCELIUM_LLM=cached python -m mycelium.api.run &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          curl --retry 60 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:8765/api/businesses
+          node ui/scripts/product-check.mjs

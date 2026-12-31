@@ -77,17 +77,13 @@ python3.12 -m venv .venv
 # 2. Build the Vite + React glass-box UI (FastAPI serves ui/dist at /)
 (cd ui && npm ci && npm run build)
 
-# 3. Start the server (Biryani seed)
-cd backend && MYCELIUM_SEED=biryani MYCELIUM_DB=var/demo.db ../.venv/bin/python -m mycelium.api.run
-# -> http://127.0.0.1:8765
+# 3. Start both example companies with cached model responses
+cd backend
+MYCELIUM_PUBLIC=1 MYCELIUM_AUTO_STORY=1 MYCELIUM_LLM=cached MYCELIUM_DB=var/demo.db ../.venv/bin/python -m mycelium.api.run
 ```
 
-To run the Umrah seed on a second port at the same time:
-
-```bash
-cd backend && MYCELIUM_SEED=umrah MYCELIUM_DB=var/umrah.db MYCELIUM_PORT=8766 ../.venv/bin/python -m mycelium.api.run
-# -> http://127.0.0.1:8766
-```
+At http://127.0.0.1:8765 review the receipt and save a simulated draft.
+Use `?view=film` to pick a business and `?view=onboard` to preview sample CSV rows.
 
 Optional UI hot-reload server (proxies `/api` to `127.0.0.1:8765`):
 

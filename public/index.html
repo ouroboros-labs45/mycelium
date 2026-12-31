@@ -7,15 +7,15 @@
     <meta name="description" content="Mycelium: a team of AI helpers that runs a shop's office work. Example shop with made-up orders." />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>Mycelium</title>
-    <script type="module" crossorigin src="./assets/index-DRx_tZNv.js"></script>
+    <script type="module" crossorigin src="./assets/index-DoDyaVHS.js"></script>
   </head>
   <body>
     <div id="root"></div>
     <script>
-      // The plain address is the team page; the earlier front page is ?view=classic. Clear #root before the first paint.
+      // The plain address opens the receipt. Clear #root before the first paint.
       (function () { var q = new URLSearchParams(location.search);
         var v = q.get("view") || "", app = ["details", "hood", "story"].indexOf(v) >= 0 || q.has("tab") || q.has("mock") || q.has("replay");
-        var isTeam = !app && v !== "classic" && v !== "grow";   // the team page is the plain address
+        var isTeam = !app && (v === "team" || v === "film" || (!v && q.has("b")));
         if (app || v === "grow" || isTeam) document.getElementById("root").innerHTML = "";
         // the team page needs two API answers: ask now, while the scripts download
         if (isTeam) {

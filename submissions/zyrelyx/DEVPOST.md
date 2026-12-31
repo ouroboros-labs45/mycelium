@@ -10,11 +10,17 @@ An AI org that grows specialists with code-enforced limits
 - **Team:** DuaLarpa (2 members)
 - **Team members:** Minhaj and Aayan Tejani; full names `[verify]`
 - **Contact:** `[verify]`
-- **Repository URL:** `[verify]`
+- **Source repository:** https://github.com/ouroboros-labs45/mycelium (confirm the release branch is available to judges)
 - **Live demo URL:** `[verify]`
 - **Walkthrough video URL:** `[verify]`
 
 ---
+
+## First-minute demo
+
+A kitchen received ₹431.44 on an order due ₹461.24. Open the fee calculation and review the draft in a simulated outbox. Then use **Check a CSV** to compare a different pair of order and commission files locally. The browser checker does not transmit them.
+
+The synthetic examples demonstrate provenance and control. Across three generated payout weeks, joining the same tickets by order ID and sharing them through memory both found 32 of 32 planted cases. A grade-aware generalist beat the historical adaptive buyer on simulated rejections. Imported quotes now check grade from the start. See [methods and limits](../../docs/product-review.md).
 
 ## What it does
 
@@ -57,7 +63,7 @@ Mycelium is a glass-box AI operating system modelled as an organism of typed, ro
 - **Measured shared-memory ablation:** Across the Biryani story (seed 7), shared Hivemind memory lifted `PayoutReconciler` recall from **10/14 (0.714)** isolated to **14/14 (1.0)** shared (on SQLite, and on Meko with our sidecar) by letting it read `RatingsSleuth`'s `refund_cause` triage; across 30 generated weeks on SQLite, recall rose from **295/365** to **365/365** (0 false claims) at **+0.17%** estimated token overhead (+91 tokens, 52,064 → 52,155; `PayoutReconciler` itself uses 0 tokens).
 - **One core, two companies, three evolution shapes:** The same runtime executes Biryani (split + federate) and Umrah (split + seasonal hibernate/wake + federate) purely from config and day-0 plans.
 - **Honest negative results surfaced in the UI:** Rather than lowering the 60% Referee bar to force a demo win, the Router visibly keeps the calibrated World Engine in `SHADOW` and shows the win rate, sample count, and `ASSUMED` mandi price flags on screen.
-- **Full auditability & test coverage:** **300 automated tests passed, 4 skipped** (they need a live Meko server), across contracts, residency, PolicyGuard, Meko parity, evolution rules, calibration no-lookahead, `test_separation.py`, and hardened API routes, plus one-click Markdown `Export why` audit traces for every decision.
+- **Full auditability & test coverage:** **360 automated tests passed and 4 live Meko checks were skipped**, across contracts, residency, PolicyGuard, Meko parity, evolution rules, calibration no-lookahead, `test_separation.py`, and hardened API routes, plus one-click Markdown `Export why` audit traces for every decision.
 
 ---
 
