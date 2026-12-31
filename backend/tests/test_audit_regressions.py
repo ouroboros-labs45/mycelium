@@ -25,3 +25,25 @@ def test_import_is_lossless_or_rejected():
     assert not parse_document("private booking").detected_regions
     assert not parse_document("A owes ₹100").invoices
     assert len(parse_document("invoice, A, 100, 2026-11-01\n" * 121).invoices) == 121
+
+
+@pytest.mark.parametrize("ticket,expected", [
+    ("Delivery was not late. The biryani was cold.", None),
+    ("The rider was excellent, the restaurant forgot my drink.", "missing_item"),
+    ("The restaurant was late preparing the food.", None),
+    ("Rider arrived on time. Missing item.", "missing_item"),
+    ("The rider was great.", None), ("No delay. Food quality was bad.", None),
+    ("The driver never arrived.", "rider_issue"), ("Delivery was late.", "late_delivery"),
+    ("Delivery was late and food was cold.", None),
+])
+def test_ambiguous_tickets_cannot_assign_platform_fault(ticket, expected):
+    from mycelium.cells.ratings_sleuth import classify_ticket
+    assert classify_ticket(ticket) == expected
+
+
+def test_seeded_tickets_still_match():
+    from mycelium.cells.ratings_sleuth import classify_ticket
+    from mycelium.synth.memory import TICKET_TEXT
+    for cause, examples in TICKET_TEXT.items():
+        for message in examples:
+            assert classify_ticket(message) == cause, message

@@ -111,11 +111,21 @@ class PayoutReconciler(BaseCell):
         cause_of: dict[str, str] = {}
         cause_ids: dict[tuple[str, str], str] = {}
         told_by: dict[str, MemoryItem] = {}  # order -> the memory its refund cause came from
+        disputed = set()
         for cm in causes:
             c = json.loads(cm.content)
-            told_by.update({oid: cm for oid, r in c["causes"].items() if r})
+            # Live text is a lead for review, never sufficient proof of fault.
+            if not cm.synthetic:
+                continue
+            for oid, reason in c["causes"].items():
+                if not reason or (oid in cause_of and cause_of[oid] != reason):
+                    disputed.add(oid)
+                else:
+                    told_by[oid] = cm
+                    cause_of[oid] = reason
             cause_ids[(c["branch_id"], c["date"])] = cm.id
-            cause_of.update({oid: r for oid, r in c["causes"].items() if r})
+        for oid in disputed:
+            cause_of.pop(oid, None)
         orders_by_branch: dict[str, dict[str, dict]] = defaultdict(dict)
         borrowed: set[str] = set()  # orders whose cause is known only from another cell's memory
         batch_ids: dict[tuple[str, str], str] = {}
@@ -123,7 +133,7 @@ class PayoutReconciler(BaseCell):
             c = json.loads(b.content)
             batch_ids[(c["branch_id"], c["date"])] = b.id
             for o in c["orders"]:
-                if not o.get("refund_reason") and o["order_id"] in cause_of:
+                if b.synthetic and not o.get("refund_reason") and o["order_id"] in cause_of:
                     o = {**o, "refund_reason": cause_of[o["order_id"]]}
                     if told_by[o["order_id"]].author_cell_id not in (None, me.id):
                         borrowed.add(o["order_id"])

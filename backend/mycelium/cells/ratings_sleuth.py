@@ -203,14 +203,21 @@ MISSING_RE = re.compile(r"\bmissing\b|half the order", re.IGNORECASE)
 
 
 def classify_ticket(text: str) -> str | None:
-    """Refund cause from a support ticket's free text, or None when nothing matches (never guessed)."""
-    if MISSING_RE.search(text):
-        return "missing_item"
-    hits = [t for t, kws in THEME_KEYWORDS.items() if any(_keyword_pattern(k).search(text) for k in kws)]
-    for theme in ("rider", "delay", "taste", "temperature", "portion"):  # most specific first
-        if theme in hits:
-            return THEME_TO_CAUSE[theme]
-    return None
+    """Classify explicit complaints. Ambiguous language must never establish liability."""
+    msg = text.casefold()
+    if re.search(r"\b(?:not|no|wasn['’]t|isn['’]t|didn['’]t|without)\b", msg):
+        return None
+    missing = bool(MISSING_RE.search(msg) or re.search(r"\bforgot\b", msg))
+    quality = bool(set(classify_themes(msg)) & {"taste", "temperature", "portion"})
+    rider = bool(re.search(
+        r"\b(?:rider|driver|delivery (?:boy|partner))\b[^.!?]{0,40}\b"
+        r"(?:rude|unprofessional|wrong address|dropped|never arrived|never delivered)\b", msg))
+    delay = bool(re.search(r"\b(?:late|delayed|delay)\b", msg))
+    if delay and re.search(r"\b(?:kitchen|restaurant|preparing|cooking|pickup)\b", msg):
+        return None
+    causes = [name for name, hit in (("missing_item", missing), ("food_quality", quality),
+              ("rider_issue", rider), ("late_delivery", delay)) if hit]
+    return causes[0] if len(causes) == 1 else None
 
 
 class RatingsSleuth(BaseCell):
@@ -231,11 +238,15 @@ class RatingsSleuth(BaseCell):
                 continue
             except KeyError:
                 pass
-            causes = {t["order_id"]: classify_ticket(t["text"]) for t in c["tickets"]}
+            candidates = defaultdict(set)
+            for ticket in c["tickets"]:
+                candidates[ticket["order_id"]].add(classify_ticket(ticket["text"]))
+            causes = {oid: next(iter(values)) if len(values) == 1 else None
+                      for oid, values in candidates.items()}
             item = MemoryItem(
                 id=mid, company_id=me.company_id, partition_id=b.partition_id, residency=b.residency,
                 modality=Modality.TABLE, kind="refund_cause",
-                content=json.dumps({"branch_id": c["branch_id"], "date": c["date"], "causes": causes}, sort_keys=True),
+                content=json.dumps({"branch_id": c["branch_id"], "date": c["date"], "causes": causes, "source": "ticket_inference"}, sort_keys=True),
                 metadata={"branch_id": c["branch_id"], "date": c["date"], "classified": sum(v is not None for v in causes.values()),
                           "unclassified": sum(v is None for v in causes.values()), "from_memory_id": b.id},
                 source_ref=f"cell:{me.id}", author_cell_id=me.id, created_at=ctx.now(), synthetic=b.synthetic)
