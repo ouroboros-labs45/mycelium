@@ -11,6 +11,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from .causes import Link, link_up, start_here, stated_links
+from .owner_words import OWED, SETTLED, mask, problems, unplaced
 
 
 class Brief(BaseModel):
@@ -49,6 +50,7 @@ class Understanding(BaseModel):
     suggestions: list[Suggestion]
     links: list[Link] = []
     start_here: StartHere | None = None
+    unplaced: list[str] = []         # complaints we could not match, in the owner's words
     engine: Literal["rules", "rules + MiniLM"]
 
 
@@ -65,65 +67,88 @@ class Process:
 PROCESSES = (
     Process("Delivery", r"(?:late|missed|delayed) (?:deliveries|delivery|shipments?|dispatch)|(?:deliveries|delivery|shipments?|orders?) (?:are |arrive |arriving |often )?(?:late|delayed|delays)|delivery delays?|(?:packages?|shipments?|orders?|deliveries) (?:arrive |are |run )?behind schedule",
             "Shipments reach customers after the promised delivery date.",
-            "Compare promised and actual delivery dates for recent orders. Flag the first handoff that slipped.",
-            "On-time delivery rate = orders delivered by promise date ÷ delivered orders with a promise date",
-            "Where are promised and actual dates recorded?"),
-    Process("Receivables", r"(?:overdue|unpaid|outstanding|late) (?:customer )?(?:invoices?|payments?|receivables)|(?:invoices?|payments?) (?:are |remain |still )?(?:overdue|unpaid|late|delayed)|(?:clients?|customers?|buyers?) (?:often )?pay late|slow collections?|(?:customers?|clients?|buyers?) (?:pay|settle) (?:their )?(?:bills?|invoices?) (?:days |weeks |months )?(?:past|after) (?:the )?due date",
+            "Take the last ten late orders. Next to each, write the first step that slipped.",
+            "On-time orders = orders delivered by the promised date ÷ all orders with a promised date",
+            "Where do you write down promised and actual dates?"),
+    Process("Getting paid", r"(?:overdue|unpaid|outstanding|late) (?:customer )?(?:invoices?|payments?|receivables)|(?:invoices?|payments?) (?:are |remain |still )?(?:overdue|unpaid|late|delayed)|(?:clients?|customers?|buyers?) (?:often )?pay late|slow collections?|(?:customers?|clients?|buyers?) (?:pay|settle) (?:their )?(?:bills?|invoices?) (?:days |weeks |months )?(?:past|after) (?:the )?due date",
             "Customers have not paid us by the invoice due date.",
-            "Check overdue customer invoices against receipts. Separate disputes and partial payments before any follow-up.",
-            "Overdue balance = sum of unpaid customer balances past their due dates, per currency",
-            "Are these invoices owed to you? Which ledger shows payments and disputes?"),
-    Process("Resource use", r"(?:material|fabric|food|raw material|inventory|excessive) wast(?:e|age)|wast(?:e|ing) (?:too much )?(?:material|fabric|food)|high scrap|spoilage",
+            "List who owes you, how much and since when. Mark any bill the customer disputes before anyone chases it.",
+            "Money overdue = total of customer bills past their due date",
+            "Where do you keep track of who has paid?"),
+    Process("Waste", r"(?:material|fabric|food|raw material|inventory|excessive) wast(?:e|age)|wast(?:e|ing) (?:too much )?(?:material|fabric|food)|high scrap|spoilage",
             "We throw away too much raw material during production.",
-            "Review the last batch and identify the step with the most discarded material.",
-            "Waste rate = discarded quantity ÷ input quantity in the same unit",
-            "What unit do you use for inputs and waste?"),
-    Process("Scheduling", r"no[- ]shows?|missed (?:appointments?|sessions?|bookings?)|double[- ]book(?:ed|ings?)|scheduling conflicts?",
+            "Weigh or count what gets thrown away for one week. Note which step it came from.",
+            "Waste = amount thrown away ÷ amount bought, in the same unit",
+            "What do you throw away most, and how do you measure it?"),
+    Process("Bookings", r"no[- ]shows?|missed (?:appointments?|sessions?|bookings?)|double[- ]book(?:ed|ings?)|scheduling conflicts?",
             "People book appointments but fail to turn up.",
-            "Compare recent bookings with attendance. Separate cancellations from missed appointments.",
-            "No-show rate = missed bookings ÷ bookings due, excluding cancellations",
-            "How do you record attendance and cancellations?"),
-    Process("Inventory", r"stock[- ]?outs?|out of stock|run(?:ning)? out of|inventory shortages?|stock shortages?",
+            "Go through last month's bookings. Mark each one as came, cancelled or did not turn up.",
+            "No-shows = missed bookings ÷ all bookings that were not cancelled",
+            "Where do you note who turned up?"),
+    Process("Stock", r"stock[- ]?outs?|out of stock|run(?:ning)? out of(?! (?:time|money|cash|patience|space|room))|inventory shortages?|stock shortages?",
             "We keep running out of items customers need.",
-            "Identify items unavailable when requested and compare replenishment dates with demand.",
-            "Stockout rate = requests blocked by missing stock ÷ total item requests",
-            "Which items and locations run short most often?"),
-    Process("Supplier coordination", r"(?:vendor|supplier) delays?|(?:suppliers?|vendors?) (?:are |deliver |arrive )?late|late (?:suppliers?|vendors?)",
+            "List every item you ran out of this month. Next to each, write when it was last ordered.",
+            "Lost to empty shelves = requests you could not fill ÷ all requests for that item",
+            "Which items run out most often?"),
+    Process("Suppliers", r"(?:vendor|supplier) delays?|(?:suppliers?|vendors?) (?:are |deliver |arrive )?late|late (?:suppliers?|vendors?)",
             "Our vendors miss their promised supply deadlines.",
-            "Compare supplier commitments with receipt dates and flag open dependencies.",
-            "Late receipt rate = late receipts ÷ receipts with agreed dates",
-            "Where can you check purchase commitments against receipts?"),
+            "Write down the last ten supplier orders with the date promised and the date it came. Mark who slips most.",
+            "Late supplies = supplier orders that came late ÷ all supplier orders with an agreed date",
+            "Where do you note what was ordered and when it came?"),
     Process("Quality", r"defects?|rework|failed inspections?|quality (?:issues?|problems?)|high returns?",
             "We have to redo work because it fails inspection.",
-            "Group recent failures by cause and identify where the most common one could be caught earlier.",
-            "First-pass yield = items accepted without rework ÷ items inspected",
-            "What counts as passing on the first attempt?"),
-    Process("Project delivery", r"miss(?:ed|ing) deadlines?|project delays?|late projects?|delayed projects?|scope creep|missed milestones?",
+            "List the last ten things that had to be redone or came back. Group them by what went wrong.",
+            "Right first time = jobs that needed no fixing ÷ all jobs checked",
+            "Who checks the work before it leaves?"),
+    Process("Deadlines", r"miss(?:ed|ing) deadlines?|project delays?|late projects?|delayed projects?|scope creep|missed milestones?",
             "Project milestones keep slipping beyond the agreed deadline.",
-            "List overdue milestones and identify the dependency blocking each one.",
-            "Milestone completion rate = milestones completed on time ÷ milestones due",
-            "Which commitments have agreed deadlines?"),
-    Process("Customer support", r"slow (?:responses?|replies)|unanswered (?:tickets?|messages?|queries)|ticket backlog|customer complaints?",
+            "List every job that is running late. Next to each, write the one thing it is waiting for.",
+            "Finished on time = jobs finished by the agreed date ÷ all jobs due",
+            "Which jobs have an agreed finish date?"),
+    Process("Customer replies", r"slow (?:responses?|replies)|unanswered (?:tickets?|messages?|queries)|ticket backlog|customer complaints?",
             "Customer requests sit unanswered in our support inbox.",
-            "Review open customer requests by age and flag the oldest unanswered thread.",
-            "First response time = median time from request to first human reply",
-            "Which channels receive requests and what response time do you promise?"),
-    Process("Sales follow-up", r"lost leads?|missed follow[- ]?ups?|low conversion|leads? (?:go cold|slip through|are ignored)|poor conversion",
+            "List every customer message still waiting for a reply, oldest first.",
+            "Reply time = the middle value of hours from a message arriving to the first reply",
+            "Where do messages come in, and how fast do you want to reply?"),
+    Process("Follow-ups", r"lost leads?|missed follow[- ]?ups?|low conversion|leads? (?:go cold|slip through|are ignored)|poor conversion",
             "Prospects lose interest because we forget to follow up.",
-            "Find open opportunities without a next step and check who owns each one.",
-            "Follow-up coverage = open opportunities with a dated next step ÷ open opportunities",
-            "Where do you track prospects and next steps?"),
+            "List everyone who asked for a price and has not heard from you since. Put a name next to each.",
+            "Followed up = enquiries with a next step and a date ÷ all open enquiries",
+            "Where do you write down new enquiries?"),
     Process("Staffing", r"understaffed|staff shortages?|unfilled shifts?|shift gaps?|short[- ]staffed",
             "There are not enough people to cover scheduled shifts.",
-            "Compare the upcoming roster with required coverage and flag uncovered shifts.",
-            "Coverage = staffed shifts ÷ required shifts",
-            "Which roles and shifts need minimum coverage?"),
-    Process("Retention", r"customer churn|high churn|losing (?:clients|customers|subscribers)|low retention|subscription cancellations?",
+            "Look at next week's roster. Mark every shift without enough people.",
+            "Shifts covered = shifts with enough people ÷ all shifts",
+            "Which shifts or roles are hardest to fill?"),
+    Process("Keeping customers", r"customer churn|high churn|losing (?:clients|customers|subscribers)|low retention|subscription cancellations?",
             "Subscribers cancel instead of renewing their memberships.",
-            "Review recent cancellations and group stated reasons without guessing missing ones.",
-            "Customer churn = starting customers lost during period ÷ customers at period start",
-            "What period and customer definition should count for renewal?"),
+            "List the customers who stopped coming in the last three months. Write the reason only where they told you.",
+            "Customers lost = regulars who stopped ÷ regulars at the start of the month",
+            "How often does a regular customer normally come back?"),
+    # The three problems owners report most, per the Fed Small Business Credit Survey (see docs/research).
+    Process("Costs", r"(?:rising|high|higher|increasing) (?:costs?|prices?|rent|wages)|cost increases?|(?:low|thin|shrinking) margins?",
+            "Our ingredients cost more every month and there is little profit left.",
+            "Take your five best sellers. Write down today's cost and price for each and flag any that no longer pays its way.",
+            "Kept from each sale = (price − what it costs you) ÷ price, for each item",
+            "Which costs moved most, and when did you last change prices?"),
+    Process("Finding customers", r"(?:low|slow|falling|declining) (?:sales|footfall|bookings)|not enough (?:customers|clients|orders|sales)",
+            "Too few new people come through the door.",
+            "List the last ten new customers and how each one found you. Pick the source worth repeating.",
+            "New customers per week = people buying from you for the first time",
+            "How do most new customers find you today?"),
+    Process("Cash", r"cash[- ]?flow (?:problems?|issues?|gaps?)|cash shortages?",
+            "Some weeks there is not enough in the bank to pay the bills.",
+            "List money due in and bills due out for the next four weeks. Flag the first week that falls short.",
+            "Lowest weekly balance = opening cash + money due in − bills due out, for each of the next four weeks",
+            "Which bills cannot move, and which customer payments are certain?"),
+    Process("Paperwork", r"(?:too much|manual) (?:paperwork|admin|data entry)",
+            "I lose my evenings to typing the same details into forms.",
+            "Write down every form and list filled in last week. Mark the details that were typed more than once.",
+            "Admin hours per week = time spent on records, forms and invoices",
+            "Which record do you copy by hand most often?"),
 )
+
+BY_NAME = {p.queue: p for p in PROCESSES}
 
 NUMBERS = "zero one two three four five six seven eight nine ten eleven twelve".split()
 UNITS = {"people": "employees", "staff": "employees", "workers": "employees", "vendors": "suppliers"}
@@ -143,17 +168,21 @@ NEGATIVE = re.compile(r"\b(?:no(?![- ]shows?)|never|without|not|don['’]t|doesn
 # healthy example from the same process before suggesting a review.
 HEALTHY = {
     "Delivery": "Orders reach customers on time or ahead of the promised delivery date.",
-    "Receivables": "Our customers pay their invoices on time.",
-    "Resource use": "All raw material is used efficiently in production.",
-    "Scheduling": "Everyone attends their scheduled appointments.",
-    "Inventory": "The items our customers need are always available.",
-    "Supplier coordination": "Our suppliers meet their promised deadlines.",
+    "Getting paid": "Our customers pay their invoices on time.",
+    "Waste": "All raw material is used efficiently in production.",
+    "Bookings": "Everyone attends their scheduled appointments.",
+    "Stock": "The items our customers need are always available.",
+    "Suppliers": "Our suppliers meet their promised deadlines.",
     "Quality": "Our work passes inspection the first time.",
-    "Project delivery": "Projects finish before the agreed deadline.",
-    "Customer support": "We answer every customer request promptly.",
-    "Sales follow-up": "We follow up with every prospect.",
+    "Deadlines": "Projects finish before the agreed deadline.",
+    "Customer replies": "We answer every customer request promptly.",
+    "Follow-ups": "We follow up with every prospect.",
     "Staffing": "Every scheduled shift has enough people.",
-    "Retention": "Subscribers renew their memberships.",
+    "Keeping customers": "Subscribers renew their memberships.",
+    "Costs": "Every item we sell makes a healthy profit.",
+    "Finding customers": "New customers find us every day.",
+    "Cash": "There is always enough cash to pay the bills.",
+    "Paperwork": "Our records are filled in automatically.",
 }
 
 
@@ -190,10 +219,29 @@ def _encoder(directory):
     return compare
 
 
+def _find(sentence: str) -> list[tuple[int, str, str]]:
+    """(position, team, the owner's words) for each problem in a sentence, in reading order."""
+    everyday, hits, start = problems(sentence), [], 0
+    plain = mask(sentence)
+    for cut in [*re.finditer(r"\s+(?:but|however|yet)\s+|,\s+(?=we |our )", sentence, re.I), None]:
+        end = cut.start() if cut else len(sentence)
+        clause = plain[start:end]
+        if not any(r.search(clause) for r in (NEGATIVE, SETTLED, OWED)):
+            for p in PROCESSES:
+                if m := re.search(r"\b(?:" + p.pattern + r")\b", clause, re.I):
+                    a, b = start + m.start(), start + m.end()
+                    # "Supplier deliveries are late" is about the supplier, not our own deliveries.
+                    if not any(a < y and x < b and team != p.queue for x, y, team, _ in everyday):
+                        fuller = next((w for _, _, team, w in everyday if team == p.queue and sentence[a:b] in w), "")
+                        hits.append((a, p.queue, fuller or sentence[a:b]))
+        start = cut.end() if cut else end
+    named = {team for _, team, _ in hits}
+    return sorted(hits + [(a, team, words) for a, _, team, words in everyday if team not in named])
+
+
 def _named(text: str) -> list[str]:
     """Teams whose problem is named in ``text``, in reading order."""
-    hits = [(m.start(), p.queue) for p in PROCESSES if (m := re.search(r"\b(?:" + p.pattern + r")\b", text, re.I))]
-    return [queue for _, queue in sorted(hits)]
+    return [team for _, team, _ in _find(text)]
 
 
 def understand(brief: Brief) -> Understanding:
@@ -220,9 +268,6 @@ def understand(brief: Brief) -> Understanding:
         excerpt = next((s for s in sentences if re.search(pattern, s, re.I)), None)
         if excerpt:
             facts.append(Observation(category=category, evidence=excerpt))
-        elif category in ("Offering", "Customers", "Revenue"):
-            questions.append({"Offering": "What do you provide?", "Customers": "Who receives it?",
-                              "Revenue": "How is the work paid for or funded?"}[category])
 
     def propose(p, excerpt, method):
         suggestions.setdefault(p.queue, Suggestion(queue=p.queue, evidence=excerpt, method=method,
@@ -230,24 +275,13 @@ def understand(brief: Brief) -> Understanding:
 
     unmatched = []
     for sentence in sentences:
-        matched = False
-        for clause in re.split(r"\s+(?:but|however|yet)\s+|,\s+(?=we |our )", sentence, flags=re.I):
-            if NEGATIVE.search(clause):
-                continue
-            if re.search(r"\b(?:we owe|we pay late|we have to pay|we need to pay|we pay our|we haven['’]t paid)\b", clause, re.I):
-                # A payable should never trigger customer collections.
-                questions.append("Which bills do you owe and when are they due?")
-                matched = True
-                continue
-            hits = []
-            for p in PROCESSES:
-                match = re.search(r"\b(?:" + p.pattern + r")\b", clause, re.I)
-                if match:
-                    hits.append((match.start(), p, match.group()))
-            for _, process, phrase in sorted(hits, key=lambda item: item[0]):
-                matched = True
-                propose(process, phrase, "phrase")
-        if not matched and not NEGATIVE.search(sentence) and len(sentence.split()) >= 4:
+        found = _find(sentence)
+        for _, team, words in found:
+            propose(BY_NAME[team], words, "phrase")
+        if OWED.search(sentence) and not found:
+            # A payable should never trigger customer collections.
+            questions.append("Which bills do you owe and when are they due?")
+        elif not found and not NEGATIVE.search(sentence) and len(sentence.split()) >= 4:
             unmatched.append(sentence)
     directory = os.getenv("MYCELIUM_ENCODER")
     engine = "rules"
@@ -274,9 +308,12 @@ def understand(brief: Brief) -> Understanding:
                     metric="Open cases = reported cases still unresolved at the end of the review period",
                     question="Who handles this work and what counts as resolved?")
                 break
-    if not suggestions:
+    used = {s.evidence for s in suggestions.values()}
+    lost = [s for s in sentences if not _find(s) and s not in used and not any(u in s for u in used) and unplaced(s)][:3]
+    if not suggestions and not lost:
         questions.insert(0, "Which recurring handoff, delay or loss should your team review first?")
-    links = link_up(list(suggestions), stated_links(sentences, _named, NEGATIVE))
+    links = link_up(list(suggestions), stated_links(sentences, _named, SETTLED))
     first = start_here(links)
     return Understanding(observations=facts, questions=list(dict.fromkeys(questions)), suggestions=list(suggestions.values()),
-                         links=links, start_here=StartHere(queue=first[0], may_affect=first[1]) if first else None, engine=engine)
+                         links=links, start_here=StartHere(queue=first[0], may_affect=first[1]) if first else None,
+                         unplaced=lost, engine=engine)

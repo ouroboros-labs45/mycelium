@@ -16,7 +16,7 @@ import re
 from collections import Counter, defaultdict
 from datetime import date
 from math import sqrt
-from statistics import NormalDist
+from statistics import NormalDist, median
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -36,23 +36,27 @@ class Link(BaseModel):
 
 # (upstream, downstream, what to compare). Kept acyclic; a test enforces that.
 POSSIBLE = (
-    ("Supplier coordination", "Inventory", "Were the items that ran out waiting on a late supplier receipt?"),
-    ("Supplier coordination", "Project delivery", "Did the missed milestones wait on something a supplier owed you?"),
-    ("Resource use", "Inventory", "Did waste use up the stock that later ran out?"),
-    ("Inventory", "Delivery", "Did the late orders wait for an item that was out of stock?"),
+    ("Suppliers", "Stock", "Were the items that ran out waiting on a late supplier?"),
+    ("Suppliers", "Deadlines", "Were the late jobs waiting on a supplier?"),
+    ("Waste", "Stock", "Did waste use up the stock that later ran out?"),
+    ("Stock", "Delivery", "Did the late orders wait for an item that was out of stock?"),
     ("Staffing", "Quality", "Do failed checks cluster on short-staffed shifts?"),
     ("Staffing", "Delivery", "Were the late orders due on days with uncovered shifts?"),
-    ("Staffing", "Customer support", "Do unanswered requests pile up on short-staffed days?"),
-    ("Staffing", "Sales follow-up", "Were the missed follow-ups assigned to someone who was covering another job?"),
-    ("Quality", "Resource use", "How much of the discarded material came from failed checks?"),
+    ("Staffing", "Customer replies", "Do unanswered requests pile up on short-staffed days?"),
+    ("Staffing", "Follow-ups", "Were the missed follow-ups assigned to someone who was covering another job?"),
+    ("Quality", "Waste", "How much of the waste came from work that had to be redone?"),
     ("Quality", "Delivery", "Did the late orders need rework first?"),
-    ("Quality", "Project delivery", "Did the missed milestones include rework?"),
-    ("Quality", "Customer support", "How many open requests are about a fault?"),
-    ("Delivery", "Receivables", "Are the unpaid invoices for orders that arrived late?"),
-    ("Project delivery", "Receivables", "Are the unpaid invoices tied to a missed milestone?"),
-    ("Delivery", "Customer support", "How many open requests ask where an order is?"),
-    ("Delivery", "Retention", "Did the customers who left have late orders?"),
-    ("Customer support", "Retention", "Did the customers who left wait long for a reply?"),
+    ("Quality", "Deadlines", "Did the late jobs have to be redone?"),
+    ("Quality", "Customer replies", "How many open requests are about a fault?"),
+    ("Delivery", "Getting paid", "Are the unpaid bills for orders that arrived late?"),
+    ("Deadlines", "Getting paid", "Are the unpaid bills for jobs that finished late?"),
+    ("Delivery", "Customer replies", "How many open requests ask where an order is?"),
+    ("Delivery", "Keeping customers", "Did the customers who left have late orders?"),
+    ("Customer replies", "Keeping customers", "Did the customers who left wait long for a reply?"),
+    ("Waste", "Costs", "How much of the higher cost is material you threw away?"),
+    ("Follow-ups", "Finding customers", "How many enquiries went unanswered in your quiet weeks?"),
+    ("Getting paid", "Cash", "Would the tight weeks have been fine if customers had paid on time?"),
+    ("Costs", "Cash", "Did the short weeks follow a price rise from a supplier?"),
 )
 
 # "A so B" reads cause first; "B because A" reads cause last.
@@ -86,7 +90,7 @@ def stated_links(sentences: list[str], find, blocked: re.Pattern) -> list[Link]:
             if source != target:
                 out.setdefault((source, target), Link(
                     source=source, target=target, basis="stated", evidence=sentence,
-                    check=f"Pick three recent {target} cases. Did a {source} problem come first each time?"))
+                    check=f"Take the last three times this happened. Did the {source} problem come first each time?"))
     return list(out.values())
 
 
@@ -127,6 +131,7 @@ def start_here(links: list[Link]) -> tuple[str, list[str]] | None:
 # ------------------------------------------------------------------ dated records
 class CaseLog(BaseModel):
     csv: str = Field(min_length=1, max_length=48_000)
+    dates: Literal["auto", "day first", "month first"] = "auto"
 
 
 class StepResult(BaseModel):
@@ -135,6 +140,26 @@ class StepResult(BaseModel):
     late: int
     days_added: int          # days of final lateness that entered here and were never recovered
     started: int             # late cases whose surviving delay first appeared here
+    typical_days: float | None = None    # middle value of days late, late ones only
+    worst_days: int = 0
+
+
+class Share(BaseModel):
+    """On time, out of those finished. For one supplier, customer or month."""
+    name: str
+    on_time: int
+    finished: int
+    typical_days: float | None = None
+
+
+class Columns(BaseModel):
+    """How the owner's headings were read, so a wrong guess is visible."""
+    case: str
+    step: str = ""
+    due: str
+    done: str
+    who: str = ""
+    ignored: list[str] = []
 
 
 class Handoff(BaseModel):
@@ -160,52 +185,160 @@ class CaseReport(BaseModel):
     stability: float | None = None          # share of resamples that agree on first_step
     most_often_late: str | None = None
     message: str = ""
+    ask_dates: bool = False                 # 03/04/2026 could be two different days
+    columns: Columns | None = None
+    who: list[Share] = []
+    months: list[Share] = []
 
 
-def read_log(text: str):
-    """-> ({case: [(step, due, done or None)]}, names in file order, errors). Any error means no analysis."""
-    rows = csv.reader(io.StringIO(text.lstrip("\ufeff").strip()), strict=True)
-    cases: dict[str, list] = defaultdict(list)
-    names: dict[str, str] = {}
-    errors, seen = [], set()
+ROLES = {
+    "case": "case order orders job jobs booking invoice bill ticket ref reference id no number po project consignment",
+    "step": "step stage task activity phase process",
+    "due": "due promised promise expected planned deadline target agreed scheduled eta",
+    "done": "done actual completed finished delivered received arrived came paid closed dispatched reached",
+    "who": "supplier vendor customer client buyer cafe driver courier staff worker employee branch dealer school party name",
+}
+ROLES = {role: set(words.split()) for role, words in ROLES.items()}
+STILL_OPEN = {"-", "–", "—", "open", "pending", "not yet", "n/a", "na", "nil", "no"}
+MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+
+
+def _role(heading: str) -> str | None:
+    """What a heading most likely means. "Date received" is done, "Order no" is the case, "Order date" is neither."""
+    words = set(re.findall(r"[a-z]+", heading.lower()))
+    for role in ("due", "done", "step", "who"):
+        if words & ROLES[role]:
+            return role
+    return "case" if words & ROLES["case"] and "date" not in words else None
+
+
+def _columns(header: list[str]) -> tuple[dict, list[tuple[str, int, int]], str]:
+    """-> (column number for each role, [(step, due column, done column)], error)."""
+    roles = defaultdict(list)
+    for i, h in enumerate(header):
+        if role := _role(h):
+            roles[role].append(i)
+    if len(roles["case"]) > 1:       # "Order no" beats "Order"
+        exact = [i for i in roles["case"] if set(re.findall(r"[a-z]+", header[i].lower())) & {"no", "number", "id", "ref", "case"}]
+        roles["case"] = exact[:1] or roles["case"][:1]
+    if not roles["due"] or not roles["done"]:
+        missing = "the promised or due date" if not roles["due"] else "the date it was done"
+        return {}, [], f"Name one column for {missing}, for example “{'Due' if not roles['due'] else 'Done'}”."
+    where = {role: ids[0] for role, ids in roles.items() if ids}
+    if len(roles["due"]) == len(roles["done"]) == 1:
+        return where, [("", roles["due"][0], roles["done"][0])], ""
+    # "Parts due, Parts done, Dispatch due, Dispatch done": one pair of columns for each step.
+    def stem(i):
+        return " ".join(w for w in re.findall(r"[\w&/-]+", header[i]) if w.lower() not in ROLES["due"] | ROLES["done"] | {"date", "on", "by"}).strip()
+    done = {stem(i).casefold(): i for i in roles["done"]}
+    pairs = [(stem(i), i, done[stem(i).casefold()]) for i in roles["due"] if stem(i) and stem(i).casefold() in done]
+    if len(pairs) != len(roles["due"]) or len(pairs) != len(roles["done"]):
+        names = ", ".join(f"“{header[i]}”" for i in roles["due"] + roles["done"])
+        return {}, [], f"Several columns look like dates: {names}. Keep one due and one done column, or name them in pairs such as “Parts due” and “Parts done”."
+    return where, pairs, ""
+
+
+def _day(raw: str, month_first: bool) -> date:
+    raw = re.sub(r"[T ]\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?\s*(?:[ap]m)?$", "", raw.strip(), flags=re.I)
+    if m := re.fullmatch(r"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})", raw):
+        return date(*map(int, m.groups()))
+    if m := re.fullmatch(r"(\d{1,2})[-/. ]([A-Za-z]{3,9})\.?,?[-/. ](\d{4}|\d{2})", raw):
+        return date(_year(m[3]), MONTHS.index(m[2][:3].lower()) + 1, int(m[1]))
+    if m := re.fullmatch(r"(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})", raw):
+        a, b = int(m[1]), int(m[2])
+        return date(_year(m[3]), a, b) if month_first else date(_year(m[3]), b, a)
+    raise ValueError(raw)
+
+
+def _year(raw: str) -> int:
+    return int(raw) + (2000 if len(raw) == 2 else 0)
+
+
+def _date_order(values: list[str]) -> str:
+    """The whole file has one date style. A day above 12 settles it. Otherwise ask."""
+    pairs = [(int(m[1]), int(m[2])) for v in values if (m := re.match(r"\s*(\d{1,2})[-/.](\d{1,2})[-/.]\d{2}", v))]
+    day, month = any(a > 12 for a, _ in pairs), any(b > 12 for _, b in pairs)
+    if day and month:
+        return "mixed"
+    if not pairs or all(a == b for a, b in pairs):
+        return "day first"
+    return "day first" if day else "month first" if month else "ask"
+
+
+class Log(BaseModel):
+    cases: dict[str, list[tuple[str, date, date | None]]] = {}
+    names: list[str] = []
+    errors: list[str] = []
+    columns: Columns | None = None
+    ask_dates: bool = False
+    who: dict[str, list[tuple[date, date]]] = {}
+
+
+def read_log(text: str, dates: str = "auto") -> Log:
+    """Any spreadsheet with a due date and a done date per row. Any error means no analysis."""
+    text = text.lstrip("\ufeff").strip()
+    first = text.split("\n", 1)[0]
+    rows = csv.reader(io.StringIO(text), strict=True, delimiter=max(",\t;", key=first.count))
+    out, seen, spelled = Log(), set(), {}
     try:
-        header = [h.strip().lower() for h in next(rows, [])]
-        if header != ["case", "step", "due", "done"]:
-            return {}, [], ["Start with this header: case,step,due,done"]
-        for count, row in enumerate(rows, 1):
-            line = rows.line_num
-            if not any(c.strip() for c in row):
-                continue
-            if count > MAX_ROWS:
-                return {}, [], [f"Use at most {MAX_ROWS:,} rows."]
-            if len(row) != 4:
-                errors.append(f"Line {line}: expected 4 values, found {len(row)}.")
-                continue
-            case, step, due, done = (" ".join(c.split()) for c in row)
+        header = [" ".join(h.split()) for h in next(rows, [])]
+        body = [(rows.line_num, [" ".join(c.split()) for c in row]) for row in rows if any(c.strip() for c in row)]
+    except csv.Error as e:
+        return Log(errors=[f"Line {rows.line_num}: {e}."])
+    where, pairs, problem = _columns(header)
+    if problem:
+        return Log(errors=[problem])
+    if len(body) > MAX_ROWS:
+        return Log(errors=[f"Use at most {MAX_ROWS:,} rows."])
+    if not body:
+        return Log(errors=["Add at least one row under the headings."])
+    used = {where.get("case"), where.get("step"), where.get("who"), *(i for p in pairs for i in p[1:])}
+    named = lambda ids: ", ".join(header[i] for i in ids)
+    out.columns = Columns(case=header[where["case"]] if "case" in where else "each row", step=header[where["step"]] if "step" in where else "",
+                          due=named(p[1] for p in pairs), done=named(p[2] for p in pairs), who=header[where["who"]] if "who" in where else "",
+                          ignored=[h for i, h in enumerate(header) if h and i not in used])
+    errors = [f"Line {n}: expected {len(header)} values, found {len(r)}." for n, r in body if len(r) != len(header)]
+    if errors:
+        return Log(errors=errors[:8], columns=out.columns)
+    style = dates if dates != "auto" else _date_order([r[i] for _, r in body for p in pairs for i in p[1:]])
+    if style == "mixed":
+        return Log(errors=["Some dates put the day first and others the month first. Use one style, such as 2026-09-03."], columns=out.columns)
+    if style == "ask":
+        return Log(errors=["Is 03/04 the 3rd of April or March 4th? Choose how your dates are written."], ask_dates=True, columns=out.columns)
+    for line, row in body:
+        case = row[where["case"]] if "case" in where else f"Row {line}"
+        for label, due_at, done_at in pairs:
+            step = row[where["step"]] if "step" in where and not label else label or header[done_at]
+            due, done = row[due_at], "" if row[done_at].casefold() in STILL_OPEN else row[done_at]
+            if label and not due and not done:
+                continue                      # this order never had that step
             if not case or not step or len(case) > 80 or len(step) > 60:
-                errors.append(f"Line {line}: add a case and a step (up to 80 and 60 characters).")
+                errors.append(f"Line {line}: fill in “{out.columns.case}”{' and “' + out.columns.step + '”' if out.columns.step else ''} (up to 80 and 60 characters).")
                 continue
             key = step.casefold()
             if (case, key) in seen:
-                errors.append(f"Line {line}: {case} already has a “{step}” step.")
+                errors.append(f"Line {line}: {case} already has a “{step}” step." if "step" in where or label else f"Line {line}: {case} is listed twice.")
                 continue
             seen.add((case, key))
             try:
-                if not all(re.fullmatch(r"\d{4}-\d{2}-\d{2}", d) for d in (due, done) if d) or not due:
-                    raise ValueError
-                parsed = date.fromisoformat(due), date.fromisoformat(done) if done else None
-            except ValueError:
-                errors.append(f"Line {line}: write dates as YYYY-MM-DD. Only “done” may be blank.")
+                parsed = _day(due, style == "month first"), _day(done, style == "month first") if done else None
+            except (ValueError, IndexError):
+                errors.append(f"Line {line}: “{(due or 'blank')[:20]}” to “{(done or 'blank')[:20]}” is not a pair of dates. Only “{header[done_at]}” may be blank.")
                 continue
-            names.setdefault(key, step)
-            cases[case].append((names[key], *parsed))
-    except csv.Error as e:
-        return {}, [], [f"Line {rows.line_num}: {e}."]
-    if len(names) > MAX_STEPS:
+            spelled.setdefault(key, step)
+            out.cases.setdefault(case, []).append((spelled[key], *parsed))
+            if parsed[1] and "who" in where and row[where["who"]]:
+                out.who.setdefault(row[where["who"]][:60], []).append(parsed)
+    out.names = list(spelled.values())
+    if len(spelled) > MAX_STEPS:
         errors.append(f"Use at most {MAX_STEPS} different steps.")
-    if not cases and not errors:
-        errors.append("Add at least one row under the header.")
-    return dict(cases), list(names.values()), errors[:8]
+    out.errors = errors[:8]
+    return out
+
+
+def tally(name: str, spans: list[tuple[date, date]]) -> Share:
+    late = [(done - due).days for due, done in spans if done > due]
+    return Share(name=name, on_time=len(spans) - len(late), finished=len(spans), typical_days=median(late) if late else None)
 
 
 def attribute(late: list[tuple[str, int]]) -> dict[str, int]:
@@ -241,11 +374,13 @@ def leader(totals: Counter) -> str | None:
 
 
 def trace(log: CaseLog, resamples: int = 300) -> CaseReport:
-    cases, names, errors = read_log(log.csv)
-    if errors:
-        return CaseReport(errors=errors)
+    read = read_log(log.csv, log.dates)
+    cases, names = read.cases, read.names
+    if read.errors:
+        return CaseReport(errors=read.errors, ask_dates=read.ask_dates, columns=read.columns)
     open_rows, parts, finals = 0, [], []
     seen, late_at, started, pairs = Counter(), Counter(), Counter(), defaultdict(list)
+    days_at, by_month = defaultdict(list), defaultdict(list)
     for rows in cases.values():
         rows = sorted(rows, key=lambda r: r[1])          # stable: file order breaks ties
         open_rows += sum(done is None for _, _, done in rows)
@@ -254,12 +389,15 @@ def trace(log: CaseLog, resamples: int = 300) -> CaseReport:
             if days is not None:
                 seen[step] += 1
                 late_at[step] += days > 0
+                if days:
+                    days_at[step].append(days)
         for (a, x), (b, y) in zip(lateness, lateness[1:]):
             if x is not None and y is not None:          # never bridge over an unfinished step
                 pairs[a, b].append((x > 0, y > 0))
         if any(days is None for _, days in lateness):
             continue                                      # the final lateness is not known yet
         finals.append(lateness[-1][1])
+        by_month[rows[-1][1].strftime("%Y-%m")].append(rows[-1][1:])
         share = attribute(lateness)
         parts.append(share)
         if share:
@@ -272,7 +410,10 @@ def trace(log: CaseLog, resamples: int = 300) -> CaseReport:
     report = CaseReport(
         cases=len(finals), finished_late=len(late_parts), days_late=sum(finals), open_rows=open_rows,
         most_often_late=leader(+late_at),
-        steps=[StepResult(step=s, cases=seen[s], late=late_at[s], days_added=totals[s], started=started[s]) for s in names])
+        steps=[StepResult(step=s, cases=seen[s], late=late_at[s], days_added=totals[s], started=started[s],
+                          typical_days=median(days_at[s]) if days_at[s] else None, worst_days=max(days_at[s], default=0)) for s in names],
+        columns=read.columns, who=sorted((tally(n, v) for n, v in read.who.items()), key=lambda x: (x.finished < 3, x.on_time / x.finished, -x.finished, x.name))[:12],
+        months=[tally(m, v) for m, v in sorted(by_month.items())][-12:] if len(by_month) > 1 else [])
 
     ready = {k: v for k, v in pairs.items()
              if min(sum(x for x, _ in v), sum(not x for x, _ in v)) >= MIN_GROUP}
@@ -293,6 +434,12 @@ def trace(log: CaseLog, resamples: int = 300) -> CaseReport:
         return report
     if len(late_parts) < MIN_LATE:
         report.message = f"Only {len(late_parts)} finished cases ended late. Add records until there are at least {MIN_LATE}."
+        return report
+    if len(names) == 1:
+        # One date pair per order says how often and who, not where in the work the delay began.
+        typical = report.steps[0].typical_days
+        report.message = (f"{len(late_parts)} of {len(finals)} were late, usually by {typical:g} {'day' if typical == 1 else 'days'}. "
+                          "Add dates for each step to see where the delay starts.")
         return report
     top = leader(totals)
     if top is None:

@@ -5,13 +5,13 @@ from mycelium.business import Brief, understand
 
 @pytest.mark.parametrize("text, expected", [
     ("We manufacture furniture. We struggle with delayed deliveries, material wastage and unpaid invoices.",
-     {"Delivery", "Resource use", "Receivables"}),
-    ("I run a tutoring centre. Missed sessions and double bookings hurt us.", {"Scheduling"}),
-    ("Our clinic has no-shows but no stockouts.", {"Scheduling"}),
-    ("We repair bikes. Suppliers deliver late and we run out of parts.", {"Supplier coordination", "Inventory"}),
-    ("Our design studio has scope creep and rework.", {"Project delivery", "Quality"}),
-    ("We sell software subscriptions. High churn and unanswered tickets.", {"Retention", "Customer support"}),
-    ("Our event crew has unfilled shifts and lost leads.", {"Staffing", "Sales follow-up"}),
+     {"Delivery", "Waste", "Getting paid"}),
+    ("I run a tutoring centre. Missed sessions and double bookings hurt us.", {"Bookings"}),
+    ("Our clinic has no-shows but no stockouts.", {"Bookings"}),
+    ("We repair bikes. Suppliers deliver late and we run out of parts.", {"Suppliers", "Stock"}),
+    ("Our design studio has scope creep and rework.", {"Deadlines", "Quality"}),
+    ("We sell software subscriptions. High churn and unanswered tickets.", {"Keeping customers", "Customer replies"}),
+    ("Our event crew has unfilled shifts and lost leads.", {"Staffing", "Follow-ups"}),
     ("We have no unpaid invoices or delivery delays.", set()),
     ("We solved late deliveries. No issues with staffing.", set()),
     ("We run a restaurant.", set()),
@@ -37,7 +37,7 @@ def test_optional_paraphrases():
     profile = understand(Brief(description="Our shipments reach buyers several days after the promised date. "
                                           "People reserve appointments but fail to turn up. We design websites."))
     assert [(s.queue, s.method) for s in profile.suggestions] == [
-        ("Delivery", "similarity"), ("Scheduling", "similarity")]
+        ("Delivery", "similarity"), ("Bookings", "similarity")]
 
 
 def test_customer_excerpt_and_open_ended_problem(monkeypatch):

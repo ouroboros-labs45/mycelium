@@ -1,4 +1,5 @@
 import random
+from datetime import date, timedelta
 
 import pytest
 
@@ -16,11 +17,11 @@ def links(text):
 
 
 @pytest.mark.parametrize("text, source, target", [
-    ("Suppliers deliver late, so we run out of parts.", "Supplier coordination", "Inventory"),
-    ("Because suppliers deliver late, we have stockouts.", "Supplier coordination", "Inventory"),
-    ("We have unpaid invoices because of late deliveries.", "Delivery", "Receivables"),
-    ("Rework leads to material wastage.", "Quality", "Resource use"),
-    ("No-shows, which means unfilled shifts.", "Scheduling", "Staffing"),
+    ("Suppliers deliver late, so we run out of parts.", "Suppliers", "Stock"),
+    ("Because suppliers deliver late, we have stockouts.", "Suppliers", "Stock"),
+    ("We have unpaid invoices because of late deliveries.", "Delivery", "Getting paid"),
+    ("Rework leads to material wastage.", "Quality", "Waste"),
+    ("No-shows, which means unfilled shifts.", "Bookings", "Staffing"),
 ])
 def test_stated_links_keep_direction_and_words(text, source, target):
     found = understand(Brief(description=text))
@@ -43,7 +44,7 @@ def test_common_links_are_questions_and_the_owner_wins_on_direction():
     found = understand(Brief(description="We have stockouts. We have late deliveries."))
     link, = found.links
     assert link.basis == "possible" and link.check.endswith("?") and not link.evidence
-    assert links("We have stockouts because of late deliveries.") == {("Delivery", "Inventory"): "stated"}
+    assert links("We have stockouts because of late deliveries.") == {("Delivery", "Stock"): "stated"}
 
 
 def test_library_uses_known_teams_and_has_no_loops():
@@ -63,8 +64,8 @@ def test_library_uses_known_teams_and_has_no_loops():
 
 def test_start_here_names_the_upstream_team_and_declines_on_ties_and_loops():
     found = understand(Brief(description="Suppliers deliver late. We have stockouts, delivery delays and unpaid invoices."))
-    assert found.start_here.queue == "Supplier coordination"
-    assert set(found.start_here.may_affect) == {"Inventory", "Delivery", "Receivables"}
+    assert found.start_here.queue == "Suppliers"
+    assert set(found.start_here.may_affect) == {"Stock", "Delivery", "Getting paid"}
 
     def link(a, b):
         return Link(source=a, target=b, basis="possible", check="?")
@@ -119,10 +120,15 @@ def test_open_steps_are_counted_but_never_bridged():
 
 
 @pytest.mark.parametrize("csv, words", [
-    ("order,step,due,done\n1,A,2026-01-01,", "header"),
+    ("order,step,done\n1,A,2026-01-01", "promised or due date"),
+    ("order,due\n1,2026-01-01", "date it was done"),
     ("case,step,due,done", "at least one row"),
-    ("case,step,due,done\n1,A,01/02/2026,", "Line 2: write dates"),
-    ("case,step,due,done\n1,A,,2026-01-01", "Line 2: write dates"),
+    ("case,step,due,done\n1,A,01/02/2026,", "3rd of April or March 4th"),
+    ("case,step,due,done\n1,A,13/02/2026,\n2,A,02/13/2026,", "Use one style"),
+    ("case,step,due,done\n1,A,31/02/2026,", "Line 2: “31/02/2026”"),
+    ("order,promised,arrived,delivered\n1,2026-01-01,2026-01-01,2026-01-01", "Several columns look like dates"),
+    ("order,due,done\n1,2026-01-01,\n1,2026-01-01,", "listed twice"),
+    ("case,step,due,done\n1,A,,2026-01-01", "Line 2: “blank”"),
     ("case,step,due,done\n1,A,2026-01-01,\n1,a,2026-01-02,", "already has"),
     ("case,step,due,done\n1,A,2026-01-01", "expected 4 values"),
     ('case,step,due,done\n1,"A,2026-01-01,', "Line"),
@@ -155,3 +161,54 @@ def test_endpoint_reads_records_without_creating_a_company():
         assert client.post("/api/custom/trace", json={"csv": "x" * 48_001}).status_code == 422
     assert not app.state.manager.sessions
     app.state.manager.close()
+
+
+BAKERY = """Order no\tSupplier\tOrder date\tPromised\tArrived\tAmount
+101\tSri Mills\t01/09/2026\t03/09/2026\t07/09/2026\t4,200
+102\tSri Mills\t08/09/2026\t10/09/2026\t15/09/2026\t4,100
+103\tCity Dairy\t08/09/2026\t09/09/2026\t09/09/2026\t900
+104\tSri Mills\t15/09/2026\t17/09/2026\t17/09/2026\t4,300
+105\tCity Dairy\t29/09/2026\t01/10/2026\t30/09/2026\t950
+106\tSri Mills\t01/10/2026\t03/10/2026\t09/10/2026\t4,250
+107\tSri Mills\t08/10/2026\t10/10/2026\t12/10/2026\t4,250
+108\tSri Mills\t15/10/2026\t17/10/2026\t20/10/2026\t4,250
+109\tCity Dairy\t15/10/2026\t17/10/2026\tpending\t950"""
+
+
+def test_an_owners_own_list_pasted_from_a_spreadsheet():
+    report = trace(CaseLog(csv=BAKERY))
+    assert not report.errors
+    assert (report.columns.case, report.columns.who, report.columns.due, report.columns.done) == ("Order no", "Supplier", "Promised", "Arrived")
+    assert report.columns.ignored == ["Order date", "Amount"]          # said out loud, never silently dropped
+    assert (report.cases, report.finished_late, report.open_rows) == (8, 5, 1)
+    assert [(w.name, w.on_time, w.finished, w.typical_days) for w in report.who] == [("Sri Mills", 1, 6, 4), ("City Dairy", 2, 2, None)]
+    assert [(m.name, m.on_time, m.finished) for m in report.months] == [("2026-09", 2, 4), ("2026-10", 1, 4)]
+    assert report.first_step is None                                   # one date pair cannot show where delay starts
+    assert report.message.startswith("5 of 8 were late, usually by 4 days.")
+
+
+def test_ambiguous_dates_are_asked_about_not_guessed():
+    text = "invoice no,customer,due,paid\n1,Cafe A,03/04/2026,05/04/2026"
+    asked = trace(CaseLog(csv=text))
+    assert asked.ask_dates and asked.errors and not asked.cases
+    assert trace(CaseLog(csv=text, dates="day first")).steps[0].typical_days == 2
+    assert trace(CaseLog(csv=text, dates="month first")).steps[0].typical_days == 61
+
+
+@pytest.mark.parametrize("due, done", [("2026-09-03", "2026-09-05"), ("3 Sep 2026", "5 Sep 2026"), ("03-Sep-26", "05-Sep-26"),
+                                       ("13/09/26", "15/09/26"), ("13.09.2026", "15.09.2026"), ("2026-09-03 00:00:00", "2026-09-05 00:00:00")])
+def test_date_styles(due, done):
+    report = trace(CaseLog(csv=f"job,due,done\n1,{due},{done}"))
+    assert not report.errors and report.steps[0].typical_days == 2
+
+
+def test_one_row_per_order_with_a_pair_of_dates_for_each_step():
+    long, wide = ["case,step,due,done"], ["Job,Parts due,Parts received,Dispatch due,Dispatch done"]
+    for i in range(12):
+        late = 5 if i % 2 else 0
+        a, b = date(2026, 1, 1) + timedelta(i), date(2026, 1, 10) + timedelta(i)
+        long += [f"{i},Parts,{a},{a + timedelta(late)}", f"{i},Dispatch,{b},{b + timedelta(late)}"]
+        wide += [f"{i},{a},{a + timedelta(late)},{b},{b + timedelta(late)}"]
+    one, two = trace(CaseLog(csv="\n".join(long))), trace(CaseLog(csv="\n".join(wide)))
+    assert two.first_step == one.first_step == "Parts"
+    assert [s.model_dump() for s in one.steps] == [s.model_dump() for s in two.steps]

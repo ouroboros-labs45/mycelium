@@ -515,7 +515,7 @@ def test_owner_brief_is_opt_in_and_replays_once(tmp_path, monkeypatch):
         assert len(suggestions) == 2
         body = {"company_name": "Lyric", "business_description": text}
         assert client.post("/api/custom/create", json=body).json()["stats"]["pending"] == 0
-        choice = next(s for s in suggestions if s["queue"] == "Scheduling")
+        choice = next(s for s in suggestions if s["queue"] == "Bookings")
         choice.pop("question")
         choice.update(queue="Attendance", context="Use the lesson register", action="Check last week")
         body["initial_requests"] = [dict(choice, evidence="fiction")]
