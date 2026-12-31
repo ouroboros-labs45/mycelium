@@ -182,7 +182,7 @@ export const api = {
   },
   custom: {
     understand: (description: string) => post<Understanding>("/api/custom/understand", {description}),
-    trace: (csv: string) => post<CaseReport>("/api/custom/trace", {csv}),
+    trace: (csv: string, dates = "auto") => post<CaseReport>("/api/custom/trace", {csv, dates}),
     preview: (document_text: string) => post<{
       work: {queue: string; action: string; due: string}[];
       invoices: {client_name: string; amount: number; due: string}[];

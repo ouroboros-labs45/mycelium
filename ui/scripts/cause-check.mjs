@@ -7,26 +7,36 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 const shot = async (target, name) => { if (process.env.SHOTS) await target.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
 try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 980 }, reducedMotion: "reduce" });
+  page.setDefaultTimeout(15000);
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   page.on("response", r => { if (r.status() >= 400) errors.push(r.status() + " " + r.url()); });
   await page.goto(new URL("?view=onboard", base).href);
-  await page.getByPlaceholder("Your company name").fill("Grain & Form");
   await page.locator("#ob-brief").fill("We make furniture for schools. Suppliers deliver late, so we run out of parts. We have late deliveries and unpaid invoices.");
-  await page.getByText("Suggest a team").click();
+  await page.getByRole("button", { name: "Find my problems" }).click();
+  await page.getByRole("heading", { name: "Look at Suppliers first" }).waitFor();
   const map = page.locator(".ob-links-map");
-  await map.getByText("Look at Supplier coordination first.").waitFor();
   assert.equal(await map.getByText("You said this", { exact: true }).count(), 1);
   assert.equal(await map.getByText("Worth checking", { exact: true }).count(), 2);
-  await shot(map, "map");
-  await page.getByText("Find where delays start, using dated records").click();
-  await page.locator("#ob-log").fill("case,step,due,done\n1,A,01/02/2026,");
-  await page.getByRole("button", { name: "Find where delays start" }).click();
-  await page.getByText(/Line 2: write dates/).waitFor();
-  await page.getByRole("button", { name: "Use invented example" }).click();
-  assert.equal(await page.getByText(/Line 2: write dates/).count(), 0);
-  await page.getByRole("button", { name: "Find where delays start" }).click();
-  const trace = page.locator(".ob-trace");
+  await shot(page.locator(".ob-brief"), "map");
+
+  // The job card leads to the check. An owner's own list works as it is, and unclear dates get a question.
+  await page.getByRole("button", { name: "Have the list already? Check it now" }).first().click();
+  const list = page.locator("#ob-log"), run = page.getByRole("button", { name: "Check my list" }), trace = page.locator(".ob-trace");
+  await list.fill("Order no\tSupplier\tPromised\tArrived\n1\tSri Mills\t03/04/2026\t05/04/2026");
+  await run.click();
+  await page.getByRole("button", { name: /Day first/ }).click();
+  await trace.getByRole("heading", { name: "0 of 1 on time" }).waitFor();
+  await list.fill("Order no,Supplier\n1,Sri Mills");
+  await run.click();
+  await page.getByText(/Name one column for the promised or due date/).waitFor();
+  await page.getByRole("button", { name: "Try supplier orders" }).click();
+  await trace.getByRole("heading", { name: "4 of 9 on time" }).waitFor();
+  assert.equal(await page.getByText(/Name one column/).count(), 0);
+  assert.match(await trace.locator("tbody tr").first().innerText(), /Sri Mills\s+1 of 6\s+4 days/);
+  await shot(trace, "orders");
+
+  await page.getByRole("button", { name: "Try jobs with steps" }).click();
   await trace.getByRole("heading", { name: "Start with Supplier parts" }).waitFor();
   await trace.getByText(/is late most often, but more of the final delay enters earlier/).waitFor();
   await shot(trace, "trace");
@@ -38,12 +48,15 @@ try {
     const issues = await page.evaluate(async () => (await axe.run(".ob-page")).violations.map(v => v.id));
     assert.deepEqual(issues, []);
   }
-  await trace.getByRole("button", { name: "Add a Supplier parts review" }).click();
+  await trace.getByRole("button", { name: "Add a Supplier parts job" }).click();
+  await trace.getByRole("button", { name: "Added to your jobs" }).waitFor();
   assert.match(await page.locator("#ob-doc").inputValue(), /"work","Supplier parts","Review the \d+ late cases/);
-  await page.getByRole("button", { name: "Review import" }).click();
+  for (const box of await page.locator(".ob-choice input[type=checkbox]").all()) await box.uncheck();
+  await page.locator("#ob-name").fill("Grain & Form");
+  await page.getByRole("button", { name: "Check my records" }).click();
   await page.locator(".ob-routing").getByText("Supplier parts").waitFor();
   const creation = page.waitForResponse(r => r.url().endsWith("/api/custom/create"));
-  await page.getByRole("button", { name: "Create my team" }).click();
+  await page.getByRole("button", { name: "Set up my team" }).click();
   assert.equal((await (await creation).json()).stats.pending, 1);
   // The whole week runs in one request.
   await page.setViewportSize({ width: 1200, height: 800 });
@@ -54,5 +67,5 @@ try {
   await page.getByText(/7 Madinah offers were turned down in a week/).waitFor({ timeout: 30000 }).catch(async e => { console.log(await page.locator("body").innerText(), calls, errors); throw e; });
   assert.deepEqual(calls, ["/api/sandbox/umrah/run-week"]);
   assert.deepEqual(errors, []);
-  console.log("Cause map, bad records, trace, phone layout, review creation and the one-request week passed.");
+  console.log("Cause map, own spreadsheet, date question, who is late, trace, phone layout, job creation and the one-request week passed.");
 } finally { await browser.close(); }

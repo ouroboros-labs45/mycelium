@@ -19,10 +19,10 @@ import {
 } from "../customStore";
 
 const EXAMPLES = [
-  { title: "Furniture maker", name: "Grain & Form", type: "We make furniture for schools with 32 employees, three warehouses and 18 suppliers. We struggle with delayed deliveries, material wastage and unpaid invoices.", text: "" },
-  { title: "Design studio", name: "Paper Kite", type: "Creative services", text: "work, Design, Sign off the launch artwork, 2026-12-23\nwork, Production, Confirm proof delivery\ninvoice, North Studio, 42000, 2026-12-12" },
-  { title: "Repair workshop", name: "Axle Works", type: "Equipment repair", text: "work, Repairs, Review the inspection for job 145\nwork, Dispatch, Confirm collection with the customer\nwork, Repairs, Verify replacement parts for job 151" },
-  { title: "Training centre", name: "Orbit Learning", type: "Education", text: "work, Admissions, Review the weekend cohort list\nwork, Faculty, Confirm the lab schedule\nreview, 2, Course materials arrived late" },
+  { title: "Bakery", name: "Morning Loaf", text: "I run a bakery with 6 staff. My flour supplier is always late so we run out of bread flour, and cafes pay me late." },
+  { title: "Salon", name: "Studio Nine", text: "I own a salon. People book and don’t show up, the rent keeps going up and I can’t find a good stylist." },
+  { title: "Furniture maker", name: "Grain & Form", text: "We make furniture for schools with 32 employees and 18 suppliers. Parts come late from the mill, so orders go out late. Schools take months to pay." },
+  { title: "Repair shop", name: "Axle Works", text: "We fix farm pumps. We are always short of spare parts, so jobs run weeks behind and customers complain." },
 ];
 
 const SAMPLES: { label: string; kind: BusinessKind; text: string }[] = [
@@ -62,27 +62,18 @@ const SAMPLES: { label: string; kind: BusinessKind; text: string }[] = [
   },
 ];
 
-const HONESTY_ROWS: { fitted: string; template: string }[] = [
-  {
-    fitted: "Your company name, city branches, and logical data partitions for India, the UAE and Saudi Arabia. These are not a physical hosting guarantee.",
-    template: "You can name any team. Custom teams track and route actions for your approval. Calculations and integrations require a supported tool.",
-  },
-  {
-    fitted: "Your owner guardrails (approval rupee limit, never-chase-family rule, human-only filing locks) enforced by PolicyGuard.",
-    template: "Starter example workload when no structured rows are pasted (clearly tagged as starter examples).",
-  },
-  {
-    fitted: "Which helpers grow: the engine starts from 1 Coordinator and spawns each helper only when its work arrives (grow.v1); removed or unselected ones go dormant.",
-    template: "Draft replies and counter-offers use deterministic templates (zero live LLM calls and zero API keys on Vercel).",
-  },
-  {
-    fitted: "Real arithmetic, risk scoring, theme clustering, and memory traces on any invoices, quotes, reviews, visas, or notes you paste (now or when editing later).",
-    template: "Kitchen Forecast check and Menu Pricing reviews are specific to the built-in food demo and stay hidden here.",
-  },
-  {
-    fitted: "Live owner controls: approve/reject with reasons (remembered in Hivemind), autonomy dials, pause/resume helpers, team-change records, and undo.",
-    template: "Demo only · ₹0 · No real sign-up, accounts, emails, payments, or external messages are ever sent.",
-  },
+const WORKS = [
+  "Reads your words and quotes them back, so you can see why it suggested each team.",
+  "Holds every job until you say yes or no.",
+  "Checks invoices, supplier quotes and reviews you paste, with real sums.",
+  "Finds the step where delays start, from your own dates.",
+];
+const NOT_YET = [
+  "Teams keep track of the work. You or your staff still do it.",
+  "It misses some problems, and it can misread you. Check each suggestion.",
+  "It does not send messages, move money or file anything.",
+  "It is not connected to your email, bank or accounts.",
+  "No sign-up. Your work stays in this browser, with a temporary copy on our server.",
 ];
 
 function relTime(iso?: string): string {
@@ -96,30 +87,15 @@ function relTime(iso?: string): string {
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
-function HonestyTable() {
+function WhatItDoes() {
   return (
-    <section className="ob-card" aria-label="What is fitted and what is template">
-      <div>
-        <h2>What your team can do</h2>
-        <p className="ob-sub">Named desks route requests for review. Specialist tools handle supported records.</p>
+    <details className="ob-more">
+      <summary>What this demo can and can’t do</summary>
+      <div className="ob-split-grid">
+        <div><h3>Works now</h3><ul>{WORKS.map(t => <li key={t}>{t}</li>)}</ul></div>
+        <div><h3>Not yet</h3><ul>{NOT_YET.map(t => <li key={t}>{t}</li>)}</ul></div>
       </div>
-      <table className="ob-honesty">
-        <thead>
-          <tr>
-            <th>Truly fitted to your company</th>
-            <th>Template or starter example</th>
-          </tr>
-        </thead>
-        <tbody>
-          {HONESTY_ROWS.map((row, idx) => (
-            <tr key={idx}>
-              <td data-col="Truly fitted to your company">{row.fitted}</td>
-              <td data-col="Template or starter example">{row.template}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+    </details>
   );
 }
 
@@ -235,12 +211,15 @@ export function Onboard() {
     const row = ["work", team, request, ""].map(v => '"' + v.replaceAll('"', '""') + '"').join(",");
     setDocText(cur => cur.includes(row) ? cur : [cur.trim(), row].filter(Boolean).join("\n"));
   };
-  const selectExample = (eg: typeof EXAMPLES[number]) => {
-    if ((docText || action || companyName || kind) && !window.confirm("Replace the current company form with this example?")) return;
-    resetPlan();
-    setCompanyName(eg.name); setKind(eg.type); setCitiesRaw(""); setHelpers([]);
-    setUseSa(false); setUseUae(false); setDocText(eg.text); setReview(null);
+  const selectExample = (i: number) => {
+    const eg = EXAMPLES[i];
+    const mine = kind.trim() && !EXAMPLES.some(e => e.text === kind);
+    if ((docText || action || mine) && !window.confirm("Replace what you typed with this example?")) return null;
+    setPlan(null);
+    setCompanyName(eg.name); setKind(eg.text); setCitiesRaw(""); setHelpers([]);
+    setUseSa(false); setUseUae(false); setDocText(""); setReview(null);
     setQueue(""); setAction(""); setDue(""); setError(null);
+    return eg.text;
   };
 
   const toggleHelper = (key: string) => {
@@ -296,7 +275,11 @@ export function Onboard() {
 
     const requests = editId ? loadCustom(editId)?.blueprint.initial_requests ?? [] : selectedRequests(plan);
     if (requests.some(r => !r.queue || !r.action || !r.metric)) {
-      setError("Give each selected request a team, action and measure.");
+      setError("Give each ticked job a team name, a first job and a way to tell it is getting better.");
+      return;
+    }
+    if (!editId && !requests.length && !docText.trim() && !chosen.length) {
+      setError("Tick at least one problem, or add a task under More options.");
       return;
     }
     const bp: OnboardBlueprint = {
@@ -373,7 +356,7 @@ export function Onboard() {
       routes.set(key, group);
     }
     for (const [key, title, count, description] of [
-      ["credit", "Receivables", preview.invoices.length, "Check unpaid invoices"],
+      ["credit", "Getting paid", preview.invoices.length, "Check unpaid invoices"],
       ["buying", "Purchasing", preview.counts.quotes, "Compare supplier quotes"],
       ["reviews", "Feedback", preview.counts.reviews, "Review customer feedback"],
       ["hotels", "Hotel booking", preview.counts.hotel_quotes, "Review room blocks"],
@@ -402,6 +385,43 @@ export function Onboard() {
   };
 
   const created = result?.res ?? null;
+  const count = new Set(selectedRequests(plan).map(r => r.queue.toLowerCase())).size;
+  const ready = !!(editId || plan || docText.trim() || queue.trim() || action.trim() || helpers.length);
+  // With tasks or records in play, the button follows them. Otherwise it follows the problems.
+  const records = !!(editId || docText.trim() || queue.trim() || action.trim() || helpers.length);
+  const submitBar = <>
+              {preview && <section className="ob-import" aria-live="polite">
+                <h3>Where the work goes</h3>
+                {!!routes.size && <div className="ob-routing" aria-label="Proposed assignment by team">
+                  <strong>Coordinator</strong>
+                  <ul>{[...routes].map(([key, row]) =>
+                    <li key={key}><b>{row.title}</b><span>{row.description}</span><strong>{row.count}</strong></li>)}</ul>
+                </div>}
+                {preview.work.map((w,i)=><div className="ob-invoice" key={i}><strong>{w.queue}</strong><span>{w.action}</span><span>{w.due || "No deadline"}</span></div>)}
+                {preview.errors.length > 0 && <div role="alert" className="ob-err">
+                  <strong>Nothing saved. Fix these rows to continue.</strong>
+                  {preview.errors.map(msg => <p key={msg}>{msg}</p>)}
+                </div>}
+                {preview.counts.notes > 0 && <p>{preview.counts.notes} notes saved for context. Notes do not create tasks.</p>}
+                {preview.regions.length > 0 && <p>Detected regions: {preview.regions.join(", ")}. Check your region settings before continuing.</p>}
+                {preview.invoices.map((inv, i) => <div className="ob-invoice" key={i}>
+                  <strong>{inv.client_name}</strong><span>{inv.amount.toLocaleString("en-IN", {style:"currency", currency:"INR"})}</span>
+                  <span>Due {inv.due}</span></div>)}
+                <small>Check this before you continue. Every task waits for your decision.</small>
+              </section>}
+              {error && <div className="ob-err" role="alert">{error}</div>}
+
+              <div className="ob-actions-bar" id="ob-submit">
+                <button type="submit" className="ob-btn ob-btn-primary" disabled={busy || !!preview?.errors.length}>
+                  {queue.trim() || action.trim() || due ? "Add this task" : docText.trim() && !preview ? (busy ? "Checking rows…" : "Check my records") : busy
+                    ? (editId ? "Saving…" : "Setting up…")
+                    : (editId ? "Save changes" : count ? `Set up my ${count === 1 ? "team" : count + " teams"}` : "Set up my team")}
+                </button>
+                <span className="ob-sub" style={{ margin: 0 }}>
+                  {editId ? "Every change is recorded." : "Nothing is sent to anyone. Every job waits for your yes."}
+                </span>
+              </div>
+  </>;
 
   return (
     <div className="ob-page">
@@ -420,7 +440,7 @@ export function Onboard() {
 
       <div className="ob-notice" role="region" aria-label="Demo data">
         <div className="ob-notice-in">
-          <b>Demo · Use fictional records.</b> Requests run in a temporary server workspace and are saved in this browser.
+          <b>Demo.</b> Please don’t use real names or private details.
         </div>
       </div>
 
@@ -428,11 +448,11 @@ export function Onboard() {
         {!created ? (
           <>
             <div className="ob-head">
-              <h1>{editId ? `Edit ${companyName}` : "What work needs doing?"}</h1>
+              <h1>{editId ? `Edit ${companyName}` : "What keeps going wrong at work?"}</h1>
               <p>
                 {editId
-                  ? "Update your company details, helpers, guardrails, or add more paperwork. Mycelium re-fits the team in place, records every change in the evolution log, and lets you undo pauses or splits."
-                  : "Describe your business or add tasks directly. Mycelium builds a team around the work you choose and brings decisions back to you."}
+                  ? "Change details, rules or helpers, or add more records. Every change is written down."
+                  : "Mycelium finds the problems in your words, shows which one to look at first and gives each a clear first job. You approve every job."}
               </p>
             </div>
 
@@ -440,7 +460,7 @@ export function Onboard() {
               <section className="ob-card" aria-label="My companies">
                 <div>
                   <h2>My companies ({companies.length})</h2>
-                  <p className="ob-sub">Saved locally in this browser. Open to monitor and manage, Edit to re-fit or add paperwork, or Delete to erase.</p>
+                  <p className="ob-sub">Saved in this browser.</p>
                 </div>
                 <ul className="ob-co-list">
                   {companies.map((co) => {
@@ -503,60 +523,34 @@ export function Onboard() {
             )}
 
             <form className="ob-card" onSubmit={onSubmit}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
-                <div>
-                  <h2>{editId ? "Update settings, helpers & paperwork" : "Create a new company"}</h2>
-                  <p className="ob-sub">
-                    {editId
-                      ? "Adding helpers grows them via grow.v1; unchecking helpers pauses them cleanly in the evolution log."
-                      : "Start with a blank team or load a sample. Each company starts with one coordinator."}
-                  </p>
-                </div>
-                {editId && (
-                  <button type="button" className="ob-btn ob-btn-sm" onClick={cancelEdit}>
-                    Cancel edit
-                  </button>
-                )}
-              </div>
-
-              {!editId && <div className="ob-examples"><b>Try an example</b>{EXAMPLES.map(eg =>
-                <button className="ob-btn ob-btn-sm" type="button" key={eg.title} onClick={() => selectExample(eg)}>{eg.title}</button>)}</div>}
-              <div className="ob-row">
-                <div className="ob-field">
-                  <label htmlFor="ob-name">Company name</label>
-                  <input
-                    id="ob-name"
-                    className="ob-input"
-                    value={companyName}
-                    maxLength={80}
-                    required
-                    onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="Your company name"
-                  />
-                </div>
-                <div className="ob-field">
-                  <label htmlFor="ob-cities">Locations (optional)</label>
-                  <input
-                    id="ob-cities"
-                    className="ob-input"
-                    value={citiesRaw}
-                    maxLength={120}
-                    onChange={(e) => setCitiesRaw(e.target.value)}
-                    placeholder="Main office"
-                  />
-                </div>
-              </div>
+              {editId && <div className="ob-brief-line">
+                <h2>Change this company</h2>
+                <button type="button" className="ob-btn ob-btn-sm" onClick={cancelEdit}>Cancel edit</button>
+              </div>}
 
               <BusinessBrief key={generation} description={kind} onChange={setKind} plan={plan}
                 setPlan={setPlan}
-                editing={!!editId} locked={!!(editId && loadCustom(editId)?.blueprint.initial_requests?.length)} />
+                editing={!!editId} locked={!!(editId && loadCustom(editId)?.blueprint.initial_requests?.length)}
+                examples={EXAMPLES} onExample={selectExample} />
+              {ready && <div className="ob-field">
+                <label htmlFor="ob-name">What is the business called?</label>
+                <input id="ob-name" className="ob-input" value={companyName} maxLength={80} required
+                  onChange={(e) => setCompanyName(e.target.value)} placeholder="Your company name" />
+              </div>}
+              {ready && !records && submitBar}
               <CauseCheck key={"check" + generation} onAdd={addReview} />
+              <details className="ob-more" open={!!editId || undefined}><summary>More options: your own tasks, records and rules</summary>
+              <div className="ob-field">
+                <label htmlFor="ob-cities">Locations (optional)</label>
+                <input id="ob-cities" className="ob-input" value={citiesRaw} maxLength={120}
+                  onChange={(e) => setCitiesRaw(e.target.value)} placeholder="Main office" />
+              </div>
               <div className="ob-work">
-                <h2>Add a request</h2>
-                <p className="ob-sub">Use any team name. Requests with the same name go to the same desk. Your approval records a decision here. It does not perform the task externally.</p>
+                <h2>Add a task</h2>
+                <p className="ob-sub">Use any team name. Your yes or no is recorded here. Nothing is sent or done outside this page.</p>
                 <div className="ob-work-fields">
                   <label>Team<input className="ob-input" placeholder="Quality control" maxLength={60} value={queue} onChange={e=>setQueue(e.target.value)} /></label>
-                  <label>Requested action<input className="ob-input" placeholder="Check batch 42 before dispatch" maxLength={500} value={action} onChange={e=>setAction(e.target.value)} /></label>
+                  <label>What needs doing<input className="ob-input" placeholder="Check batch 42 before dispatch" maxLength={500} value={action} onChange={e=>setAction(e.target.value)} /></label>
                   <label>Due (optional)<input className="ob-input" type="date" value={due} onChange={e=>setDue(e.target.value)} /></label>
                   <button className="ob-btn" type="button" onClick={addRow}>+ Add</button>
                 </div>
@@ -564,15 +558,15 @@ export function Onboard() {
               <div className="ob-field">
                 <label htmlFor="ob-doc">
                   {editId
-                    ? "Add more paperwork, invoices, quotes, reviews, or notes (optional)"
-                    : "Optional: paste a few facts, invoices, quotes, reviews, or upload a small .csv / .txt"}
+                    ? "Add more records (optional)"
+                    : "Paste or upload records (optional)"}
                 </label>
                 {editId && priorDoc && (
                   <div className="ob-prior-doc" aria-label="Previously added paperwork">
                     <b>Previously added:</b>{"\n"}{priorDoc}
                   </div>
                 )}
-                <p className="ob-sub">Add requests above or paste CSV rows. For example, <code>work, Dispatch, Check shipment</code> or <code>invoice, Client, 45000, 2026-11-10</code>. Plain notes stay in memory. The demo clock starts on 21 December 2026.</p>
+                <p className="ob-sub">One per line, such as <code>work, Dispatch, Check shipment</code> or <code>invoice, Client, 45000, 2026-11-10</code>. Other lines are kept as notes. The demo clock starts on 21 December 2026.</p>
                 <div className="ob-samples">
                   {SAMPLES.map(s => <button key={s.label} className="ob-btn ob-btn-sm" type="button" onClick={() => setDocText(v=> [v.trim(),s.text].filter(Boolean).join("\n"))}>{s.label}</button>)}
                   <label className="ob-btn ob-btn-sm" style={{ cursor: "pointer" }}>
@@ -589,7 +583,7 @@ export function Onboard() {
                 />
               </div>
 
-              <details className="ob-options"><summary>Optional specialist demos and approval rules</summary>
+              <details className="ob-options"><summary>Specialist helpers and approval rules</summary>
               <div className="ob-field">
                 <span className="ob-label">Logical data regions</span>
                 <div className="ob-regions">
@@ -669,91 +663,50 @@ export function Onboard() {
               </div>
 
               </details>
-              {preview && <section className="ob-import" aria-live="polite">
-                <h3>Where the work goes</h3>
-                {!!routes.size && <div className="ob-routing" aria-label="Proposed assignment by team">
-                  <strong>Coordinator</strong>
-                  <ul>{[...routes].map(([key, row]) =>
-                    <li key={key}><b>{row.title}</b><span>{row.description}</span><strong>{row.count}</strong></li>)}</ul>
-                </div>}
-                {preview.work.map((w,i)=><div className="ob-invoice" key={i}><strong>{w.queue}</strong><span>{w.action}</span><span>{w.due || "No deadline"}</span></div>)}
-                {preview.errors.length > 0 && <div role="alert" className="ob-err">
-                  <strong>Nothing saved. Fix these rows to continue.</strong>
-                  {preview.errors.map(msg => <p key={msg}>{msg}</p>)}
-                </div>}
-                {preview.counts.notes > 0 && <p>{preview.counts.notes} notes saved for context. Notes do not create tasks.</p>}
-                {preview.regions.length > 0 && <p>Detected regions: {preview.regions.join(", ")}. Check your region settings before continuing.</p>}
-                {preview.invoices.map((inv, i) => <div className="ob-invoice" key={i}>
-                  <strong>{inv.client_name}</strong><span>{inv.amount.toLocaleString("en-IN", {style:"currency", currency:"INR"})}</span>
-                  <span>Due {inv.due}</span></div>)}
-                <small>Check the assignments before saving. Custom requests stay with the owner for a decision.</small>
-              </section>}
-              {error && <div className="ob-err" role="alert">{error}</div>}
-
-              {plan && <p className="ob-sub" role="status">{selectedRequests(plan).length
-                ? "From your description · " + selectedRequests(plan).map(r => r.queue).join(" · ")
-                : "No suggested requests selected. Only manual requests, imports and chosen demos will be included."}</p>}
-              <div className="ob-actions-bar" id="ob-submit">
-                <button type="submit" className="ob-btn ob-btn-primary" disabled={busy || !!preview?.errors.length}>
-                  {queue.trim() || action.trim() || due ? "Add request" : docText.trim() && !preview ? (busy ? "Checking rows…" : "Review import") : busy
-                    ? (editId ? "Re-fitting your team…" : "Growing your team…")
-                    : (editId ? "Save changes & re-fit team" : "Create my team")}
-                </button>
-                <span className="ob-sub" style={{ margin: 0 }}>
-                  Temporary demo. Use fictional or redacted records only.
-                </span>
-              </div>
+              </details>
+              {ready && records && submitBar}
             </form>
 
-            <HonestyTable />
+            <WhatItDoes />
           </>
         ) : (
           <>
             <div className="ob-head">
-              <h1>
-                {created.company.name}: {result?.mode === "updated" ? "team re-fitted" : "team grown"}
-              </h1>
-              <p>
-                {result?.mode === "updated"
-                  ? "Your company settings and paperwork were updated in place. Every helper change was recorded in the evolution log (pauses and splits can be undone in the Team tab)."
-                  : <>Mycelium started from <b>1 helper (Coordinator)</b> and grew <b>{created.fitted.growth.events.filter((e) => e.kind === "grew").length} fitted helper(s)</b> as work arrived. Open the dashboard to review the work.</>}
-              </p>
+              <h1>{result?.mode === "updated" ? "Changes saved" : `${created.company.name} is ready`}</h1>
+              <p>{created.stats?.pending
+                ? <><b>{created.stats.pending} {created.stats.pending === 1 ? "job is" : "jobs are"} waiting for your yes.</b> Nothing happens until you decide.</>
+                : "Nothing needs your decision right now."}</p>
             </div>
 
+            {!!created.blueprint.initial_requests?.length && result?.mode === "created" && <ul className="ob-first">
+              {created.blueprint.initial_requests.map(r => <li key={r.queue + r.action}><b>{r.queue}</b><span>{r.action}</span></li>)}
+            </ul>}
+
             <div className="ob-actions-bar">
-              <a
-                className="ob-btn ob-btn-chilli"
-                href={`?view=details&c=${encodeURIComponent(created.id)}`}
-              >
-                Open owner dashboard →
-              </a>
-              <button type="button" className="ob-btn" onClick={() => void copyLink(created)}>
-                {copied ? "Template copied" : "Copy template"}
-              </button>
-              <button type="button" className="ob-btn" onClick={() => setResult(null)}>
-                Back to My companies
-              </button>
+              <a className="ob-btn ob-btn-chilli" href={`?view=details&c=${encodeURIComponent(created.id)}`}>
+                {created.stats?.pending ? "Decide now →" : "Open dashboard →"}</a>
+              <button type="button" className="ob-btn" onClick={() => setResult(null)}>Back to my companies</button>
             </div>
 
             {result?.mode === "updated" && created.refit && (
-              <section className="ob-card" aria-label="What changed during re-fit">
-                <h2>What changed during this re-fit</h2>
+              <section className="ob-card" aria-label="What changed">
+                <h2>What changed</h2>
                 <ul className="ob-timeline">
                   {created.refit.grown.length > 0 && (
-                    <li className="ob-step"><b>Grew new helper(s) (grow.v1):</b> {created.refit.grown.join(", ")}</li>
+                    <li className="ob-step"><b>Helpers added:</b> {created.refit.grown.join(", ")}</li>
                   )}
                   {created.refit.woken.length > 0 && (
-                    <li className="ob-step"><b>Woke dormant helper(s):</b> {created.refit.woken.join(", ")}</li>
+                    <li className="ob-step"><b>Helpers restarted:</b> {created.refit.woken.join(", ")}</li>
                   )}
                   {created.refit.paused.length > 0 && (
-                    <li className="ob-step"><b>Paused unused helper(s) (can be undone in Team tab):</b> {created.refit.paused.join(", ")}</li>
+                    <li className="ob-step"><b>Helpers paused (undo in the Team tab):</b> {created.refit.paused.join(", ")}</li>
                   )}
                   {created.refit.config_changed && (
-                    <li className="ob-step"><b>Updated settings & PolicyGuard guardrails</b> (recorded in the event timeline).</li>
+                    <li className="ob-step"><b>Settings and rules updated.</b></li>
                   )}
                   {Object.values(created.refit.paperwork_added).some((n) => n > 0) && (
                     <li className="ob-step">
-                      <b>Ingested new paperwork:</b>{" "}
+                      <b>Records added:</b>{" "}
                       {Object.entries(created.refit.paperwork_added)
                         .filter(([, n]) => n > 0)
                         .map(([k, n]) => `${n} ${k.replace("_", " ")}`)
@@ -764,61 +717,29 @@ export function Onboard() {
               </section>
             )}
 
-            <section className="ob-card" aria-label="How your team grew">
-              <div>
-                <h2>How your team grew</h2>
-                <p className="ob-sub">{created.fitted.growth.note}</p>
-              </div>
+            <details className="ob-more">
+              <summary>How this team was built</summary>
               <ol className="ob-timeline">
-                <li className="ob-step start">
-                  <div className="ob-step-h">
-                    <b>Start: Coordinator only</b>
-                    <span>1 active helper</span>
-                  </div>
-                  <p>No specialist helpers were running yet. Candidate helpers stayed written down as dormant specs.</p>
-                </li>
-                {created.fitted.growth.events
-                  .filter((ev) => ev.kind === "grew")
-                  .map((ev) => (
-                    <li key={ev.id} className="ob-step">
-                      <div className="ob-step-h">
-                        <b>+ {ev.helper} joined</b>
-                        <span>Team size: {ev.team_size_before} → {ev.team_size}</span>
-                      </div>
-                      <p>{ev.explanation}</p>
-                    </li>
-                  ))}
+                <li className="ob-step start"><b>Started with a coordinator</b></li>
+                {created.fitted.growth.events.filter((ev) => ev.kind === "grew").map((ev) => (
+                  <li key={ev.id} className="ob-step">
+                    <div className="ob-step-h"><b>{ev.helper} joined</b><span>Team size {ev.team_size_before} → {ev.team_size}</span></div>
+                    <p>{ev.explanation}</p>
+                  </li>))}
               </ol>
-              {created.fitted.dormant_not_needed.length > 0 && (
-                <div className="ob-dormant">
-                  <b>Stayed dormant (no work of this kind arrived):</b> {created.fitted.dormant_not_needed.join(", ")}.
-                </div>
-              )}
-            </section>
-
-            <section className="ob-card" aria-label="What was fitted for this run">
-              <h2>Fitted to your inputs vs. starter examples in this run</h2>
               <div className="ob-split-grid">
-                <div className="ob-box">
-                  <h3>Fitted from your inputs</h3>
-                  <ul>
-                    {created.fitted.fitted_from_user.map((line, i) => <li key={i}>{line}</li>)}
-                  </ul>
-                </div>
-                <div className="ob-box">
-                  <h3>Starter example workload</h3>
-                  {created.fitted.starter_examples.length > 0 ? (
-                    <ul>
-                      {created.fitted.starter_examples.map((line, i) => <li key={i}>{line}</li>)}
-                    </ul>
-                  ) : (
-                    <p className="ob-sub">Every active helper ran on records parsed from your pasted text.</p>
-                  )}
-                </div>
+                <div><h3>From what you gave us</h3>
+                  <ul>{created.fitted.fitted_from_user.map((line, i) => <li key={i}>{line}</li>)}</ul></div>
+                <div><h3>Invented examples</h3>
+                  {created.fitted.starter_examples.length > 0
+                    ? <ul>{created.fitted.starter_examples.map((line, i) => <li key={i}>{line}</li>)}</ul>
+                    : <p>None. Everything here came from you.</p>}</div>
               </div>
-            </section>
+              <button type="button" className="ob-btn ob-btn-sm" onClick={() => void copyLink(created)}>
+                {copied ? "Template copied" : "Copy as a template"}</button>
+            </details>
 
-            <HonestyTable />
+            <WhatItDoes />
           </>
         )}
       </main>

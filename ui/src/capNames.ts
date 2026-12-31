@@ -1,6 +1,6 @@
 /** Plain-English names for capability codes. The exact code stays available as a tooltip. */
 const CAP_NAMES: Record<string, string> = {
-  "work.review": "Review a request",
+  "work.review": "Your own job",
   "compliance.fix_issue": "Fix compliance issues",
   "compliance.vat_return": "File tax returns",
   "payout.raise_dispute": "Ask for money back",

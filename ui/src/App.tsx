@@ -2,6 +2,7 @@ import { helperName, plainText, placeName, ruleShown } from "./plain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cleanShopName } from "./story/storyData";
 import { capName } from "./capNames";
+import { Doing } from "./Doing";
 import { api, ApiError, MOCK_FORECAST, setBusiness, setCustomCompany, type DashboardBundle } from "./api";
 import { appendCustomAction, clearCustom, decodeSpecHash, encodeSpecHash, loadCustom, saveCustom, updateCustomMeta, type SeenCheckpoint } from "./customStore";
 import type { BusEvent, Cell, CostSummary, DecisionRecord, DialName, EvolutionRecord, MemoryReads, OrgData, Partition, Scoreboard } from "./types";
@@ -580,7 +581,8 @@ export default function App() {
   const demoRef = useRef<HTMLDetailsElement>(null);
   const closeDemo = () => { if (demoRef.current) demoRef.current.open = false; };
   // Group by currency before comparing amounts. A proposal amount is not a saving.
-  const pendingList = (decisions.data ?? []).filter((d) => d.approval_status === "pending")
+  // The API lists newest first. An owner's own jobs stay in the order they were set up.
+  const pendingList = (CUSTOM_ID ? [...(decisions.data ?? [])].reverse() : decisions.data ?? []).filter((d) => d.approval_status === "pending")
     .sort((a, b) => {
       const left = a.proposed_action.amount, right = b.proposed_action.amount;
       const byDeadline = String(a.proposed_action.params?.due || "9999-99-99")
@@ -591,10 +593,31 @@ export default function App() {
         || Number(right?.amount ?? 0) - Number(left?.amount ?? 0)
         || a.created_at.localeCompare(b.created_at);
     });
+  // A company made only of the owner's own jobs has no dials to set and nothing done alone yet.
+  const ownJobsOnly = !!CUSTOM_ID && cells.every((c) => c.role === "orchestrator" || c.kind === "work_queue");
+  const nothingDecided = !(decisions.data ?? []).some((d) => d.approval_status !== "pending");
   const reviewWaiting = () => {
     const first = pendingList[0];
     if (first) setSelected(first.id);
   };
+
+  const ledger = (
+    <Ledger
+                  decisions={decisions.data}
+                  error={decisions.error}
+                  org={viewOrg}
+                  cells={cells}
+                  lines={lines}
+                  selected={selected}
+                  busyId={busyId}
+                  dimIds={dimIds}
+                  filter={ledgerFilter}
+                  onFilterChange={setLedgerFilter}
+                  onSelect={setSelected}
+                  onApprove={(id) => void onApprove(id)}
+                  onReject={setRejectAsk}
+                />
+  );
 
   if (view === "story") {
     return (
@@ -752,15 +775,15 @@ export default function App() {
 
       <main className="page">
         {!!brief?.initial_requests?.length && <details style={{padding:16, border:"2px solid var(--beet)", marginBottom:16, overflowWrap:"anywhere"}}>
-          <summary style={{cursor:"pointer", fontWeight:700}}>Business brief · {brief.initial_requests.length} initial {brief.initial_requests.length === 1 ? "request" : "requests"}</summary>
+          <summary style={{cursor:"pointer", fontWeight:700}}>What you told us and how to tell it is getting better</summary>
           <p>{brief.business_description}</p>
           {brief.initial_requests.map((r,i) => <div key={i} style={{borderTop:"1px solid currentColor",paddingBlock:10}}>
             <strong>{r.queue}</strong> · {r.action}
-            <p>Suggested measure · {r.metric}</p>
-            {r.context && <p>Owner note · {r.context}</p>}
+            <p>Getting better when: {r.metric}</p>
+            {r.context && <p>Your note: {r.context}</p>}
           </div>)}
         </details>}
-        {CUSTOM_ID && org.data && (
+        {CUSTOM_ID && org.data && !(ownJobsOnly && nothingDecided) && (
           <section className="mon-bar" aria-label="Company monitoring summary">
             <div className="mon-grid">
               <div className="mon-tile">
@@ -789,12 +812,12 @@ export default function App() {
             </div>
           </section>
         )}
-        <div className="hood-intro">
+        {!(tab === "decisions" && ownJobsOnly) && <div className="hood-intro">
           <h1 className="hood-intro-title">
             <span title={tabGuide.term}>{tabGuide.title}</span>
           </h1>
           <p className="hood-intro-sub">{tabGuide.what}</p>
-        </div>
+        </div>}
         {tab === "decisions" && (
           <>
             <div className="grid">
@@ -803,13 +826,13 @@ export default function App() {
                   <header className="card-h">
                     <div className="card-h-l">
                       <h2>{pendingList.length ? `Needs you now (${pendingList.length})` : "Needs you now"}</h2>
-                      <span className="card-sub">Requests with deadlines come first. Review the evidence before approval.</span>
+                      <span className="card-sub">{ownJobsOnly ? "Approve the jobs you want done. Reject the rest and say why." : "Requests with deadlines come first. Review the evidence before approval."}</span>
                     </div>
                   </header>
                   {!decisions.data ? (
                     <Empty>{decisions.error ? `Can't load decisions: ${decisions.error}` : "Loading…"}</Empty>
                   ) : pendingList.length === 0 ? (
-                    <Empty>Nothing needs you right now. The team is working on its own within the limits you set.</Empty>
+                    <Empty>{ownJobsOnly ? "You have decided on every job." : "Nothing needs you right now. The team is working on its own within the limits you set."}</Empty>
                   ) : (
                     <ul className="needs-list">
                       {(showAllNeeds ? pendingList : pendingList.slice(0, 3)).map((d) => {
@@ -817,10 +840,15 @@ export default function App() {
                         return (
                           <li key={d.id} className="needs-row">
                             <button type="button" className="needs-main" onClick={() => setSelected(d.id)} title={d.capability}>
-                              <span className="needs-cap">{capName(d.capability)}</span>
-                              <span className="needs-meta">
-                                <span title={cell?.name}>{cell ? helperName(cell.name) : d.cell_id}</span> · {plainText(subjectOf(d))}
-                              </span>
+                              {d.capability === "work.review" ? <>
+                                <span className="needs-cap">{(cell ? helperName(cell.name) : d.cell_id).replace(/ desk$/, "")}</span>
+                                <span className="needs-meta">{plainText(subjectOf(d))}</span>
+                              </> : <>
+                                <span className="needs-cap">{capName(d.capability)}</span>
+                                <span className="needs-meta">
+                                  <span title={cell?.name}>{cell ? helperName(cell.name) : d.cell_id}</span> · {plainText(subjectOf(d))}
+                                </span>
+                              </>}
                               {detailLine(d) && <span className="needs-sub">{detailLine(d)}</span>}
                             </button>
                             {d.proposed_action.amount && <span className="num needs-amt">{fmtMoney(d.proposed_action.amount)}</span>}
@@ -841,23 +869,10 @@ export default function App() {
                     </div>
                   )}
                 </section>
-                <Ledger
-                  decisions={decisions.data}
-                  error={decisions.error}
-                  org={viewOrg}
-                  cells={cells}
-                  lines={lines}
-                  selected={selected}
-                  busyId={busyId}
-                  dimIds={dimIds}
-                  filter={ledgerFilter}
-                  onFilterChange={setLedgerFilter}
-                  onSelect={setSelected}
-                  onApprove={(id) => void onApprove(id)}
-                  onReject={setRejectAsk}
-                />
+                {CUSTOM_ID && decisions.data && <Doing companyId={CUSTOM_ID} decisions={decisions.data} />}
+                {!ownJobsOnly && ledger}
               </div>
-              <div className="col-side">
+              {!ownJobsOnly && <div className="col-side">
                 <AutonomyPanel
                   org={viewOrg}
                   error={org.error}
@@ -869,8 +884,10 @@ export default function App() {
                   }}
                   onHistory={() => setLedgerFilter("all")}
                 />
-              </div>
+              </div>}
             </div>
+            <details className={ownJobsOnly ? "log-fold" : undefined} open={!ownJobsOnly || undefined}>
+            {ownJobsOnly && <><summary>Full history and running cost</summary>{ledger}</>}
             <KpiStrip
               decisions={decisions.data}
               memoryReads={memoryReads.data}
@@ -886,6 +903,7 @@ export default function App() {
               onOpenDecision={setSelected}
               onOpenEvolution={setEvoSel}
             />
+            </details>
           </>
         )}
 

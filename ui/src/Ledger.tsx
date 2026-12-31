@@ -14,7 +14,7 @@ export function LineChips({ ids, lines }: { ids: string[]; lines: HumanTouchLine
     <>
       {ids.map((id) => (
         <Tag key={id} title={lines.find((l) => l.id === id)?.description ?? id}>
-          {id}
+          {id === "owner_defined_work" ? "Only you decide" : id}
         </Tag>
       ))}
     </>
@@ -51,7 +51,7 @@ const tailNum = (id: string) => `#${id.split("-").pop() ?? id}`;
 /** One short second line that tells similar rows apart. Stored decision data only; null when there is nothing to add. */
 export function detailLine(d: DecisionRecord): string | null {
   const p = (d.proposed_action.params ?? {}) as Record<string, unknown>;
-  if (d.capability === "work.review") return p.due ? `Due ${p.due} · ${p.timing}` : "Owner review only";
+  if (d.capability === "work.review") return p.due ? `Due ${p.due} · ${p.timing}` : null;
   if (d.capability === "payout.raise_dispute" && Array.isArray(p.order_ids) && p.order_ids.length) {
     const ids = p.order_ids.map(String);
     const who = typeof p.platform === "string" ? `${PLATFORM(p.platform)} · ` : "";

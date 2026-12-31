@@ -18,6 +18,7 @@ export interface Understanding {
   questions: string[];
   links: {source: string; target: string; basis: "stated" | "possible"; evidence: string; check: string}[];
   start_here: {queue: string; may_affect: string[]} | null;
+  unplaced: string[];
   engine: string;
 }
 
@@ -35,7 +36,14 @@ export interface CaseReport {
   stability: number | null;
   most_often_late: string | null;
   message: string;
+  ask_dates: boolean;
+  columns: {case: string; step: string; due: string; done: string; who: string; ignored: string[]} | null;
+  who: Tally[];
+  months: Tally[];
 }
+
+/** On time, out of those finished, for one name or one month. */
+export interface Tally {name: string; on_time: number; finished: number; typical_days: number | null}
 
 export interface OnboardBlueprint {
   initial_requests?: BusinessRequest[];
@@ -97,6 +105,8 @@ export interface StoredCustom {
   stats?: CustomStats;
   lastSeen?: SeenCheckpoint;
   canSimulateSplit?: boolean;
+  /** Approved jobs the owner ticked off, with what they found. Browser only. */
+  done?: Record<string, {note: string; at: string}>;
   savedAt: string;
 }
 
@@ -180,7 +190,7 @@ export function appendCustomAction(id: string, action: RecordedAction): void {
   saveCustom({ ...cur, actions, savedAt: new Date().toISOString() });
 }
 
-export function updateCustomMeta(id: string, patch: Partial<Pick<StoredCustom, "blueprint" | "stats" | "lastSeen" | "canSimulateSplit">>): void {
+export function updateCustomMeta(id: string, patch: Partial<Pick<StoredCustom, "blueprint" | "stats" | "lastSeen" | "canSimulateSplit" | "done">>): void {
   const cur = loadCustom(id);
   if (!cur) return;
   saveCustom({ ...cur, ...patch, savedAt: new Date().toISOString() });
