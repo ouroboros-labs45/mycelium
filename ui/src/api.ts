@@ -1,4 +1,5 @@
 import { decodeSpecHash, encodeSpecHeader, loadCustom, saveCustom, type CaseReport, type Understanding, type CustomStats, type OnboardBlueprint, type RecordedAction, type StoredCustom } from "./customStore";
+import { keepAnswer, withAnswers } from "./answers";
 import type { BusEvent, ConveneBody, CouncilSession, CostSummary, DecisionDetail, DecisionRecord, EvolutionRecord, Forecast, MemoryCard, MemoryReads, OrgData, RouterSideBySide, Scoreboard, WhatIfBody, WhatIfResult } from "./types";
 
 export class ApiError extends Error {
@@ -75,6 +76,9 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 const post = <T,>(path: string, body: unknown = {}) => req<T>(path, { method: "POST", body: JSON.stringify(body) });
+type Answered = DecisionRecord | EvolutionRecord;
+const listed = async <T extends Answered>(path: string) => { const all = await req<T[]>(path); return customId ? all : withAnswers(all); };
+const answer = async <T extends Answered>(path: string, body?: unknown) => { const r = await post<T>(path, body); return customId ? r : keepAnswer(r); };
 
 export interface CustomCatalogHelper {
   key: string;
@@ -149,15 +153,18 @@ export const api = {
   org: () => req<OrgData>("/api/org"),
   costs: () => req<CostSummary>("/api/costs"),
   costBackends: () => req<Record<string, { calls: number; tokens: number; cost_usd: number }>>("/api/costs/backends"),
-  decisions: () => req<DecisionRecord[]>("/api/decisions"),
-  decisionsSlim: () => req<DecisionRecord[]>("/api/decisions?slim=1"),
-  decisionsAll: () => req<DecisionRecord[]>("/api/decisions?limit=2000"),
-  decision: (id: string) => req<DecisionDetail>(`/api/decisions/${id}`),
+  decisions: () => listed<DecisionRecord>("/api/decisions"),
+  decisionsSlim: () => listed<DecisionRecord>("/api/decisions?slim=1"),
+  decisionsAll: () => listed<DecisionRecord>("/api/decisions?limit=2000"),
+  decision: async (id: string) => {
+    const d = await req<DecisionDetail>(`/api/decisions/${id}`);
+    return customId ? d : { ...d, decision: withAnswers([d.decision])[0] };
+  },
   memory: (id: string, asPartition: string) => req<MemoryCard>(`/api/memory/${id}?as_partition=${encodeURIComponent(asPartition)}`),
   memoryReads: () => req<MemoryReads>("/api/memory-reads"),
   events: (since: number) => req<BusEvent[]>(`/api/events?since=${since}&limit=500`),
-  approve: (id: string) => post<DecisionRecord>(`/api/decisions/${id}/approve`),
-  reject: (id: string, reason: string) => post<DecisionRecord>(`/api/decisions/${id}/reject`, { reason }),
+  approve: (id: string) => answer<DecisionRecord>(`/api/decisions/${id}/approve`),
+  reject: (id: string, reason: string) => answer<DecisionRecord>(`/api/decisions/${id}/reject`, { reason }),
   dial: (cellId: string, capability: string, level: string, reason: string) =>
     post(`/api/cells/${cellId}/dial`, { capability, level, reason }),
   pauseCell: (cellId: string, reason: string) =>
@@ -166,9 +173,9 @@ export const api = {
     post<{ cell: unknown; evolution: EvolutionRecord }>(`/api/cells/${cellId}/resume`, {}),
   seedWeek: () => post<{ ingested: number }>("/api/demo/seed-week", {}),
   reconcile: () => post<DecisionRecord[]>("/api/tasks", { kind: "payout.weekly_reconcile" }),
-  evolution: () => req<EvolutionRecord[]>("/api/evolution"),
-  approveEvolution: (id: string) => post<EvolutionRecord>(`/api/evolution/${id}/approve`),
-  rejectEvolution: (id: string, reason: string) => post<EvolutionRecord>(`/api/evolution/${id}/reject`, { reason: reason || "no reason given" }),
+  evolution: () => listed<EvolutionRecord>("/api/evolution"),
+  approveEvolution: (id: string) => answer<EvolutionRecord>(`/api/evolution/${id}/approve`),
+  rejectEvolution: (id: string, reason: string) => answer<EvolutionRecord>(`/api/evolution/${id}/reject`, { reason: reason || "no reason given" }),
   revertEvolution: (id: string, reason: string) => post<EvolutionRecord>(`/api/evolution/${id}/revert`, { reason }),
   scoreboard: () => req<Scoreboard>("/api/referee/scoreboard"),
   backtest: (days: number) => post<Scoreboard>("/api/referee/backtest", { days }),

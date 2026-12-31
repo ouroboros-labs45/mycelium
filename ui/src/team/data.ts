@@ -1,5 +1,6 @@
 // The team page's data: everything on screen comes from /api/org and /api/decisions.
 // A value the API does not give is left out (the line is hidden), never invented.
+import { withAnswers } from "../answers";
 import { api, setBusiness } from "../api";
 import type { DecisionRecord, OrgData } from "../types";
 
@@ -226,7 +227,7 @@ export async function loadTeam(biz = ""): Promise<Team> {
   delete (window as any).__pre;
   const [org, decisions] = await Promise.all([
     (pre?.org ?? api.org()).catch(() => api.org()),
-    (pre?.dec ?? api.decisionsSlim()).catch(() => api.decisionsSlim()),
+    (pre?.dec.then(withAnswers) ?? api.decisionsSlim()).catch(() => api.decisionsSlim()),
   ]);
   const orch = org.cells.find((c) => c.role === "orchestrator")?.id ?? "cell_orchestrator";
   const kids = org.cells.filter((c) => c.parent_id === orch && c.status === "active");
