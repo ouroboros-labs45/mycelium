@@ -10,6 +10,7 @@ import asyncio
 import json
 import os
 import sqlite3
+import weakref
 import threading
 from collections import defaultdict
 from datetime import datetime
@@ -85,6 +86,8 @@ class Database:
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
+        # Explicit shutdown is primary. Also close abandoned test or sandbox owners.
+        self._release = weakref.finalize(self, self.conn.close)
         self.conn.row_factory = sqlite3.Row
         self.lock = threading.RLock()
         with self.lock:
@@ -106,7 +109,7 @@ class Database:
             return _Result(cur.fetchall(), cur.rowcount, cur.lastrowid)
 
     def close(self) -> None:
-        self.conn.close()
+        self._release()
 
 
 # ---------------------------------------------------------------- residency

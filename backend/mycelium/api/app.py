@@ -335,6 +335,23 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
             return Response(packed, media_type="application/json", headers={"Content-Encoding": "gzip", "Vary": "Accept-Encoding"})
         return Response(raw, media_type="application/json", headers={"Vary": "Accept-Encoding"})
 
+    @app.get("/api/payout/order-count")
+    def payout_order_count():
+        """Return only the aggregate. A batch can support several statements."""
+        o = org()
+        seen = set()
+        count = 0
+        for rec in o.ledger.list(o.config.id, limit=1000000):
+            if rec.decision_type != "payout.reconcile":
+                continue
+            for item in o.hivemind.trace(rec.id, rec.partition_id):
+                if item.kind != "order_batch" or item.id in seen:
+                    continue
+                seen.add(item.id)
+                count += sum(1 for row in json.loads(item.content)["orders"]
+                             if row.get("platform") in {"swiggy", "zomato"})
+        return {"count": count if seen else None}
+
     @app.get("/api/decisions/{decision_id}")
     def decision(decision_id: str):
         rec = get_decision(decision_id)

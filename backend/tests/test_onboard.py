@@ -446,3 +446,18 @@ def test_two_instances_stateless_sync_no_410_and_rate_limit_safe(tmp_path, monke
 
 
 
+
+
+def test_missing_replay_target_never_substitutes_another_approval(tmp_path, monkeypatch):
+    client, multi = _client(tmp_path, monkeypatch)
+    with client:
+        body = {"company_name": "Pilot Co", "business_kind": "restaurant", "helpers": ["credit"],
+                "document_text": "invoice, A, 42000, 2026-11-01"}
+        created = client.post("/api/custom/create", json=body).json()
+        cid = created["id"]
+        original = multi.custom.state.manager.get(cid).org.pending()
+        assert original
+        action = {"kind": "approve", "target_id": "missing", "cell_id": original[0].cell_id}
+        result = client.post(f"/api/custom/{cid}/restore", json={"blueprint": created["blueprint"], "actions": [action]})
+        assert result.status_code == 409
+        assert [d.id for d in multi.custom.state.manager.get(cid).org.pending()] == [d.id for d in original]

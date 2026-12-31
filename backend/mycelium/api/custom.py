@@ -308,7 +308,7 @@ class CustomCompanyManager:
             if sess is None:
                 return await self._build_session(client, spec.blueprint, cid=cid, actions=spec.actions)
             if sess.initial_blueprint != spec.blueprint:
-                return await self._build_session(client, spec.blueprint, cid=cid, actions=spec.actions)
+                raise HTTPException(409, "Company details conflict. Open the latest local copy before continuing.")
             cur_n = len(sess.applied_sigs)
             if spec_sigs == sess.applied_sigs:
                 return sess
@@ -323,8 +323,8 @@ class CustomCompanyManager:
                         sess.fitted["growth"] = growth_story(sess.org, sess.profile)
                 sess.touched = self.clock()
                 return sess
-            # Prefix diverged (e.g. stale tab or out-of-order edit): deterministic rebuild from spec
-            return await self._build_session(client, spec.blueprint, cid=cid, actions=spec.actions)
+            # An older browser tab must not roll back a confirmed decision.
+            raise HTTPException(409, "Demo history has changed. Reload the latest copy before continuing.")
 
     async def update(self, s: CustomSession, new_bp: OnboardBlueprint, extra_document_text: str = "") -> dict:
         async with s.lock:
@@ -360,36 +360,19 @@ class CustomCompanyManager:
     ) -> tuple[OnboardBlueprint, Profile, dict, list[str]]:
         evo = OrgEvolution(org)
 
-        def find_pending(act: RecordedAction) -> str | None:
-            if act.target_id:
-                try:
-                    rec = org.ledger.get(act.target_id)
-                    return rec.id if rec.approval_status.value == "pending" else None
-                except KeyError:
-                    pass
-            for rec in reversed(org.pending()):
-                if act.cell_id and rec.cell_id != act.cell_id:
-                    continue
-                if act.decision_type and rec.decision_type != act.decision_type:
-                    continue
-                if act.capability and rec.capability != act.capability:
-                    continue
-                return rec.id
-            return None
+        def find_pending(act: RecordedAction) -> str:
+            for rec in org.pending():
+                if (rec.id == act.target_id and (not act.cell_id or rec.cell_id == act.cell_id)
+                        and (not act.decision_type or rec.decision_type == act.decision_type)
+                        and (not act.capability or rec.capability == act.capability)):
+                    return rec.id
+            raise HTTPException(409, "Could not match the original pending decision. No substitute was approved.")
 
-        def find_evo(act: RecordedAction, *, want_kinds: tuple[str, ...] | None = None, want_status: str = "applied") -> str | None:
-            recs = evo.records()
-            if act.target_id:
-                hit = next((r for r in recs if r.id == act.target_id), None)
-                if hit is not None:
-                    return hit.id if hit.status.value == want_status else None
-            for r in reversed(recs):
-                if r.status.value != want_status:
-                    continue
-                if want_kinds and r.kind.value not in want_kinds:
-                    continue
-                return r.id
-            return None
+        def find_evo(act: RecordedAction, *, want_status: str) -> str:
+            for rec in evo.records():
+                if rec.id == act.target_id and rec.status.value == want_status:
+                    return rec.id
+            raise HTTPException(409, "Could not match the original team change. Replay stopped.")
 
         for act in actions:
             try:
@@ -417,7 +400,7 @@ class CustomCompanyManager:
                 elif act.kind == "simulate_week":
                     await simulate_split_week(org)
                 elif act.kind == "revert":
-                    rid = find_evo(act, want_kinds=("cell.split", "cell.hibernated"), want_status="applied")
+                    rid = find_evo(act, want_status="applied")
                     if rid:
                         await evo.revert(rid, act.reason or "owner reverted")
                 elif act.kind == "approve_evo":
@@ -428,8 +411,10 @@ class CustomCompanyManager:
                     rid = find_evo(act, want_status="proposed")
                     if rid:
                         evo.reject(rid, by="owner", reason=act.reason or "owner rejected")
-            except (KeyError, ValueError):
-                pass
+                else:
+                    raise HTTPException(409, "Unsupported history entry. Replay stopped.")
+            except (KeyError, ValueError) as exc:
+                raise HTTPException(409, "History entry could not be replayed safely.") from exc
             applied_sigs.append(action_sig(act))
         return bp, profile, fitted, applied_sigs
 
@@ -468,7 +453,11 @@ class CustomCompanyManager:
             await body(scope, receive, send)
             return
 
-        sess = await self.ensure_synced(cid, public.client_ip(req), spec)
+        try:
+            sess = await self.ensure_synced(cid, public.client_ip(req), spec)
+        except HTTPException as exc:
+            await JSONResponse({"detail": exc.detail}, exc.status_code)(scope, receive, send)
+            return
         if sess is None:
             body = JSONResponse(
                 {"error": "expired_or_unknown", "detail": "This temporary demo company expired or ran on another instance.", "path": scope["path"]},
