@@ -5,13 +5,8 @@ earlier quotes for the same item in ``dept:procurement`` and drafts a counter-of
 best earlier price. Counter-offers reach a supplier, so they are owner-gated by the dial (SUGGEST at
 start) and by the ``supplier_commit_50k`` human-touch line.
 
-Scope is read from the capabilities, so a SPLIT only has to hand out new capabilities:
-  * generalist:  ``procurement.counter_offer``        compares by ITEM only (ignores grade)
-  * specialist:  ``procurement.counter_offer.<cat>``  only handles that category, compares by ITEM+GRADE
-
-The generalist ignoring grade is deliberate and realistic for a v0 prompt with a broad remit: it works
-while every supplier sells one grade, and breaks when premium meat suppliers arrive. That failure is
-what the evolution engine notices (owner overrides rise in one cluster) and fixes by splitting.
+All imported quotes compare item and grade from the start. Only the synthetic teaching
+scenario replays the earlier grade-blind buyer to demonstrate what triggered a split.
 """
 
 from __future__ import annotations
@@ -35,7 +30,7 @@ MAX_EVIDENCE = 5
 
 
 def scope_of(capabilities: list[str]) -> tuple[str, ...]:
-    """Categories this haggler covers; empty tuple = generalist (everything, grade-blind)."""
+    """Categories this haggler covers; empty tuple = generalist (all categories)."""
     if COUNTER_CAPABILITY in capabilities:
         return ()
     return tuple(c.rsplit(".", 1)[1] for c in capabilities
@@ -62,12 +57,16 @@ class ProcurementHaggler(BaseCell):
         qmem = self.read_input(task, ctx, "quote_memory_id", PARTITION)
         q = json.loads(qmem.content)
         scope = scope_of(self.cell.capabilities)
-        grade_aware = bool(scope)
+        teaching = qmem.synthetic and qmem.source_ref.startswith(("synthetic:supplier_quote/", "sim:quote/"))
+        grade_aware = bool(scope) or not teaching
+        imported = qmem.metadata.get("source") in {"user_added", "user_pasted"}
         quoted_at = datetime.fromisoformat(q["quoted_at"])
 
         refs = []
         for m in ctx.hivemind.query("", PARTITION, partitions=[PARTITION], kinds=[QUOTE_KIND], k=1000,
                                     company_id=ctx.company_id):
+            if imported and m.metadata.get("source") not in {"user_added", "user_pasted"}:
+                continue
             r = json.loads(m.content)
             if m.id == qmem.id or r["item"] != q["item"]:
                 continue
@@ -94,7 +93,11 @@ class ProcurementHaggler(BaseCell):
                   f"{', '.join(scope) or 'all items'}. Compare by {basis}.\nQuote: {q['supplier_name']} offers "
                   f"{q['qty_kg']} kg {q['item']} ({q['grade']}) at INR {quote_price}/kg.\nEarlier quotes:\n"
                   f"{ref_lines or '(none)'}\nDraft a short, polite counter-offer message in English.")
-        if accept:
+        needs_reference = imported and not refs
+        if needs_reference:
+            prompt = "Ask the supplier for their best quote without committing to a purchase."
+            fallback = f"Please confirm your best price for {q['item']} ({q['grade']}). No purchase is confirmed."
+        elif accept:
             fallback = (f"Namaste {q['supplier_name']}, thank you. We accept INR {quote_price}/kg for "
                         f"{q['qty_kg']} kg {q['item']} ({q['grade']}). Please confirm delivery slot.")
         else:
@@ -110,11 +113,13 @@ class ProcurementHaggler(BaseCell):
         why = (f"accept: quote INR {quote_price}/kg is at or under the best earlier {basis} price" if accept else
                f"counter INR {counter}/kg = 3% under best earlier {basis} quote INR {best}/kg "
                f"({len(refs)} earlier quotes); saves ~INR {saving:,.0f}")
+        if needs_reference:
+            why = "No earlier quote for this item and grade. Request another price before committing."
         rec = DecisionRecord(
             id=rec_id, company_id=ctx.company_id, cell_id=self.cell.id, partition_id=PARTITION,
             decision_type=COUNTER_DECISION_TYPE, capability=cap,
             proposed_action=ProposedAction(
-                kind="supplier.accept_quote" if accept else "supplier.send_counter_offer", capability=cap,
+                kind="supplier.request_price" if needs_reference else ("supplier.accept_quote" if accept else "supplier.send_counter_offer"), capability=cap,
                 params={"quote_id": q["quote_id"], "supplier_id": q["supplier_id"],
                         "supplier_name": q["supplier_name"], "item": q["item"], "grade": q["grade"],
                         "cluster": cat, "qty_kg": q["qty_kg"], "quote_price": quote_price,

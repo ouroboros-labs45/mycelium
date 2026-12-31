@@ -151,7 +151,7 @@ class Udhaar(BaseCell):
             if c["overdue_inr"] <= 0:
                 continue
             family = FAMILY_TAG in c["tags"]
-            amount = Money(amount=Decimal(c["overdue_inr"]), currency=Currency.INR)
+            amount = Money(amount=Decimal(str(c["overdue_inr"])).quantize(Decimal("0.01")), currency=Currency.INR)
             rec_id = new_id("dec")
             biz_name = ctx.config.name.replace(" (SYNTHETIC demo company)", "").strip() or "Dum & Co. Biryani"
             prompt = (f"Write a short, polite payment reminder (English, Indian catering business) to "
@@ -174,7 +174,7 @@ class Udhaar(BaseCell):
                            f"days; risk {c['risk_score']}/100."
                            + (" Family client: policy forbids chasing, the owner calls personally." if family else "")),
                 evidence_memory_ids=ev, token_cost=res.tokens_in + res.tokens_out, cost_usd=res.cost_usd,
-                reward_estimate={"cash": float(Decimal(c["overdue_inr"]) / Decimal(max(total_overdue, 1)))},
+                reward_estimate={"cash": float(amount.amount / Decimal(str(max(total_overdue, 1))))},
                 created_at=now))
             if c["high_risk"] and c["ordering_again"] and not family:
                 out.append(DecisionRecord(

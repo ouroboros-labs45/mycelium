@@ -312,26 +312,25 @@ def parse_document(text: str) -> ParsedDocument:
             if len(parts) not in (4, 5) or not 1 <= len(parts[1]) <= 60 or not amt or amt < 0:
                 parsed.errors.append(f"Row {row}: expected invoice, client, positive amount, YYYY-MM-DD and optional family tag.")
                 continue
-            if amt > 0:
-                inv_idx += 1
-                client = parts[1]
-                due_d = date.fromisoformat(due)
-                issued = (due_d - timedelta(days=30)).isoformat()
-                rest = " ".join(parts[3:]).lower()
-                is_family = any(w in rest for w in ("family", "vip", "regular", "friend"))
-                cid = "cl_" + hashlib.sha1(client.lower().encode()).hexdigest()[:8]
-                parsed.invoices.append({
-                    "invoice_id": f"USR-INV-{inv_idx:03d}",
-                    "client_id": cid,
-                    "client_name": client,
-                    "segment": "family" if is_family else "account",
-                    "tags": ["family_client"] if is_family else [],
-                    "amount": amt,
-                    "issued": issued,
-                    "due": due,
-                    "payments": [],
-                })
-                continue
+            inv_idx += 1
+            client = parts[1]
+            due_d = date.fromisoformat(due)
+            issued = (due_d - timedelta(days=30)).isoformat()
+            rest = " ".join(parts[3:]).lower()
+            is_family = any(w in rest for w in ("family", "vip", "regular", "friend"))
+            cid = "cl_" + hashlib.sha1(client.lower().encode()).hexdigest()[:8]
+            parsed.invoices.append({
+                "invoice_id": f"USR-INV-{inv_idx:03d}",
+                "client_id": cid,
+                "client_name": client,
+                "segment": "family" if is_family else "account",
+                "tags": ["family_client"] if is_family else [],
+                "amount": amt,
+                "issued": issued,
+                "due": due,
+                "payments": [],
+            })
+            continue
 
         # 2. Explicit supplier quote row: quote, Supplier Name, item, price_per_kg[, qty_kg][, grade]
         if tag in ("quote", "supplier") and len(parts) >= 4:
@@ -893,18 +892,8 @@ async def populate_custom_company(org, bp: OnboardBlueprint, parsed: ParsedDocum
     if "buying" in active_keys:
         quotes = parsed.quotes if parsed.quotes else _starter_quotes(bp)
         from_user = bool(parsed.quotes)
-        # If user pasted only 1 quote for an item, add a reference quote 6 days earlier so Haggler can compute a real counter-offer
-        ingested_quotes = list(quotes)
-        if from_user and len(quotes) == 1:
-            q0 = quotes[0]
-            ref_q = {
-                **q0, "quote_id": "ST-REF-001", "supplier_id": "sup_ref_bench", "supplier_name": "Earlier Benchmark Quote",
-                "price_per_kg": round(q0["price_per_kg"] * 0.92, 2),
-                "quoted_at": (datetime.fromisoformat(q0["quoted_at"]) - timedelta(days=6)).isoformat(),
-            }
-            ingested_quotes.insert(0, ref_q)
         mems = []
-        for q in ingested_quotes:
+        for q in quotes:
             mems.append(MemoryItem(
                 id=_mem_id(f"{cid}:quote:{q['quote_id']}"),
                 company_id=cid,
@@ -929,7 +918,7 @@ async def populate_custom_company(org, bp: OnboardBlueprint, parsed: ParsedDocum
                 payload={"quote_memory_id": m.id, "category": category_of(q["item"])},
             ))
         if from_user:
-            fitted_from_user.append(f"Buying countered {len(quotes)} supplier quote(s) parsed from your pasted text.")
+            fitted_from_user.append(f"Buying imported {len(quotes)} quote(s) and reviewed the latest {len(submit_targets)}. No prices were added.")
         else:
             starter_used.append(f"Buying: {len(quotes)} starter example supplier quotes for {bp.cities[0]}.")
 

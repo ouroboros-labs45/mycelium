@@ -47,3 +47,31 @@ def test_seeded_tickets_still_match():
     for cause, examples in TICKET_TEXT.items():
         for message in examples:
             assert classify_ticket(message) == cause, message
+
+
+def test_imported_buyer_uses_grade_and_no_fabricated_reference():
+    import asyncio
+    from mycelium.runtime import bootstrap
+    from mycelium.seed import load_company
+    from mycelium.synth.suppliers import generate_quotes, quote_memory_item
+    from mycelium.contracts import Task
+    from dataclasses import replace
+    from datetime import date, datetime, timedelta
+
+    org = bootstrap(load_company())
+    try:
+        q = generate_quotes(41, date(2026, 12, 14), 0)[0]
+        for i, grade in enumerate(["standard", "premium", "premium"]):
+            t = datetime.fromisoformat(q.quoted_at) + timedelta(hours=i)
+            entry = quote_memory_item(replace(q, grade=grade, quote_id=str(i), quoted_at=t.isoformat()), org.config.id)
+            entry = entry.model_copy(update={"metadata": {"source": "user_pasted"}, "source_ref": f"quote/{i}"})
+            org.ingest([entry])
+            task = Task(id=f"t{i}", company_id=org.config.id, kind="procurement.quote",
+                        partition_id="dept:procurement", payload={"quote_memory_id": entry.id, "category": q.category})
+            rec = asyncio.run(org.submit(task))[0].proposed_action
+            assert rec.params["reference_basis"] == "item+grade"
+            assert rec.params["reference_count"] == int(i == 2)
+            if i < 2:
+                assert rec.kind == "supplier.request_price"
+    finally:
+        org.close()

@@ -1,0 +1,78 @@
+{
+  "buyer_rejections": [
+    {
+      "seed": 11,
+      "quotes": 201,
+      "generalist": 33,
+      "grade_aware": 0,
+      "fixed_specialists": 0,
+      "adaptive": 11
+    },
+    {
+      "seed": 41,
+      "quotes": 201,
+      "generalist": 33,
+      "grade_aware": 0,
+      "fixed_specialists": 0,
+      "adaptive": 11
+    },
+    {
+      "seed": 87,
+      "quotes": 201,
+      "generalist": 33,
+      "grade_aware": 0,
+      "fixed_specialists": 0,
+      "adaptive": 11
+    }
+  ],
+  "payouts": [
+    {
+      "seed": 7,
+      "planted": 14,
+      "isolated": {
+        "correct": 10,
+        "false": 0
+      },
+      "join": {
+        "correct": 14,
+        "false": 0
+      },
+      "shared": {
+        "correct": 14,
+        "false": 0
+      }
+    },
+    {
+      "seed": 41,
+      "planted": 9,
+      "isolated": {
+        "correct": 6,
+        "false": 0
+      },
+      "join": {
+        "correct": 9,
+        "false": 0
+      },
+      "shared": {
+        "correct": 9,
+        "false": 0
+      }
+    },
+    {
+      "seed": 87,
+      "planted": 9,
+      "isolated": {
+        "correct": 7,
+        "false": 0
+      },
+      "join": {
+        "correct": 9,
+        "false": 0
+      },
+      "shared": {
+        "correct": 9,
+        "false": 0
+      }
+    }
+  ]
+}

@@ -79,7 +79,9 @@ def reconcile_statement(stmt: dict, orders: dict[str, dict]) -> list[dict]:
 
 def statement_expected_net(stmt: dict) -> tuple[Decimal, Decimal]:
     s = stmt["summary"]
-    return D(s["line_net"]) + D(s["adjustments_total"]), D(s["net_payout"])
+    detail = sum((D(row["net"]) for row in stmt["lines"]), D(0))
+    adjustments = sum((D(row["amount"]) for row in stmt["adjustments"]), D(0))
+    return detail + adjustments, D(s["net_payout"])
 
 
 def dispute_text(stmt: dict, findings: list[dict], total: Decimal) -> str:
@@ -170,6 +172,9 @@ class PayoutReconciler(BaseCell):
             ctx.record_cost(model="deterministic", purpose="reconcile")  # zero tokens, on the meter on purpose
 
             expected, stated = statement_expected_net(stmt)
+            balanced = expected == stated == D(stmt["summary"]["line_net"]) + D(stmt["summary"]["adjustments_total"])
+            unique_lines = len({row["order_id"] for row in stmt["lines"]}) == len(stmt["lines"])
+            ready = balanced and unique_lines
             kinds = sorted({f["kind"] for f in findings})
             gross = D(stmt["summary"]["gross"]) or D(1)
             recon = DecisionRecord(
@@ -182,7 +187,7 @@ class PayoutReconciler(BaseCell):
                 rationale=(f"Checked {len(stmt['lines'])} payout lines and {len(window_orders)} of our "
                            f"{stmt['platform']} orders for {branch}: {len(findings)} problem(s)"
                            + (f" ({', '.join(kinds)}), INR {total:,.2f} owed to us." if findings else ".")
-                           + (" Statement totals disagree. Review before disputing." if expected != stated else "")),
+                           + (" Check statement totals and duplicate rows before disputing." if not ready else "")),
                 evidence_memory_ids=[*evidence, report_id],
                 actual_outcome=Outcome(source=OutcomeSource.ARITHMETIC, observed_at=now,
                                        values={"stated_net_inr": float(stated), "summary_check_inr":
@@ -191,7 +196,7 @@ class PayoutReconciler(BaseCell):
                                        note="deterministic recomputation from orders + public terms"),
                 created_at=now)
             out.append(recon)
-            if not findings or expected != stated:
+            if not findings or not ready:
                 continue
             key = (stmt["platform"], tuple(kinds))
             if key not in cited:
