@@ -64,6 +64,22 @@ try {
   await page.locator('a[href*="view=details&c="]').first().waitFor();
   const url = await page.locator('a[href*="view=details&c="]').first().getAttribute("href");
   assert(!url.includes("#spec"));
+  // A slow server must not draw a button that ignores the click, or claim the team is calm.
+  const slow = await browser.newPage({ viewport: {width:1200,height:800}, reducedMotion:"reduce" });
+  slow.on("pageerror", e => errors.push(e.message));
+  let release; const held = new Promise(r => { release = r; });
+  await slow.route("**/org", async r => { await held; await r.continue(); });
+  await slow.goto(new URL("?b=umrah",base).href);
+  await slow.getByText("Your team is loading.").waitFor();
+  assert.equal(await slow.getByText("Run a week in your own copy").count(), 0);
+  release();
+  await slow.getByText("Run a week in your own copy").click();
+  await slow.getByText(/7 Madinah offers were turned down in a week/).waitFor({ timeout: 30000 });
+  await slow.unroute("**/org");
+  await slow.route("**/org", r => r.abort());
+  await slow.goto(new URL("?b=umrah",base).href);
+  await slow.getByText("The team did not load. Reload the page to try again.").waitFor();
+  console.log("Slow and failed team loading handled; the one-request week ran.");
   assert.deepEqual(errors, []);
   console.log("Import validation, preview, save and document-free dashboard URL verified.");
 } finally { await browser.close(); }

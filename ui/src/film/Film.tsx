@@ -45,6 +45,7 @@ export function Film() {
   const [bizList, setBizList] = useState<Biz[] | null | undefined>(undefined);
   const [biz, setBiz] = useState<string | null>(q.get("b"));
   const [team, setTeam] = useState<Team | null>(null);
+  const [lost, setLost] = useState(false);          // the team did not load
   // the Payments line needs evidence from a second request: it fills in after the first words are up
   const fillPay = (t: Team) => { const pay = t.helpers.find((h) => h.id === "payout_reconciler"); if (pay?.decisionId) void paymentsFinding(pay, pay.decisionId).then(() => setTeam({ ...t, helpers: [...t.helpers] })); };
   const [scr, setScr] = useState<Scr>(q.get("b") ? "team" : "arrival");
@@ -89,7 +90,7 @@ export function Film() {
   useEffect(() => {
     const p = pl.current!; let dead = false;
     (async () => {
-      if (biz) { const t = await loadTeam(biz); if (dead) return; tc.current = biz === "umrah" ? "uteam" : "team"; setTeam(t); fillPay(t); await p.cut({ clip: tc.current, fmt }); clip.current = tc.current; setShown(99); setScr("team"); }
+      if (biz) { const t = await loadTeam(biz).catch(() => null); if (dead) return; if (!t) { setLost(true); return; } tc.current = biz === "umrah" ? "uteam" : "team"; setTeam(t); fillPay(t); await p.cut({ clip: tc.current, fmt }); clip.current = tc.current; setShown(99); setScr("team"); }
       else { await p.cut({ clip: "cell", fmt }); clip.current = "cell"; }
     })();
     loadBusinesses().then((l) => !dead && setBizList(l));
@@ -103,9 +104,9 @@ export function Film() {
 
   // ---------- arrival → grow → team ----------
   const grow = async (b: Biz) => {
-    setBiz(b.id); setScr("growing"); sound.play("thread"); setTeam(null); setOpen(-1); setDone({}); setToast(""); setWeek("idle"); setWeekMsg("");
+    setBiz(b.id); setScr("growing"); sound.play("thread"); setTeam(null); setLost(false); setOpen(-1); setDone({}); setToast(""); setWeek("idle"); setWeekMsg("");
     const url = new URL(location.href); url.searchParams.set("b", b.id); history.replaceState({}, "", url);
-    const tp = loadTeam(b.id).then((t) => { setTeam(t); fillPay(t); return t; });
+    const tp = loadTeam(b.id).then((t) => { setTeam(t); fillPay(t); }, () => setLost(true));
     const p = pl.current!; setShown(0); const um = b.id === "umrah"; tc.current = um ? "uteam" : "team";
     const when = still.current ? 0 : 2400;
     await p.playThen(S(GROW(b.id)), S(tc.current), () => {
@@ -221,7 +222,7 @@ export function Film() {
   const cur = open >= 0 ? hs[open] : undefined;
   const bizName = bizList?.find((x) => x.id === biz)?.name ?? team?.company;
   const title = scr === "arrival" ? "Two businesses. Pick one." : bizName ? bizName.replace(/ /g, "\u00A0") : "\u00A0";
-  const sub = weekMsg || toast || (scr === "growing" ? "Your team is growing." : waiting ? `One team. ${waiting} thing${waiting === 1 ? "" : "s"} ${waiting === 1 ? "waits" : "wait"} for your yes.` : "One team. Nothing waits for you.");
+  const sub = weekMsg || toast || (lost ? "The team did not load. Reload the page to try again." : scr === "growing" ? "Your team is growing." : !team ? "Your team is loading." : waiting ? `One team. ${waiting} thing${waiting === 1 ? "" : "s"} ${waiting === 1 ? "waits" : "wait"} for your yes.` : "One team. Nothing waits for you.");
   // keyboard: focus moves with the screen (Yes when the paper opens, the first reason when asked, the helper you came from on return)
   const lastOpen = useRef(-1); const kb = useRef(false);
   useEffect(() => { const k = () => { kb.current = true; }, m = () => { kb.current = false; }; addEventListener("keydown", k); addEventListener("pointerdown", m); return () => { removeEventListener("keydown", k); removeEventListener("pointerdown", m); }; }, []);
@@ -294,9 +295,10 @@ export function Film() {
   <p className="fl-live" key={liveH.id + tick}><b>{liveH.name}</b> {brief(done[liveH.id] ?? liveH.line)}</p>
         )}
         {scr === "team" && phone && next >= 0 && <button className="fl-main" key={hs[next].id + waiting} onClick={() => openAt(next)}>{`Open ${hs[next].name}`}</button>}
-        {scr === "team" && biz === "umrah" && (week === "idle" || week === "busy" || week === "fail") && <button className="fl-link" onClick={runWeek}>Run a week in your own copy</button>}
+        {/* a button drawn before the team is here would ignore the click */}
+        {scr === "team" && team && biz === "umrah" && (week === "idle" || week === "busy" || week === "fail") && <button className="fl-link" onClick={runWeek}>Run a week in your own copy</button>}
         {scr === "team" && week === "split" && <button className="fl-link" onClick={undoWeek}>Undo, back to the original team</button>}
-        {scr === "team" && other && week !== "run" && <button className="fl-link" onClick={() => switchTo(other)}>{biz === "umrah" ? `Switch to ${other.short}` : "See a team split in the travel company"}</button>}
+        {scr === "team" && team && other && week !== "run" && <button className="fl-link" onClick={() => switchTo(other)}>{biz === "umrah" ? `Switch to ${other.short}` : "See a team split in the travel company"}</button>}
       </nav>
 
       {cur && (
