@@ -26,7 +26,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from ..contracts import Autonomy, Task
-from ..contracts.common import new_id
+from ..contracts.common import new_id, repeatable_ids, use_id_generator
 from ..contracts.decision import ApprovalStatus
 from ..contracts.hivemind import ResidencyViolation
 from ..runtime import Organism, UnknownTask, bootstrap
@@ -102,7 +102,9 @@ def create_app(db_path: str | Path | None = None, *, organism: Organism | None =
             if not state["org"].ledger.list(state["org"].config.id, limit=1):
                 from ..demo.story import run_story
                 log.info("MYCELIUM_LAZY_STORY: empty ledger for %s, seeding story", state["org"].config.id)
-                await run_story(state["org"])
+                # Every serverless instance replays the same story. Matching ids let one open what another listed.
+                with use_id_generator(repeatable_ids(f"story:{state['org'].config.id}")):
+                    await run_story(state["org"])
             seeded = True
 
     @contextmanager

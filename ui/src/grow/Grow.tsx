@@ -90,7 +90,7 @@ export function Grow() {
     team: r.team ?? v?.team ?? [], rule: r.rule ?? v?.rule } as View)), []);
 
   const fail = useCallback((e: unknown) => {
-    if (e instanceof SbError && e.status === 410) setPhase({ k: "fail", f: { kind: "expired", text: "A sandbox closes after 10 quiet minutes, and this one did. Your answers were not kept." } });
+    if (e instanceof SbError && e.status === 410) setPhase({ k: "fail", f: { kind: "expired", text: "This copy is no longer available. It timed out or the demo moved to another server. Your answers were not kept." } });
     else setPhase({ k: "fail", f: { kind: "error", text: e instanceof SbError ? e.message : "The sandbox could not be reached. Check your connection and try again." } });
   }, []);
 

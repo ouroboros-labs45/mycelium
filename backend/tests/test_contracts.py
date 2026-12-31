@@ -49,8 +49,10 @@ def test_reward_weights_must_sum_to_one(cfg):
         CompanyConfig.model_validate(data)
 
 
-def test_auto_dial_small_amount_allowed(cfg):
-    v = ConfigPolicyGuard(cfg).check(reconciler(), act(amount=Money(amount=Decimal("450"))))
+def test_auto_dial_acts_alone_below_a_lines_minimum(cfg):
+    """A line with a minimum leaves smaller amounts to the dial. The shipped refund line has none."""
+    lines = [h.model_copy(update={"min_amount": Decimal("2000")}) if h.id == "refund_over_2k" else h for h in cfg.human_touch_lines]
+    v = ConfigPolicyGuard(cfg.model_copy(update={"human_touch_lines": lines})).check(reconciler(), act(amount=Money(amount=Decimal("450"))))
     assert v.verdict == Verdict.ALLOW and v.executor == Executor.CELL
 
 

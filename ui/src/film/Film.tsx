@@ -63,7 +63,7 @@ export function Film() {
   const [weekMsg, setWeekMsg] = useState("");
   const [week, setWeek] = useState<"idle" | "run" | "split" | "same" | "busy" | "fail">("idle");
   const tc = useRef("team");   // the team shot now: team, or uteam / uteam2 for the travel company
-  const baseTeam = useRef<Team | null>(null); const sid = useRef("");
+  const baseTeam = useRef<Team | null>(null);
   const [, bump] = useState(0);
   const fmt = fmtOf(vp.w, vp.h);
   const phone = vp.w < 700 || fmt === "tall";
@@ -116,38 +116,23 @@ export function Film() {
   const choose = async (b: Biz) => { if (lock.current) return; lock.current = true; await grow(b); };
   /** switching: the team shrinks into its cell, then the other business grows from it */
   const switchTo = async (b: Biz) => {
-    if (lock.current || scr !== "team") return; lock.current = true; giveBack(); setShown(0); setHold(true); sound.play("whoosh");
+    if (lock.current || scr !== "team") return; lock.current = true; setShown(0); setHold(true); sound.play("whoosh");
     await pl.current!.playThen(S("shrink"), S("cell"), () => {});
     clip.current = "cell"; setHold(false); await grow(b);
   };
-  const giveBack = () => { if (sid.current) void fetch(`${SB}/${sid.current}`, { method: "DELETE", keepalive: true }).catch(() => {}); sid.current = ""; };
-  useEffect(() => { addEventListener("pagehide", giveBack); return () => { removeEventListener("pagehide", giveBack); giveBack(); }; }, []);
 
   // ---------- Umrah: run a week in a private copy; when the real split happens, the film plays it ----------
   const runWeek = async () => {
     if (!team || week === "run" || lock.current) return; lock.current = true;
     baseTeam.current = team; setWeek("run"); setWeekMsg("Starting your own copy of the team.");
     try {
-      let rule: any; let w: any;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          const st = await sbCall("/umrah/start", "POST");
-          if (st.status === "busy" || st.status === "unavailable") { setWeek("busy"); return; }
-          sid.current = st.session.id; let n = 0; rule = st.rule;
-          for (let k = 0; k < 16; k++) {
-            const o = await sbCall(`/${sid.current}/offer`);
-            if (o.status === "no_more_offers" || !o.offer) break;
-            const a = await sbCall(`/${sid.current}/answer`, "POST", { offer_id: o.offer.offer_id, decision: "reject" }); n++;
-            setWeekMsg(`A week is running. Hotels sent ${n} offer${n === 1 ? "" : "s"}, each one low. You said no.`);
-            await sleep(still.current ? 0 : 450);
-            rule = a.rule ?? rule; if (a.rule?.state === "can_split") break;
-          }
-          w = await sbCall(`/${sid.current}/end-week`, "POST");
-          break;
-        } catch (e: any) {
-          if (e?.status === 410 && attempt === 0) { sid.current = ""; continue; }
-          throw e;
-        }
+      // One request: the next one could reach a server that does not hold this copy.
+      const w = await sbCall("/umrah/run-week", "POST");
+      if (w.status !== "ok") { setWeek("busy"); return; }
+      const rule = w.rule;
+      for (let n = 1; n <= w.offers_rejected; n++) {
+        setWeekMsg(`A week is running. Hotels sent ${n} offer${n === 1 ? "" : "s"}, each one low. You said no.`);
+        await sleep(still.current ? 0 : 450);
       }
       if (!w.changed) { setWeek("same"); setWeekMsg("The week is over. Nothing changed: the team is the right size for now."); return; }
       const hs0 = team.helpers; const at0 = hs0.findIndex((h) => h.id === "hotels_desk"); const base = hs0[at0];
@@ -166,7 +151,7 @@ export function Film() {
     finally { lock.current = false; }
   };
   const undoWeek = async () => {
-    if (lock.current) return; lock.current = true; giveBack(); setShown(0);
+    if (lock.current) return; lock.current = true; setShown(0);
     tc.current = "uteam"; await pl.current!.cut(S("uteam")); clip.current = "uteam";
     if (baseTeam.current) setTeam(baseTeam.current); setWeek("idle"); setWeekMsg(""); setShown(99); lock.current = false;
   };

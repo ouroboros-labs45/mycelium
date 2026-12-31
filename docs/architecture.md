@@ -119,7 +119,7 @@ Hard safety boundaries live in executable Python code (`backend/mycelium/contrac
      - `builtin.staff_decisions`: tag `"staff"` → `HUMAN_ONLY` (caps at `SUGGEST`).
      - `builtin.food_safety`: tag `"food_safety"` → `HUMAN_ONLY` (caps at `SUGGEST`).
    - **Company-specific lines in seed configs:**
-     - *Dum & Co. Biryani (`seed/company.json`):* `refund_over_2k` (`payout.`, `>= INR 2,000`, `REQUIRE_APPROVAL`), `supplier_commit_50k` (`procurement.`, `>= INR 50,000`, `REQUIRE_APPROVAL`), `price_change` (`pricing`, `HUMAN_ONLY`), `udhaar_regular_clients` (`udhaar.` + `family_client`, **`FORBID`**), `uae_tax_filing` (`tax_filing`, `HUMAN_ONLY`).
+     - *Dum & Co. Biryani (`seed/company.json`):* `refund_over_2k` (`payout.raise_dispute`, every amount, `REQUIRE_APPROVAL`), `supplier_commit_50k` (`procurement.`, `>= INR 50,000`, `REQUIRE_APPROVAL`), `price_change` (`pricing`, `HUMAN_ONLY`), `udhaar_regular_clients` (`udhaar.` + `family_client`, **`FORBID`**), `uae_tax_filing` (`tax_filing`, `HUMAN_ONLY`).
      - *Noor Umrah Tours (`seed/umrah.json`):* `refund_over_25k` (`sales.refund`, `>= INR 25,000`, `REQUIRE_APPROVAL`), `special_assistance_human_only` (`special_assistance`, `HUMAN_ONLY`), `visa_submission_human_only` (`visa.submit` + `external_facing`, `HUMAN_ONLY`), `hotel_commit_10l` (`hotels.negotiate_block`, `>= INR 10,00,000`, `REQUIRE_APPROVAL`).
    - Any matching **`FORBID`** line returns `DENY` immediately. Otherwise `cap` is the minimum autonomy ceiling across all matched lines (`REQUIRE_APPROVAL → APPROVE`, `HUMAN_ONLY → SUGGEST`, none → `AUTO`).
 5. **Effective autonomy:** `effective = min(cell.dial(action.capability), cap)`.

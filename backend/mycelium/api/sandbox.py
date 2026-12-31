@@ -1,6 +1,7 @@
 """Judge sandbox endpoints (SYNTHETIC). One small ASGI app, mounted by api/multi.py under ``/api/sandbox``.
 
   POST /api/sandbox/umrah/start        a private sandbox just before the split (or a "busy" answer with the recorded story)
+  POST /api/sandbox/umrah/run-week     the whole week in one request: every offer turned down, then the weekly check
   GET  /api/sandbox/{id}/state         team + the real rule's meter (value against limit)
   GET  /api/sandbox/{id}/offer         the next hotel offer (the same one until it is answered)
   POST /api/sandbox/{id}/answer        {"offer_id", "decision": "approve"|"reject", "reason"?}
@@ -60,6 +61,10 @@ def create_sandbox_app(manager: SandboxManager | None = None, *, limiter: public
         if business != BUSINESS:
             return JSONResponse({"error": "not_found", "detail": f"the sandbox is only built for {BUSINESS!r}"}, status_code=404)
         return await mgr.start(public.client_ip(request))
+
+    @app.post("/api/sandbox/umrah/run-week")
+    async def run_week(request: Request):
+        return await mgr.run_week(public.client_ip(request))
 
     def session(sid: str):
         return mgr.get(sid)

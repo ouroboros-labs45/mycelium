@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import itertools
 import uuid
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -23,6 +25,12 @@ def use_id_generator(gen: Callable[[str], str]):
         yield
     finally:
         _ID_GEN.reset(token)
+
+
+def repeatable_ids(scope: str) -> Callable[[str], str]:
+    """Same scope and same order of calls give the same ids, so separate servers agree on a replayed story."""
+    n = itertools.count(1)
+    return lambda prefix: f"{prefix}_{hashlib.sha1(f'{scope}:{prefix}:{next(n)}'.encode()).hexdigest()[:20]}"
 
 
 def new_id(prefix: str) -> str:

@@ -36,7 +36,7 @@ export function Team() {
   const lastIdx = useRef(-1);
   type GrowState = { k: "idle" } | { k: "run"; text: string } | { k: "split"; sentence: string } | { k: "same"; sentence: string } | { k: "busy" } | { k: "fail" };
   const [grow, setGrow] = useState<GrowState>({ k: "idle" });
-  const sid = useRef(""); const baseTeam = useRef<TeamData | null>(null);
+  const baseTeam = useRef<TeamData | null>(null);
   const sceneKey = useRef("");
   const still = useMemo(stillMode, []);
   useEffect(() => { if (new URLSearchParams(location.search).has("film")) document.body.classList.add("tm-film"); }, []);
@@ -172,32 +172,14 @@ export function Team() {
     const r = await fetch(`${SB}${path}`, { method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error("sandbox"), { status: r.status }); return j as any;
   };
-  const giveBack = () => { if (sid.current) void fetch(`${SB}/${sid.current}`, { method: "DELETE", keepalive: true }).catch(() => {}); sid.current = ""; };
-  useEffect(() => { addEventListener("pagehide", giveBack); return () => { removeEventListener("pagehide", giveBack); giveBack(); }; }, []);
   const runGrow = async () => {
     if (!team || grow.k === "run") return;
-    baseTeam.current = team; setGrow({ k: "run", text: "Starting your own copy…" });
+    baseTeam.current = team; setGrow({ k: "run", text: "Running a week in your own copy. Every low hotel offer gets a no." });
     try {
-      let rule: any; let w: any;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          const st = await sbCall("/umrah/start", "POST");
-          if (st.status === "busy" || st.status === "unavailable") { setGrow({ k: "busy" }); return; }
-          sid.current = st.session.id; let n = 0; rule = st.rule;
-          for (let k = 0; k < 16; k++) {
-            const o = await sbCall(`/${sid.current}/offer`);
-            if (o.status === "no_more_offers" || !o.offer) break;
-            const a = await sbCall(`/${sid.current}/answer`, "POST", { offer_id: o.offer.offer_id, decision: "reject" }); n++;
-            setGrow({ k: "run", text: `A week is running. Hotels sent ${n} offer${n === 1 ? "" : "s"}, each one low. You said no.` });
-            rule = a.rule ?? rule; if (a.rule?.state === "can_split") break;
-          }
-          w = await sbCall(`/${sid.current}/end-week`, "POST");
-          break;
-        } catch (e: any) {
-          if (e?.status === 410 && attempt === 0) { sid.current = ""; continue; }
-          throw e;
-        }
-      }
+      // One request: the next one could reach a server that does not hold this copy.
+      const w = await sbCall("/umrah/run-week", "POST");
+      if (w.status !== "ok") { setGrow({ k: "busy" }); return; }
+      const rule = w.rule;
       if (!w.changed) { setGrow({ k: "same", sentence: "The week is over. Nothing changed: the team is the right size for now." }); return; }
       const at = hs.findIndex((h) => h.id === "hotels_desk"); const base = hs[at];
       const city = w.before_after?.after?.city ?? "Madinah";
@@ -212,7 +194,7 @@ export function Team() {
       if (scene.current) scene.current.divide(at, swap); else swap();
     } catch (e: any) { setGrow(e?.status === 409 || e?.status === 410 ? { k: "busy" } : { k: "fail" }); }
   };
-  const undoGrow = () => { giveBack(); if (baseTeam.current) setTeam(baseTeam.current); setGrow({ k: "idle" }); };
+  const undoGrow = () => { if (baseTeam.current) setTeam(baseTeam.current); setGrow({ k: "idle" }); };
 
   const cur = open >= 0 ? hs[open] : undefined;
   const f = L.focus;

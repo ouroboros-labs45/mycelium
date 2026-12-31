@@ -25,7 +25,7 @@
   },
   "human_touch_lines": [
     {"id": "refund_over_2k", "description": "Every refund claim waits for your yes.",
-     "rule": "require_approval", "capabilities": ["payout."], "min_amount": "2000"},
+     "rule": "require_approval", "capabilities": ["payout.raise_dispute"]},
     {"id": "supplier_commit_50k", "description": "Any supplier commitment of INR 50,000 or more needs the owner's yes.",
      "rule": "require_approval", "capabilities": ["procurement."], "min_amount": "50000"},
     {"id": "price_change", "description": "Menu price changes are drafted by the organism, applied by a human.",

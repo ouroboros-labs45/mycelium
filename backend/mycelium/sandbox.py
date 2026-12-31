@@ -346,6 +346,26 @@ class SandboxManager:
                                                   "the rule now counts " + str(after["city_counted"]))}
             return out
 
+    async def run_week(self, client: str) -> dict:
+        """Start a copy, turn down each offer until the rule can split, run the check and give the place back.
+
+        One request, so it works when the next request would reach a different server.
+        """
+        started = await self.start(client)
+        if started["status"] != "ok":
+            return started
+        sid = started["session"]["id"]
+        s, rule, rejected = self.sessions[sid], started["rule"], 0
+        try:
+            while rule.get("state") != "can_split" and (offer := (await self.next_offer(s))["offer"]):
+                rule = (await self.answer(s, offer["offer_id"], "reject"))["rule"]
+                rejected += 1
+            week = await self.end_week(s)
+            return {"status": "ok", "offers_rejected": rejected, "rule": rule, "changed": week["changed"],
+                    "headline": week["headline"], "before_after": week.get("before_after")}
+        finally:
+            self._drop(sid)
+
     # ---------------------------------------------------------------- the weekly check
     async def end_week(self, s: Session) -> dict:
         async with s.lock:
