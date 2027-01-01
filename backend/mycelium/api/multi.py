@@ -58,6 +58,8 @@ class MultiBusiness:
         self.front = self._front_app()
         self.sandbox = self._sandbox_app() if BUSINESS_FOR_SANDBOX in self.apps else None
         self.custom = create_custom_app()
+        from ..next.api import create_next_app
+        self.next = create_next_app()
 
     # -------------------------------------------------------------- the /api/businesses routes
     def _look(self, business_id: str):
@@ -125,6 +127,9 @@ class MultiBusiness:
         path = scope["path"]
         if self.sandbox is not None and (path == "/api/sandbox" or path.startswith("/api/sandbox/")):
             return await self.sandbox(scope, receive, send)
+        if path.startswith("/api/next/"):
+            inner = path[len("/api/next"):]
+            return await self.next({**scope, "path": inner, "raw_path": inner.encode()}, receive, send)
         if path == "/api/custom" or path.startswith("/api/custom/"):
             return await self.custom(scope, receive, send)
         cm = CUSTOM_API_PATH.match(path)
