@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from . import closed_book
 from . import grow as growmod
 from . import model as modelmod
+from . import views
 from . import work as workmod
 from .ingest import Business, read_business
 from .rewind import Catch, rewind
@@ -44,6 +45,10 @@ class DraftIn(Session):
     job_id: str
 
 
+class ItemIn(Session):
+    uid: str
+
+
 def create_next_app() -> FastAPI:
     app = FastAPI(title="Mycelium next", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -66,8 +71,15 @@ def create_next_app() -> FastAPI:
     def do_rewind(s: Session) -> dict:
         biz, meta = _business(s)
         rw = rewind(biz)
+        out = rw.model_dump()
+        for c, cd in zip(rw.catches, out["catches"]):
+            cd["uid"] = views.row_uid(c)
+            cd["path"] = views.path(cd["uid"])
+            cd["finding_uid"] = views.finding_uid(c.kind, c.who)
+            cd["sum_text"] = views.catch_sum(c, rw.as_of)
+        fs = views.findings(rw, workmod.group_jobs(rw.catches, s.splits))
         return {"business": _files_view(biz), "questions": [q.model_dump() for q in biz.questions], "errors": biz.errors,
-                "meta": meta, **rw.model_dump()}
+                "meta": meta, **out, "headline": views.headline(rw), "findings": fs, "top": [f["uid"] for f in fs[:3]]}
 
     @app.post("/work")
     def do_work(s: Session) -> dict:
@@ -79,8 +91,15 @@ def create_next_app() -> FastAPI:
         lad = workmod.ladders(corrections, s.promotions)
         judged = {c.job_id for c in corrections}
         queue = [j for j in jobs if j.id not in judged]
-        drafts = [_draft(j, by_id, corrections, lad, s) for j in queue[:12]]
-        return {"meta": meta, "jobs_total": len(jobs), "judged": len(judged), "drafts": [d.model_dump() for d in drafts],
+        drafts = [_draft_view(j, by_id, corrections, lad, s) for j in queue[:12]]
+        jobs_by_id = {j.id: j for j in jobs}
+        scores = [x.model_dump() for x in growmod.scorecards(corrections, jobs_by_id, s.splits)]
+        hs = views.helpers(jobs, by_id, scores, lad, corrections, s.limit)
+        fs = views.findings(rw, jobs)
+        return {"meta": meta, "jobs_total": len(jobs), "judged": len(judged), "drafts": drafts,
+                "first_helper": views.first_helper(hs, fs),
+                "last_correction": _last_effect(queue[:12], by_id, corrections, s),
+                "done": len(queue) == 0,
                 "ladders": [v.model_dump() for v in lad.values()],
                 "lessons": {k: [x.model_dump() for x in workmod.lessons_for(k, corrections)] for k in sorted({j.kind for j in jobs})},
                 "as_of": rw.as_of}
@@ -94,7 +113,7 @@ def create_next_app() -> FastAPI:
         if s.job_id not in jobs:
             raise HTTPException(404, "That job is not in these files.")
         lad = workmod.ladders(corrections, s.promotions)
-        return _draft(jobs[s.job_id], {c.id: c for c in rw.catches}, corrections, lad, s).model_dump()
+        return _draft_view(jobs[s.job_id], {c.id: c for c in rw.catches}, corrections, lad, s)
 
     @app.post("/reword")
     def reword(s: DraftIn, request: Request) -> dict:
@@ -127,8 +146,11 @@ def create_next_app() -> FastAPI:
         rw = rewind(biz)
         corrections = workmod.number(s.corrections)
         jobs = {j.id: j for j in workmod.group_jobs(rw.catches, s.splits)}
-        return {"meta": meta,
-                "scores": [x.model_dump() for x in growmod.scorecards(corrections, jobs, s.splits)],
+        scores = [x.model_dump() for x in growmod.scorecards(corrections, jobs, s.splits)]
+        lad = workmod.ladders(corrections, s.promotions)
+        hs = views.helpers(list(jobs.values()), {c.id: c for c in rw.catches}, scores, lad, corrections, s.limit)
+        return {"meta": meta, "helpers": hs,
+                "scores": scores,
                 "proposals": [p.model_dump() for p in growmod.propose(corrections, jobs, s.splits, s.refused)],
                 "splits": s.splits, "ladders": [v.model_dump() for v in workmod.ladders(corrections, s.promotions).values()]}
 
@@ -139,7 +161,43 @@ def create_next_app() -> FastAPI:
         rw = rewind(biz)
         d = dreammod.dream(biz, rw, shocks=s.answers.get("dream:shock", "")).model_dump()
         d["brief"], d["brief_dropped"] = _closed_book_brief(biz, d)
+        views.track_ids(d)
         return {"meta": meta, **d}
+
+    @app.post("/item")
+    def item(s: ItemIn) -> dict:
+        """Open anything by its web address id: f- finding, d- decision, h- helper, t- track, r- source row."""
+        biz, meta = _business(s)
+        rw = rewind(biz)
+        jobs = workmod.group_jobs(rw.catches, s.splits)
+        by_id = {c.id: c for c in rw.catches}
+        kind = s.uid[:1]
+        if kind == "f":
+            hit = next((f for f in views.findings(rw, jobs) if f["uid"] == s.uid), None)
+        elif kind == "d":
+            corrections = workmod.number(s.corrections)
+            lad = workmod.ladders(corrections, s.promotions)
+            j = next((j for j in jobs if views.decision_uid(j.id) == s.uid), None)
+            hit = _draft_view(j, by_id, corrections, lad, s) if j else None
+        elif kind == "h":
+            corrections = workmod.number(s.corrections)
+            jb = {j.id: j for j in jobs}
+            scores = [x.model_dump() for x in growmod.scorecards(corrections, jb, s.splits)]
+            hs = views.helpers(jobs, by_id, scores, workmod.ladders(corrections, s.promotions), corrections, s.limit)
+            hit = next((h for h in hs if h["uid"] == s.uid), None)
+        elif kind == "t":
+            d = do_dream(s)
+            hit = next((t for t in d.get("tracks", []) + d.get("local", []) if t.get("uid") == s.uid), None)
+        elif kind == "r":
+            c = next((c for c in rw.catches if views.row_uid(c) == s.uid), None)
+            hit = ({**c.model_dump(), "uid": s.uid, "sum_text": views.catch_sum(c, rw.as_of),
+                    "finding_uid": views.finding_uid(c.kind, c.who)} if c else None)
+        else:
+            hit = None
+        if hit is None:
+            raise HTTPException(404, "Nothing with that id in these files.")
+        return {"type": {"f": "finding", "d": "decision", "h": "helper", "t": "track", "r": "row"}[kind], "uid": s.uid,
+                "item": hit, "meta": meta}
 
     @app.post("/inbox")
     def inbox(s: Session) -> dict:
@@ -216,6 +274,44 @@ def _closed_book_brief(biz: Business, d: dict) -> tuple[list[dict], list[dict]]:
 
 def _draft(job, by_id: dict[str, Catch], corrections, lad, s: Session):
     return workmod.draft(job, by_id, corrections, lad.get(f"{job.helper}|{job.kind}"), owner=s.owner, limit=s.limit)
+
+
+def _last_effect(queue, by_id, corrections, s: Session) -> dict | None:
+    """What the latest correction changed: each next draft with and without it, line by line."""
+    if not corrections:
+        return None
+    before_c = corrections[:-1]
+    lad_b, lad_a = workmod.ladders(before_c, s.promotions), workmod.ladders(corrections, s.promotions)
+    hit = []
+    for j in queue:
+        b = _draft(j, by_id, before_c, lad_b, s)
+        a = _draft(j, by_id, corrections, lad_a, s)
+        if (a.text, a.level) == (b.text, b.level):
+            continue
+        uid = views.decision_uid(j.id)
+        hit.append({"decision_uid": uid, "path": views.path(uid), "who": j.who,
+                    "level_before": b.level_name, "level_after": a.level_name,
+                    "changes": views.line_diff(b.text.split("\n") if b.text else [], a.text.split("\n") if a.text else []),
+                    "because": [x.because for x in a.changed_by]})
+    last, n = corrections[-1], len(corrections)
+    return {"correction": n, "job_id": last.job_id, "verdict": last.verdict, "reason": last.reason, "drafts_changed": hit,
+            "summary": (f"Your correction #{n} changed {len(hit)} of the next drafts." if hit else
+                        f"Your correction #{n} didn't change the next drafts yet. It still counts on the scorecard.")}
+
+
+def _draft_view(job, by_id: dict[str, Catch], corrections, lad, s: Session) -> dict:
+    """A draft plus its ids, its finding, the rows behind it and what the owner's corrections changed."""
+    d = _draft(job, by_id, corrections, lad, s)
+    out = d.model_dump()
+    uid = views.decision_uid(job.id)
+    cs = [by_id[i] for i in job.catch_ids if i in by_id]
+    out.update(uid=uid, path=views.path(uid), finding_uid=views.finding_uid(job.kind, job.who),
+               helper_uid=views.helper_uid(job.helper), sum_text=views.written_sum(cs),
+               sources=[{"uid": views.row_uid(c), "ref": c.ref, "money": c.money, "currency": c.currency,
+                         "line": c.line,
+                         "source": c.source.model_dump()} for c in cs],
+               changes=views.changes(job, by_id, d, s.owner))
+    return out
 
 
 @lru_cache(maxsize=1)
