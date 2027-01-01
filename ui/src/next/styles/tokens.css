@@ -1,0 +1,95 @@
+/* Mycelium next: design tokens. Source of truth is DESIGN.md at the repo root.
+ * Contrast ratios are measured against --paper (#FFFFFF) unless noted.
+ * Components use the semantic tokens (section 2) only. */
+
+@font-face { font-family: "Archivo"; src: url("../../front/assets/archivo-latin-standard-normal.woff2") format("woff2");
+  font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
+@font-face { font-family: "Archivo"; src: url("../../front/assets/archivo-latin-ext-standard-normal.woff2") format("woff2");
+  font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; unicode-range: U+0100-024F, U+20A0-20CF, U+2190-21FF; }
+
+:root {
+  color-scheme: light;
+
+  /* ---------- 1. PRIMITIVES ---------- */
+  --paper: #FFFFFF;
+  --plum-50: #F7F5F7;   /* sunk surface: rail, table head */
+  --plum-100: #F1EBF0;  /* selected row, hover (ink 15.4:1 on it) */
+  --plum-200: #E6E0E5;  /* hairline (decorative only) */
+  --plum-300: #CFC6CD;  /* rule between groups (decorative only) */
+  --plum-400: #8F7F8B;  /* control border, 3.77:1 (meets 1.4.11) */
+  --plum-600: #76606F;  /* faint text, 5.72:1 */
+  --plum-700: #5E4556;  /* secondary text, 8.53:1 */
+  --plum-900: #2A0A1F;  /* ink, 18.1:1 */
+  --plum-800: #45182F;  /* ink hover */
+  --amber-line: #C27C00; /* the thread, 3.40:1 (graphic, meets 1.4.11) */
+  --amber-ink: #8A5300;  /* money found as text, 6.33:1 */
+  --amber-wash: #FFF3D1; /* behind a just-found amount, 1 s then gone */
+  --red-ink: #B3200E;    /* broken / error only, 6.71:1 */
+  --green-ink: #1F6B3A;  /* done, 6.52:1. Always paired with a word */
+
+  /* ---------- 2. SEMANTIC ---------- */
+  --bg: var(--paper);
+  --bg-sunk: var(--plum-50);
+  --bg-selected: var(--plum-100);
+  --bg-hover: var(--plum-50);
+  --line-hair: var(--plum-200);
+  --line-rule: var(--plum-300);
+  --line-control: var(--plum-400);
+  --text: var(--plum-900);
+  --text-2: var(--plum-700);
+  --text-3: var(--plum-600);
+  --thread: var(--amber-line);
+  --money: var(--amber-ink);
+  --danger: var(--red-ink);
+  --done: var(--green-ink);
+  --primary-bg: var(--plum-900);
+  --primary-bg-hover: var(--plum-800);
+  --primary-fg: var(--paper);
+  --focus: var(--plum-900);
+  --scrim: rgb(42 10 31 / 0.32);
+
+  /* ---------- 3. TYPE ---------- */
+  --font: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --wide: 118%;          /* titles only */
+  --normal: 100%;
+  --t-xs: 12px;  --lh-xs: 16px;   /* badges, axis labels */
+  --t-sm: 14px;  --lh-sm: 20px;   /* dense rows */
+  --t-md: 16px;  --lh-md: 24px;   /* reading */
+  --t-lg: 20px;  --lh-lg: 28px;   /* section titles */
+  --t-xl: 28px;  --lh-xl: 32px;   /* page title, wide */
+  --t-hero: 48px; --lh-hero: 52px; /* one number per page at most */
+  --w-reg: 400; --w-med: 550; --w-bold: 700;
+  --track-wide: -0.01em;
+  --measure: 68ch;
+
+  /* ---------- 4. SPACE (4px base) ---------- */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+
+  /* ---------- 5. CORNERS ----------
+   * r_circle = control height / 5. Squircle (n=4) needs 1.84x to cut the same corner. */
+  --r-sm: 6px;   /* 32px controls */
+  --r-md: 8px;   /* 40px controls, inputs */
+  --r-lg: 10px;  /* 48px controls, panels */
+  --r-min: 2px;
+
+  /* ---------- 6. SIZE ---------- */
+  --h-sm: 32px; --h-md: 40px; --h-lg: 48px;
+  --hit: 44px;
+  --rail: 216px;
+  --row: 44px;
+
+  /* ---------- 7. MOTION ----------
+   * Critically damped spring, w = 30/s: x(t) = 1 - (1 + wt) e^(-wt), ~98% settled at 0.2 s. */
+  --ease: linear(0, 0.106 8%, 0.301 17%, 0.491 25%, 0.645 33%, 0.760 42%, 0.841 50%, 0.897 58%, 0.934 67%, 0.958 75%, 0.973 83%, 0.983 92%, 1);
+  --dur: 220ms;
+  --dur-fast: 120ms;
+}
+
+@supports (corner-shape: squircle) {
+  :root { --r-sm: 11px; --r-md: 15px; --r-lg: 18px; --r-min: 4px; }
+  * { corner-shape: squircle; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur: 0ms; --dur-fast: 0ms; }
+}

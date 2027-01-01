@@ -10,7 +10,10 @@ const wantsApp = ["details", "hood", "story"].includes(q.get("view") ?? "") ||
 
 const el = document.getElementById("root")!;
 
-if (q.get("view") === "next") {
+if (location.pathname === "/next" || location.pathname.startsWith("/next/") || q.get("view") === "redesign") {
+  // The redesign (Past, Today, Ahead, Team) at /next/*. Its own chunk; ?view=next stays the engine's screen.
+  void import("./next/NextApp").then(({ NextApp }) => createRoot(el).render(<StrictMode><NextApp /></StrictMode>));
+} else if (q.get("view") === "next") {
   // Mycelium next: Rewind, Work, Grow, Dream, Inbox for any business's CSVs. Its own chunk.
   void import("./next/Next").then(({ Next }) => createRoot(el).render(<StrictMode><Next /></StrictMode>));
 } else if (q.get("view") === "fees") {
