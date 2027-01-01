@@ -11,7 +11,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from .causes import Link, link_up, start_here, stated_links
-from .owner_words import OWED, SETTLED, mask, problems, unplaced
+from .owner_words import OWED, SETTLED, mask, problems, unplaced_clauses
 
 
 class Brief(BaseModel):
@@ -44,13 +44,20 @@ class StartHere(BaseModel):
     may_affect: list[str]
 
 
+class Unplaced(BaseModel):
+    clause: str
+    sentence: str
+    reason: str
+
+
 class Understanding(BaseModel):
     observations: list[Observation]
     questions: list[str]
     suggestions: list[Suggestion]
     links: list[Link] = []
     start_here: StartHere | None = None
-    unplaced: list[str] = []         # complaints we could not match, in the owner's words
+    unplaced: list[str] = []         # clauses we could not match, in the owner's words
+    unplaced_detail: list[Unplaced] = []  # the same clauses with their sentence and why
     engine: Literal["rules", "rules + MiniLM"]
 
 
@@ -309,11 +316,17 @@ def understand(brief: Brief) -> Understanding:
                     question="Who handles this work and what counts as resolved?")
                 break
     used = {s.evidence for s in suggestions.values()}
-    lost = [s for s in sentences if not _find(s) and s not in used and not any(u in s for u in used) and unplaced(s)][:3]
+    lost, seen = [], set()
+    for s in sentences:
+        for clause, reason in unplaced_clauses(s, [a for a, _, _ in _find(s)]):
+            if clause not in seen:
+                seen.add(clause)
+                lost.append(Unplaced(clause=clause, sentence=s, reason=reason))
+    lost = lost[:20]
     if not suggestions and not lost:
         questions.insert(0, "Which recurring handoff, delay or loss should your team review first?")
     links = link_up(list(suggestions), stated_links(sentences, _named, SETTLED))
     first = start_here(links)
     return Understanding(observations=facts, questions=list(dict.fromkeys(questions)), suggestions=list(suggestions.values()),
                          links=links, start_here=StartHere(queue=first[0], may_affect=first[1]) if first else None,
-                         unplaced=lost, engine=engine)
+                         unplaced=[u.clause for u in lost], unplaced_detail=lost, engine=engine)

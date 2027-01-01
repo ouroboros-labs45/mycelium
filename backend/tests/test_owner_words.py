@@ -77,3 +77,27 @@ def test_long_awkward_text_stays_fast():
     for text in ("our costs and " * 170, "customers " * 240, "late late, " * 218, "x" * 2400, "we need people who " * 126):
         understand(Brief(description=text[:2400]))
     assert time.perf_counter() - started < 5
+
+
+def test_every_clause_we_could_not_place_is_listed():
+    result = understand(Brief(description="The cook quit, VAT is not filed and the food arrives cold."))
+    assert [s.queue for s in result.suggestions] == ["Staffing"]
+    assert result.unplaced == ["VAT is not filed", "the food arrives cold"]
+    assert {u.reason for u in result.unplaced_detail} == {"only another part of this sentence matched"}
+    assert all(u.sentence.startswith("The cook quit") for u in result.unplaced_detail)
+
+
+def test_arabic_is_listed_not_dropped():
+    result = understand(Brief(description="المورد يتأخر دائما والعملاء لا يدفعون"))
+    assert result.unplaced and result.unplaced_detail[0].reason == "no team matched"
+
+
+def test_a_clean_sentence_adds_nothing():
+    result = understand(Brief(description="I own a cafe in Deira and we have 12 staff. The cook quit."))
+    assert [s.queue for s in result.suggestions] == ["Staffing"]
+    assert result.unplaced == [] and result.unplaced_detail == []
+
+
+def test_unplaced_is_capped_at_twenty():
+    text = " ".join(f"The zork{i} keeps drowning." for i in range(30))
+    assert len(understand(Brief(description=text)).unplaced) == 20

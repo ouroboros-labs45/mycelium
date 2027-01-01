@@ -259,3 +259,59 @@ def unplaced(sentence: str) -> bool:
     m = COMPLAINT.search(mask(sentence))
     return bool(m and len(sentence.split()) >= 4 and not SETTLED.search(sentence) and not NEGATED.search(sentence[:m.start()])
                 and not OWED.search(sentence))
+
+
+# Trouble that is not a COMPLAINT word: a failure said plainly ("VAT is not filed", "the food arrives cold").
+TROUBLE = re.compile(r"\b(?:cold|lost|missing|quit|quits|resign\w*|unpaid|overdue|damaged|spoil\w*|wasted?|complain\w*|refund\w*|never|rarely|seldom|terrible|awful|bad|poor|"
+                     r"(?:is|are|was|were|has|have|had|isn['’]t|aren['’]t|hasn['’]t|haven['’]t|get|gets|got)\s+(?:not\s+)?(?:held|rejected|denied|refused|cancel\w*|returned|stuck|blocked|expired|due)|"
+                     r"(?:is|are|was|were|has|have|had|isn['’]t|aren['’]t|hasn['’]t|haven['’]t)\s+not\s+\w+ed|(?:don['’]t|do not|doesn['’]t|didn['’]t)\s+\w+|"
+                     r"no[- ]?shows?|overbook\w*|double[- ]book\w*|slip\w*|dr[oi]p\w*|fall\w*|falls|dry up|dries up|runs? out|ran out|run out|backlog\w*|incomplete|miss\w*|"
+                     r"short|shortage|sometimes short|down|decline\w*|decreas\w*|less|fewer|reject\w*|denied|expire\w*|"
+                     r"money back|on credit|udhaar|nahi|nhi|khatam|wapas|galat|delay\w*|behind|overdue|waiting|waits?|unanswered|idle|empty|breakdowns?|outages?|downtime|crash\w*|fail\w*|only|paperwork|manually|by hand|half (?:my|the|our) (?:day|time)|pay(?:s)? me|"
+                     r"(?:take|takes|took)\s+\w+\s+(?:days?|weeks?|months?)|after\s+\w+\s+(?:days?|weeks?|months?))\b", re.I)
+# Joins two thoughts when both sides have at least two words.
+_JOIN = re.compile(r"(?:,\s*(?:and\s+|but\s+)?|\s+(?:and|but|aur|lekin|par)\s+)(?!(?:it|that|this|they|he|she|them)\b)", re.I)
+FAILED = re.compile(r"\b(?:is|are|was|were|has|have|isn['’]t|aren['’]t|hasn['’]t|haven['’]t)\s+not\s+\w+ed\b|\b(?:don['’]t|do not|doesn['’]t|never|nobody|no one|can['’]?t|cannot|nahi|nhi|rarely)\b", re.I)
+
+
+def clauses(sentence: str) -> list[tuple[int, int]]:
+    """Start and end of each clause: the separate thoughts, cut again at ', ' / ' and ' / ' but ' when both sides have two words."""
+    out = []
+    for a, b in thoughts(sentence):
+        start = a
+        for m in _JOIN.finditer(sentence, a, b):
+            if len(sentence[start:m.start()].split()) >= 2 and len(sentence[m.end():b].split()) >= 2:
+                out.append((start, m.start()))
+                start = m.end()
+        out.append((start, b))
+    merged = []
+    for a, b in (c for c in out if sentence[c[0]:c[1]].strip(" ,")):
+        # "The wicks keep drowning and it is a nightmare" is one complaint, not two.
+        if merged and re.match(r"(?:it|that|this|they|he|she)\b", sentence[a:b], re.I):
+            a = merged.pop()[0]
+        merged.append((a, b))
+    return merged
+
+
+def unplaced_clauses(sentence: str, also_found: list[int] = ()) -> list[tuple[str, str]]:
+    """(clause, reason) for each clause with no found problem in it. Generous: when in doubt, list it.
+
+    ``also_found`` holds start positions of problems that other finders placed in this sentence."""
+    found = problems(sentence) + [(i, i + 1, "", "") for i in also_found]
+    if SETTLED.search(sentence):
+        return []
+    plain, out = mask(sentence), []
+    for a, b in clauses(sentence):
+        words = sentence[a:b].strip(" ,")
+        part = plain[a:b]
+        if not part.strip(" ,") or any(a < y and x < b for x, y, _, _ in found) or len(words.split()) < 2:
+            continue
+        if OWED.search(part) or (NEGATED.search(part) and not FAILED.search(part)):
+            continue
+        arabic = bool(re.search(r"[\u0600-\u06FF]", words))   # we cannot read it, so we must not call it fine
+        complaint = bool(COMPLAINT.search(part))
+        if not (complaint or arabic or TROUBLE.search(part)):
+            continue
+        out.append((words, "only another part of this sentence matched" if found
+                    else "looks like a complaint but no team matched" if complaint else "no team matched"))
+    return out
