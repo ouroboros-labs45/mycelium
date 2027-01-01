@@ -1,0 +1,356 @@
+Invoice,Customer,Amount (AED),Due,Paid
+INV-7001,Nabil Hamdan,791.02,09-Jul-26,12-Jul-26
+INV-7002,Palm Horizon Facility Mgmt,"1,501.80",17-Jul-26,06-Aug-26
+INV-7003,Salma Barakat,463.55,09-Jul-26,13-Jul-26
+INV-7004,Karim Jabbour,450.25,07-Jul-26,05-Jul-26
+INV-7005,Karim Jabbour,635.98,11-Jul-26,10-Jul-26
+INV-7006,Omar Al-Zaabi,221.97,11-Jul-26,11-Jul-26
+INV-7007,Walid Saab,666.49,12-Jul-26,10-Jul-26
+INV-7008,Nadia Al-Mansoor,305.71,06-Jul-26,03-Jul-26
+INV-7009,Marina Gate Estates,682.69,14-Jul-26,25-Aug-26
+INV-7010,Walid Saab,259.27,09-Jul-26,06-Jul-26
+INV-7011,Walid Saab,608.78,10-Jul-26,10-Jul-26
+INV-7012,Dune Tower Property Services,"1,198.42",18-Jul-26,31-Aug-26
+INV-7013,Palm Horizon Facility Mgmt,"1,462.33",19-Jul-26,24-Aug-26
+INV-7014,Laila Farooq,776.68,08-Jul-26,08-Jul-26
+INV-7015,Marina Gate Estates,1303.66,23-Jul-26,13-Aug-26
+INV-7016,Palm Horizon Facility Mgmt,"2,416.56",22-Jul-26,13-Aug-26
+INV-7017,Farah Al-Suwaidi,229.00,17-Jul-26,14-Jul-26
+INV-7018,Nadia Al-Mansoor,236.21,16-Jul-26,15-Jul-26
+INV-7019,Marina Gate Estates,"1,493.74",21-Jul-26,18-Aug-26
+INV-7020,Huda Al-Hashimi,228.43,13-Jul-26,13-Jul-26
+INV-7021,Khalid Haddad,960.99,18-Jul-26,16-Jul-26
+INV-7022,Marina Gate Estates,"1,176.23",20-Jul-26,21-Aug-26
+INV-7023,Samira Khoury,286.77,14-Jul-26,18-Jul-26
+INV-7024,Nabil Hamdan,383.71,17-Jul-26,16-Jul-26
+INV-7025,Walid Saab,881.16,19-Jul-26,19-Jul-26
+INV-7026,Rashed Al-Nuaimi,491.05,13-Jul-26,10-Jul-26
+INV-7027,Nadia Al-Mansoor,732.39,17-Jul-26,15-Jul-26
+INV-7028,Rashed Al-Nuaimi,275.03,14-Jul-26,12-Jul-26
+INV-7029,Marina Gate Estates,891.59,25-Jul-26,02-Sep-26
+INV-7030,Samira Khoury,357.17,23-Jul-26,20-Jul-26
+INV-7031,Dune Tower Property Services,"2,631.81",27-Jul-26,18-Aug-26
+INV-7032,Dune Tower Property Services,762.56,30-Jul-26,11-Sep-26
+INV-7033,Nabil Hamdan,910.19,22-Jul-26,19-Jul-26
+INV-7034,Laila Farooq,742.75,21-Jul-26,21-Jul-26
+INV-7035,Marina Gate Estates,"2,076.38",29-Jul-26,24-Aug-26
+INV-7036,Marina Gate Estates,2240.90,27-Jul-26,21-Aug-26
+INV-7037,Palm Horizon Facility Mgmt,1731.72,31-Jul-26,28-Aug-26
+INV-7038,Samira Khoury,223.33,26-Jul-26,26-Jul-26
+INV-7039,Omar Al-Zaabi,255.18,21-Jul-26,21-Jul-26
+INV-7040,Karim Jabbour,653.12,24-Jul-26,21-Jul-26
+INV-7041,Samira Khoury,647.51,22-Jul-26,19-Jul-26
+INV-7042,Salma Barakat,852.56,23-Jul-26,26-Jul-26
+INV-7043,Huda Al-Hashimi,394.91,26-Jul-26,29-Jul-26
+INV-7044,Omar Al-Zaabi,431.91,30-Jul-26,27-Jul-26
+INV-7045,Khalid Haddad,223.68,31-Jul-26,31-Jul-26
+INV-7046,Omar Al-Zaabi,692.22,02-Aug-26,30-Jul-26
+INV-7047,Palm Horizon Facility Mgmt,1540.92,06-Aug-26,06-Sep-26
+INV-7048,Dana Al-Maktoum,372.51,02-Aug-26,02-Aug-26
+INV-7049,Rashed Al-Nuaimi,406.34,31-Jul-26,02-Aug-26
+INV-7050,Marina Gate Estates,505.95,08-Aug-26,17-Sep-26
+INV-7051,Walid Saab,598.28,02-Aug-26,31-Jul-26
+INV-7052,Samira Khoury,572.23,29-Jul-26,27-Jul-26
+INV-7053,Palm Horizon Facility Mgmt,1177.58,06-Aug-26,01-Sep-26
+INV-7054,Farah Al-Suwaidi,460.00,31-Jul-26,29-Jul-26
+INV-7055,Samira Khoury,711.55,31-Jul-26,28-Jul-26
+INV-7056,Ziad Masri,244.25,06-Aug-26,04-Aug-26
+INV-7057,Farah Al-Suwaidi,384.50,08-Aug-26,05-Aug-26
+INV-7058,Karim Jabbour,452.04,04-Aug-26,04-Aug-26
+INV-7059,Dune Tower Property Services,1129.29,16-Aug-26,20-Sep-26
+INV-7060,Yusuf Dar,710.22,04-Aug-26,04-Aug-26
+INV-7061,Ziad Masri,187.74,05-Aug-26,03-Aug-26
+INV-7062,Amira Suleiman,955.02,04-Aug-26,03-Aug-26
+INV-7063,Dana Al-Maktoum,507.66,05-Aug-26,03-Aug-26
+INV-7064,Karim Jabbour,610.69,03-Aug-26,03-Aug-26
+INV-7065,Yusuf Dar,222.62,05-Aug-26,04-Aug-26
+INV-7066,Samira Khoury,711.36,03-Aug-26,02-Aug-26
+INV-7067,Walid Saab,712.54,03-Aug-26,31-Jul-26
+INV-7068,Huda Al-Hashimi,329.28,03-Aug-26,31-Jul-26
+INV-7069,Marina Gate Estates,463.23,21-Aug-26,10-Sep-26
+INV-7070,Samira Khoury,220.02,13-Aug-26,12-Aug-26
+INV-7071,Palm Horizon Facility Mgmt,1392.41,23-Aug-26,13-Sep-26
+INV-7072,Salma Barakat,478.69,14-Aug-26,13-Aug-26
+INV-7073,Ziad Masri,683.59,16-Aug-26,16-Aug-26
+INV-7074,Laila Farooq,633.05,16-Aug-26,15-Aug-26
+INV-7075,Yusuf Dar,303.45,14-Aug-26,12-Aug-26
+INV-7076,Samira Khoury,484.60,15-Aug-26,15-Aug-26
+INV-7077,Samira Khoury,572.64,13-Aug-26,11-Aug-26
+INV-7078,Rashed Al-Nuaimi,606.87,12-Aug-26,14-Aug-26
+INV-7079,Palm Horizon Facility Mgmt,1241.48,19-Aug-26,09-Sep-26
+INV-7080,Nadia Al-Mansoor,237.69,13-Aug-26,12-Aug-26
+INV-7081,Palm Horizon Facility Mgmt,"1,229.06",22-Aug-26,24-Sep-26
+INV-7082,Rashed Al-Nuaimi,433.06,14-Aug-26,13-Aug-26
+INV-7083,Palm Horizon Facility Mgmt,694.73,25-Aug-26,22-Sep-26
+INV-7084,Laila Farooq,327.60,22-Aug-26,19-Aug-26
+INV-7085,Nabil Hamdan,699.36,17-Aug-26,17-Aug-26
+INV-7086,Marina Gate Estates,911.01,30-Aug-26,03-Oct-26
+INV-7087,Farah Al-Suwaidi,323.18,23-Aug-26,21-Aug-26
+INV-7088,Khalid Haddad,380.22,18-Aug-26,16-Aug-26
+INV-7089,Laila Farooq,695.60,22-Aug-26,20-Aug-26
+INV-7090,Farah Al-Suwaidi,765.72,23-Aug-26,20-Aug-26
+INV-7091,Amira Suleiman,306.16,23-Aug-26,24-Aug-26
+INV-7092,Walid Saab,428.92,17-Aug-26,17-Aug-26
+INV-7093,Palm Horizon Facility Mgmt,2770.59,29-Aug-26,05-Oct-26
+INV-7094,Farah Al-Suwaidi,657.32,21-Aug-26,19-Aug-26
+INV-7095,Palm Horizon Facility Mgmt,2382.24,27-Aug-26,26-Sep-26
+INV-7096,Amira Suleiman,161.14,30-Aug-26,29-Aug-26
+INV-7097,Marina Gate Estates,2469.60,31-Aug-26,05-Oct-26
+INV-7098,Yusuf Dar,369.22,28-Aug-26,26-Aug-26
+INV-7099,Farah Al-Suwaidi,745.71,27-Aug-26,24-Aug-26
+INV-7100,Ziad Masri,699.09,24-Aug-26,21-Aug-26
+INV-7101,Amira Suleiman,667.27,25-Aug-26,24-Aug-26
+INV-7102,Karim Jabbour,533.52,25-Aug-26,24-Aug-26
+INV-7103,Samira Khoury,871.79,24-Aug-26,21-Aug-26
+INV-7104,Amira Suleiman,370.93,24-Aug-26,25-Aug-26
+INV-7105,Walid Saab,526.02,24-Aug-26,24-Aug-26
+INV-7106,Samira Khoury,476.47,26-Aug-26,25-Aug-26
+INV-7107,Huda Al-Hashimi,292.67,03-Sep-26,02-Sep-26
+INV-7108,Nabil Hamdan,874.27,31-Aug-26,28-Aug-26
+INV-7109,Karim Jabbour,611.02,01-Sep-26,01-Sep-26
+INV-7110,Samira Khoury,681.72,01-Sep-26,29-Aug-26
+INV-7111,Omar Al-Zaabi,594.63,06-Sep-26,03-Sep-26
+INV-7112,Yusuf Dar,611.40,03-Sep-26,01-Sep-26
+INV-7113,Samira Khoury,623.27,02-Sep-26,31-Aug-26
+INV-7114,Nabil Hamdan,354.51,01-Sep-26,30-Aug-26
+INV-7115,Marina Gate Estates,2351.39,07-Sep-26,09-Oct-26
+INV-7116,Dune Tower Property Services,"2,339.18",12-Sep-26,23-Oct-26
+INV-7117,Khalid Haddad,562.59,02-Sep-26,02-Sep-26
+INV-7118,Laila Farooq,312.69,06-Sep-26,04-Sep-26
+INV-7119,Rashed Al-Nuaimi,249.95,03-Sep-26,08-Sep-26
+INV-7120,Dune Tower Property Services,"1,069.65",18-Sep-26,16-Oct-26
+INV-7121,Khalid Haddad,938.82,07-Sep-26,05-Sep-26
+INV-7122,Karim Jabbour,331.59,11-Sep-26,11-Sep-26
+INV-7123,Farah Al-Suwaidi,226.20,08-Sep-26,05-Sep-26
+INV-7124,Nabil Hamdan,237.67,07-Sep-26,05-Sep-26
+INV-7125,Nadia Al-Mansoor,877.32,13-Sep-26,13-Sep-26
+INV-7126,Marina Gate Estates,2102.05,14-Sep-26,10-Oct-26
+INV-7127,Yusuf Dar,903.04,13-Sep-26,12-Sep-26
+INV-7128,Yusuf Dar,492.39,08-Sep-26,07-Sep-26
+INV-7129,Karim Jabbour,595.50,13-Sep-26,11-Sep-26
+INV-7130,Khalid Haddad,673.53,11-Sep-26,10-Sep-26
+INV-7131,Amira Suleiman,295.14,07-Sep-26,05-Sep-26
+INV-7132,Marina Gate Estates,"1,518.27",20-Sep-26,13-Oct-26
+INV-7133,Walid Saab,302.47,13-Sep-26,11-Sep-26
+INV-7134,Nadia Al-Mansoor,331.34,14-Sep-26,12-Sep-26
+INV-7135,Khalid Haddad,942.74,20-Sep-26,18-Sep-26
+INV-7136,Amira Suleiman,427.71,17-Sep-26,16-Sep-26
+INV-7137,Ziad Masri,791.18,19-Sep-26,19-Sep-26
+INV-7138,Palm Horizon Facility Mgmt,"2,019.25",25-Sep-26,07-Nov-26
+INV-7139,Nadia Al-Mansoor,345.41,19-Sep-26,17-Sep-26
+INV-7140,Marina Gate Estates,927.70,23-Sep-26,02-Nov-26
+INV-7141,Karim Jabbour,178.71,15-Sep-26,14-Sep-26
+INV-7142,Nabil Hamdan,359.80,14-Sep-26,16-Sep-26
+INV-7143,Salma Barakat,963.37,17-Sep-26,15-Sep-26
+INV-7144,Dune Tower Property Services,1589.94,21-Sep-26,13-Oct-26
+INV-7145,Amira Suleiman,161.28,22-Sep-26,20-Sep-26
+INV-7146,Karim Jabbour,728.69,26-Sep-26,25-Sep-26
+INV-7147,Karim Jabbour,835.16,22-Sep-26,22-Sep-26
+INV-7148,Dune Tower Property Services,2718.73,02-Oct-26,15-Nov-26
+INV-7149,Palm Horizon Facility Mgmt,2624.40,03-Oct-26,27-Oct-26
+INV-7150,Yusuf Dar,282.65,25-Sep-26,22-Sep-26
+INV-7151,Khalid Haddad,855.49,24-Sep-26,26-Sep-26
+INV-7152,Dune Tower Property Services,"2,113.74",04-Oct-26,18-Nov-26
+INV-7153,Marina Gate Estates,"2,623.01",29-Sep-26,11-Nov-26
+INV-7154,Salma Barakat,628.15,23-Sep-26,21-Sep-26
+INV-7155,Palm Horizon Facility Mgmt,"2,764.50",28-Sep-26,27-Oct-26
+INV-7156,Omar Al-Zaabi,832.87,26-Sep-26,23-Sep-26
+INV-7157,Palm Horizon Facility Mgmt,"1,079.16",01-Oct-26,28-Oct-26
+INV-7158,Palm Horizon Facility Mgmt,2313.84,09-Oct-26,06-Nov-26
+INV-7159,Marina Gate Estates,2153.45,08-Oct-26,02-Nov-26
+INV-7160,Dune Tower Property Services,"2,658.67",10-Oct-26,20-Nov-26
+INV-7161,Karim Jabbour,643.71,03-Oct-26,30-Sep-26
+INV-7162,Salma Barakat,724.13,28-Sep-26,26-Sep-26
+INV-7163,Omar Al-Zaabi,946.02,02-Oct-26,02-Oct-26
+INV-7164,Dana Al-Maktoum,857.61,02-Oct-26,02-Oct-26
+INV-7165,Samira Khoury,714.31,02-Oct-26,01-Oct-26
+INV-7166,Dana Al-Maktoum,595.97,01-Oct-26,01-Oct-26
+INV-7167,Rashed Al-Nuaimi,932.83,01-Oct-26,28-Sep-26
+INV-7168,Marina Gate Estates,1483.37,06-Oct-26,18-Nov-26
+INV-7169,Omar Al-Zaabi,310.16,29-Sep-26,29-Sep-26
+INV-7170,Samira Khoury,845.58,02-Oct-26,29-Sep-26
+INV-7171,Palm Horizon Facility Mgmt,"2,349.85",06-Oct-26,08-Nov-26
+INV-7172,Nabil Hamdan,510.51,09-Oct-26,08-Oct-26
+INV-7173,Marina Gate Estates,"2,418.37",14-Oct-26,20-Nov-26
+INV-7174,Palm Horizon Facility Mgmt,888.88,12-Oct-26,21-Nov-26
+INV-7175,Samira Khoury,307.68,05-Oct-26,05-Oct-26
+INV-7176,Nabil Hamdan,415.74,07-Oct-26,06-Oct-26
+INV-7177,Yusuf Dar,605.43,05-Oct-26,02-Oct-26
+INV-7178,Dune Tower Property Services,636.10,16-Oct-26,11-Nov-26
+INV-7179,Salma Barakat,321.93,05-Oct-26,05-Oct-26
+INV-7180,Rashed Al-Nuaimi,644.94,05-Oct-26,09-Oct-26
+INV-7181,Salma Barakat,618.02,07-Oct-26,07-Oct-26
+INV-7182,Amira Suleiman,410.82,06-Oct-26,06-Oct-26
+INV-7183,Amira Suleiman,878.38,07-Oct-26,07-Oct-26
+INV-7184,Dune Tower Property Services,600.39,16-Oct-26,29-Nov-26
+INV-7185,Yusuf Dar,467.85,15-Oct-26,17-Oct-26
+INV-7186,Huda Al-Hashimi,361.76,18-Oct-26,17-Oct-26
+INV-7187,Yusuf Dar,259.21,13-Oct-26,12-Oct-26
+INV-7188,Dune Tower Property Services,831.71,24-Oct-26,22-Nov-26
+INV-7189,Marina Gate Estates,1316.05,21-Oct-26,19-Nov-26
+INV-7190,Nadia Al-Mansoor,845.58,17-Oct-26,17-Oct-26
+INV-7191,Salma Barakat,966.17,15-Oct-26,12-Oct-26
+INV-7192,Amira Suleiman,616.35,15-Oct-26,15-Oct-26
+INV-7193,Marina Gate Estates,"2,568.02",22-Oct-26,30-Nov-26
+INV-7194,Farah Al-Suwaidi,306.36,15-Oct-26,15-Oct-26
+INV-7195,Nabil Hamdan,376.80,17-Oct-26,20-Oct-26
+INV-7196,Marina Gate Estates,745.78,21-Oct-26,04-Dec-26
+INV-7197,Marina Gate Estates,"2,514.74",24-Oct-26,17-Nov-26
+INV-7198,Palm Horizon Facility Mgmt,"1,300.94",27-Oct-26,02-Dec-26
+INV-7199,Amira Suleiman,657.82,21-Oct-26,19-Oct-26
+INV-7200,Marina Gate Estates,"1,035.10",28-Oct-26,29-Nov-26
+INV-7201,Nabil Hamdan,910.02,20-Oct-26,19-Oct-26
+INV-7202,Samira Khoury,513.06,20-Oct-26,17-Oct-26
+INV-7203,Nadia Al-Mansoor,181.75,21-Oct-26,20-Oct-26
+INV-7204,Amira Suleiman,841.96,21-Oct-26,20-Oct-26
+INV-7205,Nabil Hamdan,533.85,21-Oct-26,18-Oct-26
+INV-7206,Karim Jabbour,513.58,24-Oct-26,21-Oct-26
+INV-7207,Marina Gate Estates,1683.44,01-Nov-26,24-Nov-26
+INV-7208,Palm Horizon Facility Mgmt,2601.50,01-Nov-26,29-Nov-26
+INV-7209,Walid Saab,843.43,24-Oct-26,29-Oct-26
+INV-7210,Salma Barakat,782.74,22-Oct-26,20-Oct-26
+INV-7211,Omar Al-Zaabi,311.35,31-Oct-26,30-Oct-26
+INV-7212,Palm Horizon Facility Mgmt,989.38,08-Nov-26,19-Dec-26
+INV-7213,Ziad Masri,857.42,30-Oct-26,29-Oct-26
+INV-7214,Omar Al-Zaabi,325.87,30-Oct-26,27-Oct-26
+INV-7215,Dana Al-Maktoum,383.15,01-Nov-26,01-Nov-26
+INV-7216,Rashed Al-Nuaimi,433.67,01-Nov-26,31-Oct-26
+INV-7217,Dune Tower Property Services,1568.90,03-Nov-26,11-Dec-26
+INV-7218,Dana Al-Maktoum,425.94,31-Oct-26,29-Oct-26
+INV-7219,Samira Khoury,748.84,26-Oct-26,23-Oct-26
+INV-7220,Dune Tower Property Services,663.98,06-Nov-26,21-Dec-26
+INV-7221,Amira Suleiman,203.78,27-Oct-26,31-Oct-26
+INV-7222,Dune Tower Property Services,786.59,15-Nov-26,25-Dec-26
+INV-7223,Samira Khoury,274.40,08-Nov-26,07-Nov-26
+INV-7224,Nabil Hamdan,258.18,03-Nov-26,31-Oct-26
+INV-7225,Omar Al-Zaabi,171.53,05-Nov-26,05-Nov-26
+INV-7226,Karim Jabbour,927.17,04-Nov-26,04-Nov-26
+INV-7227,Farah Al-Suwaidi,213.17,02-Nov-26,31-Oct-26
+INV-7228,Dune Tower Property Services,512.49,15-Nov-26,26-Dec-26
+INV-7229,Marina Gate Estates,823.74,09-Nov-26,08-Dec-26
+INV-7230,Marina Gate Estates,1648.40,10-Nov-26,15-Dec-26
+INV-7231,Yusuf Dar,318.23,03-Nov-26,02-Nov-26
+INV-7232,Dana Al-Maktoum,601.48,02-Nov-26,01-Nov-26
+INV-7233,Samira Khoury,497.35,03-Nov-26,02-Nov-26
+INV-7234,Omar Al-Zaabi,176.56,14-Nov-26,13-Nov-26
+INV-7235,Huda Al-Hashimi,557.11,14-Nov-26,13-Nov-26
+INV-7236,Ziad Masri,198.00,13-Nov-26,10-Nov-26
+INV-7237,Khalid Haddad,311.99,15-Nov-26,14-Nov-26
+INV-7238,Marina Gate Estates,"2,495.55",19-Nov-26,12-Dec-26
+INV-7239,Huda Al-Hashimi,536.73,12-Nov-26,10-Nov-26
+INV-7240,Dune Tower Property Services,1439.90,21-Nov-26,26-Dec-26
+INV-7241,Rashed Al-Nuaimi,785.13,12-Nov-26,10-Nov-26
+INV-7242,Nadia Al-Mansoor,685.72,10-Nov-26,11-Nov-26
+INV-7243,Laila Farooq,944.02,11-Nov-26,10-Nov-26
+INV-7244,Khalid Haddad,450.71,11-Nov-26,10-Nov-26
+INV-7245,Nabil Hamdan,972.26,14-Nov-26,14-Nov-26
+INV-7246,Nabil Hamdan,294.01,14-Nov-26,11-Nov-26
+INV-7247,Dune Tower Property Services,629.89,20-Nov-26,19-Dec-26
+INV-7248,Salma Barakat,398.14,17-Nov-26,17-Nov-26
+INV-7249,Dune Tower Property Services,1384.50,29-Nov-26,25-Dec-26
+INV-7250,Dune Tower Property Services,1377.70,26-Nov-26,22-Dec-26
+INV-7251,Dana Al-Maktoum,766.17,16-Nov-26,14-Nov-26
+INV-7252,Marina Gate Estates,"2,209.34",25-Nov-26,17-Dec-26
+INV-7253,Dune Tower Property Services,738.67,26-Nov-26,17-Dec-26
+INV-7254,Yusuf Dar,286.47,16-Nov-26,14-Nov-26
+INV-7255,Dune Tower Property Services,2219.44,29-Nov-26,unpaid
+INV-7256,Dune Tower Property Services,1170.92,25-Nov-26,25-Dec-26
+INV-7257,Rashed Al-Nuaimi,648.56,19-Nov-26,16-Nov-26
+INV-7258,Laila Farooq,367.30,17-Nov-26,15-Nov-26
+INV-7259,Nabil Hamdan,710.54,23-Nov-26,22-Nov-26
+INV-7260,Nadia Al-Mansoor,462.21,26-Nov-26,23-Nov-26
+INV-7261,Palm Horizon Facility Mgmt,1257.78,02-Dec-26,unpaid
+INV-7262,Marina Gate Estates,2616.61,02-Dec-26,
+INV-7263,Dune Tower Property Services,"1,832.23",05-Dec-26,unpaid
+INV-7264,Amira Suleiman,972.16,29-Nov-26,28-Nov-26
+INV-7265,Marina Gate Estates,801.39,30-Nov-26,unpaid
+INV-7266,Samira Khoury,711.64,23-Nov-26,21-Nov-26
+INV-7267,Rashed Al-Nuaimi,192.03,23-Nov-26,23-Nov-26
+INV-7268,Ziad Masri,903.44,26-Nov-26,26-Nov-26
+INV-7269,Khalid Haddad,214.58,29-Nov-26,29-Nov-26
+INV-7270,Samira Khoury,659.01,23-Nov-26,23-Nov-26
+INV-7271,Salma Barakat,229.90,28-Nov-26,27-Nov-26
+INV-7272,Farah Al-Suwaidi,554.39,30-Nov-26,28-Nov-26
+INV-7273,Dune Tower Property Services,"1,786.10",07-Dec-26,
+INV-7274,Karim Jabbour,695.18,06-Dec-26,03-Dec-26
+INV-7275,Laila Farooq,884.59,03-Dec-26,01-Dec-26
+INV-7276,Walid Saab,248.49,03-Dec-26,30-Nov-26
+INV-7277,Dune Tower Property Services,"2,461.04",13-Dec-26,
+INV-7278,Laila Farooq,723.94,03-Dec-26,30-Nov-26
+INV-7279,Nadia Al-Mansoor,208.13,30-Nov-26,30-Nov-26
+INV-7280,Dana Al-Maktoum,698.78,03-Dec-26,01-Dec-26
+INV-7281,Khalid Haddad,700.66,05-Dec-26,05-Dec-26
+INV-7282,Huda Al-Hashimi,493.42,04-Dec-26,01-Dec-26
+INV-7283,Rashed Al-Nuaimi,475.16,06-Dec-26,09-Dec-26
+INV-7284,Ziad Masri,821.65,30-Nov-26,27-Nov-26
+INV-7285,Palm Horizon Facility Mgmt,2075.87,16-Dec-26,unpaid
+INV-7286,Huda Al-Hashimi,648.01,12-Dec-26,12-Dec-26
+INV-7287,Farah Al-Suwaidi,726.52,08-Dec-26,08-Dec-26
+INV-7288,Marina Gate Estates,2443.16,18-Dec-26,unpaid
+INV-7289,Khalid Haddad,223.31,13-Dec-26,12-Dec-26
+INV-7290,Samira Khoury,646.13,10-Dec-26,08-Dec-26
+INV-7291,Khalid Haddad,858.41,07-Dec-26,06-Dec-26
+INV-7292,Karim Jabbour,679.02,12-Dec-26,10-Dec-26
+INV-7293,Farah Al-Suwaidi,650.22,07-Dec-26,06-Dec-26
+INV-7294,Khalid Haddad,339.45,12-Dec-26,17-Dec-26
+INV-7295,Dune Tower Property Services,1674.01,16-Dec-26,
+INV-7296,Marina Gate Estates,2435.32,15-Dec-26,unpaid
+INV-7297,Salma Barakat,182.01,12-Dec-26,09-Dec-26
+INV-7298,Huda Al-Hashimi,735.11,11-Dec-26,09-Dec-26
+INV-7299,Amira Suleiman,185.36,07-Dec-26,04-Dec-26
+INV-7300,Farah Al-Suwaidi,978.70,07-Dec-26,09-Dec-26
+INV-7301,Nadia Al-Mansoor,898.47,12-Dec-26,11-Dec-26
+INV-7302,Marina Gate Estates,"1,891.55",23-Dec-26,
+INV-7303,Samira Khoury,713.54,17-Dec-26,14-Dec-26
+INV-7304,Nabil Hamdan,771.85,20-Dec-26,18-Dec-26
+INV-7305,Khalid Haddad,584.46,19-Dec-26,18-Dec-26
+INV-7306,Marina Gate Estates,"2,722.91",27-Dec-26,
+INV-7307,Karim Jabbour,691.20,15-Dec-26,13-Dec-26
+INV-7308,Amira Suleiman,749.38,16-Dec-26,13-Dec-26
+INV-7309,Nadia Al-Mansoor,527.57,15-Dec-26,14-Dec-26
+INV-7310,Dana Al-Maktoum,875.92,19-Dec-26,17-Dec-26
+INV-7311,Ziad Masri,267.17,16-Dec-26,14-Dec-26
+INV-7312,Samira Khoury,374.34,16-Dec-26,16-Dec-26
+INV-7313,Omar Al-Zaabi,879.32,20-Dec-26,20-Dec-26
+INV-7314,Dana Al-Maktoum,445.29,15-Dec-26,15-Dec-26
+INV-7315,Nabil Hamdan,451.88,16-Dec-26,13-Dec-26
+INV-7316,Omar Al-Zaabi,731.11,19-Dec-26,17-Dec-26
+INV-7317,Omar Al-Zaabi,750.96,18-Dec-26,16-Dec-26
+INV-7318,Marina Gate Estates,1122.29,26-Dec-26,unpaid
+INV-7319,Rashed Al-Nuaimi,949.03,22-Dec-26,22-Dec-26
+INV-7320,Marina Gate Estates,2537.19,03-Jan-27,
+INV-7321,Dune Tower Property Services,766.31,30-Dec-26,unpaid
+INV-7322,Palm Horizon Facility Mgmt,2460.07,31-Dec-26,unpaid
+INV-7323,Yusuf Dar,249.31,24-Dec-26,25-Dec-26
+INV-7324,Yusuf Dar,213.51,25-Dec-26,26-Dec-26
+INV-7325,Marina Gate Estates,1971.35,28-Dec-26,
+INV-7326,Salma Barakat,664.92,22-Dec-26,22-Dec-26
+INV-7327,Palm Horizon Facility Mgmt,2182.74,02-Jan-27,unpaid
+INV-7328,Dune Tower Property Services,2244.91,28-Dec-26,
+INV-7329,Walid Saab,754.05,22-Dec-26,27-Dec-26
+INV-7330,Farah Al-Suwaidi,957.48,23-Dec-26,20-Dec-26
+INV-7331,Yusuf Dar,551.02,25-Dec-26,25-Dec-26
+INV-7332,Salma Barakat,301.16,21-Dec-26,20-Dec-26
+INV-7333,Khalid Haddad,420.23,24-Dec-26,24-Dec-26
+INV-7334,Laila Farooq,876.61,25-Dec-26,22-Dec-26
+INV-7335,Karim Jabbour,710.67,21-Dec-26,18-Dec-26
+INV-7336,Rashed Al-Nuaimi,625.00,23-Dec-26,23-Dec-26
+INV-7337,Walid Saab,898.31,03-Jan-27,
+INV-7338,Yusuf Dar,374.56,03-Jan-27,
+INV-7339,Nabil Hamdan,623.96,01-Jan-27,
+INV-7340,Samira Khoury,584.56,02-Jan-27,
+INV-7341,Laila Farooq,693.38,28-Dec-26,27-Dec-26
+INV-7342,Marina Gate Estates,626.08,05-Jan-27,
+INV-7343,Amira Suleiman,404.87,31-Dec-26,unpaid
+INV-7344,Huda Al-Hashimi,246.66,03-Jan-27,
+INV-7345,Marina Gate Estates,1067.13,06-Jan-27,unpaid
+INV-7346,Laila Farooq,841.75,30-Dec-26,
+INV-7347,Laila Farooq,508.53,02-Jan-27,
+INV-7348,Yusuf Dar,197.09,28-Dec-26,27-Dec-26
+INV-7349,Walid Saab,366.56,03-Jan-27,unpaid
+INV-7350,Dune Tower Property Services,719.11,09-Jan-27,unpaid
+INV-7351,Marina Gate Estates,"2,011.20",07-Jan-27,unpaid
+INV-7352,Samira Khoury,579.07,28-Dec-26,unpaid
+INV-7353,Karim Jabbour,598.95,30-Dec-26,27-Dec-26
+INV-7354,Samira Khoury,625.18,31-Dec-26,unpaid
+INV-7355,Dune Tower Property Services,1426.81,10-Jan-27,

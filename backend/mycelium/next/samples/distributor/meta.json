@@ -1,0 +1,23 @@
+{
+  "id": "distributor",
+  "name": "Severn & Vale Wholesale",
+  "blurb": "Regional UK food and household goods distributor with 200 staff across four branches supplying independent grocers and convenience stores.",
+  "size": "200 people, 4 branches",
+  "currency": "GBP",
+  "as_of": "2026-12-27",
+  "date_style": "YYYY-MM-DD",
+  "agreed_fees": {
+    "Northway Freight": 3.0,
+    "Midland Parcel Link": 2.5,
+    "Crownway Haulage": 2.8
+  },
+  "planted": [
+    "purchase_orders.csv: Suppliers 'Harbourside Provisions' and 'Clyde Bottling Works' deliver late ~28% of the time vs ~8% for the other 6 suppliers.",
+    "deliveries.csv: When a linked Inbound PO is late, the downstream retailer delivery is late ~62% of the time.",
+    "deliveries.csv: Branch 'Wychbury' degrades sharply from week 20 on (weeks 20-26: ~48% late deliveries even on on-time/stock orders vs ~7% earlier and at other branches).",
+    "receivables.csv: Five chronically late retailers ('Cornerstone Grocers', 'Cornerstone Mini-Mart', 'Cornerstone Stores', 'Cornerstone Pantry', 'Maple Grocers') pay 15-42 days past Due date ~82% of the time.",
+    "receivables.csv (tidy pass): 2 exact duplicate rows (INV-90086 and INV-90541) and 1 row (INV-90313) whose Paid date is 5 days before its Invoice date.",
+    "carrier_fees.csv: Carrier 'Northway Freight' agreed rate is 3.0%, but silently charges 3.4% at branch 'Bramley'.",
+    "Messy cells: one 'pending' in purchase_orders.csv Arrived, extra spaces around one Retailer in deliveries.csv, and one blank 'Agreed %' cell in carrier_fees.csv."
+  ]
+}

@@ -1,0 +1,1523 @@
+Shipment,Branch,Carrier,Goods value,Agreed %,Fee charged
+SHP-60001,Alderford,Crownway Haulage,"2,516.22",2.8,70.45
+SHP-60002,Thornmere,Midland Parcel Link,2486.60,,62.16
+SHP-60003,Alderford,Crownway Haulage,"2,896.32",2.8,81.10
+SHP-60004,Alderford,Crownway Haulage,3162.32,2.8,88.54
+SHP-60005,Wychbury,Northway Freight,4078.12,3.0,122.34
+SHP-60006,Wychbury,Midland Parcel Link,"1,579.84",2.5,39.50
+SHP-60007,Alderford,Northway Freight,"3,378.47",3.0,101.35
+SHP-60008,Alderford,Crownway Haulage,"1,689.38",2.8,47.30
+SHP-60009,Thornmere,Midland Parcel Link,3637.89,2.5,90.95
+SHP-60010,Wychbury,Northway Freight,1945.16,3.0,58.35
+SHP-60011,Thornmere,Northway Freight,"2,012.32",3.0,60.37
+SHP-60012,Wychbury,Midland Parcel Link,"2,560.99",2.5,64.02
+SHP-60013,Bramley,Crownway Haulage,"2,018.53",2.8,56.52
+SHP-60014,Wychbury,Midland Parcel Link,"1,350.24",2.5,33.76
+SHP-60015,Wychbury,Northway Freight,4802.99,3.0,144.09
+SHP-60016,Bramley,Northway Freight,"4,262.75",3.0,144.93
+SHP-60017,Alderford,Northway Freight,1115.17,3.0,33.46
+SHP-60018,Bramley,Northway Freight,1851.67,3.0,62.96
+SHP-60019,Bramley,Northway Freight,4309.26,3.0,146.51
+SHP-60020,Alderford,Crownway Haulage,4804.55,2.8,134.53
+SHP-60021,Alderford,Crownway Haulage,4370.39,2.8,122.37
+SHP-60022,Thornmere,Northway Freight,"3,333.45",3.0,100.00
+SHP-60023,Thornmere,Midland Parcel Link,4595.82,2.5,114.90
+SHP-60024,Bramley,Northway Freight,3258.40,3.0,110.79
+SHP-60025,Bramley,Midland Parcel Link,"3,578.54",2.5,89.46
+SHP-60026,Bramley,Northway Freight,572.76,3.0,19.47
+SHP-60027,Bramley,Midland Parcel Link,1201.15,2.5,30.03
+SHP-60028,Thornmere,Northway Freight,"2,735.07",3.0,82.05
+SHP-60029,Bramley,Northway Freight,3653.85,3.0,124.23
+SHP-60030,Wychbury,Midland Parcel Link,2004.37,2.5,50.11
+SHP-60031,Wychbury,Northway Freight,"1,921.55",3.0,57.65
+SHP-60032,Bramley,Midland Parcel Link,3603.59,2.5,90.09
+SHP-60033,Alderford,Northway Freight,3646.75,3.0,109.40
+SHP-60034,Alderford,Crownway Haulage,3869.93,2.8,108.36
+SHP-60035,Wychbury,Northway Freight,886.66,3.0,26.60
+SHP-60036,Bramley,Midland Parcel Link,4893.37,2.5,122.33
+SHP-60037,Thornmere,Crownway Haulage,4812.16,2.8,134.74
+SHP-60038,Thornmere,Midland Parcel Link,"3,574.10",2.5,89.35
+SHP-60039,Alderford,Crownway Haulage,4383.98,2.8,122.75
+SHP-60040,Alderford,Northway Freight,"4,935.82",3.0,148.07
+SHP-60041,Bramley,Crownway Haulage,2595.35,2.8,72.67
+SHP-60042,Alderford,Northway Freight,2867.87,3.0,86.04
+SHP-60043,Alderford,Northway Freight,1019.29,3.0,30.58
+SHP-60044,Alderford,Crownway Haulage,939.23,2.8,26.30
+SHP-60045,Bramley,Midland Parcel Link,2662.75,2.5,66.57
+SHP-60046,Bramley,Crownway Haulage,"3,778.59",2.8,105.80
+SHP-60047,Alderford,Midland Parcel Link,2319.18,2.5,57.98
+SHP-60048,Wychbury,Northway Freight,"1,607.35",3.0,48.22
+SHP-60049,Thornmere,Northway Freight,4498.47,3.0,134.95
+SHP-60050,Thornmere,Northway Freight,4984.67,3.0,149.54
+SHP-60051,Thornmere,Crownway Haulage,2586.23,2.8,72.41
+SHP-60052,Bramley,Northway Freight,"4,432.15",3.0,150.69
+SHP-60053,Bramley,Northway Freight,3652.91,3.0,124.20
+SHP-60054,Bramley,Midland Parcel Link,"2,879.78",2.5,71.99
+SHP-60055,Bramley,Northway Freight,1607.69,3.0,54.66
+SHP-60056,Bramley,Northway Freight,1081.48,3.0,36.77
+SHP-60057,Thornmere,Northway Freight,"2,314.76",3.0,69.44
+SHP-60058,Thornmere,Northway Freight,"4,579.38",3.0,137.38
+SHP-60059,Thornmere,Northway Freight,2636.27,3.0,79.09
+SHP-60060,Wychbury,Midland Parcel Link,"3,387.42",2.5,84.69
+SHP-60061,Thornmere,Crownway Haulage,4039.86,2.8,113.12
+SHP-60062,Alderford,Northway Freight,4905.07,3.0,147.15
+SHP-60063,Wychbury,Northway Freight,"2,583.60",3.0,77.51
+SHP-60064,Thornmere,Midland Parcel Link,"2,470.25",2.5,61.76
+SHP-60065,Wychbury,Crownway Haulage,"4,446.00",2.8,124.49
+SHP-60066,Alderford,Midland Parcel Link,"1,094.34",2.5,27.36
+SHP-60067,Wychbury,Northway Freight,3483.62,3.0,104.51
+SHP-60068,Wychbury,Northway Freight,"4,899.78",3.0,146.99
+SHP-60069,Wychbury,Crownway Haulage,"2,340.07",2.8,65.52
+SHP-60070,Wychbury,Crownway Haulage,487.68,2.8,13.66
+SHP-60071,Thornmere,Northway Freight,657.59,3.0,19.73
+SHP-60072,Wychbury,Crownway Haulage,"5,127.17",2.8,143.56
+SHP-60073,Bramley,Northway Freight,2960.44,3.0,100.65
+SHP-60074,Thornmere,Midland Parcel Link,3242.64,2.5,81.07
+SHP-60075,Alderford,Midland Parcel Link,2681.57,2.5,67.04
+SHP-60076,Bramley,Midland Parcel Link,"1,490.77",2.5,37.27
+SHP-60077,Wychbury,Crownway Haulage,829.52,2.8,23.23
+SHP-60078,Bramley,Northway Freight,3122.73,3.0,106.17
+SHP-60079,Bramley,Crownway Haulage,2449.23,2.8,68.58
+SHP-60080,Alderford,Midland Parcel Link,2295.84,2.5,57.40
+SHP-60081,Thornmere,Crownway Haulage,4217.72,2.8,118.10
+SHP-60082,Alderford,Northway Freight,1374.76,3.0,41.24
+SHP-60083,Alderford,Midland Parcel Link,"3,110.09",2.5,77.75
+SHP-60084,Thornmere,Northway Freight,4175.69,3.0,125.27
+SHP-60085,Wychbury,Midland Parcel Link,5083.18,2.5,127.08
+SHP-60086,Alderford,Northway Freight,"2,604.42",3.0,78.13
+SHP-60087,Thornmere,Crownway Haulage,3678.57,2.8,103.00
+SHP-60088,Thornmere,Crownway Haulage,993.02,2.8,27.80
+SHP-60089,Thornmere,Midland Parcel Link,1734.32,2.5,43.36
+SHP-60090,Thornmere,Midland Parcel Link,"1,676.06",2.5,41.90
+SHP-60091,Thornmere,Midland Parcel Link,3730.75,2.5,93.27
+SHP-60092,Thornmere,Crownway Haulage,3976.72,2.8,111.35
+SHP-60093,Bramley,Midland Parcel Link,2448.56,2.5,61.21
+SHP-60094,Alderford,Crownway Haulage,"4,142.86",2.8,116.00
+SHP-60095,Alderford,Northway Freight,"3,834.41",3.0,115.03
+SHP-60096,Alderford,Northway Freight,904.29,3.0,27.13
+SHP-60097,Alderford,Midland Parcel Link,3135.29,2.5,78.38
+SHP-60098,Bramley,Crownway Haulage,4469.09,2.8,125.13
+SHP-60099,Alderford,Northway Freight,3530.49,3.0,105.91
+SHP-60100,Thornmere,Crownway Haulage,1135.50,2.8,31.79
+SHP-60101,Wychbury,Crownway Haulage,1594.30,2.8,44.64
+SHP-60102,Wychbury,Midland Parcel Link,3367.48,2.5,84.19
+SHP-60103,Bramley,Midland Parcel Link,"1,590.63",2.5,39.77
+SHP-60104,Wychbury,Midland Parcel Link,"1,439.53",2.5,35.99
+SHP-60105,Alderford,Midland Parcel Link,"1,321.99",2.5,33.05
+SHP-60106,Alderford,Northway Freight,2529.82,3.0,75.89
+SHP-60107,Wychbury,Midland Parcel Link,686.02,2.5,17.15
+SHP-60108,Wychbury,Crownway Haulage,967.61,2.8,27.09
+SHP-60109,Wychbury,Midland Parcel Link,2625.98,2.5,65.65
+SHP-60110,Alderford,Midland Parcel Link,1539.30,2.5,38.48
+SHP-60111,Wychbury,Northway Freight,511.08,3.0,15.33
+SHP-60112,Thornmere,Northway Freight,4050.29,3.0,121.51
+SHP-60113,Wychbury,Crownway Haulage,"3,375.56",2.8,94.52
+SHP-60114,Bramley,Midland Parcel Link,4358.30,2.5,108.96
+SHP-60115,Thornmere,Northway Freight,"4,086.12",3.0,122.58
+SHP-60116,Wychbury,Crownway Haulage,"2,968.20",2.8,83.11
+SHP-60117,Alderford,Northway Freight,3673.28,3.0,110.20
+SHP-60118,Alderford,Crownway Haulage,4857.07,2.8,136.00
+SHP-60119,Bramley,Midland Parcel Link,2564.30,2.5,64.11
+SHP-60120,Thornmere,Northway Freight,4286.97,3.0,128.61
+SHP-60121,Thornmere,Crownway Haulage,467.42,2.8,13.09
+SHP-60122,Alderford,Midland Parcel Link,4073.73,2.5,101.84
+SHP-60123,Wychbury,Midland Parcel Link,4872.73,2.5,121.82
+SHP-60124,Alderford,Northway Freight,3494.15,3.0,104.82
+SHP-60125,Bramley,Crownway Haulage,4973.60,2.8,139.26
+SHP-60126,Alderford,Northway Freight,"4,349.63",3.0,130.49
+SHP-60127,Alderford,Midland Parcel Link,"1,092.90",2.5,27.32
+SHP-60128,Thornmere,Northway Freight,3124.45,3.0,93.73
+SHP-60129,Thornmere,Northway Freight,4082.70,3.0,122.48
+SHP-60130,Alderford,Northway Freight,1450.69,3.0,43.52
+SHP-60131,Wychbury,Midland Parcel Link,"1,118.74",2.5,27.97
+SHP-60132,Bramley,Crownway Haulage,"3,669.06",2.8,102.73
+SHP-60133,Wychbury,Midland Parcel Link,4262.11,2.5,106.55
+SHP-60134,Bramley,Midland Parcel Link,3491.88,2.5,87.30
+SHP-60135,Wychbury,Midland Parcel Link,"3,310.89",2.5,82.77
+SHP-60136,Bramley,Midland Parcel Link,"2,902.73",2.5,72.57
+SHP-60137,Bramley,Crownway Haulage,1864.47,2.8,52.21
+SHP-60138,Wychbury,Crownway Haulage,733.15,2.8,20.53
+SHP-60139,Wychbury,Northway Freight,1234.36,3.0,37.03
+SHP-60140,Thornmere,Northway Freight,5126.19,3.0,153.79
+SHP-60141,Wychbury,Northway Freight,"3,983.80",3.0,119.51
+SHP-60142,Alderford,Crownway Haulage,2223.37,2.8,62.25
+SHP-60143,Bramley,Northway Freight,3740.74,3.0,127.19
+SHP-60144,Bramley,Crownway Haulage,3583.36,2.8,100.33
+SHP-60145,Bramley,Northway Freight,1832.53,3.0,62.31
+SHP-60146,Wychbury,Northway Freight,2428.73,3.0,72.86
+SHP-60147,Thornmere,Midland Parcel Link,1410.67,2.5,35.27
+SHP-60148,Alderford,Northway Freight,"4,153.93",3.0,124.62
+SHP-60149,Wychbury,Midland Parcel Link,3124.84,2.5,78.12
+SHP-60150,Bramley,Midland Parcel Link,1835.41,2.5,45.89
+SHP-60151,Bramley,Crownway Haulage,"2,269.79",2.8,63.55
+SHP-60152,Alderford,Crownway Haulage,4947.72,2.8,138.54
+SHP-60153,Thornmere,Northway Freight,4718.88,3.0,141.57
+SHP-60154,Thornmere,Midland Parcel Link,"3,745.52",2.5,93.64
+SHP-60155,Thornmere,Northway Freight,786.15,3.0,23.58
+SHP-60156,Alderford,Midland Parcel Link,"3,381.97",2.5,84.55
+SHP-60157,Alderford,Crownway Haulage,2942.22,2.8,82.38
+SHP-60158,Bramley,Crownway Haulage,"2,478.03",2.8,69.38
+SHP-60159,Bramley,Northway Freight,"2,343.56",3.0,79.68
+SHP-60160,Alderford,Northway Freight,4604.25,3.0,138.13
+SHP-60161,Bramley,Northway Freight,2405.81,3.0,81.80
+SHP-60162,Bramley,Midland Parcel Link,4343.85,2.5,108.60
+SHP-60163,Thornmere,Crownway Haulage,"2,264.44",2.8,63.40
+SHP-60164,Thornmere,Midland Parcel Link,906.12,2.5,22.65
+SHP-60165,Alderford,Northway Freight,3972.97,3.0,119.19
+SHP-60166,Alderford,Midland Parcel Link,2609.12,2.5,65.23
+SHP-60167,Bramley,Northway Freight,1404.46,3.0,47.75
+SHP-60168,Bramley,Midland Parcel Link,1657.30,2.5,41.43
+SHP-60169,Thornmere,Midland Parcel Link,"3,281.95",2.5,82.05
+SHP-60170,Bramley,Northway Freight,1797.47,3.0,61.11
+SHP-60171,Thornmere,Northway Freight,846.37,3.0,25.39
+SHP-60172,Thornmere,Northway Freight,"2,486.16",3.0,74.58
+SHP-60173,Thornmere,Midland Parcel Link,"2,914.43",2.5,72.86
+SHP-60174,Alderford,Northway Freight,"3,651.05",3.0,109.53
+SHP-60175,Wychbury,Northway Freight,"2,207.22",3.0,66.22
+SHP-60176,Bramley,Northway Freight,1679.30,3.0,57.10
+SHP-60177,Alderford,Crownway Haulage,4994.28,2.8,139.84
+SHP-60178,Thornmere,Northway Freight,2482.60,3.0,74.48
+SHP-60179,Alderford,Northway Freight,"4,787.42",3.0,143.62
+SHP-60180,Alderford,Crownway Haulage,"3,256.20",2.8,91.17
+SHP-60181,Alderford,Northway Freight,3987.74,3.0,119.63
+SHP-60182,Thornmere,Crownway Haulage,2963.48,2.8,82.98
+SHP-60183,Wychbury,Northway Freight,1158.43,3.0,34.75
+SHP-60184,Wychbury,Northway Freight,4760.88,3.0,142.83
+SHP-60185,Alderford,Northway Freight,774.96,3.0,23.25
+SHP-60186,Wychbury,Midland Parcel Link,4047.51,2.5,101.19
+SHP-60187,Thornmere,Midland Parcel Link,3266.90,2.5,81.67
+SHP-60188,Thornmere,Northway Freight,3139.26,3.0,94.18
+SHP-60189,Wychbury,Crownway Haulage,4814.98,2.8,134.82
+SHP-60190,Bramley,Midland Parcel Link,"3,157.34",2.5,78.93
+SHP-60191,Alderford,Midland Parcel Link,942.84,2.5,23.57
+SHP-60192,Bramley,Midland Parcel Link,"3,481.93",2.5,87.05
+SHP-60193,Bramley,Crownway Haulage,4969.95,2.8,139.16
+SHP-60194,Alderford,Northway Freight,"1,321.91",3.0,39.66
+SHP-60195,Thornmere,Northway Freight,1305.00,3.0,39.15
+SHP-60196,Wychbury,Northway Freight,"1,189.29",3.0,35.68
+SHP-60197,Alderford,Midland Parcel Link,3899.82,2.5,97.50
+SHP-60198,Alderford,Midland Parcel Link,"1,899.72",2.5,47.49
+SHP-60199,Wychbury,Midland Parcel Link,"5,107.35",2.5,127.68
+SHP-60200,Thornmere,Northway Freight,1447.85,3.0,43.44
+SHP-60201,Wychbury,Crownway Haulage,1296.42,2.8,36.30
+SHP-60202,Thornmere,Northway Freight,"3,739.82",3.0,112.19
+SHP-60203,Bramley,Midland Parcel Link,"1,556.34",2.5,38.91
+SHP-60204,Bramley,Northway Freight,2436.63,3.0,82.85
+SHP-60205,Bramley,Crownway Haulage,2182.67,2.8,61.11
+SHP-60206,Alderford,Northway Freight,"3,375.57",3.0,101.27
+SHP-60207,Thornmere,Northway Freight,"3,272.45",3.0,98.17
+SHP-60208,Bramley,Crownway Haulage,3316.65,2.8,92.87
+SHP-60209,Wychbury,Midland Parcel Link,3984.35,2.5,99.61
+SHP-60210,Alderford,Northway Freight,1708.80,3.0,51.26
+SHP-60211,Alderford,Northway Freight,1968.98,3.0,59.07
+SHP-60212,Thornmere,Northway Freight,"1,992.67",3.0,59.78
+SHP-60213,Thornmere,Midland Parcel Link,"4,937.00",2.5,123.43
+SHP-60214,Alderford,Crownway Haulage,3436.23,2.8,96.21
+SHP-60215,Alderford,Crownway Haulage,4764.30,2.8,133.40
+SHP-60216,Bramley,Northway Freight,4544.28,3.0,154.51
+SHP-60217,Thornmere,Midland Parcel Link,1502.11,2.5,37.55
+SHP-60218,Bramley,Northway Freight,691.96,3.0,23.53
+SHP-60219,Wychbury,Northway Freight,467.55,3.0,14.03
+SHP-60220,Wychbury,Northway Freight,666.80,3.0,20.00
+SHP-60221,Wychbury,Northway Freight,4360.25,3.0,130.81
+SHP-60222,Bramley,Northway Freight,"1,253.92",3.0,42.63
+SHP-60223,Alderford,Northway Freight,"4,684.51",3.0,140.54
+SHP-60224,Alderford,Midland Parcel Link,"1,229.54",2.5,30.74
+SHP-60225,Wychbury,Crownway Haulage,"4,186.13",2.8,117.21
+SHP-60226,Alderford,Crownway Haulage,1966.29,2.8,55.06
+SHP-60227,Wychbury,Northway Freight,3280.78,3.0,98.42
+SHP-60228,Bramley,Crownway Haulage,"2,553.92",2.8,71.51
+SHP-60229,Thornmere,Northway Freight,3994.19,3.0,119.83
+SHP-60230,Thornmere,Northway Freight,"4,427.04",3.0,132.81
+SHP-60231,Thornmere,Crownway Haulage,1068.77,2.8,29.93
+SHP-60232,Wychbury,Northway Freight,3179.05,3.0,95.37
+SHP-60233,Thornmere,Northway Freight,1999.68,3.0,59.99
+SHP-60234,Alderford,Midland Parcel Link,3072.26,2.5,76.81
+SHP-60235,Alderford,Midland Parcel Link,988.37,2.5,24.71
+SHP-60236,Wychbury,Midland Parcel Link,"3,741.78",2.5,93.54
+SHP-60237,Thornmere,Crownway Haulage,1897.50,2.8,53.13
+SHP-60238,Bramley,Midland Parcel Link,"1,348.45",2.5,33.71
+SHP-60239,Bramley,Northway Freight,1649.50,3.0,56.08
+SHP-60240,Thornmere,Northway Freight,"4,468.86",3.0,134.07
+SHP-60241,Thornmere,Midland Parcel Link,2541.49,2.5,63.54
+SHP-60242,Wychbury,Northway Freight,"3,235.80",3.0,97.07
+SHP-60243,Alderford,Northway Freight,3538.79,3.0,106.16
+SHP-60244,Thornmere,Northway Freight,832.12,3.0,24.96
+SHP-60245,Wychbury,Northway Freight,2924.77,3.0,87.74
+SHP-60246,Thornmere,Northway Freight,4263.95,3.0,127.92
+SHP-60247,Alderford,Northway Freight,825.53,3.0,24.77
+SHP-60248,Thornmere,Northway Freight,"3,396.33",3.0,101.89
+SHP-60249,Thornmere,Northway Freight,5095.72,3.0,152.87
+SHP-60250,Thornmere,Crownway Haulage,"2,257.60",2.8,63.21
+SHP-60251,Alderford,Northway Freight,4254.49,3.0,127.63
+SHP-60252,Thornmere,Northway Freight,2369.50,3.0,71.08
+SHP-60253,Alderford,Crownway Haulage,3996.81,2.8,111.91
+SHP-60254,Thornmere,Crownway Haulage,4168.91,2.8,116.73
+SHP-60255,Alderford,Northway Freight,"2,906.18",3.0,87.19
+SHP-60256,Alderford,Northway Freight,"2,681.10",3.0,80.43
+SHP-60257,Alderford,Crownway Haulage,5116.55,2.8,143.26
+SHP-60258,Wychbury,Midland Parcel Link,3959.11,2.5,98.98
+SHP-60259,Alderford,Northway Freight,"2,046.85",3.0,61.41
+SHP-60260,Alderford,Midland Parcel Link,"2,797.70",2.5,69.94
+SHP-60261,Thornmere,Crownway Haulage,957.63,2.8,26.81
+SHP-60262,Bramley,Midland Parcel Link,454.85,2.5,11.37
+SHP-60263,Alderford,Northway Freight,4067.28,3.0,122.02
+SHP-60264,Bramley,Midland Parcel Link,3898.78,2.5,97.47
+SHP-60265,Thornmere,Midland Parcel Link,4171.05,2.5,104.28
+SHP-60266,Alderford,Crownway Haulage,2098.49,2.8,58.76
+SHP-60267,Wychbury,Northway Freight,1149.11,3.0,34.47
+SHP-60268,Wychbury,Midland Parcel Link,2236.76,2.5,55.92
+SHP-60269,Alderford,Midland Parcel Link,912.49,2.5,22.81
+SHP-60270,Alderford,Midland Parcel Link,3438.67,2.5,85.97
+SHP-60271,Wychbury,Northway Freight,2689.90,3.0,80.70
+SHP-60272,Bramley,Crownway Haulage,601.99,2.8,16.86
+SHP-60273,Alderford,Northway Freight,"3,378.16",3.0,101.34
+SHP-60274,Wychbury,Northway Freight,801.42,3.0,24.04
+SHP-60275,Alderford,Crownway Haulage,"3,882.96",2.8,108.72
+SHP-60276,Alderford,Midland Parcel Link,1875.37,2.5,46.88
+SHP-60277,Thornmere,Crownway Haulage,"4,095.09",2.8,114.66
+SHP-60278,Thornmere,Midland Parcel Link,3371.16,2.5,84.28
+SHP-60279,Bramley,Northway Freight,2543.30,3.0,86.47
+SHP-60280,Alderford,Northway Freight,1511.17,3.0,45.34
+SHP-60281,Bramley,Crownway Haulage,1492.40,2.8,41.79
+SHP-60282,Thornmere,Northway Freight,3116.58,3.0,93.50
+SHP-60283,Bramley,Crownway Haulage,837.79,2.8,23.46
+SHP-60284,Bramley,Northway Freight,"4,144.43",3.0,140.91
+SHP-60285,Alderford,Crownway Haulage,2335.54,2.8,65.40
+SHP-60286,Wychbury,Midland Parcel Link,"1,986.75",2.5,49.67
+SHP-60287,Alderford,Midland Parcel Link,3432.11,2.5,85.80
+SHP-60288,Alderford,Northway Freight,"4,975.08",3.0,149.25
+SHP-60289,Bramley,Crownway Haulage,4131.13,2.8,115.67
+SHP-60290,Alderford,Crownway Haulage,2152.69,2.8,60.28
+SHP-60291,Thornmere,Midland Parcel Link,4089.56,2.5,102.24
+SHP-60292,Bramley,Midland Parcel Link,"1,887.28",2.5,47.18
+SHP-60293,Bramley,Midland Parcel Link,2796.78,2.5,69.92
+SHP-60294,Thornmere,Northway Freight,3964.73,3.0,118.94
+SHP-60295,Thornmere,Midland Parcel Link,557.32,2.5,13.93
+SHP-60296,Thornmere,Crownway Haulage,526.72,2.8,14.75
+SHP-60297,Thornmere,Northway Freight,"3,703.60",3.0,111.11
+SHP-60298,Thornmere,Northway Freight,4767.64,3.0,143.03
+SHP-60299,Alderford,Crownway Haulage,"1,531.45",2.8,42.88
+SHP-60300,Wychbury,Northway Freight,"2,354.44",3.0,70.63
+SHP-60301,Bramley,Crownway Haulage,555.31,2.8,15.55
+SHP-60302,Thornmere,Northway Freight,4562.38,3.0,136.87
+SHP-60303,Alderford,Northway Freight,3593.47,3.0,107.80
+SHP-60304,Bramley,Northway Freight,"4,570.79",3.0,155.41
+SHP-60305,Wychbury,Crownway Haulage,"1,729.99",2.8,48.44
+SHP-60306,Wychbury,Northway Freight,2409.48,3.0,72.28
+SHP-60307,Bramley,Crownway Haulage,"3,827.50",2.8,107.17
+SHP-60308,Bramley,Northway Freight,"2,633.80",3.0,89.55
+SHP-60309,Wychbury,Crownway Haulage,3804.88,2.8,106.54
+SHP-60310,Bramley,Crownway Haulage,3539.69,2.8,99.11
+SHP-60311,Bramley,Crownway Haulage,1485.78,2.8,41.60
+SHP-60312,Bramley,Midland Parcel Link,1958.44,2.5,48.96
+SHP-60313,Alderford,Northway Freight,4298.10,3.0,128.94
+SHP-60314,Wychbury,Crownway Haulage,"1,139.81",2.8,31.91
+SHP-60315,Bramley,Northway Freight,"3,297.44",3.0,112.11
+SHP-60316,Alderford,Crownway Haulage,"1,875.47",2.8,52.51
+SHP-60317,Thornmere,Crownway Haulage,4560.07,2.8,127.68
+SHP-60318,Thornmere,Midland Parcel Link,"2,634.38",2.5,65.86
+SHP-60319,Alderford,Crownway Haulage,2675.33,2.8,74.91
+SHP-60320,Thornmere,Northway Freight,3869.61,3.0,116.09
+SHP-60321,Wychbury,Midland Parcel Link,"4,803.28",2.5,120.08
+SHP-60322,Thornmere,Northway Freight,"2,311.33",3.0,69.34
+SHP-60323,Wychbury,Northway Freight,4918.15,3.0,147.54
+SHP-60324,Wychbury,Midland Parcel Link,2126.20,2.5,53.16
+SHP-60325,Thornmere,Northway Freight,2556.26,3.0,76.69
+SHP-60326,Bramley,Northway Freight,1961.52,3.0,66.69
+SHP-60327,Thornmere,Crownway Haulage,2148.24,2.8,60.15
+SHP-60328,Thornmere,Midland Parcel Link,1053.38,2.5,26.33
+SHP-60329,Thornmere,Crownway Haulage,4382.27,2.8,122.70
+SHP-60330,Bramley,Crownway Haulage,567.56,2.8,15.89
+SHP-60331,Alderford,Midland Parcel Link,1036.47,2.5,25.91
+SHP-60332,Thornmere,Crownway Haulage,2927.64,2.8,81.97
+SHP-60333,Thornmere,Northway Freight,4230.25,3.0,126.91
+SHP-60334,Thornmere,Crownway Haulage,3723.23,2.8,104.25
+SHP-60335,Wychbury,Northway Freight,5062.30,3.0,151.87
+SHP-60336,Bramley,Crownway Haulage,2045.11,2.8,57.26
+SHP-60337,Wychbury,Crownway Haulage,"3,852.79",2.8,107.88
+SHP-60338,Alderford,Midland Parcel Link,"1,379.66",2.5,34.49
+SHP-60339,Wychbury,Northway Freight,753.78,3.0,22.61
+SHP-60340,Alderford,Northway Freight,"3,835.02",3.0,115.05
+SHP-60341,Bramley,Crownway Haulage,1737.15,2.8,48.64
+SHP-60342,Alderford,Crownway Haulage,4770.46,2.8,133.57
+SHP-60343,Wychbury,Northway Freight,"4,559.78",3.0,136.79
+SHP-60344,Alderford,Midland Parcel Link,2533.14,2.5,63.33
+SHP-60345,Alderford,Northway Freight,"3,043.82",3.0,91.31
+SHP-60346,Wychbury,Crownway Haulage,3556.38,2.8,99.58
+SHP-60347,Alderford,Northway Freight,978.28,3.0,29.35
+SHP-60348,Wychbury,Crownway Haulage,"1,583.19",2.8,44.33
+SHP-60349,Thornmere,Midland Parcel Link,2058.37,2.5,51.46
+SHP-60350,Alderford,Northway Freight,1616.73,3.0,48.50
+SHP-60351,Wychbury,Midland Parcel Link,1819.57,2.5,45.49
+SHP-60352,Bramley,Midland Parcel Link,"1,918.30",2.5,47.96
+SHP-60353,Wychbury,Midland Parcel Link,"3,482.27",2.5,87.06
+SHP-60354,Bramley,Northway Freight,4776.41,3.0,162.40
+SHP-60355,Alderford,Northway Freight,2998.02,3.0,89.94
+SHP-60356,Alderford,Northway Freight,1448.27,3.0,43.45
+SHP-60357,Wychbury,Northway Freight,494.52,3.0,14.84
+SHP-60358,Wychbury,Midland Parcel Link,917.68,2.5,22.94
+SHP-60359,Wychbury,Northway Freight,5184.28,3.0,155.53
+SHP-60360,Alderford,Northway Freight,2566.07,3.0,76.98
+SHP-60361,Thornmere,Midland Parcel Link,872.54,2.5,21.81
+SHP-60362,Wychbury,Northway Freight,3621.98,3.0,108.66
+SHP-60363,Bramley,Crownway Haulage,"2,397.53",2.8,67.13
+SHP-60364,Bramley,Northway Freight,"1,816.92",3.0,61.78
+SHP-60365,Alderford,Northway Freight,"1,313.96",3.0,39.42
+SHP-60366,Bramley,Crownway Haulage,2930.58,2.8,82.06
+SHP-60367,Alderford,Crownway Haulage,2416.10,2.8,67.65
+SHP-60368,Thornmere,Crownway Haulage,1467.62,2.8,41.09
+SHP-60369,Thornmere,Midland Parcel Link,2340.30,2.5,58.51
+SHP-60370,Alderford,Crownway Haulage,"2,071.98",2.8,58.02
+SHP-60371,Alderford,Midland Parcel Link,4858.07,2.5,121.45
+SHP-60372,Thornmere,Crownway Haulage,2810.65,2.8,78.70
+SHP-60373,Bramley,Northway Freight,858.20,3.0,29.18
+SHP-60374,Wychbury,Crownway Haulage,901.41,2.8,25.24
+SHP-60375,Bramley,Crownway Haulage,2703.26,2.8,75.69
+SHP-60376,Bramley,Midland Parcel Link,"3,145.07",2.5,78.63
+SHP-60377,Thornmere,Northway Freight,2507.50,3.0,75.22
+SHP-60378,Thornmere,Midland Parcel Link,5174.68,2.5,129.37
+SHP-60379,Alderford,Midland Parcel Link,2936.75,2.5,73.42
+SHP-60380,Wychbury,Northway Freight,685.77,3.0,20.57
+SHP-60381,Wychbury,Crownway Haulage,4108.03,2.8,115.02
+SHP-60382,Alderford,Northway Freight,1003.52,3.0,30.11
+SHP-60383,Alderford,Northway Freight,"2,589.68",3.0,77.69
+SHP-60384,Thornmere,Northway Freight,3525.33,3.0,105.76
+SHP-60385,Wychbury,Crownway Haulage,4679.14,2.8,131.02
+SHP-60386,Bramley,Northway Freight,3854.82,3.0,131.06
+SHP-60387,Bramley,Northway Freight,2629.92,3.0,89.42
+SHP-60388,Thornmere,Northway Freight,4205.93,3.0,126.18
+SHP-60389,Wychbury,Northway Freight,861.68,3.0,25.85
+SHP-60390,Wychbury,Crownway Haulage,4641.57,2.8,129.96
+SHP-60391,Bramley,Crownway Haulage,931.25,2.8,26.07
+SHP-60392,Alderford,Crownway Haulage,2238.01,2.8,62.66
+SHP-60393,Thornmere,Northway Freight,"1,957.71",3.0,58.73
+SHP-60394,Alderford,Northway Freight,"3,464.96",3.0,103.95
+SHP-60395,Wychbury,Midland Parcel Link,"1,884.16",2.5,47.10
+SHP-60396,Bramley,Crownway Haulage,"3,039.90",2.8,85.12
+SHP-60397,Alderford,Northway Freight,3829.16,3.0,114.87
+SHP-60398,Alderford,Northway Freight,4547.45,3.0,136.42
+SHP-60399,Thornmere,Northway Freight,3300.55,3.0,99.02
+SHP-60400,Alderford,Northway Freight,1927.55,3.0,57.83
+SHP-60401,Bramley,Northway Freight,613.71,3.0,20.87
+SHP-60402,Wychbury,Midland Parcel Link,1955.02,2.5,48.88
+SHP-60403,Thornmere,Crownway Haulage,1383.89,2.8,38.75
+SHP-60404,Wychbury,Northway Freight,"2,475.40",3.0,74.26
+SHP-60405,Thornmere,Midland Parcel Link,4349.04,2.5,108.73
+SHP-60406,Thornmere,Northway Freight,"1,761.99",3.0,52.86
+SHP-60407,Bramley,Crownway Haulage,4591.73,2.8,128.57
+SHP-60408,Alderford,Northway Freight,"1,186.39",3.0,35.59
+SHP-60409,Wychbury,Crownway Haulage,4351.75,2.8,121.85
+SHP-60410,Bramley,Midland Parcel Link,3860.61,2.5,96.52
+SHP-60411,Alderford,Northway Freight,2625.22,3.0,78.76
+SHP-60412,Alderford,Midland Parcel Link,884.22,2.5,22.11
+SHP-60413,Wychbury,Northway Freight,2943.77,3.0,88.31
+SHP-60414,Thornmere,Midland Parcel Link,"3,574.08",2.5,89.35
+SHP-60415,Wychbury,Crownway Haulage,635.90,2.8,17.81
+SHP-60416,Thornmere,Midland Parcel Link,2725.55,2.5,68.14
+SHP-60417,Bramley,Northway Freight,2849.12,3.0,96.87
+SHP-60418,Thornmere,Crownway Haulage,1904.47,2.8,53.33
+SHP-60419,Bramley,Midland Parcel Link,3747.60,2.5,93.69
+SHP-60420,Bramley,Northway Freight,4368.53,3.0,148.53
+SHP-60421,Alderford,Midland Parcel Link,5015.14,2.5,125.38
+SHP-60422,Wychbury,Northway Freight,4326.46,3.0,129.79
+SHP-60423,Wychbury,Midland Parcel Link,"1,156.20",2.5,28.91
+SHP-60424,Thornmere,Northway Freight,891.93,3.0,26.76
+SHP-60425,Wychbury,Northway Freight,2482.34,3.0,74.47
+SHP-60426,Thornmere,Northway Freight,"3,993.17",3.0,119.80
+SHP-60427,Bramley,Crownway Haulage,3265.49,2.8,91.43
+SHP-60428,Bramley,Midland Parcel Link,982.53,2.5,24.56
+SHP-60429,Alderford,Northway Freight,964.63,3.0,28.94
+SHP-60430,Thornmere,Crownway Haulage,947.90,2.8,26.54
+SHP-60431,Alderford,Midland Parcel Link,"4,417.25",2.5,110.43
+SHP-60432,Bramley,Northway Freight,797.71,3.0,27.12
+SHP-60433,Thornmere,Northway Freight,1863.67,3.0,55.91
+SHP-60434,Wychbury,Northway Freight,4664.57,3.0,139.94
+SHP-60435,Bramley,Crownway Haulage,3496.20,2.8,97.89
+SHP-60436,Bramley,Crownway Haulage,5158.44,2.8,144.44
+SHP-60437,Wychbury,Crownway Haulage,3351.76,2.8,93.85
+SHP-60438,Wychbury,Northway Freight,1879.27,3.0,56.38
+SHP-60439,Bramley,Crownway Haulage,2442.65,2.8,68.39
+SHP-60440,Thornmere,Northway Freight,2856.41,3.0,85.69
+SHP-60441,Bramley,Northway Freight,3806.90,3.0,129.43
+SHP-60442,Wychbury,Midland Parcel Link,3270.68,2.5,81.77
+SHP-60443,Bramley,Northway Freight,2187.82,3.0,74.39
+SHP-60444,Thornmere,Northway Freight,2731.58,3.0,81.95
+SHP-60445,Wychbury,Northway Freight,3519.70,3.0,105.59
+SHP-60446,Thornmere,Northway Freight,"3,688.34",3.0,110.65
+SHP-60447,Alderford,Northway Freight,4315.15,3.0,129.45
+SHP-60448,Bramley,Midland Parcel Link,1776.20,2.5,44.41
+SHP-60449,Bramley,Northway Freight,"3,116.84",3.0,105.97
+SHP-60450,Alderford,Crownway Haulage,1578.19,2.8,44.19
+SHP-60451,Wychbury,Crownway Haulage,1331.14,2.8,37.27
+SHP-60452,Bramley,Northway Freight,570.02,3.0,19.38
+SHP-60453,Bramley,Northway Freight,617.90,3.0,21.01
+SHP-60454,Wychbury,Midland Parcel Link,3720.57,2.5,93.01
+SHP-60455,Bramley,Northway Freight,3170.06,3.0,107.78
+SHP-60456,Wychbury,Midland Parcel Link,"2,240.63",2.5,56.02
+SHP-60457,Alderford,Northway Freight,1122.38,3.0,33.67
+SHP-60458,Alderford,Crownway Haulage,1554.09,2.8,43.51
+SHP-60459,Wychbury,Northway Freight,"4,101.35",3.0,123.04
+SHP-60460,Wychbury,Crownway Haulage,5053.89,2.8,141.51
+SHP-60461,Alderford,Crownway Haulage,906.76,2.8,25.39
+SHP-60462,Alderford,Northway Freight,1148.90,3.0,34.47
+SHP-60463,Alderford,Northway Freight,3805.38,3.0,114.16
+SHP-60464,Wychbury,Crownway Haulage,"4,909.93",2.8,137.48
+SHP-60465,Bramley,Northway Freight,"1,745.96",3.0,59.36
+SHP-60466,Thornmere,Crownway Haulage,3463.09,2.8,96.97
+SHP-60467,Alderford,Northway Freight,1554.56,3.0,46.64
+SHP-60468,Alderford,Northway Freight,3155.14,3.0,94.65
+SHP-60469,Wychbury,Northway Freight,"4,855.50",3.0,145.66
+SHP-60470,Thornmere,Midland Parcel Link,"2,693.46",2.5,67.34
+SHP-60471,Bramley,Midland Parcel Link,2555.41,2.5,63.89
+SHP-60472,Alderford,Northway Freight,"2,087.46",3.0,62.62
+SHP-60473,Thornmere,Midland Parcel Link,1330.01,2.5,33.25
+SHP-60474,Thornmere,Crownway Haulage,2590.06,2.8,72.52
+SHP-60475,Wychbury,Northway Freight,2241.81,3.0,67.25
+SHP-60476,Alderford,Northway Freight,"4,197.98",3.0,125.94
+SHP-60477,Wychbury,Northway Freight,1968.91,3.0,59.07
+SHP-60478,Wychbury,Northway Freight,853.38,3.0,25.60
+SHP-60479,Thornmere,Crownway Haulage,894.68,2.8,25.05
+SHP-60480,Bramley,Midland Parcel Link,3066.23,2.5,76.66
+SHP-60481,Bramley,Midland Parcel Link,2887.99,2.5,72.20
+SHP-60482,Bramley,Midland Parcel Link,"3,698.00",2.5,92.45
+SHP-60483,Bramley,Crownway Haulage,"1,104.02",2.8,30.91
+SHP-60484,Alderford,Northway Freight,5067.01,3.0,152.01
+SHP-60485,Thornmere,Crownway Haulage,"1,976.93",2.8,55.35
+SHP-60486,Thornmere,Crownway Haulage,4635.25,2.8,129.79
+SHP-60487,Thornmere,Northway Freight,"3,777.07",3.0,113.31
+SHP-60488,Bramley,Midland Parcel Link,835.62,2.5,20.89
+SHP-60489,Thornmere,Northway Freight,525.86,3.0,15.78
+SHP-60490,Alderford,Northway Freight,"3,795.10",3.0,113.85
+SHP-60491,Thornmere,Northway Freight,"2,597.02",3.0,77.91
+SHP-60492,Wychbury,Crownway Haulage,2150.18,2.8,60.21
+SHP-60493,Thornmere,Northway Freight,1523.28,3.0,45.70
+SHP-60494,Thornmere,Northway Freight,2480.68,3.0,74.42
+SHP-60495,Wychbury,Midland Parcel Link,"3,849.19",2.5,96.23
+SHP-60496,Thornmere,Northway Freight,"4,514.84",3.0,135.45
+SHP-60497,Alderford,Crownway Haulage,"2,921.85",2.8,81.81
+SHP-60498,Alderford,Northway Freight,2007.99,3.0,60.24
+SHP-60499,Wychbury,Midland Parcel Link,2523.03,2.5,63.08
+SHP-60500,Wychbury,Northway Freight,"2,386.34",3.0,71.59
+SHP-60501,Thornmere,Midland Parcel Link,2937.37,2.5,73.43
+SHP-60502,Bramley,Midland Parcel Link,1093.19,2.5,27.33
+SHP-60503,Alderford,Northway Freight,4407.26,3.0,132.22
+SHP-60504,Wychbury,Midland Parcel Link,3020.22,2.5,75.51
+SHP-60505,Bramley,Crownway Haulage,4183.72,2.8,117.14
+SHP-60506,Bramley,Crownway Haulage,3464.04,2.8,96.99
+SHP-60507,Alderford,Northway Freight,816.26,3.0,24.49
+SHP-60508,Bramley,Midland Parcel Link,"4,517.46",2.5,112.94
+SHP-60509,Alderford,Northway Freight,3795.54,3.0,113.87
+SHP-60510,Thornmere,Crownway Haulage,"1,786.57",2.8,50.02
+SHP-60511,Alderford,Northway Freight,1582.80,3.0,47.48
+SHP-60512,Thornmere,Midland Parcel Link,"1,303.25",2.5,32.58
+SHP-60513,Bramley,Crownway Haulage,"2,416.17",2.8,67.65
+SHP-60514,Thornmere,Northway Freight,2105.89,3.0,63.18
+SHP-60515,Bramley,Northway Freight,"4,315.35",3.0,146.72
+SHP-60516,Alderford,Northway Freight,"1,996.55",3.0,59.90
+SHP-60517,Alderford,Midland Parcel Link,3813.25,2.5,95.33
+SHP-60518,Alderford,Crownway Haulage,952.29,2.8,26.66
+SHP-60519,Thornmere,Midland Parcel Link,"2,238.55",2.5,55.96
+SHP-60520,Alderford,Northway Freight,"1,991.35",3.0,59.74
+SHP-60521,Bramley,Midland Parcel Link,1290.08,2.5,32.25
+SHP-60522,Thornmere,Northway Freight,5047.29,3.0,151.42
+SHP-60523,Wychbury,Crownway Haulage,"1,047.39",2.8,29.33
+SHP-60524,Wychbury,Northway Freight,4089.37,3.0,122.68
+SHP-60525,Wychbury,Midland Parcel Link,1835.55,2.5,45.89
+SHP-60526,Thornmere,Midland Parcel Link,"2,008.34",2.5,50.21
+SHP-60527,Thornmere,Northway Freight,1198.98,3.0,35.97
+SHP-60528,Alderford,Northway Freight,619.00,3.0,18.57
+SHP-60529,Thornmere,Northway Freight,"2,900.55",3.0,87.02
+SHP-60530,Thornmere,Crownway Haulage,882.94,2.8,24.72
+SHP-60531,Wychbury,Northway Freight,3447.49,3.0,103.42
+SHP-60532,Wychbury,Northway Freight,"2,401.71",3.0,72.05
+SHP-60533,Bramley,Northway Freight,"3,584.13",3.0,121.86
+SHP-60534,Thornmere,Northway Freight,966.37,3.0,28.99
+SHP-60535,Bramley,Midland Parcel Link,1367.65,2.5,34.19
+SHP-60536,Bramley,Crownway Haulage,4691.00,2.8,131.35
+SHP-60537,Wychbury,Crownway Haulage,2502.38,2.8,70.07
+SHP-60538,Thornmere,Midland Parcel Link,669.12,2.5,16.73
+SHP-60539,Alderford,Midland Parcel Link,1340.52,2.5,33.51
+SHP-60540,Bramley,Crownway Haulage,"4,900.97",2.8,137.23
+SHP-60541,Alderford,Midland Parcel Link,"1,510.63",2.5,37.77
+SHP-60542,Wychbury,Northway Freight,3755.77,3.0,112.67
+SHP-60543,Thornmere,Northway Freight,"2,408.79",3.0,72.26
+SHP-60544,Alderford,Crownway Haulage,"2,628.93",2.8,73.61
+SHP-60545,Bramley,Northway Freight,"4,713.09",3.0,160.25
+SHP-60546,Bramley,Northway Freight,"4,840.42",3.0,164.57
+SHP-60547,Alderford,Crownway Haulage,723.80,2.8,20.27
+SHP-60548,Bramley,Northway Freight,879.78,3.0,29.91
+SHP-60549,Wychbury,Crownway Haulage,5048.41,2.8,141.36
+SHP-60550,Alderford,Crownway Haulage,"4,697.81",2.8,131.54
+SHP-60551,Bramley,Midland Parcel Link,"3,513.91",2.5,87.85
+SHP-60552,Alderford,Midland Parcel Link,992.61,2.5,24.82
+SHP-60553,Bramley,Northway Freight,5132.57,3.0,174.51
+SHP-60554,Thornmere,Northway Freight,3462.95,3.0,103.89
+SHP-60555,Thornmere,Crownway Haulage,3092.64,2.8,86.59
+SHP-60556,Wychbury,Northway Freight,"4,868.29",3.0,146.05
+SHP-60557,Bramley,Crownway Haulage,"2,201.47",2.8,61.64
+SHP-60558,Bramley,Northway Freight,1792.88,3.0,60.96
+SHP-60559,Bramley,Midland Parcel Link,2591.85,2.5,64.80
+SHP-60560,Thornmere,Northway Freight,5162.68,3.0,154.88
+SHP-60561,Alderford,Crownway Haulage,5194.14,2.8,145.44
+SHP-60562,Thornmere,Crownway Haulage,4808.56,2.8,134.64
+SHP-60563,Bramley,Northway Freight,"1,627.49",3.0,55.33
+SHP-60564,Alderford,Northway Freight,3585.23,3.0,107.56
+SHP-60565,Thornmere,Northway Freight,802.23,3.0,24.07
+SHP-60566,Thornmere,Crownway Haulage,"1,246.60",2.8,34.90
+SHP-60567,Thornmere,Midland Parcel Link,"2,955.98",2.5,73.90
+SHP-60568,Thornmere,Northway Freight,3516.65,3.0,105.50
+SHP-60569,Bramley,Northway Freight,"1,190.74",3.0,40.49
+SHP-60570,Wychbury,Midland Parcel Link,1777.16,2.5,44.43
+SHP-60571,Thornmere,Midland Parcel Link,997.63,2.5,24.94
+SHP-60572,Alderford,Crownway Haulage,4129.20,2.8,115.62
+SHP-60573,Bramley,Northway Freight,1178.74,3.0,40.08
+SHP-60574,Alderford,Midland Parcel Link,5177.48,2.5,129.44
+SHP-60575,Bramley,Midland Parcel Link,"1,889.06",2.5,47.23
+SHP-60576,Bramley,Midland Parcel Link,4132.96,2.5,103.32
+SHP-60577,Bramley,Midland Parcel Link,1495.82,2.5,37.40
+SHP-60578,Thornmere,Crownway Haulage,4560.91,2.8,127.71
+SHP-60579,Bramley,Crownway Haulage,1360.30,2.8,38.09
+SHP-60580,Wychbury,Northway Freight,598.93,3.0,17.97
+SHP-60581,Alderford,Northway Freight,2590.14,3.0,77.70
+SHP-60582,Wychbury,Northway Freight,1731.47,3.0,51.94
+SHP-60583,Bramley,Northway Freight,"3,669.94",3.0,124.78
+SHP-60584,Alderford,Northway Freight,4947.88,3.0,148.44
+SHP-60585,Thornmere,Northway Freight,4724.39,3.0,141.73
+SHP-60586,Wychbury,Northway Freight,2569.64,3.0,77.09
+SHP-60587,Thornmere,Midland Parcel Link,4783.59,2.5,119.59
+SHP-60588,Bramley,Midland Parcel Link,1560.11,2.5,39.00
+SHP-60589,Wychbury,Crownway Haulage,2567.22,2.8,71.88
+SHP-60590,Wychbury,Northway Freight,"1,697.99",3.0,50.94
+SHP-60591,Thornmere,Northway Freight,4789.81,3.0,143.69
+SHP-60592,Thornmere,Crownway Haulage,"4,270.53",2.8,119.57
+SHP-60593,Alderford,Midland Parcel Link,"1,538.82",2.5,38.47
+SHP-60594,Alderford,Crownway Haulage,"3,205.55",2.8,89.76
+SHP-60595,Bramley,Northway Freight,2733.00,3.0,92.92
+SHP-60596,Wychbury,Midland Parcel Link,5171.32,2.5,129.28
+SHP-60597,Bramley,Crownway Haulage,1464.42,2.8,41.00
+SHP-60598,Bramley,Northway Freight,1124.71,3.0,38.24
+SHP-60599,Thornmere,Crownway Haulage,"3,535.81",2.8,99.00
+SHP-60600,Bramley,Northway Freight,"2,768.17",3.0,94.12
+SHP-60601,Thornmere,Crownway Haulage,2494.40,2.8,69.84
+SHP-60602,Bramley,Northway Freight,4376.50,3.0,148.80
+SHP-60603,Bramley,Crownway Haulage,4401.70,2.8,123.25
+SHP-60604,Alderford,Midland Parcel Link,"3,581.25",2.5,89.53
+SHP-60605,Wychbury,Northway Freight,3619.66,3.0,108.59
+SHP-60606,Wychbury,Midland Parcel Link,3931.33,2.5,98.28
+SHP-60607,Thornmere,Crownway Haulage,3638.21,2.8,101.87
+SHP-60608,Bramley,Crownway Haulage,607.29,2.8,17.00
+SHP-60609,Bramley,Northway Freight,4048.20,3.0,137.64
+SHP-60610,Wychbury,Midland Parcel Link,"1,977.17",2.5,49.43
+SHP-60611,Wychbury,Northway Freight,1734.33,3.0,52.03
+SHP-60612,Alderford,Crownway Haulage,2763.62,2.8,77.38
+SHP-60613,Wychbury,Northway Freight,3235.68,3.0,97.07
+SHP-60614,Thornmere,Midland Parcel Link,3333.85,2.5,83.35
+SHP-60615,Bramley,Crownway Haulage,"1,411.82",2.8,39.53
+SHP-60616,Alderford,Northway Freight,1875.44,3.0,56.26
+SHP-60617,Wychbury,Midland Parcel Link,1450.00,2.5,36.25
+SHP-60618,Alderford,Midland Parcel Link,2292.97,2.5,57.32
+SHP-60619,Bramley,Crownway Haulage,"1,832.18",2.8,51.30
+SHP-60620,Wychbury,Crownway Haulage,5095.79,2.8,142.68
+SHP-60621,Alderford,Northway Freight,"2,459.68",3.0,73.79
+SHP-60622,Alderford,Crownway Haulage,747.60,2.8,20.93
+SHP-60623,Bramley,Northway Freight,"3,827.03",3.0,130.12
+SHP-60624,Alderford,Midland Parcel Link,598.75,2.5,14.97
+SHP-60625,Bramley,Northway Freight,"3,088.07",3.0,104.99
+SHP-60626,Thornmere,Midland Parcel Link,3087.75,2.5,77.19
+SHP-60627,Wychbury,Northway Freight,2519.32,3.0,75.58
+SHP-60628,Wychbury,Crownway Haulage,2471.66,2.8,69.21
+SHP-60629,Bramley,Northway Freight,"4,464.04",3.0,151.78
+SHP-60630,Wychbury,Northway Freight,1262.55,3.0,37.88
+SHP-60631,Thornmere,Northway Freight,1219.24,3.0,36.58
+SHP-60632,Wychbury,Crownway Haulage,2160.04,2.8,60.48
+SHP-60633,Bramley,Northway Freight,"2,748.20",3.0,93.44
+SHP-60634,Thornmere,Northway Freight,3228.40,3.0,96.85
+SHP-60635,Alderford,Crownway Haulage,2323.79,2.8,65.07
+SHP-60636,Wychbury,Northway Freight,883.93,3.0,26.52
+SHP-60637,Alderford,Northway Freight,"1,024.64",3.0,30.74
+SHP-60638,Wychbury,Crownway Haulage,"3,364.24",2.8,94.20
+SHP-60639,Alderford,Northway Freight,1739.78,3.0,52.19
+SHP-60640,Thornmere,Northway Freight,1014.24,3.0,30.43
+SHP-60641,Thornmere,Midland Parcel Link,"2,031.12",2.5,50.78
+SHP-60642,Thornmere,Crownway Haulage,"3,046.10",2.8,85.29
+SHP-60643,Alderford,Midland Parcel Link,1869.71,2.5,46.74
+SHP-60644,Bramley,Northway Freight,3463.23,3.0,117.75
+SHP-60645,Thornmere,Northway Freight,3026.13,3.0,90.78
+SHP-60646,Thornmere,Crownway Haulage,"2,368.32",2.8,66.31
+SHP-60647,Alderford,Northway Freight,2999.27,3.0,89.98
+SHP-60648,Thornmere,Northway Freight,2706.42,3.0,81.19
+SHP-60649,Thornmere,Midland Parcel Link,2545.73,2.5,63.64
+SHP-60650,Bramley,Crownway Haulage,4167.90,2.8,116.70
+SHP-60651,Thornmere,Northway Freight,"1,724.02",3.0,51.72
+SHP-60652,Thornmere,Crownway Haulage,3541.83,2.8,99.17
+SHP-60653,Thornmere,Midland Parcel Link,520.08,2.5,13.00
+SHP-60654,Thornmere,Northway Freight,4513.75,3.0,135.41
+SHP-60655,Alderford,Northway Freight,3695.22,3.0,110.86
+SHP-60656,Alderford,Midland Parcel Link,711.42,2.5,17.79
+SHP-60657,Thornmere,Midland Parcel Link,1037.62,2.5,25.94
+SHP-60658,Wychbury,Crownway Haulage,"3,930.40",2.8,110.05
+SHP-60659,Bramley,Midland Parcel Link,"2,970.11",2.5,74.25
+SHP-60660,Alderford,Northway Freight,3201.75,3.0,96.05
+SHP-60661,Bramley,Midland Parcel Link,5162.00,2.5,129.05
+SHP-60662,Alderford,Northway Freight,2249.95,3.0,67.50
+SHP-60663,Bramley,Midland Parcel Link,3945.45,2.5,98.64
+SHP-60664,Wychbury,Northway Freight,"3,896.05",3.0,116.88
+SHP-60665,Bramley,Northway Freight,"3,947.83",3.0,134.23
+SHP-60666,Bramley,Northway Freight,3938.81,3.0,133.92
+SHP-60667,Wychbury,Northway Freight,1557.18,3.0,46.72
+SHP-60668,Thornmere,Midland Parcel Link,3070.02,2.5,76.75
+SHP-60669,Bramley,Northway Freight,4356.88,3.0,148.13
+SHP-60670,Bramley,Midland Parcel Link,1767.90,2.5,44.20
+SHP-60671,Thornmere,Northway Freight,1348.71,3.0,40.46
+SHP-60672,Alderford,Crownway Haulage,4294.32,2.8,120.24
+SHP-60673,Thornmere,Midland Parcel Link,"1,938.25",2.5,48.46
+SHP-60674,Thornmere,Northway Freight,4596.77,3.0,137.90
+SHP-60675,Thornmere,Northway Freight,1621.24,3.0,48.64
+SHP-60676,Thornmere,Midland Parcel Link,4172.66,2.5,104.32
+SHP-60677,Bramley,Northway Freight,"3,661.12",3.0,124.48
+SHP-60678,Alderford,Midland Parcel Link,522.42,2.5,13.06
+SHP-60679,Bramley,Crownway Haulage,2523.33,2.8,70.65
+SHP-60680,Thornmere,Midland Parcel Link,"3,806.59",2.5,95.16
+SHP-60681,Bramley,Northway Freight,"2,964.18",3.0,100.78
+SHP-60682,Bramley,Midland Parcel Link,3295.05,2.5,82.38
+SHP-60683,Thornmere,Northway Freight,"2,411.37",3.0,72.34
+SHP-60684,Alderford,Crownway Haulage,"2,146.30",2.8,60.10
+SHP-60685,Alderford,Midland Parcel Link,2486.58,2.5,62.16
+SHP-60686,Bramley,Northway Freight,"3,614.65",3.0,122.90
+SHP-60687,Bramley,Crownway Haulage,"5,023.39",2.8,140.65
+SHP-60688,Thornmere,Northway Freight,"4,729.22",3.0,141.88
+SHP-60689,Thornmere,Northway Freight,2216.56,3.0,66.50
+SHP-60690,Bramley,Northway Freight,3689.70,3.0,125.45
+SHP-60691,Wychbury,Northway Freight,683.77,3.0,20.51
+SHP-60692,Alderford,Northway Freight,"3,866.08",3.0,115.98
+SHP-60693,Thornmere,Crownway Haulage,488.14,2.8,13.67
+SHP-60694,Wychbury,Northway Freight,"1,949.97",3.0,58.50
+SHP-60695,Wychbury,Northway Freight,5043.34,3.0,151.30
+SHP-60696,Thornmere,Crownway Haulage,2036.39,2.8,57.02
+SHP-60697,Thornmere,Midland Parcel Link,2019.21,2.5,50.48
+SHP-60698,Bramley,Crownway Haulage,"4,218.39",2.8,118.11
+SHP-60699,Bramley,Crownway Haulage,4362.35,2.8,122.15
+SHP-60700,Wychbury,Northway Freight,3548.08,3.0,106.44
+SHP-60701,Wychbury,Crownway Haulage,"4,473.26",2.8,125.25
+SHP-60702,Wychbury,Northway Freight,801.82,3.0,24.05
+SHP-60703,Alderford,Crownway Haulage,"1,281.08",2.8,35.87
+SHP-60704,Wychbury,Northway Freight,5146.36,3.0,154.39
+SHP-60705,Thornmere,Northway Freight,2109.14,3.0,63.27
+SHP-60706,Thornmere,Midland Parcel Link,3567.75,2.5,89.19
+SHP-60707,Wychbury,Crownway Haulage,2538.08,2.8,71.07
+SHP-60708,Bramley,Crownway Haulage,2938.49,2.8,82.28
+SHP-60709,Bramley,Northway Freight,807.31,3.0,27.45
+SHP-60710,Wychbury,Crownway Haulage,"3,932.32",2.8,110.10
+SHP-60711,Alderford,Midland Parcel Link,"1,828.12",2.5,45.70
+SHP-60712,Thornmere,Crownway Haulage,"4,303.76",2.8,120.51
+SHP-60713,Bramley,Northway Freight,2164.90,3.0,73.61
+SHP-60714,Wychbury,Northway Freight,1439.59,3.0,43.19
+SHP-60715,Thornmere,Northway Freight,3940.12,3.0,118.20
+SHP-60716,Wychbury,Northway Freight,4071.63,3.0,122.15
+SHP-60717,Wychbury,Crownway Haulage,939.60,2.8,26.31
+SHP-60718,Wychbury,Crownway Haulage,"3,578.51",2.8,100.20
+SHP-60719,Wychbury,Northway Freight,4664.51,3.0,139.94
+SHP-60720,Wychbury,Northway Freight,3531.73,3.0,105.95
+SHP-60721,Wychbury,Crownway Haulage,"3,098.49",2.8,86.76
+SHP-60722,Thornmere,Midland Parcel Link,1047.32,2.5,26.18
+SHP-60723,Wychbury,Crownway Haulage,693.02,2.8,19.40
+SHP-60724,Alderford,Northway Freight,"3,419.96",3.0,102.60
+SHP-60725,Alderford,Crownway Haulage,"4,826.66",2.8,135.15
+SHP-60726,Thornmere,Northway Freight,1507.60,3.0,45.23
+SHP-60727,Alderford,Northway Freight,3663.72,3.0,109.91
+SHP-60728,Thornmere,Northway Freight,"2,122.62",3.0,63.68
+SHP-60729,Alderford,Northway Freight,"2,991.36",3.0,89.74
+SHP-60730,Bramley,Northway Freight,1053.62,3.0,35.82
+SHP-60731,Thornmere,Midland Parcel Link,"3,753.22",2.5,93.83
+SHP-60732,Alderford,Crownway Haulage,3996.31,2.8,111.90
+SHP-60733,Wychbury,Midland Parcel Link,"5,058.91",2.5,126.47
+SHP-60734,Thornmere,Crownway Haulage,"3,993.10",2.8,111.81
+SHP-60735,Alderford,Crownway Haulage,"2,289.49",2.8,64.11
+SHP-60736,Bramley,Northway Freight,5036.07,3.0,171.23
+SHP-60737,Bramley,Midland Parcel Link,"4,642.62",2.5,116.07
+SHP-60738,Alderford,Crownway Haulage,4522.39,2.8,126.63
+SHP-60739,Alderford,Midland Parcel Link,"5,079.42",2.5,126.99
+SHP-60740,Bramley,Crownway Haulage,1569.16,2.8,43.94
+SHP-60741,Thornmere,Crownway Haulage,1607.51,2.8,45.01
+SHP-60742,Alderford,Northway Freight,1857.07,3.0,55.71
+SHP-60743,Thornmere,Crownway Haulage,4359.29,2.8,122.06
+SHP-60744,Alderford,Northway Freight,"2,551.86",3.0,76.56
+SHP-60745,Wychbury,Crownway Haulage,546.87,2.8,15.31
+SHP-60746,Thornmere,Northway Freight,4099.68,3.0,122.99
+SHP-60747,Wychbury,Midland Parcel Link,4661.53,2.5,116.54
+SHP-60748,Alderford,Midland Parcel Link,2656.49,2.5,66.41
+SHP-60749,Thornmere,Midland Parcel Link,"1,337.40",2.5,33.44
+SHP-60750,Bramley,Midland Parcel Link,"3,857.78",2.5,96.44
+SHP-60751,Alderford,Crownway Haulage,3316.79,2.8,92.87
+SHP-60752,Wychbury,Northway Freight,4566.64,3.0,137.00
+SHP-60753,Bramley,Northway Freight,3614.64,3.0,122.90
+SHP-60754,Wychbury,Northway Freight,"4,714.67",3.0,141.44
+SHP-60755,Bramley,Northway Freight,782.70,3.0,26.61
+SHP-60756,Thornmere,Northway Freight,2935.04,3.0,88.05
+SHP-60757,Wychbury,Crownway Haulage,4909.22,2.8,137.46
+SHP-60758,Wychbury,Midland Parcel Link,837.81,2.5,20.95
+SHP-60759,Alderford,Crownway Haulage,487.69,2.8,13.66
+SHP-60760,Wychbury,Northway Freight,"1,635.47",3.0,49.06
+SHP-60761,Wychbury,Northway Freight,1671.98,3.0,50.16
+SHP-60762,Thornmere,Northway Freight,"1,600.80",3.0,48.02
+SHP-60763,Thornmere,Northway Freight,2601.09,3.0,78.03
+SHP-60764,Bramley,Northway Freight,4336.50,3.0,147.44
+SHP-60765,Wychbury,Crownway Haulage,3064.89,2.8,85.82
+SHP-60766,Alderford,Midland Parcel Link,"2,209.24",2.5,55.23
+SHP-60767,Alderford,Midland Parcel Link,5119.10,2.5,127.98
+SHP-60768,Wychbury,Northway Freight,"5,058.31",3.0,151.75
+SHP-60769,Alderford,Crownway Haulage,"4,761.40",2.8,133.32
+SHP-60770,Alderford,Crownway Haulage,2821.81,2.8,79.01
+SHP-60771,Wychbury,Midland Parcel Link,1395.84,2.5,34.90
+SHP-60772,Thornmere,Midland Parcel Link,"3,398.07",2.5,84.95
+SHP-60773,Alderford,Northway Freight,4118.62,3.0,123.56
+SHP-60774,Wychbury,Crownway Haulage,3067.29,2.8,85.88
+SHP-60775,Bramley,Crownway Haulage,"1,018.06",2.8,28.51
+SHP-60776,Alderford,Northway Freight,5096.15,3.0,152.88
+SHP-60777,Alderford,Midland Parcel Link,2119.08,2.5,52.98
+SHP-60778,Wychbury,Crownway Haulage,619.83,2.8,17.36
+SHP-60779,Thornmere,Northway Freight,1083.58,3.0,32.51
+SHP-60780,Thornmere,Northway Freight,1479.50,3.0,44.38
+SHP-60781,Bramley,Crownway Haulage,4766.84,2.8,133.47
+SHP-60782,Alderford,Northway Freight,"2,153.79",3.0,64.61
+SHP-60783,Wychbury,Midland Parcel Link,"1,764.00",2.5,44.10
+SHP-60784,Thornmere,Northway Freight,953.91,3.0,28.62
+SHP-60785,Alderford,Northway Freight,4661.31,3.0,139.84
+SHP-60786,Bramley,Northway Freight,1952.84,3.0,66.40
+SHP-60787,Bramley,Northway Freight,5032.34,3.0,171.10
+SHP-60788,Bramley,Midland Parcel Link,929.61,2.5,23.24
+SHP-60789,Alderford,Northway Freight,"4,186.60",3.0,125.60
+SHP-60790,Wychbury,Northway Freight,4256.50,3.0,127.69
+SHP-60791,Bramley,Northway Freight,1375.33,3.0,46.76
+SHP-60792,Alderford,Midland Parcel Link,1124.86,2.5,28.12
+SHP-60793,Alderford,Crownway Haulage,2057.62,2.8,57.61
+SHP-60794,Thornmere,Midland Parcel Link,3732.31,2.5,93.31
+SHP-60795,Thornmere,Northway Freight,4106.70,3.0,123.20
+SHP-60796,Alderford,Crownway Haulage,"1,053.21",2.8,29.49
+SHP-60797,Alderford,Crownway Haulage,631.61,2.8,17.69
+SHP-60798,Alderford,Northway Freight,4808.68,3.0,144.26
+SHP-60799,Wychbury,Northway Freight,3229.93,3.0,96.90
+SHP-60800,Wychbury,Northway Freight,"3,377.96",3.0,101.34
+SHP-60801,Thornmere,Northway Freight,3504.09,3.0,105.12
+SHP-60802,Wychbury,Northway Freight,1614.19,3.0,48.43
+SHP-60803,Thornmere,Northway Freight,3677.37,3.0,110.32
+SHP-60804,Thornmere,Northway Freight,4616.21,3.0,138.49
+SHP-60805,Alderford,Northway Freight,1525.02,3.0,45.75
+SHP-60806,Thornmere,Northway Freight,"3,442.51",3.0,103.28
+SHP-60807,Wychbury,Northway Freight,2812.58,3.0,84.38
+SHP-60808,Thornmere,Crownway Haulage,1044.90,2.8,29.26
+SHP-60809,Alderford,Northway Freight,1776.93,3.0,53.31
+SHP-60810,Bramley,Crownway Haulage,"1,251.23",2.8,35.03
+SHP-60811,Alderford,Midland Parcel Link,"1,130.50",2.5,28.26
+SHP-60812,Thornmere,Northway Freight,2622.72,3.0,78.68
+SHP-60813,Bramley,Northway Freight,5055.76,3.0,171.90
+SHP-60814,Alderford,Northway Freight,2879.91,3.0,86.40
+SHP-60815,Bramley,Northway Freight,"1,476.10",3.0,50.19
+SHP-60816,Bramley,Northway Freight,1411.84,3.0,48.00
+SHP-60817,Wychbury,Northway Freight,2694.48,3.0,80.83
+SHP-60818,Wychbury,Midland Parcel Link,"2,793.58",2.5,69.84
+SHP-60819,Wychbury,Northway Freight,2977.45,3.0,89.32
+SHP-60820,Bramley,Midland Parcel Link,"4,332.11",2.5,108.30
+SHP-60821,Wychbury,Northway Freight,2200.64,3.0,66.02
+SHP-60822,Alderford,Crownway Haulage,3869.42,2.8,108.34
+SHP-60823,Bramley,Crownway Haulage,"4,658.78",2.8,130.45
+SHP-60824,Thornmere,Northway Freight,"1,016.14",3.0,30.48
+SHP-60825,Bramley,Midland Parcel Link,847.68,2.5,21.19
+SHP-60826,Thornmere,Midland Parcel Link,585.58,2.5,14.64
+SHP-60827,Bramley,Northway Freight,800.56,3.0,27.22
+SHP-60828,Bramley,Northway Freight,2392.12,3.0,81.33
+SHP-60829,Bramley,Northway Freight,2376.41,3.0,80.80
+SHP-60830,Alderford,Midland Parcel Link,4699.54,2.5,117.49
+SHP-60831,Thornmere,Northway Freight,3776.34,3.0,113.29
+SHP-60832,Alderford,Northway Freight,"1,023.05",3.0,30.69
+SHP-60833,Wychbury,Northway Freight,"4,572.81",3.0,137.18
+SHP-60834,Bramley,Northway Freight,"1,015.76",3.0,34.54
+SHP-60835,Wychbury,Northway Freight,"1,847.35",3.0,55.42
+SHP-60836,Alderford,Northway Freight,"2,256.79",3.0,67.70
+SHP-60837,Bramley,Northway Freight,"3,749.99",3.0,127.50
+SHP-60838,Alderford,Midland Parcel Link,"3,685.94",2.5,92.15
+SHP-60839,Wychbury,Northway Freight,"2,931.79",3.0,87.95
+SHP-60840,Bramley,Midland Parcel Link,2911.75,2.5,72.79
+SHP-60841,Thornmere,Northway Freight,2468.49,3.0,74.05
+SHP-60842,Wychbury,Midland Parcel Link,"3,219.09",2.5,80.48
+SHP-60843,Thornmere,Midland Parcel Link,"4,751.22",2.5,118.78
+SHP-60844,Thornmere,Midland Parcel Link,1086.24,2.5,27.16
+SHP-60845,Thornmere,Northway Freight,"2,242.21",3.0,67.27
+SHP-60846,Bramley,Crownway Haulage,"1,767.96",2.8,49.50
+SHP-60847,Wychbury,Midland Parcel Link,3780.91,2.5,94.52
+SHP-60848,Wychbury,Northway Freight,2921.47,3.0,87.64
+SHP-60849,Thornmere,Midland Parcel Link,3958.72,2.5,98.97
+SHP-60850,Thornmere,Northway Freight,4529.75,3.0,135.89
+SHP-60851,Alderford,Midland Parcel Link,"3,475.81",2.5,86.90
+SHP-60852,Alderford,Crownway Haulage,3487.24,2.8,97.64
+SHP-60853,Thornmere,Crownway Haulage,"4,213.60",2.8,117.98
+SHP-60854,Thornmere,Crownway Haulage,"1,852.07",2.8,51.86
+SHP-60855,Bramley,Northway Freight,"2,645.95",3.0,89.96
+SHP-60856,Alderford,Crownway Haulage,2769.50,2.8,77.55
+SHP-60857,Thornmere,Northway Freight,"3,884.55",3.0,116.54
+SHP-60858,Alderford,Midland Parcel Link,831.73,2.5,20.79
+SHP-60859,Wychbury,Northway Freight,553.47,3.0,16.60
+SHP-60860,Alderford,Midland Parcel Link,4913.65,2.5,122.84
+SHP-60861,Wychbury,Northway Freight,3261.37,3.0,97.84
+SHP-60862,Bramley,Northway Freight,"1,833.59",3.0,62.34
+SHP-60863,Alderford,Midland Parcel Link,"4,818.80",2.5,120.47
+SHP-60864,Thornmere,Midland Parcel Link,1129.23,2.5,28.23
+SHP-60865,Thornmere,Crownway Haulage,"3,398.14",2.8,95.15
+SHP-60866,Alderford,Northway Freight,"4,824.44",3.0,144.73
+SHP-60867,Wychbury,Midland Parcel Link,2439.24,2.5,60.98
+SHP-60868,Alderford,Crownway Haulage,4267.13,2.8,119.48
+SHP-60869,Bramley,Crownway Haulage,"2,701.69",2.8,75.65
+SHP-60870,Thornmere,Northway Freight,1254.46,3.0,37.63
+SHP-60871,Alderford,Midland Parcel Link,1506.91,2.5,37.67
+SHP-60872,Alderford,Midland Parcel Link,1191.85,2.5,29.80
+SHP-60873,Alderford,Northway Freight,2393.02,3.0,71.79
+SHP-60874,Wychbury,Northway Freight,4932.01,3.0,147.96
+SHP-60875,Alderford,Northway Freight,"4,836.87",3.0,145.11
+SHP-60876,Wychbury,Northway Freight,4329.15,3.0,129.87
+SHP-60877,Thornmere,Crownway Haulage,3700.40,2.8,103.61
+SHP-60878,Alderford,Northway Freight,3396.95,3.0,101.91
+SHP-60879,Thornmere,Midland Parcel Link,"4,247.17",2.5,106.18
+SHP-60880,Wychbury,Crownway Haulage,1818.23,2.8,50.91
+SHP-60881,Wychbury,Northway Freight,2458.58,3.0,73.76
+SHP-60882,Wychbury,Crownway Haulage,"2,265.52",2.8,63.43
+SHP-60883,Wychbury,Crownway Haulage,1821.31,2.8,51.00
+SHP-60884,Bramley,Northway Freight,1428.08,3.0,48.55
+SHP-60885,Thornmere,Northway Freight,"4,607.15",3.0,138.21
+SHP-60886,Alderford,Northway Freight,2799.75,3.0,83.99
+SHP-60887,Alderford,Crownway Haulage,764.63,2.8,21.41
+SHP-60888,Thornmere,Midland Parcel Link,"4,508.86",2.5,112.72
+SHP-60889,Bramley,Crownway Haulage,1821.08,2.8,50.99
+SHP-60890,Wychbury,Crownway Haulage,4521.65,2.8,126.61
+SHP-60891,Wychbury,Midland Parcel Link,2762.31,2.5,69.06
+SHP-60892,Bramley,Northway Freight,984.53,3.0,33.47
+SHP-60893,Bramley,Crownway Haulage,"4,418.97",2.8,123.73
+SHP-60894,Alderford,Crownway Haulage,4871.14,2.8,136.39
+SHP-60895,Alderford,Midland Parcel Link,4551.77,2.5,113.79
+SHP-60896,Alderford,Midland Parcel Link,"2,936.95",2.5,73.42
+SHP-60897,Wychbury,Crownway Haulage,"1,277.11",2.8,35.76
+SHP-60898,Bramley,Northway Freight,668.83,3.0,22.74
+SHP-60899,Bramley,Northway Freight,1000.42,3.0,34.01
+SHP-60900,Wychbury,Crownway Haulage,2961.46,2.8,82.92
+SHP-60901,Thornmere,Northway Freight,"2,178.74",3.0,65.36
+SHP-60902,Wychbury,Northway Freight,469.56,3.0,14.09
+SHP-60903,Bramley,Northway Freight,"2,553.40",3.0,86.82
+SHP-60904,Wychbury,Midland Parcel Link,3862.85,2.5,96.57
+SHP-60905,Bramley,Crownway Haulage,4366.84,2.8,122.27
+SHP-60906,Bramley,Midland Parcel Link,3725.35,2.5,93.13
+SHP-60907,Wychbury,Midland Parcel Link,4605.25,2.5,115.13
+SHP-60908,Thornmere,Crownway Haulage,1544.20,2.8,43.24
+SHP-60909,Alderford,Northway Freight,2278.36,3.0,68.35
+SHP-60910,Thornmere,Midland Parcel Link,2841.10,2.5,71.03
+SHP-60911,Thornmere,Crownway Haulage,1340.97,2.8,37.55
+SHP-60912,Wychbury,Midland Parcel Link,2112.15,2.5,52.80
+SHP-60913,Alderford,Northway Freight,3013.45,3.0,90.40
+SHP-60914,Thornmere,Northway Freight,943.33,3.0,28.30
+SHP-60915,Bramley,Northway Freight,"5,066.94",3.0,172.28
+SHP-60916,Alderford,Crownway Haulage,"3,436.44",2.8,96.22
+SHP-60917,Wychbury,Midland Parcel Link,1660.78,2.5,41.52
+SHP-60918,Thornmere,Midland Parcel Link,"2,685.96",2.5,67.15
+SHP-60919,Bramley,Midland Parcel Link,752.11,2.5,18.80
+SHP-60920,Bramley,Northway Freight,1902.73,3.0,64.69
+SHP-60921,Wychbury,Midland Parcel Link,1759.69,2.5,43.99
+SHP-60922,Alderford,Northway Freight,"2,289.36",3.0,68.68
+SHP-60923,Thornmere,Northway Freight,4587.20,3.0,137.62
+SHP-60924,Wychbury,Northway Freight,465.21,3.0,13.96
+SHP-60925,Bramley,Crownway Haulage,736.18,2.8,20.61
+SHP-60926,Alderford,Northway Freight,3105.42,3.0,93.16
+SHP-60927,Bramley,Midland Parcel Link,586.71,2.5,14.67
+SHP-60928,Alderford,Midland Parcel Link,"3,011.38",2.5,75.28
+SHP-60929,Thornmere,Midland Parcel Link,1344.40,2.5,33.61
+SHP-60930,Bramley,Midland Parcel Link,2579.44,2.5,64.49
+SHP-60931,Wychbury,Crownway Haulage,537.16,2.8,15.04
+SHP-60932,Thornmere,Crownway Haulage,2174.57,2.8,60.89
+SHP-60933,Alderford,Crownway Haulage,"3,798.65",2.8,106.36
+SHP-60934,Wychbury,Northway Freight,"5,108.27",3.0,153.25
+SHP-60935,Wychbury,Northway Freight,"1,194.96",3.0,35.85
+SHP-60936,Alderford,Northway Freight,"2,589.81",3.0,77.69
+SHP-60937,Thornmere,Northway Freight,1395.47,3.0,41.86
+SHP-60938,Thornmere,Northway Freight,1082.75,3.0,32.48
+SHP-60939,Alderford,Midland Parcel Link,2607.68,2.5,65.19
+SHP-60940,Thornmere,Crownway Haulage,4330.92,2.8,121.27
+SHP-60941,Alderford,Midland Parcel Link,"4,376.40",2.5,109.41
+SHP-60942,Alderford,Midland Parcel Link,2100.49,2.5,52.51
+SHP-60943,Thornmere,Northway Freight,4248.20,3.0,127.45
+SHP-60944,Alderford,Northway Freight,2231.96,3.0,66.96
+SHP-60945,Bramley,Crownway Haulage,"4,202.42",2.8,117.67
+SHP-60946,Thornmere,Northway Freight,1979.06,3.0,59.37
+SHP-60947,Thornmere,Midland Parcel Link,"4,314.74",2.5,107.87
+SHP-60948,Thornmere,Midland Parcel Link,1282.51,2.5,32.06
+SHP-60949,Thornmere,Northway Freight,"2,393.24",3.0,71.80
+SHP-60950,Bramley,Midland Parcel Link,3286.64,2.5,82.17
+SHP-60951,Thornmere,Crownway Haulage,5090.52,2.8,142.53
+SHP-60952,Wychbury,Northway Freight,"2,858.17",3.0,85.75
+SHP-60953,Bramley,Midland Parcel Link,2328.34,2.5,58.21
+SHP-60954,Thornmere,Northway Freight,3757.47,3.0,112.72
+SHP-60955,Wychbury,Northway Freight,"4,701.46",3.0,141.04
+SHP-60956,Bramley,Midland Parcel Link,2273.09,2.5,56.83
+SHP-60957,Bramley,Midland Parcel Link,648.92,2.5,16.22
+SHP-60958,Bramley,Northway Freight,3242.86,3.0,110.26
+SHP-60959,Alderford,Northway Freight,1772.22,3.0,53.17
+SHP-60960,Alderford,Northway Freight,3235.41,3.0,97.06
+SHP-60961,Bramley,Northway Freight,3342.53,3.0,113.65
+SHP-60962,Thornmere,Northway Freight,2734.76,3.0,82.04
+SHP-60963,Bramley,Northway Freight,3575.24,3.0,121.56
+SHP-60964,Bramley,Crownway Haulage,"3,262.46",2.8,91.35
+SHP-60965,Thornmere,Crownway Haulage,"3,651.14",2.8,102.23
+SHP-60966,Bramley,Crownway Haulage,4192.60,2.8,117.39
+SHP-60967,Wychbury,Northway Freight,1527.58,3.0,45.83
+SHP-60968,Wychbury,Midland Parcel Link,900.10,2.5,22.50
+SHP-60969,Alderford,Midland Parcel Link,3151.76,2.5,78.79
+SHP-60970,Wychbury,Midland Parcel Link,3414.26,2.5,85.36
+SHP-60971,Alderford,Crownway Haulage,"3,277.16",2.8,91.76
+SHP-60972,Wychbury,Midland Parcel Link,"1,764.35",2.5,44.11
+SHP-60973,Bramley,Midland Parcel Link,1114.17,2.5,27.85
+SHP-60974,Thornmere,Midland Parcel Link,"2,419.54",2.5,60.49
+SHP-60975,Bramley,Midland Parcel Link,994.37,2.5,24.86
+SHP-60976,Alderford,Midland Parcel Link,930.36,2.5,23.26
+SHP-60977,Wychbury,Midland Parcel Link,"1,768.42",2.5,44.21
+SHP-60978,Alderford,Midland Parcel Link,2424.69,2.5,60.62
+SHP-60979,Alderford,Northway Freight,"1,324.03",3.0,39.72
+SHP-60980,Bramley,Northway Freight,4128.94,3.0,140.38
+SHP-60981,Wychbury,Midland Parcel Link,1261.69,2.5,31.54
+SHP-60982,Alderford,Northway Freight,1030.83,3.0,30.92
+SHP-60983,Wychbury,Northway Freight,4282.68,3.0,128.48
+SHP-60984,Wychbury,Northway Freight,"3,875.43",3.0,116.26
+SHP-60985,Thornmere,Crownway Haulage,"4,034.53",2.8,112.97
+SHP-60986,Bramley,Northway Freight,"4,104.73",3.0,139.56
+SHP-60987,Thornmere,Midland Parcel Link,3565.58,2.5,89.14
+SHP-60988,Alderford,Northway Freight,1849.15,3.0,55.47
+SHP-60989,Wychbury,Midland Parcel Link,640.82,2.5,16.02
+SHP-60990,Alderford,Northway Freight,"5,185.65",3.0,155.57
+SHP-60991,Wychbury,Northway Freight,4458.52,3.0,133.76
+SHP-60992,Alderford,Northway Freight,631.13,3.0,18.93
+SHP-60993,Alderford,Midland Parcel Link,4721.59,2.5,118.04
+SHP-60994,Bramley,Midland Parcel Link,516.80,2.5,12.92
+SHP-60995,Thornmere,Crownway Haulage,4035.55,2.8,113.00
+SHP-60996,Bramley,Northway Freight,3222.24,3.0,109.56
+SHP-60997,Thornmere,Midland Parcel Link,4483.79,2.5,112.09
+SHP-60998,Thornmere,Northway Freight,619.17,3.0,18.58
+SHP-60999,Wychbury,Northway Freight,"4,484.11",3.0,134.52
+SHP-61000,Bramley,Crownway Haulage,"4,201.88",2.8,117.65
+SHP-61001,Alderford,Crownway Haulage,"1,243.82",2.8,34.83
+SHP-61002,Thornmere,Northway Freight,2537.40,3.0,76.12
+SHP-61003,Bramley,Midland Parcel Link,"1,439.73",2.5,35.99
+SHP-61004,Bramley,Midland Parcel Link,2574.08,2.5,64.35
+SHP-61005,Wychbury,Crownway Haulage,1133.01,2.8,31.72
+SHP-61006,Thornmere,Midland Parcel Link,649.18,2.5,16.23
+SHP-61007,Thornmere,Midland Parcel Link,871.31,2.5,21.78
+SHP-61008,Wychbury,Crownway Haulage,3211.63,2.8,89.93
+SHP-61009,Bramley,Crownway Haulage,1399.65,2.8,39.19
+SHP-61010,Wychbury,Northway Freight,3198.73,3.0,95.96
+SHP-61011,Thornmere,Northway Freight,"2,073.43",3.0,62.20
+SHP-61012,Wychbury,Northway Freight,2594.09,3.0,77.82
+SHP-61013,Bramley,Northway Freight,2047.94,3.0,69.63
+SHP-61014,Alderford,Northway Freight,524.51,3.0,15.74
+SHP-61015,Thornmere,Midland Parcel Link,1887.73,2.5,47.19
+SHP-61016,Alderford,Northway Freight,1687.88,3.0,50.64
+SHP-61017,Wychbury,Northway Freight,"4,490.25",3.0,134.71
+SHP-61018,Wychbury,Northway Freight,"3,836.19",3.0,115.09
+SHP-61019,Bramley,Midland Parcel Link,1872.39,2.5,46.81
+SHP-61020,Wychbury,Northway Freight,"1,185.32",3.0,35.56
+SHP-61021,Alderford,Northway Freight,2088.24,3.0,62.65
+SHP-61022,Alderford,Crownway Haulage,"1,882.60",2.8,52.71
+SHP-61023,Wychbury,Crownway Haulage,"1,075.89",2.8,30.12
+SHP-61024,Thornmere,Crownway Haulage,"4,739.68",2.8,132.71
+SHP-61025,Wychbury,Midland Parcel Link,"4,275.53",2.5,106.89
+SHP-61026,Wychbury,Northway Freight,566.84,3.0,17.01
+SHP-61027,Thornmere,Midland Parcel Link,"3,012.83",2.5,75.32
+SHP-61028,Thornmere,Crownway Haulage,3568.66,2.8,99.92
+SHP-61029,Bramley,Crownway Haulage,"4,534.15",2.8,126.96
+SHP-61030,Thornmere,Midland Parcel Link,"4,023.09",2.5,100.58
+SHP-61031,Thornmere,Northway Freight,4756.61,3.0,142.70
+SHP-61032,Bramley,Northway Freight,4271.99,3.0,145.25
+SHP-61033,Bramley,Crownway Haulage,"3,901.81",2.8,109.25
+SHP-61034,Wychbury,Crownway Haulage,"4,496.60",2.8,125.90
+SHP-61035,Bramley,Crownway Haulage,4796.26,2.8,134.30
+SHP-61036,Wychbury,Northway Freight,1645.20,3.0,49.36
+SHP-61037,Wychbury,Midland Parcel Link,1588.06,2.5,39.70
+SHP-61038,Thornmere,Northway Freight,1114.30,3.0,33.43
+SHP-61039,Thornmere,Northway Freight,"3,539.40",3.0,106.18
+SHP-61040,Alderford,Crownway Haulage,2771.25,2.8,77.59
+SHP-61041,Bramley,Crownway Haulage,2424.15,2.8,67.88
+SHP-61042,Wychbury,Northway Freight,863.95,3.0,25.92
+SHP-61043,Thornmere,Northway Freight,2811.92,3.0,84.36
+SHP-61044,Alderford,Midland Parcel Link,3813.97,2.5,95.35
+SHP-61045,Wychbury,Northway Freight,3103.95,3.0,93.12
+SHP-61046,Bramley,Crownway Haulage,611.45,2.8,17.12
+SHP-61047,Alderford,Crownway Haulage,2045.37,2.8,57.27
+SHP-61048,Bramley,Northway Freight,1092.11,3.0,37.13
+SHP-61049,Wychbury,Northway Freight,1832.39,3.0,54.97
+SHP-61050,Wychbury,Midland Parcel Link,2743.11,2.5,68.58
+SHP-61051,Thornmere,Crownway Haulage,4546.14,2.8,127.29
+SHP-61052,Thornmere,Midland Parcel Link,"4,537.82",2.5,113.45
+SHP-61053,Wychbury,Crownway Haulage,"2,737.85",2.8,76.66
+SHP-61054,Wychbury,Northway Freight,1548.02,3.0,46.44
+SHP-61055,Wychbury,Northway Freight,3446.64,3.0,103.40
+SHP-61056,Thornmere,Northway Freight,3946.77,3.0,118.40
+SHP-61057,Thornmere,Midland Parcel Link,"2,223.81",2.5,55.60
+SHP-61058,Alderford,Midland Parcel Link,4864.83,2.5,121.62
+SHP-61059,Bramley,Northway Freight,"5,131.37",3.0,174.47
+SHP-61060,Thornmere,Crownway Haulage,1578.30,2.8,44.19
+SHP-61061,Alderford,Crownway Haulage,4290.57,2.8,120.14
+SHP-61062,Bramley,Northway Freight,1672.53,3.0,56.87
+SHP-61063,Bramley,Midland Parcel Link,2910.08,2.5,72.75
+SHP-61064,Bramley,Crownway Haulage,956.09,2.8,26.77
+SHP-61065,Thornmere,Northway Freight,3908.09,3.0,117.24
+SHP-61066,Bramley,Northway Freight,1263.80,3.0,42.97
+SHP-61067,Thornmere,Northway Freight,4210.46,3.0,126.31
+SHP-61068,Thornmere,Midland Parcel Link,3811.34,2.5,95.28
+SHP-61069,Thornmere,Northway Freight,3915.52,3.0,117.47
+SHP-61070,Alderford,Midland Parcel Link,"2,384.19",2.5,59.60
+SHP-61071,Wychbury,Northway Freight,2163.74,3.0,64.91
+SHP-61072,Thornmere,Northway Freight,"3,182.19",3.0,95.47
+SHP-61073,Alderford,Midland Parcel Link,2095.89,2.5,52.40
+SHP-61074,Bramley,Midland Parcel Link,2534.51,2.5,63.36
+SHP-61075,Thornmere,Northway Freight,826.68,3.0,24.80
+SHP-61076,Thornmere,Northway Freight,5023.24,3.0,150.70
+SHP-61077,Bramley,Northway Freight,4548.05,3.0,154.63
+SHP-61078,Bramley,Northway Freight,"1,839.12",3.0,62.53
+SHP-61079,Thornmere,Crownway Haulage,"1,580.98",2.8,44.27
+SHP-61080,Wychbury,Crownway Haulage,3621.88,2.8,101.41
+SHP-61081,Bramley,Crownway Haulage,4939.97,2.8,138.32
+SHP-61082,Bramley,Crownway Haulage,"2,459.73",2.8,68.87
+SHP-61083,Wychbury,Crownway Haulage,2000.08,2.8,56.00
+SHP-61084,Alderford,Crownway Haulage,2899.99,2.8,81.20
+SHP-61085,Thornmere,Northway Freight,2599.73,3.0,77.99
+SHP-61086,Wychbury,Northway Freight,"2,170.18",3.0,65.11
+SHP-61087,Wychbury,Northway Freight,1769.46,3.0,53.08
+SHP-61088,Bramley,Crownway Haulage,2167.40,2.8,60.69
+SHP-61089,Bramley,Northway Freight,2808.07,3.0,95.47
+SHP-61090,Alderford,Midland Parcel Link,848.42,2.5,21.21
+SHP-61091,Alderford,Midland Parcel Link,2643.83,2.5,66.10
+SHP-61092,Alderford,Midland Parcel Link,1872.63,2.5,46.82
+SHP-61093,Thornmere,Crownway Haulage,3221.80,2.8,90.21
+SHP-61094,Bramley,Crownway Haulage,842.46,2.8,23.59
+SHP-61095,Bramley,Midland Parcel Link,"2,858.79",2.5,71.47
+SHP-61096,Alderford,Northway Freight,2851.42,3.0,85.54
+SHP-61097,Alderford,Northway Freight,2419.03,3.0,72.57
+SHP-61098,Bramley,Northway Freight,3835.01,3.0,130.39
+SHP-61099,Wychbury,Northway Freight,3709.19,3.0,111.28
+SHP-61100,Alderford,Northway Freight,1436.21,3.0,43.09
+SHP-61101,Bramley,Crownway Haulage,1076.31,2.8,30.14
+SHP-61102,Alderford,Crownway Haulage,3547.21,2.8,99.32
+SHP-61103,Wychbury,Northway Freight,2397.50,3.0,71.92
+SHP-61104,Alderford,Crownway Haulage,871.68,2.8,24.41
+SHP-61105,Alderford,Crownway Haulage,3293.09,2.8,92.21
+SHP-61106,Bramley,Crownway Haulage,3538.51,2.8,99.08
+SHP-61107,Bramley,Northway Freight,"1,642.56",3.0,55.85
+SHP-61108,Bramley,Midland Parcel Link,4078.17,2.5,101.95
+SHP-61109,Thornmere,Northway Freight,4959.45,3.0,148.78
+SHP-61110,Bramley,Northway Freight,3192.93,3.0,108.56
+SHP-61111,Bramley,Midland Parcel Link,3611.28,2.5,90.28
+SHP-61112,Alderford,Northway Freight,"1,814.60",3.0,54.44
+SHP-61113,Alderford,Midland Parcel Link,3154.39,2.5,78.86
+SHP-61114,Wychbury,Northway Freight,"2,971.92",3.0,89.16
+SHP-61115,Bramley,Northway Freight,3716.97,3.0,126.38
+SHP-61116,Bramley,Northway Freight,"4,974.03",3.0,169.12
+SHP-61117,Wychbury,Northway Freight,2478.47,3.0,74.35
+SHP-61118,Wychbury,Northway Freight,"3,182.46",3.0,95.47
+SHP-61119,Thornmere,Crownway Haulage,4059.22,2.8,113.66
+SHP-61120,Thornmere,Midland Parcel Link,4916.68,2.5,122.92
+SHP-61121,Bramley,Midland Parcel Link,732.56,2.5,18.31
+SHP-61122,Bramley,Northway Freight,"4,142.95",3.0,140.86
+SHP-61123,Thornmere,Midland Parcel Link,4710.43,2.5,117.76
+SHP-61124,Bramley,Midland Parcel Link,942.67,2.5,23.57
+SHP-61125,Wychbury,Crownway Haulage,4048.29,2.8,113.35
+SHP-61126,Alderford,Midland Parcel Link,5005.25,2.5,125.13
+SHP-61127,Wychbury,Northway Freight,"3,782.71",3.0,113.48
+SHP-61128,Wychbury,Crownway Haulage,644.83,2.8,18.06
+SHP-61129,Thornmere,Northway Freight,3206.06,3.0,96.18
+SHP-61130,Alderford,Northway Freight,3503.16,3.0,105.09
+SHP-61131,Wychbury,Northway Freight,631.31,3.0,18.94
+SHP-61132,Wychbury,Crownway Haulage,5011.50,2.8,140.32
+SHP-61133,Wychbury,Midland Parcel Link,"2,681.53",2.5,67.04
+SHP-61134,Thornmere,Midland Parcel Link,2280.01,2.5,57.00
+SHP-61135,Wychbury,Northway Freight,2150.26,3.0,64.51
+SHP-61136,Wychbury,Northway Freight,4365.95,3.0,130.98
+SHP-61137,Alderford,Midland Parcel Link,"2,234.83",2.5,55.87
+SHP-61138,Bramley,Midland Parcel Link,3548.22,2.5,88.71
+SHP-61139,Alderford,Midland Parcel Link,3049.46,2.5,76.24
+SHP-61140,Bramley,Crownway Haulage,2333.83,2.8,65.35
+SHP-61141,Thornmere,Northway Freight,785.71,3.0,23.57
+SHP-61142,Thornmere,Crownway Haulage,2883.51,2.8,80.74
+SHP-61143,Thornmere,Northway Freight,4931.43,3.0,147.94
+SHP-61144,Alderford,Northway Freight,1561.65,3.0,46.85
+SHP-61145,Bramley,Northway Freight,"1,358.77",3.0,46.20
+SHP-61146,Bramley,Northway Freight,1716.31,3.0,58.35
+SHP-61147,Wychbury,Northway Freight,2541.73,3.0,76.25
+SHP-61148,Thornmere,Crownway Haulage,"3,687.59",2.8,103.25
+SHP-61149,Thornmere,Northway Freight,"2,000.69",3.0,60.02
+SHP-61150,Bramley,Midland Parcel Link,"1,304.11",2.5,32.60
+SHP-61151,Alderford,Northway Freight,935.38,3.0,28.06
+SHP-61152,Bramley,Midland Parcel Link,"4,372.34",2.5,109.31
+SHP-61153,Thornmere,Crownway Haulage,2774.65,2.8,77.69
+SHP-61154,Thornmere,Crownway Haulage,3705.72,2.8,103.76
+SHP-61155,Thornmere,Northway Freight,"2,938.96",3.0,88.17
+SHP-61156,Bramley,Northway Freight,"1,788.68",3.0,60.82
+SHP-61157,Bramley,Midland Parcel Link,"5,117.16",2.5,127.93
+SHP-61158,Wychbury,Midland Parcel Link,"2,257.41",2.5,56.44
+SHP-61159,Wychbury,Crownway Haulage,3072.72,2.8,86.04
+SHP-61160,Wychbury,Midland Parcel Link,681.69,2.5,17.04
+SHP-61161,Thornmere,Northway Freight,931.08,3.0,27.93
+SHP-61162,Wychbury,Midland Parcel Link,868.27,2.5,21.71
+SHP-61163,Alderford,Crownway Haulage,1307.65,2.8,36.61
+SHP-61164,Thornmere,Northway Freight,2346.66,3.0,70.40
+SHP-61165,Alderford,Northway Freight,1863.92,3.0,55.92
+SHP-61166,Wychbury,Crownway Haulage,"3,798.46",2.8,106.36
+SHP-61167,Wychbury,Crownway Haulage,2813.21,2.8,78.77
+SHP-61168,Alderford,Northway Freight,2784.22,3.0,83.53
+SHP-61169,Bramley,Crownway Haulage,3887.54,2.8,108.85
+SHP-61170,Alderford,Crownway Haulage,3146.87,2.8,88.11
+SHP-61171,Bramley,Northway Freight,1315.86,3.0,44.74
+SHP-61172,Alderford,Northway Freight,767.01,3.0,23.01
+SHP-61173,Bramley,Northway Freight,642.07,3.0,21.83
+SHP-61174,Bramley,Midland Parcel Link,4320.29,2.5,108.01
+SHP-61175,Bramley,Northway Freight,"4,066.99",3.0,138.28
+SHP-61176,Alderford,Crownway Haulage,1727.33,2.8,48.37
+SHP-61177,Wychbury,Crownway Haulage,3449.44,2.8,96.58
+SHP-61178,Thornmere,Northway Freight,"3,959.72",3.0,118.79
+SHP-61179,Wychbury,Midland Parcel Link,709.28,2.5,17.73
+SHP-61180,Thornmere,Midland Parcel Link,1202.19,2.5,30.05
+SHP-61181,Thornmere,Crownway Haulage,1456.52,2.8,40.78
+SHP-61182,Alderford,Northway Freight,3843.88,3.0,115.32
+SHP-61183,Wychbury,Crownway Haulage,1484.28,2.8,41.56
+SHP-61184,Alderford,Midland Parcel Link,"2,432.17",2.5,60.80
+SHP-61185,Thornmere,Northway Freight,603.31,3.0,18.10
+SHP-61186,Wychbury,Midland Parcel Link,"1,240.29",2.5,31.01
+SHP-61187,Alderford,Northway Freight,810.08,3.0,24.30
+SHP-61188,Thornmere,Crownway Haulage,"2,292.44",2.8,64.19
+SHP-61189,Wychbury,Midland Parcel Link,"1,074.61",2.5,26.87
+SHP-61190,Bramley,Midland Parcel Link,4242.00,2.5,106.05
+SHP-61191,Bramley,Northway Freight,1871.67,3.0,63.64
+SHP-61192,Alderford,Northway Freight,"4,369.97",3.0,131.10
+SHP-61193,Wychbury,Northway Freight,3069.09,3.0,92.07
+SHP-61194,Alderford,Northway Freight,2606.09,3.0,78.18
+SHP-61195,Bramley,Midland Parcel Link,2155.14,2.5,53.88
+SHP-61196,Thornmere,Midland Parcel Link,"1,155.77",2.5,28.89
+SHP-61197,Wychbury,Northway Freight,3751.29,3.0,112.54
+SHP-61198,Bramley,Northway Freight,1665.49,3.0,56.63
+SHP-61199,Bramley,Crownway Haulage,2070.13,2.8,57.96
+SHP-61200,Bramley,Northway Freight,4577.58,3.0,155.64
+SHP-61201,Thornmere,Midland Parcel Link,"2,134.75",2.5,53.37
+SHP-61202,Thornmere,Northway Freight,4993.00,3.0,149.79
+SHP-61203,Bramley,Crownway Haulage,3721.09,2.8,104.19
+SHP-61204,Wychbury,Northway Freight,2499.80,3.0,74.99
+SHP-61205,Alderford,Northway Freight,1841.04,3.0,55.23
+SHP-61206,Alderford,Northway Freight,3087.81,3.0,92.63
+SHP-61207,Wychbury,Crownway Haulage,"2,942.95",2.8,82.40
+SHP-61208,Alderford,Crownway Haulage,4996.82,2.8,139.91
+SHP-61209,Thornmere,Crownway Haulage,"4,093.02",2.8,114.60
+SHP-61210,Wychbury,Northway Freight,710.04,3.0,21.30
+SHP-61211,Alderford,Crownway Haulage,"3,594.65",2.8,100.65
+SHP-61212,Thornmere,Midland Parcel Link,890.58,2.5,22.26
+SHP-61213,Alderford,Crownway Haulage,"2,004.92",2.8,56.14
+SHP-61214,Bramley,Northway Freight,4607.89,3.0,156.67
+SHP-61215,Bramley,Northway Freight,"3,081.77",3.0,104.78
+SHP-61216,Bramley,Northway Freight,"4,017.33",3.0,136.59
+SHP-61217,Thornmere,Northway Freight,4537.45,3.0,136.12
+SHP-61218,Thornmere,Midland Parcel Link,3286.03,2.5,82.15
+SHP-61219,Wychbury,Northway Freight,4982.67,3.0,149.48
+SHP-61220,Bramley,Midland Parcel Link,746.02,2.5,18.65
+SHP-61221,Bramley,Midland Parcel Link,"3,440.55",2.5,86.01
+SHP-61222,Bramley,Northway Freight,1359.33,3.0,46.22
+SHP-61223,Bramley,Crownway Haulage,1316.84,2.8,36.87
+SHP-61224,Alderford,Midland Parcel Link,2136.83,2.5,53.42
+SHP-61225,Wychbury,Crownway Haulage,"3,204.79",2.8,89.73
+SHP-61226,Alderford,Northway Freight,1156.70,3.0,34.70
+SHP-61227,Thornmere,Northway Freight,"2,178.03",3.0,65.34
+SHP-61228,Alderford,Northway Freight,3118.66,3.0,93.56
+SHP-61229,Bramley,Crownway Haulage,1756.91,2.8,49.19
+SHP-61230,Wychbury,Midland Parcel Link,"1,345.34",2.5,33.63
+SHP-61231,Alderford,Midland Parcel Link,"2,709.00",2.5,67.73
+SHP-61232,Alderford,Northway Freight,4797.45,3.0,143.92
+SHP-61233,Alderford,Crownway Haulage,2678.30,2.8,74.99
+SHP-61234,Bramley,Crownway Haulage,5039.67,2.8,141.11
+SHP-61235,Bramley,Northway Freight,"2,143.26",3.0,72.87
+SHP-61236,Bramley,Northway Freight,"1,822.92",3.0,61.98
+SHP-61237,Thornmere,Northway Freight,3208.54,3.0,96.26
+SHP-61238,Wychbury,Northway Freight,"2,094.04",3.0,62.82
+SHP-61239,Thornmere,Midland Parcel Link,1035.98,2.5,25.90
+SHP-61240,Thornmere,Midland Parcel Link,"2,608.03",2.5,65.20
+SHP-61241,Wychbury,Northway Freight,2778.36,3.0,83.35
+SHP-61242,Wychbury,Northway Freight,4311.74,3.0,129.35
+SHP-61243,Alderford,Crownway Haulage,2338.56,2.8,65.48
+SHP-61244,Alderford,Northway Freight,2456.17,3.0,73.69
+SHP-61245,Bramley,Midland Parcel Link,2249.44,2.5,56.24
+SHP-61246,Alderford,Crownway Haulage,"2,759.42",2.8,77.26
+SHP-61247,Alderford,Northway Freight,4639.62,3.0,139.19
+SHP-61248,Wychbury,Northway Freight,"3,423.87",3.0,102.72
+SHP-61249,Bramley,Northway Freight,"5,100.37",3.0,173.41
+SHP-61250,Thornmere,Midland Parcel Link,4595.42,2.5,114.89
+SHP-61251,Alderford,Northway Freight,4877.24,3.0,146.32
+SHP-61252,Wychbury,Northway Freight,"4,903.49",3.0,147.10
+SHP-61253,Wychbury,Northway Freight,4079.87,3.0,122.40
+SHP-61254,Bramley,Northway Freight,"2,420.50",3.0,82.30
+SHP-61255,Wychbury,Northway Freight,1840.39,3.0,55.21
+SHP-61256,Wychbury,Northway Freight,4108.86,3.0,123.27
+SHP-61257,Thornmere,Crownway Haulage,655.84,2.8,18.36
+SHP-61258,Bramley,Crownway Haulage,3530.73,2.8,98.86
+SHP-61259,Bramley,Midland Parcel Link,3523.74,2.5,88.09
+SHP-61260,Wychbury,Midland Parcel Link,"3,134.00",2.5,78.35
+SHP-61261,Thornmere,Crownway Haulage,722.71,2.8,20.24
+SHP-61262,Wychbury,Midland Parcel Link,2275.91,2.5,56.90
+SHP-61263,Bramley,Midland Parcel Link,3756.47,2.5,93.91
+SHP-61264,Bramley,Crownway Haulage,"1,635.77",2.8,45.80
+SHP-61265,Bramley,Crownway Haulage,"2,573.19",2.8,72.05
+SHP-61266,Thornmere,Crownway Haulage,"1,494.05",2.8,41.83
+SHP-61267,Wychbury,Midland Parcel Link,4641.40,2.5,116.03
+SHP-61268,Alderford,Midland Parcel Link,3541.13,2.5,88.53
+SHP-61269,Wychbury,Midland Parcel Link,2259.58,2.5,56.49
+SHP-61270,Wychbury,Northway Freight,"5,022.66",3.0,150.68
+SHP-61271,Bramley,Northway Freight,3839.20,3.0,130.53
+SHP-61272,Thornmere,Northway Freight,4409.43,3.0,132.28
+SHP-61273,Bramley,Northway Freight,"4,902.65",3.0,166.69
+SHP-61274,Thornmere,Northway Freight,627.69,3.0,18.83
+SHP-61275,Alderford,Midland Parcel Link,3789.55,2.5,94.74
+SHP-61276,Thornmere,Midland Parcel Link,"2,084.13",2.5,52.10
+SHP-61277,Alderford,Midland Parcel Link,2984.34,2.5,74.61
+SHP-61278,Alderford,Crownway Haulage,"2,352.03",2.8,65.86
+SHP-61279,Thornmere,Midland Parcel Link,"3,039.55",2.5,75.99
+SHP-61280,Bramley,Midland Parcel Link,4312.87,2.5,107.82
+SHP-61281,Bramley,Northway Freight,3073.10,3.0,104.49
+SHP-61282,Bramley,Midland Parcel Link,1136.51,2.5,28.41
+SHP-61283,Bramley,Crownway Haulage,"3,588.11",2.8,100.47
+SHP-61284,Wychbury,Midland Parcel Link,786.98,2.5,19.67
+SHP-61285,Alderford,Northway Freight,"4,344.94",3.0,130.35
+SHP-61286,Wychbury,Northway Freight,3423.44,3.0,102.70
+SHP-61287,Bramley,Northway Freight,3151.47,3.0,107.15
+SHP-61288,Wychbury,Crownway Haulage,5138.25,2.8,143.87
+SHP-61289,Thornmere,Crownway Haulage,"2,207.91",2.8,61.82
+SHP-61290,Thornmere,Northway Freight,"1,943.52",3.0,58.31
+SHP-61291,Wychbury,Northway Freight,"2,044.86",3.0,61.35
+SHP-61292,Wychbury,Midland Parcel Link,546.60,2.5,13.67
+SHP-61293,Thornmere,Northway Freight,1323.77,3.0,39.71
+SHP-61294,Bramley,Midland Parcel Link,"2,028.64",2.5,50.72
+SHP-61295,Bramley,Northway Freight,461.03,3.0,15.68
+SHP-61296,Thornmere,Crownway Haulage,3162.31,2.8,88.54
+SHP-61297,Bramley,Northway Freight,"2,153.47",3.0,73.22
+SHP-61298,Bramley,Northway Freight,2351.29,3.0,79.94
+SHP-61299,Wychbury,Northway Freight,3858.72,3.0,115.76
+SHP-61300,Alderford,Crownway Haulage,849.71,2.8,23.79
+SHP-61301,Wychbury,Midland Parcel Link,3899.16,2.5,97.48
+SHP-61302,Bramley,Northway Freight,845.33,3.0,28.74
+SHP-61303,Wychbury,Crownway Haulage,3981.20,2.8,111.47
+SHP-61304,Bramley,Northway Freight,2554.74,3.0,86.86
+SHP-61305,Wychbury,Midland Parcel Link,2842.62,2.5,71.07
+SHP-61306,Alderford,Northway Freight,3960.14,3.0,118.80
+SHP-61307,Bramley,Crownway Haulage,4604.11,2.8,128.92
+SHP-61308,Alderford,Crownway Haulage,4761.50,2.8,133.32
+SHP-61309,Alderford,Northway Freight,"1,286.76",3.0,38.60
+SHP-61310,Bramley,Midland Parcel Link,"1,168.10",2.5,29.20
+SHP-61311,Wychbury,Crownway Haulage,2831.70,2.8,79.29
+SHP-61312,Thornmere,Northway Freight,"1,934.05",3.0,58.02
+SHP-61313,Alderford,Crownway Haulage,"2,144.68",2.8,60.05
+SHP-61314,Bramley,Northway Freight,637.27,3.0,21.67
+SHP-61315,Thornmere,Northway Freight,1202.32,3.0,36.07
+SHP-61316,Bramley,Northway Freight,4562.96,3.0,155.14
+SHP-61317,Alderford,Northway Freight,"3,238.87",3.0,97.17
+SHP-61318,Alderford,Northway Freight,"2,166.52",3.0,65.00
+SHP-61319,Thornmere,Midland Parcel Link,2426.36,2.5,60.66
+SHP-61320,Wychbury,Midland Parcel Link,2385.17,2.5,59.63
+SHP-61321,Bramley,Midland Parcel Link,2357.91,2.5,58.95
+SHP-61322,Alderford,Midland Parcel Link,1533.77,2.5,38.34
+SHP-61323,Thornmere,Northway Freight,"1,645.66",3.0,49.37
+SHP-61324,Alderford,Midland Parcel Link,3589.02,2.5,89.73
+SHP-61325,Thornmere,Northway Freight,3692.32,3.0,110.77
+SHP-61326,Wychbury,Midland Parcel Link,4310.94,2.5,107.77
+SHP-61327,Wychbury,Midland Parcel Link,5143.43,2.5,128.59
+SHP-61328,Thornmere,Northway Freight,927.18,3.0,27.82
+SHP-61329,Wychbury,Midland Parcel Link,2307.64,2.5,57.69
+SHP-61330,Wychbury,Northway Freight,4741.07,3.0,142.23
+SHP-61331,Wychbury,Northway Freight,"1,511.53",3.0,45.35
+SHP-61332,Wychbury,Northway Freight,3287.30,3.0,98.62
+SHP-61333,Bramley,Midland Parcel Link,456.21,2.5,11.41
+SHP-61334,Thornmere,Northway Freight,4587.03,3.0,137.61
+SHP-61335,Wychbury,Midland Parcel Link,715.34,2.5,17.88
+SHP-61336,Bramley,Northway Freight,481.32,3.0,16.36
+SHP-61337,Thornmere,Midland Parcel Link,"2,526.77",2.5,63.17
+SHP-61338,Thornmere,Crownway Haulage,4287.38,2.8,120.05
+SHP-61339,Thornmere,Northway Freight,"2,604.13",3.0,78.12
+SHP-61340,Bramley,Midland Parcel Link,502.03,2.5,12.55
+SHP-61341,Bramley,Northway Freight,2725.06,3.0,92.65
+SHP-61342,Bramley,Northway Freight,754.05,3.0,25.64
+SHP-61343,Thornmere,Northway Freight,4076.98,3.0,122.31
+SHP-61344,Thornmere,Midland Parcel Link,2292.86,2.5,57.32
+SHP-61345,Wychbury,Northway Freight,"1,525.68",3.0,45.77
+SHP-61346,Thornmere,Midland Parcel Link,3923.93,2.5,98.10
+SHP-61347,Bramley,Midland Parcel Link,1207.82,2.5,30.20
+SHP-61348,Bramley,Midland Parcel Link,4956.18,2.5,123.90
+SHP-61349,Bramley,Midland Parcel Link,"2,088.09",2.5,52.20
+SHP-61350,Bramley,Midland Parcel Link,2344.09,2.5,58.60
+SHP-61351,Bramley,Northway Freight,606.14,3.0,20.61
+SHP-61352,Thornmere,Crownway Haulage,"4,886.83",2.8,136.83
+SHP-61353,Bramley,Midland Parcel Link,3945.77,2.5,98.64
+SHP-61354,Alderford,Midland Parcel Link,3056.57,2.5,76.41
+SHP-61355,Thornmere,Midland Parcel Link,844.76,2.5,21.12
+SHP-61356,Alderford,Northway Freight,"3,025.48",3.0,90.76
+SHP-61357,Wychbury,Midland Parcel Link,1064.07,2.5,26.60
+SHP-61358,Wychbury,Midland Parcel Link,"5,021.30",2.5,125.53
+SHP-61359,Wychbury,Northway Freight,"3,068.08",3.0,92.04
+SHP-61360,Bramley,Crownway Haulage,4930.88,2.8,138.06
+SHP-61361,Thornmere,Northway Freight,1693.15,3.0,50.79
+SHP-61362,Thornmere,Midland Parcel Link,4330.65,2.5,108.27
+SHP-61363,Wychbury,Midland Parcel Link,"5,095.45",2.5,127.39
+SHP-61364,Thornmere,Northway Freight,2888.51,3.0,86.66
+SHP-61365,Bramley,Northway Freight,1640.54,3.0,55.78
+SHP-61366,Wychbury,Northway Freight,"4,917.15",3.0,147.51
+SHP-61367,Bramley,Midland Parcel Link,2617.09,2.5,65.43
+SHP-61368,Alderford,Crownway Haulage,"3,619.61",2.8,101.35
+SHP-61369,Bramley,Midland Parcel Link,"2,287.15",2.5,57.18
+SHP-61370,Alderford,Midland Parcel Link,3376.83,2.5,84.42
+SHP-61371,Wychbury,Northway Freight,4822.84,3.0,144.69
+SHP-61372,Thornmere,Midland Parcel Link,806.93,2.5,20.17
+SHP-61373,Alderford,Midland Parcel Link,2565.98,2.5,64.15
+SHP-61374,Wychbury,Northway Freight,4441.71,3.0,133.25
+SHP-61375,Thornmere,Crownway Haulage,2109.27,2.8,59.06
+SHP-61376,Thornmere,Crownway Haulage,4855.61,2.8,135.96
+SHP-61377,Thornmere,Northway Freight,3904.00,3.0,117.12
+SHP-61378,Thornmere,Midland Parcel Link,"2,841.32",2.5,71.03
+SHP-61379,Bramley,Midland Parcel Link,4013.93,2.5,100.35
+SHP-61380,Wychbury,Northway Freight,"3,599.69",3.0,107.99
+SHP-61381,Bramley,Northway Freight,3496.71,3.0,118.89
+SHP-61382,Bramley,Northway Freight,"2,819.42",3.0,95.86
+SHP-61383,Thornmere,Northway Freight,"4,595.03",3.0,137.85
+SHP-61384,Wychbury,Northway Freight,559.63,3.0,16.79
+SHP-61385,Bramley,Midland Parcel Link,"3,670.73",2.5,91.77
+SHP-61386,Wychbury,Crownway Haulage,"4,925.18",2.8,137.91
+SHP-61387,Bramley,Northway Freight,"5,151.51",3.0,175.15
+SHP-61388,Alderford,Crownway Haulage,1563.84,2.8,43.79
+SHP-61389,Thornmere,Northway Freight,1349.90,3.0,40.50
+SHP-61390,Bramley,Northway Freight,"1,950.54",3.0,66.32
+SHP-61391,Alderford,Northway Freight,"2,779.97",3.0,83.40
+SHP-61392,Thornmere,Midland Parcel Link,3371.92,2.5,84.30
+SHP-61393,Wychbury,Crownway Haulage,"1,186.12",2.8,33.21
+SHP-61394,Thornmere,Crownway Haulage,1878.79,2.8,52.61
+SHP-61395,Bramley,Crownway Haulage,4959.54,2.8,138.87
+SHP-61396,Thornmere,Crownway Haulage,"4,589.04",2.8,128.49
+SHP-61397,Thornmere,Northway Freight,3494.44,3.0,104.83
+SHP-61398,Wychbury,Northway Freight,"1,262.67",3.0,37.88
+SHP-61399,Alderford,Crownway Haulage,"5,099.05",2.8,142.77
+SHP-61400,Wychbury,Midland Parcel Link,986.81,2.5,24.67
+SHP-61401,Thornmere,Northway Freight,527.55,3.0,15.83
+SHP-61402,Wychbury,Northway Freight,1628.56,3.0,48.86
+SHP-61403,Alderford,Northway Freight,4671.39,3.0,140.14
+SHP-61404,Bramley,Northway Freight,3656.20,3.0,124.31
+SHP-61405,Bramley,Midland Parcel Link,2885.55,2.5,72.14
+SHP-61406,Bramley,Northway Freight,1787.98,3.0,60.79
+SHP-61407,Alderford,Crownway Haulage,3845.82,2.8,107.68
+SHP-61408,Wychbury,Crownway Haulage,3334.12,2.8,93.36
+SHP-61409,Alderford,Crownway Haulage,"1,549.28",2.8,43.38
+SHP-61410,Bramley,Northway Freight,1456.84,3.0,49.53
+SHP-61411,Wychbury,Northway Freight,2252.87,3.0,67.59
+SHP-61412,Thornmere,Midland Parcel Link,3029.51,2.5,75.74
+SHP-61413,Thornmere,Crownway Haulage,"3,350.74",2.8,93.82
+SHP-61414,Alderford,Midland Parcel Link,2960.36,2.5,74.01
+SHP-61415,Alderford,Northway Freight,2891.25,3.0,86.74
+SHP-61416,Bramley,Northway Freight,1035.00,3.0,35.19
+SHP-61417,Alderford,Crownway Haulage,2458.30,2.8,68.83
+SHP-61418,Wychbury,Northway Freight,"1,607.15",3.0,48.21
+SHP-61419,Alderford,Northway Freight,3037.84,3.0,91.14
+SHP-61420,Alderford,Midland Parcel Link,3085.30,2.5,77.13
+SHP-61421,Alderford,Midland Parcel Link,"2,163.64",2.5,54.09
+SHP-61422,Bramley,Northway Freight,"4,410.82",3.0,149.97
+SHP-61423,Thornmere,Crownway Haulage,"4,875.49",2.8,136.51
+SHP-61424,Alderford,Midland Parcel Link,"4,505.13",2.5,112.63
+SHP-61425,Bramley,Midland Parcel Link,4910.86,2.5,122.77
+SHP-61426,Bramley,Crownway Haulage,"4,382.41",2.8,122.71
+SHP-61427,Bramley,Northway Freight,4090.18,3.0,139.07
+SHP-61428,Wychbury,Midland Parcel Link,3511.62,2.5,87.79
+SHP-61429,Alderford,Northway Freight,1161.95,3.0,34.86
+SHP-61430,Alderford,Northway Freight,"3,057.03",3.0,91.71
+SHP-61431,Thornmere,Northway Freight,1604.51,3.0,48.14
+SHP-61432,Bramley,Northway Freight,"2,293.84",3.0,77.99
+SHP-61433,Thornmere,Northway Freight,"1,950.83",3.0,58.52
+SHP-61434,Thornmere,Crownway Haulage,4614.08,2.8,129.19
+SHP-61435,Alderford,Northway Freight,2246.92,3.0,67.41
+SHP-61436,Wychbury,Crownway Haulage,2203.56,2.8,61.70
+SHP-61437,Wychbury,Northway Freight,3260.65,3.0,97.82
+SHP-61438,Thornmere,Northway Freight,1748.39,3.0,52.45
+SHP-61439,Wychbury,Crownway Haulage,4803.90,2.8,134.51
+SHP-61440,Bramley,Northway Freight,1248.30,3.0,42.44
+SHP-61441,Bramley,Northway Freight,3027.28,3.0,102.93
+SHP-61442,Thornmere,Crownway Haulage,"4,696.67",2.8,131.51
+SHP-61443,Alderford,Northway Freight,"3,325.17",3.0,99.76
+SHP-61444,Bramley,Midland Parcel Link,"4,940.40",2.5,123.51
+SHP-61445,Bramley,Northway Freight,1989.88,3.0,67.66
+SHP-61446,Bramley,Northway Freight,4729.08,3.0,160.79
+SHP-61447,Alderford,Crownway Haulage,3679.63,2.8,103.03
+SHP-61448,Alderford,Crownway Haulage,"4,685.59",2.8,131.20
+SHP-61449,Wychbury,Crownway Haulage,"1,399.56",2.8,39.19
+SHP-61450,Alderford,Midland Parcel Link,1321.25,2.5,33.03
+SHP-61451,Thornmere,Northway Freight,4464.55,3.0,133.94
+SHP-61452,Bramley,Crownway Haulage,3675.18,2.8,102.91
+SHP-61453,Alderford,Northway Freight,"4,264.01",3.0,127.92
+SHP-61454,Bramley,Midland Parcel Link,"3,221.20",2.5,80.53
+SHP-61455,Wychbury,Northway Freight,694.00,3.0,20.82
+SHP-61456,Thornmere,Northway Freight,3323.04,3.0,99.69
+SHP-61457,Bramley,Northway Freight,871.26,3.0,29.62
+SHP-61458,Bramley,Northway Freight,"1,747.13",3.0,59.40
+SHP-61459,Thornmere,Crownway Haulage,4813.41,2.8,134.78
+SHP-61460,Wychbury,Midland Parcel Link,2211.39,2.5,55.28
+SHP-61461,Bramley,Midland Parcel Link,"4,930.76",2.5,123.27
+SHP-61462,Thornmere,Midland Parcel Link,2159.71,2.5,53.99
+SHP-61463,Thornmere,Northway Freight,"1,801.75",3.0,54.05
+SHP-61464,Wychbury,Northway Freight,"1,456.96",3.0,43.71
+SHP-61465,Alderford,Crownway Haulage,1976.46,2.8,55.34
+SHP-61466,Alderford,Midland Parcel Link,"1,452.26",2.5,36.31
+SHP-61467,Wychbury,Crownway Haulage,"2,582.04",2.8,72.30
+SHP-61468,Bramley,Midland Parcel Link,3250.78,2.5,81.27
+SHP-61469,Bramley,Northway Freight,3995.33,3.0,135.84
+SHP-61470,Bramley,Northway Freight,693.82,3.0,23.59
+SHP-61471,Thornmere,Northway Freight,5172.55,3.0,155.18
+SHP-61472,Thornmere,Crownway Haulage,1742.76,2.8,48.80
+SHP-61473,Bramley,Northway Freight,537.30,3.0,18.27
+SHP-61474,Thornmere,Northway Freight,"2,799.16",3.0,83.97
+SHP-61475,Wychbury,Midland Parcel Link,1575.72,2.5,39.39
+SHP-61476,Thornmere,Northway Freight,"2,568.94",3.0,77.07
+SHP-61477,Thornmere,Northway Freight,974.96,3.0,29.25
+SHP-61478,Alderford,Northway Freight,4617.07,3.0,138.51
+SHP-61479,Alderford,Midland Parcel Link,4065.31,2.5,101.63
+SHP-61480,Alderford,Northway Freight,"3,929.30",3.0,117.88
+SHP-61481,Wychbury,Northway Freight,"1,114.17",3.0,33.43
+SHP-61482,Alderford,Crownway Haulage,3056.31,2.8,85.58
+SHP-61483,Bramley,Crownway Haulage,2055.96,2.8,57.57
+SHP-61484,Thornmere,Northway Freight,4490.69,3.0,134.72
+SHP-61485,Thornmere,Northway Freight,"3,548.64",3.0,106.46
+SHP-61486,Alderford,Crownway Haulage,2540.06,2.8,71.12
+SHP-61487,Wychbury,Midland Parcel Link,"2,418.27",2.5,60.46
+SHP-61488,Thornmere,Northway Freight,3698.29,3.0,110.95
+SHP-61489,Bramley,Crownway Haulage,4230.55,2.8,118.46
+SHP-61490,Alderford,Midland Parcel Link,3480.40,2.5,87.01
+SHP-61491,Bramley,Northway Freight,4048.37,3.0,137.64
+SHP-61492,Thornmere,Midland Parcel Link,2769.11,2.5,69.23
+SHP-61493,Bramley,Northway Freight,"4,047.19",3.0,137.60
+SHP-61494,Wychbury,Northway Freight,2564.64,3.0,76.94
+SHP-61495,Thornmere,Midland Parcel Link,4316.61,2.5,107.92
+SHP-61496,Wychbury,Crownway Haulage,2055.68,2.8,57.56
+SHP-61497,Wychbury,Northway Freight,"3,528.57",3.0,105.86
+SHP-61498,Alderford,Northway Freight,"5,044.25",3.0,151.33
+SHP-61499,Alderford,Northway Freight,5074.42,3.0,152.23
+SHP-61500,Bramley,Northway Freight,"4,787.23",3.0,162.77
+SHP-61501,Thornmere,Crownway Haulage,3860.13,2.8,108.08
+SHP-61502,Bramley,Northway Freight,"2,064.37",3.0,70.19
+SHP-61503,Thornmere,Midland Parcel Link,4065.94,2.5,101.65
+SHP-61504,Bramley,Northway Freight,3814.75,3.0,129.70
+SHP-61505,Wychbury,Northway Freight,768.92,3.0,23.07
+SHP-61506,Alderford,Northway Freight,3194.64,3.0,95.84
+SHP-61507,Alderford,Northway Freight,747.49,3.0,22.42
+SHP-61508,Bramley,Crownway Haulage,4760.53,2.8,133.29
+SHP-61509,Bramley,Northway Freight,2319.62,3.0,78.87
+SHP-61510,Wychbury,Northway Freight,1162.18,3.0,34.87
+SHP-61511,Bramley,Northway Freight,"3,282.44",3.0,111.60
+SHP-61512,Alderford,Midland Parcel Link,"3,193.99",2.5,79.85
+SHP-61513,Thornmere,Crownway Haulage,4363.45,2.8,122.18
+SHP-61514,Alderford,Midland Parcel Link,"1,265.65",2.5,31.64
+SHP-61515,Bramley,Crownway Haulage,"4,238.56",2.8,118.68
+SHP-61516,Wychbury,Midland Parcel Link,948.86,2.5,23.72
+SHP-61517,Wychbury,Northway Freight,784.84,3.0,23.55
+SHP-61518,Thornmere,Crownway Haulage,"1,568.67",2.8,43.92
+SHP-61519,Thornmere,Northway Freight,4776.37,3.0,143.29
+SHP-61520,Alderford,Crownway Haulage,2740.39,2.8,76.73
+SHP-61521,Alderford,Northway Freight,2667.32,3.0,80.02
+SHP-61522,Bramley,Crownway Haulage,2687.92,2.8,75.26

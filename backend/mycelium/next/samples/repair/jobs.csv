@@ -1,0 +1,460 @@
+Job No,Customer,Technician,Appliance,Promised date,Returned date,Invoice AED,Part PO
+JOB-5001,Marina Gate Estates,Rami Al-Saleh,Front-Load Washer,06-Jul-26,06-Jul-26,359.06,
+JOB-5002,Rashed Al-Nuaimi,Tariq Hassan,Dishwasher,02-Jul-26,01-Jul-26,539.47,
+JOB-5003,Khalid Haddad,Samer Nassar,Double-Door Fridge,06-Jul-26,06-Jul-26,495.83,
+JOB-5004,Dune Tower Property Services,Tariq Hassan,Built-in Oven,05-Jul-26,04-Jul-26,1017.73,PO-3004
+JOB-5005,Marina Gate Estates,Tariq Hassan,Split AC,01-Jul-26,01-Jul-26,179.54,
+JOB-5006,Karim Jabbour,Tariq Hassan,Built-in Oven,03-Jul-26,02-Jul-26,579.49,
+JOB-5007,Huda Al-Hashimi,Bilal Qureshi,Built-in Oven,04-Jul-26,03-Jul-26,286.73,
+JOB-5008,Dune Tower Property Services,Tariq Hassan,Front-Load Washer,08-Jul-26,08-Jul-26,569.82,
+JOB-5009,Amira Suleiman,Tariq Hassan,Front-Load Washer,05-Jul-26,07-Jul-26,542.23,
+JOB-5010,Huda Al-Hashimi,Rami Al-Saleh,Split AC,02-Jul-26,01-Jul-26,226.85,
+JOB-5011,Rashed Al-Nuaimi,Bilal Qureshi,Double-Door Fridge,07-Jul-26,09-Jul-26,345.86,
+JOB-5012,Salma Barakat,Tariq Hassan,Split AC,07-Jul-26,06-Jul-26,1143.38,PO-3010
+JOB-5013,Nabil Hamdan,Tariq Hassan,Dishwasher,03-Jul-26,03-Jul-26,480.78,
+JOB-5014,Yusuf Dar,Samer Nassar,Split AC,07-Jul-26,07-Jul-26,1036.22,PO-3005
+JOB-5015,Ziad Masri,Faisal Darwish,Dishwasher,09-Jul-26,08-Jul-26,430.85,
+JOB-5016,Dune Tower Property Services,Tariq Hassan,Front-Load Washer,03-Jul-26,02-Jul-26,265.87,
+JOB-5017,Farah Al-Suwaidi,Faisal Darwish,Front-Load Washer,04-Jul-26,05-Jul-26,1415.49,PO-3007
+JOB-5018,Dana Al-Maktoum,Faisal Darwish,Front-Load Washer,09-Jul-26,08-Jul-26,373.81,
+JOB-5019,Nabil Hamdan,Tariq Hassan,Built-in Oven,06-Jul-26,06-Jul-26,1388.26,PO-3006
+JOB-5020,Palm Horizon Facility Mgmt,Samer Nassar,Built-in Oven,08-Jul-26,08-Jul-26,537.09,
+JOB-5021,Farah Al-Suwaidi,Bilal Qureshi,Dishwasher,12-Jul-26,12-Jul-26,338.64,
+JOB-5022,Marina Gate Estates,Samer Nassar,Front-Load Washer,10-Jul-26,10-Jul-26,243.44,PO-3008
+JOB-5023,Amira Suleiman,Faisal Darwish,Double-Door Fridge,12-Jul-26,12-Jul-26,422.37,
+JOB-5024,Nabil Hamdan,Samer Nassar,Split AC,12-Jul-26,13-Jul-26,934.73,PO-3015
+JOB-5025,Marina Gate Estates,Samer Nassar,Front-Load Washer,14-Jul-26,13-Jul-26,354.19,
+JOB-5026,Nabil Hamdan,Rami Al-Saleh,Built-in Oven,14-Jul-26,14-Jul-26,888.19,PO-3011
+JOB-5027,Karim Jabbour,Faisal Darwish,Split AC,14-Jul-26,13-Jul-26,428.39,
+JOB-5028,Salma Barakat,Samer Nassar,Dishwasher,08-Jul-26,07-Jul-26,934.21,PO-3003
+JOB-5029,Dana Al-Maktoum,Faisal Darwish,Built-in Oven,14-Jul-26,14-Jul-26,159.62,
+JOB-5030,Huda Al-Hashimi,Bilal Qureshi,Front-Load Washer,12-Jul-26,13-Jul-26,362.26,PO-3013
+JOB-5031,Samira Khoury,Faisal Darwish,Split AC,10-Jul-26,10-Jul-26,"1,345.76",PO-3018
+JOB-5032,Dune Tower Property Services,Rami Al-Saleh,Split AC,13-Jul-26,12-Jul-26,535.42,PO-3014
+JOB-5033,Laila Farooq,Faisal Darwish,Dishwasher,10-Jul-26,09-Jul-26,756.36,PO-3001
+JOB-5034,Walid Saab,Tariq Hassan,Built-in Oven,11-Jul-26,11-Jul-26,408.90,PO-3016
+JOB-5035,Amira Suleiman,Bilal Qureshi,Dishwasher,11-Jul-26,11-Jul-26,648.14,PO-3021
+JOB-5036,Farah Al-Suwaidi,Rami Al-Saleh,Double-Door Fridge,09-Jul-26,08-Jul-26,1073.36,PO-3009
+JOB-5037,Nabil Hamdan,Bilal Qureshi,Split AC,14-Jul-26,13-Jul-26,777.26,PO-3017
+JOB-5038,Dana Al-Maktoum,Tariq Hassan,Dishwasher,10-Jul-26,09-Jul-26,329.40,PO-3002
+JOB-5039,Dana Al-Maktoum,Samer Nassar,Built-in Oven,19-Jul-26,18-Jul-26,880.23,PO-3023
+JOB-5040,Nadia Al-Mansoor,Tariq Hassan,Dishwasher,21-Jul-26,20-Jul-26,"1,167.06",PO-3026
+JOB-5041,Dune Tower Property Services,Faisal Darwish,Dishwasher,17-Jul-26,16-Jul-26,411.52,
+JOB-5042,Palm Horizon Facility Mgmt,Rami Al-Saleh,Split AC,19-Jul-26,18-Jul-26,521.90,
+JOB-5043,Dana Al-Maktoum,Samer Nassar,Dishwasher,23-Jul-26,23-Jul-26,271.95,
+JOB-5044,Amira Suleiman,Faisal Darwish,Built-in Oven,16-Jul-26,17-Jul-26,"1,307.77",PO-3012
+JOB-5045,  Amira Suleiman  ,Samer Nassar,Double-Door Fridge,21-Jul-26,20-Jul-26,1357.67,PO-3022
+JOB-5046,Omar Al-Zaabi,Tariq Hassan,Built-in Oven,21-Jul-26,21-Jul-26,899.02,PO-3029
+JOB-5047,Huda Al-Hashimi,Faisal Darwish,Front-Load Washer,19-Jul-26,19-Jul-26,360.24,PO-3027
+JOB-5048,Nabil Hamdan,Tariq Hassan,Front-Load Washer,22-Jul-26,21-Jul-26,426.00,
+JOB-5049,Salma Barakat,Samer Nassar,Front-Load Washer,17-Jul-26,17-Jul-26,549.12,
+JOB-5050,Farah Al-Suwaidi,Rami Al-Saleh,Double-Door Fridge,16-Jul-26,16-Jul-26,502.62,PO-3020
+JOB-5051,Rashed Al-Nuaimi,Bilal Qureshi,Front-Load Washer,19-Jul-26,18-Jul-26,646.03,PO-3032
+JOB-5052,Nabil Hamdan,Rami Al-Saleh,Dishwasher,21-Jul-26,20-Jul-26,448.73,
+JOB-5053,Dana Al-Maktoum,Samer Nassar,Split AC,22-Jul-26,21-Jul-26,456.47,
+JOB-5054,Palm Horizon Facility Mgmt,Rami Al-Saleh,Split AC,15-Jul-26,14-Jul-26,279.92,PO-3019
+JOB-5055,Yusuf Dar,Tariq Hassan,Split AC,23-Jul-26,22-Jul-26,495.39,
+JOB-5056,Farah Al-Suwaidi,Rami Al-Saleh,Double-Door Fridge,26-Jul-26,25-Jul-26,405.63,
+JOB-5057,Farah Al-Suwaidi,Samer Nassar,Split AC,26-Jul-26,25-Jul-26,1126.44,PO-3033
+JOB-5058,Rashed Al-Nuaimi,Tariq Hassan,Front-Load Washer,25-Jul-26,24-Jul-26,446.18,
+JOB-5059,Karim Jabbour,Tariq Hassan,Built-in Oven,23-Jul-26,24-Jul-26,1340.65,PO-3024
+JOB-5060,Rashed Al-Nuaimi,Samer Nassar,Split AC,27-Jul-26,26-Jul-26,239.67,
+JOB-5061,Samira Khoury,Tariq Hassan,Split AC,24-Jul-26,23-Jul-26,468.97,PO-3025
+JOB-5062,Yusuf Dar,Bilal Qureshi,Built-in Oven,28-Jul-26,27-Jul-26,265.55,
+JOB-5063,Amira Suleiman,Bilal Qureshi,Split AC,28-Jul-26,28-Jul-26,442.90,
+JOB-5064,Dune Tower Property Services,Bilal Qureshi,Built-in Oven,25-Jul-26,25-Jul-26,1361.07,PO-3031
+JOB-5065,Omar Al-Zaabi,Samer Nassar,Double-Door Fridge,24-Jul-26,23-Jul-26,835.61,PO-3028
+JOB-5066,Farah Al-Suwaidi,Bilal Qureshi,Front-Load Washer,22-Jul-26,22-Jul-26,897.79,PO-3030
+JOB-5067,Karim Jabbour,Rami Al-Saleh,Dishwasher,30-Jul-26,30-Jul-26,393.25,
+JOB-5068,Dune Tower Property Services,Samer Nassar,Front-Load Washer,27-Jul-26,26-Jul-26,837.49,PO-3038
+JOB-5069,Nabil Hamdan,Faisal Darwish,Front-Load Washer,23-Jul-26,23-Jul-26,215.20,
+JOB-5070,Dana Al-Maktoum,Rami Al-Saleh,Built-in Oven,31-Jul-26,01-Aug-26,597.35,PO-3036
+JOB-5071,Amira Suleiman,Samer Nassar,Split AC,31-Jul-26,01-Aug-26,382.96,PO-3042
+JOB-5072,Karim Jabbour,Faisal Darwish,Dishwasher,02-Aug-26,04-Aug-26,382.30,PO-3047
+JOB-5073,Palm Horizon Facility Mgmt,Rami Al-Saleh,Front-Load Washer,05-Aug-26,04-Aug-26,575.65,
+JOB-5074,Khalid Haddad,Tariq Hassan,Split AC,29-Jul-26,29-Jul-26,932.37,PO-3040
+JOB-5075,Huda Al-Hashimi,Rami Al-Saleh,Built-in Oven,29-Jul-26,28-Jul-26,256.48,PO-3034
+JOB-5076,Walid Saab,Rami Al-Saleh,Double-Door Fridge,03-Aug-26,02-Aug-26,"1,064.66",PO-3048
+JOB-5077,Huda Al-Hashimi,Faisal Darwish,Split AC,04-Aug-26,03-Aug-26,545.84,PO-3049
+JOB-5078,Marina Gate Estates,Samer Nassar,Front-Load Washer,03-Aug-26,02-Aug-26,1124.85,PO-3051
+JOB-5079,Amira Suleiman,Rami Al-Saleh,Built-in Oven,01-Aug-26,31-Jul-26,1262.29,PO-3041
+JOB-5080,Karim Jabbour,Bilal Qureshi,Split AC,30-Jul-26,30-Jul-26,789.75,PO-3035
+JOB-5081,Dune Tower Property Services,Rami Al-Saleh,Split AC,31-Jul-26,30-Jul-26,317.09,PO-3037
+JOB-5082,Dune Tower Property Services,Faisal Darwish,Split AC,04-Aug-26,04-Aug-26,950.92,PO-3050
+JOB-5083,Farah Al-Suwaidi,Rami Al-Saleh,Double-Door Fridge,30-Jul-26,31-Jul-26,225.79,PO-3039
+JOB-5084,Nadia Al-Mansoor,Bilal Qureshi,Dishwasher,09-Aug-26,09-Aug-26,261.50,PO-3056
+JOB-5085,Nadia Al-Mansoor,Faisal Darwish,Built-in Oven,11-Aug-26,11-Aug-26,292.67,
+JOB-5086,Huda Al-Hashimi,Faisal Darwish,Split AC,08-Aug-26,08-Aug-26,847.71,PO-3059
+JOB-5087,Samira Khoury,Faisal Darwish,Dishwasher,10-Aug-26,10-Aug-26,"1,406.96",PO-3058
+JOB-5088,Amira Suleiman,Rami Al-Saleh,Split AC,10-Aug-26,12-Aug-26,1115.80,PO-3062
+JOB-5089,Huda Al-Hashimi,Faisal Darwish,Split AC,09-Aug-26,09-Aug-26,240.51,PO-3063
+JOB-5090,Laila Farooq,Rami Al-Saleh,Split AC,07-Aug-26,06-Aug-26,683.27,PO-3044
+JOB-5091,Karim Jabbour,Bilal Qureshi,Double-Door Fridge,10-Aug-26,11-Aug-26,1157.42,PO-3061
+JOB-5092,Dana Al-Maktoum,Faisal Darwish,Split AC,06-Aug-26,06-Aug-26,939.74,PO-3043
+JOB-5093,Nabil Hamdan,Tariq Hassan,Built-in Oven,07-Aug-26,06-Aug-26,918.43,PO-3045
+JOB-5094,Dana Al-Maktoum,Bilal Qureshi,Front-Load Washer,11-Aug-26,10-Aug-26,847.70,PO-3054
+JOB-5095,Karim Jabbour,Faisal Darwish,Built-in Oven,10-Aug-26,09-Aug-26,233.64,
+JOB-5096,Laila Farooq,Faisal Darwish,Built-in Oven,05-Aug-26,05-Aug-26,1193.29,PO-3046
+JOB-5097,Khalid Haddad,Bilal Qureshi,Front-Load Washer,07-Aug-26,07-Aug-26,367.32,
+JOB-5098,Palm Horizon Facility Mgmt,Tariq Hassan,Dishwasher,12-Aug-26,11-Aug-26,274.31,
+JOB-5099,Farah Al-Suwaidi,Tariq Hassan,Dishwasher,10-Aug-26,09-Aug-26,712.89,PO-3053
+JOB-5100,Marina Gate Estates,Rami Al-Saleh,Front-Load Washer,17-Aug-26,16-Aug-26,1173.52,PO-3067
+JOB-5101,Omar Al-Zaabi,Tariq Hassan,Split AC,16-Aug-26,15-Aug-26,268.49,
+JOB-5102,Farah Al-Suwaidi,Tariq Hassan,Dishwasher,13-Aug-26,12-Aug-26,330.63,PO-3060
+JOB-5103,Samira Khoury,Rami Al-Saleh,Built-in Oven,16-Aug-26,15-Aug-26,576.06,
+JOB-5104,Dune Tower Property Services,Rami Al-Saleh,Front-Load Washer,17-Aug-26,18-Aug-26,"1,111.45",PO-3065
+JOB-5105,Khalid Haddad,Rami Al-Saleh,Front-Load Washer,16-Aug-26,15-Aug-26,1438.87,PO-3072
+JOB-5106,Marina Gate Estates,Bilal Qureshi,Built-in Oven,12-Aug-26,13-Aug-26,1327.30,PO-3057
+JOB-5107,Salma Barakat,Rami Al-Saleh,Built-in Oven,15-Aug-26,16-Aug-26,1273.73,PO-3069
+JOB-5108,Samira Khoury,Bilal Qureshi,Split AC,15-Aug-26,14-Aug-26,1363.31,PO-3064
+JOB-5109,Nadia Al-Mansoor,Samer Nassar,Dishwasher,16-Aug-26,16-Aug-26,693.87,PO-3074
+JOB-5110,Omar Al-Zaabi,Tariq Hassan,Built-in Oven,13-Aug-26,12-Aug-26,892.65,PO-3052
+JOB-5111,Dune Tower Property Services,Bilal Qureshi,Front-Load Washer,12-Aug-26,12-Aug-26,1366.99,PO-3055
+JOB-5112,Dune Tower Property Services,Rami Al-Saleh,Double-Door Fridge,16-Aug-26,15-Aug-26,705.49,PO-3068
+JOB-5113,Amira Suleiman,Bilal Qureshi,Double-Door Fridge,17-Aug-26,18-Aug-26,762.17,PO-3071
+JOB-5114,Ziad Masri,Samer Nassar,Double-Door Fridge,18-Aug-26,17-Aug-26,160.76,
+JOB-5115,Yusuf Dar,Faisal Darwish,Built-in Oven,19-Aug-26,20-Aug-26,828.81,PO-3073
+JOB-5116,Salma Barakat,Faisal Darwish,Double-Door Fridge,25-Aug-26,25-Aug-26,942.58,PO-3082
+JOB-5117,Ziad Masri,Faisal Darwish,Front-Load Washer,25-Aug-26,25-Aug-26,242.50,
+JOB-5118,Laila Farooq,Tariq Hassan,Split AC,23-Aug-26,24-Aug-26,"1,108.57",PO-3087
+JOB-5119,Nadia Al-Mansoor,Faisal Darwish,Double-Door Fridge,19-Aug-26,20-Aug-26,981.10,PO-3076
+JOB-5120,Ziad Masri,Faisal Darwish,Built-in Oven,22-Aug-26,21-Aug-26,862.77,PO-3078
+JOB-5121,Farah Al-Suwaidi,Rami Al-Saleh,,23-Aug-26,23-Aug-26,373.47,
+JOB-5122,Karim Jabbour,Samer Nassar,Double-Door Fridge,19-Aug-26,19-Aug-26,1002.59,PO-3075
+JOB-5123,Dune Tower Property Services,Tariq Hassan,Built-in Oven,20-Aug-26,21-Aug-26,834.73,PO-3066
+JOB-5124,Marina Gate Estates,Rami Al-Saleh,Built-in Oven,24-Aug-26,24-Aug-26,447.16,PO-3085
+JOB-5125,Farah Al-Suwaidi,Tariq Hassan,Double-Door Fridge,24-Aug-26,26-Aug-26,799.48,PO-3081
+JOB-5126,Samira Khoury,Samer Nassar,Dishwasher,24-Aug-26,24-Aug-26,173.75,
+JOB-5127,Nabil Hamdan,Samer Nassar,Split AC,19-Aug-26,19-Aug-26,1342.67,PO-3070
+JOB-5128,Marina Gate Estates,Samer Nassar,Dishwasher,21-Aug-26,21-Aug-26,255.75,
+JOB-5129,Huda Al-Hashimi,Bilal Qureshi,Front-Load Washer,22-Aug-26,21-Aug-26,314.56,
+JOB-5130,Karim Jabbour,Rami Al-Saleh,Built-in Oven,22-Aug-26,22-Aug-26,"1,014.20",PO-3086
+JOB-5131,Salma Barakat,Rami Al-Saleh,Double-Door Fridge,20-Aug-26,20-Aug-26,314.21,
+JOB-5132,Khalid Haddad,Samer Nassar,Dishwasher,31-Aug-26,02-Sep-26,238.34,
+JOB-5133,Karim Jabbour,Rami Al-Saleh,Front-Load Washer,01-Sep-26,31-Aug-26,1410.11,PO-3091
+JOB-5134,Khalid Haddad,Bilal Qureshi,Built-in Oven,27-Aug-26,27-Aug-26,269.33,PO-3083
+JOB-5135,Karim Jabbour,Faisal Darwish,Front-Load Washer,31-Aug-26,31-Aug-26,"1,209.97",PO-3095
+JOB-5136,Dune Tower Property Services,Faisal Darwish,Front-Load Washer,03-Sep-26,03-Sep-26,445.88,
+JOB-5137,Walid Saab,Rami Al-Saleh,Built-in Oven,30-Aug-26,29-Aug-26,324.34,
+JOB-5138,Walid Saab,Samer Nassar,Built-in Oven,29-Aug-26,29-Aug-26,386.45,PO-3098
+JOB-5139,Samira Khoury,Faisal Darwish,Built-in Oven,30-Aug-26,30-Aug-26,433.82,
+JOB-5140,Amira Suleiman,Faisal Darwish,Front-Load Washer,26-Aug-26,26-Aug-26,751.59,PO-3079
+JOB-5141,Nabil Hamdan,Rami Al-Saleh,Dishwasher,31-Aug-26,30-Aug-26,705.61,PO-3097
+JOB-5142,Laila Farooq,Bilal Qureshi,Split AC,26-Aug-26,26-Aug-26,1205.28,PO-3077
+JOB-5143,Nadia Al-Mansoor,Rami Al-Saleh,Split AC,02-Sep-26,02-Sep-26,490.21,
+JOB-5144,Walid Saab,Samer Nassar,Split AC,26-Aug-26,26-Aug-26,1218.92,PO-3084
+JOB-5145,Nadia Al-Mansoor,Rami Al-Saleh,Front-Load Washer,02-Sep-26,01-Sep-26,461.21,
+JOB-5146,Samira Khoury,Samer Nassar,Built-in Oven,26-Aug-26,26-Aug-26,1347.62,PO-3080
+JOB-5147,Nabil Hamdan,Tariq Hassan,Double-Door Fridge,30-Aug-26,29-Aug-26,642.53,PO-3096
+JOB-5148,Nadia Al-Mansoor,Rami Al-Saleh,Split AC,07-Sep-26,06-Sep-26,244.49,
+JOB-5149,Walid Saab,Samer Nassar,Double-Door Fridge,08-Sep-26,08-Sep-26,345.79,PO-3107
+JOB-5150,Karim Jabbour,Samer Nassar,Front-Load Washer,03-Sep-26,02-Sep-26,165.78,
+JOB-5151,Palm Horizon Facility Mgmt,Faisal Darwish,Dishwasher,05-Sep-26,05-Sep-26,697.53,PO-3100
+JOB-5152,Walid Saab,Faisal Darwish,Dishwasher,02-Sep-26,01-Sep-26,227.59,PO-3089
+JOB-5153,Dune Tower Property Services,Samer Nassar,Front-Load Washer,05-Sep-26,04-Sep-26,"1,248.24",PO-3105
+JOB-5154,Nadia Al-Mansoor,Samer Nassar,Built-in Oven,04-Sep-26,04-Sep-26,1014.86,PO-3092
+JOB-5155,Samira Khoury,Faisal Darwish,Double-Door Fridge,10-Sep-26,09-Sep-26,270.77,
+JOB-5156,Dana Al-Maktoum,Faisal Darwish,Built-in Oven,08-Sep-26,07-Sep-26,1213.60,PO-3101
+JOB-5157,Rashed Al-Nuaimi,Samer Nassar,Front-Load Washer,07-Sep-26,07-Sep-26,726.97,PO-3104
+JOB-5158,Ziad Masri,Bilal Qureshi,Built-in Oven,06-Sep-26,06-Sep-26,380.71,
+JOB-5159,Amira Suleiman,Tariq Hassan,Double-Door Fridge,05-Sep-26,05-Sep-26,605.15,PO-3093
+JOB-5160,Dune Tower Property Services,Bilal Qureshi,Dishwasher,02-Sep-26,02-Sep-26,314.95,PO-3094
+JOB-5161,Marina Gate Estates,Faisal Darwish,Double-Door Fridge,03-Sep-26,02-Sep-26,887.61,PO-3090
+JOB-5162,Yusuf Dar,Rami Al-Saleh,Front-Load Washer,03-Sep-26,02-Sep-26,355.44,
+JOB-5163,Palm Horizon Facility Mgmt,Faisal Darwish,Double-Door Fridge,02-Sep-26,02-Sep-26,539.01,PO-3088
+JOB-5164,Palm Horizon Facility Mgmt,Bilal Qureshi,Dishwasher,04-Sep-26,03-Sep-26,"1,264.24",PO-3106
+JOB-5165,Samira Khoury,Tariq Hassan,Dishwasher,11-Sep-26,10-Sep-26,508.96,
+JOB-5166,Dune Tower Property Services,Bilal Qureshi,Built-in Oven,12-Sep-26,12-Sep-26,230.85,
+JOB-5167,Ziad Masri,Samer Nassar,Dishwasher,14-Sep-26,13-Sep-26,1257.66,PO-3109
+JOB-5168,Marina Gate Estates,Faisal Darwish,Built-in Oven,09-Sep-26,09-Sep-26,968.55,PO-3103
+JOB-5169,Palm Horizon Facility Mgmt,Tariq Hassan,Double-Door Fridge,11-Sep-26,10-Sep-26,765.51,PO-3102
+JOB-5170,Palm Horizon Facility Mgmt,Bilal Qureshi,Dishwasher,12-Sep-26,11-Sep-26,549.31,
+JOB-5171,Dana Al-Maktoum,Tariq Hassan,Front-Load Washer,10-Sep-26,09-Sep-26,350.60,PO-3099
+JOB-5172,Marina Gate Estates,Faisal Darwish,Built-in Oven,12-Sep-26,12-Sep-26,154.25,
+JOB-5173,Yusuf Dar,Samer Nassar,Built-in Oven,12-Sep-26,12-Sep-26,895.23,PO-3115
+JOB-5174,Nabil Hamdan,Samer Nassar,Built-in Oven,16-Sep-26,15-Sep-26,508.32,
+JOB-5175,Amira Suleiman,Bilal Qureshi,Split AC,15-Sep-26,15-Sep-26,770.73,PO-3117
+JOB-5176,Yusuf Dar,Rami Al-Saleh,Front-Load Washer,09-Sep-26,08-Sep-26,401.57,PO-3108
+JOB-5177,Ziad Masri,Samer Nassar,Double-Door Fridge,10-Sep-26,10-Sep-26,550.81,
+JOB-5178,Nadia Al-Mansoor,Rami Al-Saleh,Split AC,13-Sep-26,12-Sep-26,247.67,
+JOB-5179,Walid Saab,Faisal Darwish,Double-Door Fridge,09-Sep-26,09-Sep-26,223.67,
+JOB-5180,Marina Gate Estates,Tariq Hassan,Split AC,15-Sep-26,15-Sep-26,338.31,
+JOB-5181,Dana Al-Maktoum,Samer Nassar,Built-in Oven,11-Sep-26,11-Sep-26,380.72,
+JOB-5182,Dune Tower Property Services,Bilal Qureshi,Dishwasher,14-Sep-26,13-Sep-26,"1,132.65",PO-3113
+JOB-5183,Marina Gate Estates,Tariq Hassan,Split AC,10-Sep-26,09-Sep-26,320.12,
+JOB-5184,Dana Al-Maktoum,Bilal Qureshi,Double-Door Fridge,19-Sep-26,18-Sep-26,801.53,PO-3118
+JOB-5185,Dana Al-Maktoum,Rami Al-Saleh,Dishwasher,22-Sep-26,22-Sep-26,952.10,PO-3124
+JOB-5186,Palm Horizon Facility Mgmt,Rami Al-Saleh,Double-Door Fridge,17-Sep-26,16-Sep-26,576.45,
+JOB-5187,Rashed Al-Nuaimi,Faisal Darwish,Built-in Oven,20-Sep-26,19-Sep-26,1122.63,PO-3119
+JOB-5188,Palm Horizon Facility Mgmt,Rami Al-Saleh,Front-Load Washer,19-Sep-26,18-Sep-26,504.80,PO-3120
+JOB-5189,Khalid Haddad,Samer Nassar,Dishwasher,18-Sep-26,17-Sep-26,699.56,PO-3112
+JOB-5190,Khalid Haddad,Faisal Darwish,Front-Load Washer,16-Sep-26,15-Sep-26,1342.74,PO-3111
+JOB-5191,Dana Al-Maktoum,Samer Nassar,Dishwasher,16-Sep-26,15-Sep-26,492.24,PO-3114
+JOB-5192,Khalid Haddad,Samer Nassar,Split AC,22-Sep-26,22-Sep-26,155.53,
+JOB-5193,Dana Al-Maktoum,Rami Al-Saleh,Built-in Oven,20-Sep-26,20-Sep-26,534.23,
+JOB-5194,Amira Suleiman,Rami Al-Saleh,Split AC,19-Sep-26,19-Sep-26,"1,426.03",PO-3127
+JOB-5195,Palm Horizon Facility Mgmt,Faisal Darwish,Front-Load Washer,21-Sep-26,21-Sep-26,303.97,PO-3125
+JOB-5196,Huda Al-Hashimi,Bilal Qureshi,Front-Load Washer,18-Sep-26,18-Sep-26,468.05,PO-3110
+JOB-5197,Khalid Haddad,Samer Nassar,Built-in Oven,19-Sep-26,19-Sep-26,1022.56,PO-3128
+JOB-5198,Farah Al-Suwaidi,Rami Al-Saleh,Split AC,18-Sep-26,18-Sep-26,1064.30,PO-3116
+JOB-5199,Amira Suleiman,Rami Al-Saleh,Split AC,22-Sep-26,22-Sep-26,439.90,
+JOB-5200,Samira Khoury,Samer Nassar,Double-Door Fridge,25-Sep-26,25-Sep-26,674.34,PO-3134
+JOB-5201,Salma Barakat,Tariq Hassan,Split AC,26-Sep-26,27-Sep-26,178.70,
+JOB-5202,Ziad Masri,Rami Al-Saleh,Dishwasher,29-Sep-26,30-Sep-26,694.69,PO-3136
+JOB-5203,Rashed Al-Nuaimi,Rami Al-Saleh,Built-in Oven,27-Sep-26,27-Sep-26,241.76,PO-3137
+JOB-5204,Huda Al-Hashimi,Rami Al-Saleh,Dishwasher,27-Sep-26,27-Sep-26,630.83,PO-3133
+JOB-5205,Samira Khoury,Samer Nassar,Split AC,28-Sep-26,27-Sep-26,301.08,PO-3132
+JOB-5206,Omar Al-Zaabi,Rami Al-Saleh,Front-Load Washer,23-Sep-26,24-Sep-26,283.55,PO-3122
+JOB-5207,Dana Al-Maktoum,Faisal Darwish,Dishwasher,23-Sep-26,22-Sep-26,258.07,PO-3121
+JOB-5208,Dune Tower Property Services,Faisal Darwish,Double-Door Fridge,30-Sep-26,30-Sep-26,459.98,
+JOB-5209,Walid Saab,Faisal Darwish,Dishwasher,25-Sep-26,24-Sep-26,664.24,PO-3131
+JOB-5210,Amira Suleiman,Tariq Hassan,Dishwasher,27-Sep-26,26-Sep-26,1114.22,PO-3140
+JOB-5211,Samira Khoury,Faisal Darwish,Split AC,25-Sep-26,25-Sep-26,937.51,PO-3126
+JOB-5212,Salma Barakat,Rami Al-Saleh,Double-Door Fridge,25-Sep-26,24-Sep-26,859.89,PO-3123
+JOB-5213,Yusuf Dar,Samer Nassar,Dishwasher,28-Sep-26,27-Sep-26,"1,348.68",PO-3135
+JOB-5214,Yusuf Dar,Samer Nassar,Double-Door Fridge,23-Sep-26,22-Sep-26,257.96,
+JOB-5215,Marina Gate Estates,Faisal Darwish,Double-Door Fridge,04-Oct-26,03-Oct-26,232.23,PO-3141
+JOB-5216,Yusuf Dar,Faisal Darwish,Front-Load Washer,01-Oct-26,30-Sep-26,919.46,PO-3130
+JOB-5217,Dune Tower Property Services,Faisal Darwish,Double-Door Fridge,03-Oct-26,03-Oct-26,271.26,PO-3150
+JOB-5218,Marina Gate Estates,Samer Nassar,Built-in Oven,04-Oct-26,03-Oct-26,1030.06,PO-3144
+JOB-5219,Dune Tower Property Services,Faisal Darwish,Double-Door Fridge,06-Oct-26,07-Oct-26,867.39,PO-3149
+JOB-5220,Amira Suleiman,Samer Nassar,Double-Door Fridge,06-Oct-26,05-Oct-26,"1,246.16",PO-3143
+JOB-5221,Samira Khoury,Rami Al-Saleh,Split AC,02-Oct-26,01-Oct-26,250.08,
+JOB-5222,Walid Saab,Faisal Darwish,Front-Load Washer,02-Oct-26,01-Oct-26,153.07,
+JOB-5223,Omar Al-Zaabi,Samer Nassar,Double-Door Fridge,06-Oct-26,05-Oct-26,170.71,
+JOB-5224,Salma Barakat,Tariq Hassan,Split AC,30-Sep-26,29-Sep-26,899.78,PO-3139
+JOB-5225,Omar Al-Zaabi,Faisal Darwish,Split AC,03-Oct-26,03-Oct-26,485.66,
+JOB-5226,Karim Jabbour,Rami Al-Saleh,Built-in Oven,04-Oct-26,03-Oct-26,382.53,
+JOB-5227,Yusuf Dar,Faisal Darwish,Built-in Oven,30-Sep-26,30-Sep-26,1085.81,PO-3138
+JOB-5228,Yusuf Dar,Samer Nassar,Split AC,08-Oct-26,09-Oct-26,427.02,
+JOB-5229,Omar Al-Zaabi,Tariq Hassan,Double-Door Fridge,06-Oct-26,06-Oct-26,291.68,
+JOB-5230,Rashed Al-Nuaimi,Samer Nassar,Double-Door Fridge,03-Oct-26,04-Oct-26,639.88,PO-3146
+JOB-5231,Amira Suleiman,Bilal Qureshi,Built-in Oven,30-Sep-26,29-Sep-26,"1,108.22",PO-3129
+JOB-5232,Palm Horizon Facility Mgmt,Faisal Darwish,Double-Door Fridge,08-Oct-26,07-Oct-26,1281.36,PO-3145
+JOB-5233,Palm Horizon Facility Mgmt,Faisal Darwish,Dishwasher,09-Oct-26,10-Oct-26,735.94,PO-3151
+JOB-5234,Walid Saab,Tariq Hassan,Split AC,11-Oct-26,10-Oct-26,1217.39,PO-3157
+JOB-5235,Nadia Al-Mansoor,Rami Al-Saleh,Split AC,07-Oct-26,07-Oct-26,820.26,PO-3142
+JOB-5236,Marina Gate Estates,Samer Nassar,Front-Load Washer,09-Oct-26,10-Oct-26,683.01,PO-3147
+JOB-5237,Salma Barakat,Rami Al-Saleh,Dishwasher,09-Oct-26,08-Oct-26,915.69,PO-3154
+JOB-5238,Palm Horizon Facility Mgmt,Tariq Hassan,Front-Load Washer,11-Oct-26,10-Oct-26,324.78,
+JOB-5239,Samira Khoury,Faisal Darwish,Front-Load Washer,09-Oct-26,08-Oct-26,"1,004.74",PO-3155
+JOB-5240,Huda Al-Hashimi,Rami Al-Saleh,Split AC,07-Oct-26,07-Oct-26,1358.19,PO-3152
+JOB-5241,Nabil Hamdan,Samer Nassar,Double-Door Fridge,08-Oct-26,08-Oct-26,178.31,
+JOB-5242,Palm Horizon Facility Mgmt,Bilal Qureshi,Double-Door Fridge,12-Oct-26,12-Oct-26,821.92,PO-3158
+JOB-5243,Amira Suleiman,Faisal Darwish,Built-in Oven,13-Oct-26,13-Oct-26,744.78,PO-3153
+JOB-5244,Marina Gate Estates,Bilal Qureshi,Built-in Oven,12-Oct-26,11-Oct-26,209.25,
+JOB-5245,Dana Al-Maktoum,Rami Al-Saleh,Front-Load Washer,13-Oct-26,12-Oct-26,1284.15,PO-3161
+JOB-5246,Huda Al-Hashimi,Faisal Darwish,Front-Load Washer,11-Oct-26,10-Oct-26,393.34,PO-3156
+JOB-5247,Farah Al-Suwaidi,Tariq Hassan,Dishwasher,09-Oct-26,09-Oct-26,494.24,
+JOB-5248,Dune Tower Property Services,Rami Al-Saleh,Dishwasher,08-Oct-26,07-Oct-26,325.15,
+JOB-5249,Marina Gate Estates,Bilal Qureshi,Front-Load Washer,07-Oct-26,06-Oct-26,956.91,PO-3148
+JOB-5250,Karim Jabbour,Samer Nassar,Dishwasher,18-Oct-26,17-Oct-26,449.96,
+JOB-5251,Yusuf Dar,Faisal Darwish,Dishwasher,20-Oct-26,19-Oct-26,1376.78,PO-3166
+JOB-5252,Marina Gate Estates,Samer Nassar,Front-Load Washer,19-Oct-26,18-Oct-26,155.80,
+JOB-5253,Nabil Hamdan,Faisal Darwish,Double-Door Fridge,17-Oct-26,16-Oct-26,538.28,
+JOB-5254,Dune Tower Property Services,Tariq Hassan,Split AC,20-Oct-26,20-Oct-26,257.85,PO-3167
+JOB-5255,Marina Gate Estates,Tariq Hassan,Split AC,19-Oct-26,19-Oct-26,831.43,PO-3168
+JOB-5256,Nabil Hamdan,Samer Nassar,Double-Door Fridge,20-Oct-26,20-Oct-26,241.59,
+JOB-5257,Rashed Al-Nuaimi,Samer Nassar,Front-Load Washer,14-Oct-26,14-Oct-26,845.76,PO-3160
+JOB-5258,Nadia Al-Mansoor,Tariq Hassan,Double-Door Fridge,15-Oct-26,14-Oct-26,242.68,
+JOB-5259,Yusuf Dar,Rami Al-Saleh,Double-Door Fridge,17-Oct-26,16-Oct-26,314.91,
+JOB-5260,Khalid Haddad,Samer Nassar,Double-Door Fridge,18-Oct-26,19-Oct-26,291.62,PO-3169
+JOB-5261,Walid Saab,Rami Al-Saleh,Double-Door Fridge,21-Oct-26,21-Oct-26,238.67,
+JOB-5262,Rashed Al-Nuaimi,Bilal Qureshi,Dishwasher,14-Oct-26,14-Oct-26,204.37,
+JOB-5263,Huda Al-Hashimi,Rami Al-Saleh,Front-Load Washer,15-Oct-26,14-Oct-26,760.82,PO-3159
+JOB-5264,Laila Farooq,Bilal Qureshi,Dishwasher,20-Oct-26,19-Oct-26,412.25,
+JOB-5265,Rashed Al-Nuaimi,Samer Nassar,Double-Door Fridge,16-Oct-26,16-Oct-26,527.56,
+JOB-5266,Amira Suleiman,Bilal Qureshi,Built-in Oven,19-Oct-26,19-Oct-26,454.87,
+JOB-5267,Palm Horizon Facility Mgmt,Bilal Qureshi,Double-Door Fridge,25-Oct-26,24-Oct-26,901.63,PO-3181
+JOB-5268,Amira Suleiman,Samer Nassar,Double-Door Fridge,23-Oct-26,22-Oct-26,832.47,PO-3179
+JOB-5269,Omar Al-Zaabi,Rami Al-Saleh,Built-in Oven,22-Oct-26,21-Oct-26,698.76,PO-3165
+JOB-5270,Marina Gate Estates,Tariq Hassan,Split AC,21-Oct-26,21-Oct-26,1374.21,PO-3162
+JOB-5271,Dune Tower Property Services,Bilal Qureshi,Double-Door Fridge,24-Oct-26,24-Oct-26,813.36,PO-3175
+JOB-5272,Salma Barakat,Samer Nassar,Front-Load Washer,25-Oct-26,24-Oct-26,354.19,PO-3177
+JOB-5273,Laila Farooq,Tariq Hassan,Double-Door Fridge,22-Oct-26,21-Oct-26,1076.01,PO-3164
+JOB-5274,Salma Barakat,Rami Al-Saleh,Dishwasher,26-Oct-26,26-Oct-26,473.62,
+JOB-5275,Palm Horizon Facility Mgmt,Bilal Qureshi,Built-in Oven,21-Oct-26,21-Oct-26,542.77,PO-3171
+JOB-5276,Huda Al-Hashimi,Tariq Hassan,Split AC,27-Oct-26,26-Oct-26,369.45,
+JOB-5277,Dune Tower Property Services,Faisal Darwish,Double-Door Fridge,23-Oct-26,23-Oct-26,301.58,
+JOB-5278,Yusuf Dar,Tariq Hassan,Dishwasher,27-Oct-26,27-Oct-26,707.62,PO-3176
+JOB-5279,Nabil Hamdan,Samer Nassar,Split AC,22-Oct-26,24-Oct-26,"1,286.91",PO-3163
+JOB-5280,Marina Gate Estates,Rami Al-Saleh,Double-Door Fridge,26-Oct-26,26-Oct-26,480.02,PO-3173
+JOB-5281,Yusuf Dar,Tariq Hassan,Split AC,22-Oct-26,22-Oct-26,661.64,PO-3170
+JOB-5282,Samira Khoury,Faisal Darwish,Split AC,26-Oct-26,28-Oct-26,271.14,
+JOB-5283,Palm Horizon Facility Mgmt,Faisal Darwish,Split AC,28-Oct-26,27-Oct-26,592.02,PO-3182
+JOB-5284,Omar Al-Zaabi,Tariq Hassan,Built-in Oven,03-Nov-26,02-Nov-26,265.77,PO-3186
+JOB-5285,Palm Horizon Facility Mgmt,Faisal Darwish,Front-Load Washer,29-Oct-26,28-Oct-26,523.31,
+JOB-5286,Marina Gate Estates,Bilal Qureshi,Built-in Oven,03-Nov-26,02-Nov-26,"1,196.35",PO-3185
+JOB-5287,Marina Gate Estates,Samer Nassar,Front-Load Washer,01-Nov-26,01-Nov-26,240.48,PO-3194
+JOB-5288,Nabil Hamdan,Faisal Darwish,Built-in Oven,29-Oct-26,30-Oct-26,727.87,PO-3172
+JOB-5289,Palm Horizon Facility Mgmt,Rami Al-Saleh,Front-Load Washer,04-Nov-26,04-Nov-26,173.73,
+JOB-5290,Omar Al-Zaabi,Bilal Qureshi,Built-in Oven,03-Nov-26,03-Nov-26,433.42,
+JOB-5291,Marina Gate Estates,Rami Al-Saleh,Dishwasher,28-Oct-26,29-Oct-26,667.64,PO-3180
+JOB-5292,Dune Tower Property Services,Bilal Qureshi,Front-Load Washer,30-Oct-26,29-Oct-26,1259.06,PO-3174
+JOB-5293,Yusuf Dar,Samer Nassar,Built-in Oven,01-Nov-26,01-Nov-26,306.15,PO-3193
+JOB-5294,Nadia Al-Mansoor,Bilal Qureshi,Front-Load Washer,30-Oct-26,30-Oct-26,472.23,PO-3178
+JOB-5295,Huda Al-Hashimi,Tariq Hassan,Dishwasher,02-Nov-26,01-Nov-26,770.21,PO-3188
+JOB-5296,Samira Khoury,Tariq Hassan,Double-Door Fridge,31-Oct-26,30-Oct-26,682.62,PO-3191
+JOB-5297,Palm Horizon Facility Mgmt,Samer Nassar,Dishwasher,03-Nov-26,03-Nov-26,"1,266.95",PO-3190
+JOB-5298,Farah Al-Suwaidi,Faisal Darwish,Front-Load Washer,28-Oct-26,27-Oct-26,"1,032.27",PO-3183
+JOB-5299,Dana Al-Maktoum,Bilal Qureshi,Front-Load Washer,05-Nov-26,05-Nov-26,285.02,PO-3192
+JOB-5300,Samira Khoury,Bilal Qureshi,Dishwasher,07-Nov-26,07-Nov-26,587.76,PO-3205
+JOB-5301,Farah Al-Suwaidi,Faisal Darwish,Front-Load Washer,07-Nov-26,06-Nov-26,1415.64,PO-3199
+JOB-5302,Nabil Hamdan,Faisal Darwish,Front-Load Washer,10-Nov-26,10-Nov-26,1119.57,PO-3200
+JOB-5303,Nabil Hamdan,Rami Al-Saleh,Built-in Oven,08-Nov-26,07-Nov-26,278.98,
+JOB-5304,Farah Al-Suwaidi,Rami Al-Saleh,Dishwasher,05-Nov-26,07-Nov-26,765.23,PO-3189
+JOB-5305,Nabil Hamdan,Tariq Hassan,Split AC,04-Nov-26,04-Nov-26,1006.31,PO-3184
+JOB-5306,Nabil Hamdan,Tariq Hassan,Front-Load Washer,08-Nov-26,08-Nov-26,762.01,PO-3203
+JOB-5307,Dune Tower Property Services,Faisal Darwish,Split AC,09-Nov-26,08-Nov-26,356.51,
+JOB-5308,Farah Al-Suwaidi,Samer Nassar,Split AC,08-Nov-26,07-Nov-26,557.84,
+JOB-5309,Dune Tower Property Services,Faisal Darwish,Split AC,08-Nov-26,07-Nov-26,910.53,PO-3196
+JOB-5310,Laila Farooq,Samer Nassar,Built-in Oven,05-Nov-26,05-Nov-26,1047.42,PO-3187
+JOB-5311,Yusuf Dar,Samer Nassar,Dishwasher,07-Nov-26,06-Nov-26,1229.64,PO-3204
+JOB-5312,Nadia Al-Mansoor,Bilal Qureshi,Front-Load Washer,08-Nov-26,07-Nov-26,152.14,
+JOB-5313,Palm Horizon Facility Mgmt,Samer Nassar,Double-Door Fridge,10-Nov-26,09-Nov-26,486.54,
+JOB-5314,Farah Al-Suwaidi,Bilal Qureshi,Double-Door Fridge,10-Nov-26,10-Nov-26,443.19,PO-3201
+JOB-5315,Karim Jabbour,Bilal Qureshi,Dishwasher,12-Nov-26,12-Nov-26,426.66,PO-3197
+JOB-5316,Ziad Masri,Bilal Qureshi,Dishwasher,12-Nov-26,13-Nov-26,697.75,PO-3195
+JOB-5317,Nadia Al-Mansoor,Samer Nassar,Front-Load Washer,16-Nov-26,15-Nov-26,503.24,PO-3213
+JOB-5318,Yusuf Dar,Samer Nassar,Built-in Oven,18-Nov-26,20-Nov-26,324.61,
+JOB-5319,Marina Gate Estates,Tariq Hassan,Split AC,17-Nov-26,16-Nov-26,"1,155.40",PO-3208
+JOB-5320,Farah Al-Suwaidi,Bilal Qureshi,Built-in Oven,13-Nov-26,12-Nov-26,152.09,
+JOB-5321,Dune Tower Property Services,Samer Nassar,Front-Load Washer,14-Nov-26,14-Nov-26,288.04,PO-3211
+JOB-5322,Nabil Hamdan,Samer Nassar,Split AC,14-Nov-26,13-Nov-26,168.54,
+JOB-5323,Dune Tower Property Services,Samer Nassar,Built-in Oven,15-Nov-26,14-Nov-26,1435.49,PO-3206
+JOB-5324,Khalid Haddad,Samer Nassar,Built-in Oven,17-Nov-26,17-Nov-26,994.93,PO-3216
+JOB-5325,Yusuf Dar,Samer Nassar,Split AC,13-Nov-26,12-Nov-26,220.10,
+JOB-5326,Nabil Hamdan,Faisal Darwish,Front-Load Washer,12-Nov-26,13-Nov-26,"1,202.19",PO-3198
+JOB-5327,Dune Tower Property Services,Tariq Hassan,Front-Load Washer,17-Nov-26,16-Nov-26,268.37,
+JOB-5328,Ziad Masri,Rami Al-Saleh,Split AC,19-Nov-26,18-Nov-26,221.34,
+JOB-5329,Omar Al-Zaabi,Samer Nassar,Dishwasher,17-Nov-26,16-Nov-26,1211.53,PO-3210
+JOB-5330,Yusuf Dar,Samer Nassar,Built-in Oven,12-Nov-26,14-Nov-26,297.29,
+JOB-5331,Dana Al-Maktoum,Rami Al-Saleh,Split AC,14-Nov-26,14-Nov-26,1241.25,PO-3202
+JOB-5332,Huda Al-Hashimi,Faisal Darwish,Double-Door Fridge,13-Nov-26,13-Nov-26,"1,281.01",PO-3215
+JOB-5333,Marina Gate Estates,Samer Nassar,Double-Door Fridge,17-Nov-26,16-Nov-26,"1,009.38",PO-3207
+JOB-5334,Salma Barakat,Samer Nassar,Front-Load Washer,23-Nov-26,24-Nov-26,616.21,PO-3222
+JOB-5335,Ziad Masri,Faisal Darwish,Built-in Oven,23-Nov-26,23-Nov-26,546.97,
+JOB-5336,Yusuf Dar,Faisal Darwish,Split AC,22-Nov-26,21-Nov-26,246.67,
+JOB-5337,Palm Horizon Facility Mgmt,Tariq Hassan,Split AC,22-Nov-26,21-Nov-26,519.26,PO-3225
+JOB-5338,Dune Tower Property Services,Samer Nassar,Split AC,21-Nov-26,21-Nov-26,193.72,
+JOB-5339,Nadia Al-Mansoor,Samer Nassar,Double-Door Fridge,21-Nov-26,21-Nov-26,416.28,PO-3217
+JOB-5340,Samira Khoury,Samer Nassar,Double-Door Fridge,21-Nov-26,21-Nov-26,210.18,
+JOB-5341,Karim Jabbour,Samer Nassar,Front-Load Washer,24-Nov-26,24-Nov-26,1068.19,PO-3219
+JOB-5342,Walid Saab,Faisal Darwish,Split AC,20-Nov-26,20-Nov-26,303.71,
+JOB-5343,Marina Gate Estates,Tariq Hassan,Split AC,23-Nov-26,22-Nov-26,999.63,PO-3224
+JOB-5344,Ziad Masri,Samer Nassar,Dishwasher,20-Nov-26,20-Nov-26,"1,387.89",PO-3218
+JOB-5345,Dana Al-Maktoum,Bilal Qureshi,Double-Door Fridge,21-Nov-26,21-Nov-26,169.10,
+JOB-5346,Marina Gate Estates,Tariq Hassan,Split AC,24-Nov-26,23-Nov-26,189.77,
+JOB-5347,Salma Barakat,Rami Al-Saleh,Double-Door Fridge,19-Nov-26,19-Nov-26,901.03,PO-3209
+JOB-5348,Marina Gate Estates,Rami Al-Saleh,Dishwasher,19-Nov-26,19-Nov-26,1429.21,PO-3212
+JOB-5349,Rashed Al-Nuaimi,Samer Nassar,Dishwasher,18-Nov-26,17-Nov-26,438.54,PO-3214
+JOB-5350,Ziad Masri,Rami Al-Saleh,Split AC,23-Nov-26,22-Nov-26,457.15,
+JOB-5351,Karim Jabbour,Bilal Qureshi,Built-in Oven,23-Nov-26,23-Nov-26,404.24,PO-3220
+JOB-5352,Khalid Haddad,Rami Al-Saleh,Front-Load Washer,29-Nov-26,28-Nov-26,316.88,PO-3239
+JOB-5353,Dune Tower Property Services,Rami Al-Saleh,Split AC,27-Nov-26,26-Nov-26,578.18,PO-3223
+JOB-5354,Rashed Al-Nuaimi,Tariq Hassan,Front-Load Washer,26-Nov-26,26-Nov-26,1178.34,PO-3228
+JOB-5355,Marina Gate Estates,Bilal Qureshi,Split AC,01-Dec-26,01-Dec-26,1094.94,PO-3234
+JOB-5356,Ziad Masri,Tariq Hassan,Split AC,01-Dec-26,01-Dec-26,475.78,PO-3230
+JOB-5357,Marina Gate Estates,Faisal Darwish,Double-Door Fridge,26-Nov-26,26-Nov-26,725.29,PO-3229
+JOB-5358,Ziad Masri,Rami Al-Saleh,Split AC,25-Nov-26,25-Nov-26,953.04,PO-3221
+JOB-5359,Samira Khoury,Rami Al-Saleh,Dishwasher,28-Nov-26,27-Nov-26,166.48,
+JOB-5360,Khalid Haddad,Rami Al-Saleh,Dishwasher,26-Nov-26,27-Nov-26,1012.57,PO-3226
+JOB-5361,Marina Gate Estates,Bilal Qureshi,Double-Door Fridge,01-Dec-26,01-Dec-26,351.69,PO-3238
+JOB-5362,Walid Saab,Rami Al-Saleh,Dishwasher,26-Nov-26,26-Nov-26,1411.33,PO-3227
+JOB-5363,Marina Gate Estates,Rami Al-Saleh,Built-in Oven,27-Nov-26,27-Nov-26,603.00,PO-3231
+JOB-5364,Nabil Hamdan,Samer Nassar,Split AC,01-Dec-26,01-Dec-26,445.33,PO-3232
+JOB-5365,Dune Tower Property Services,Bilal Qureshi,Double-Door Fridge,01-Dec-26,01-Dec-26,776.83,PO-3233
+JOB-5366,Marina Gate Estates,Tariq Hassan,Front-Load Washer,26-Nov-26,25-Nov-26,387.54,
+JOB-5367,Samira Khoury,Rami Al-Saleh,Split AC,04-Dec-26,05-Dec-26,1036.10,PO-3235
+JOB-5368,Dune Tower Property Services,Tariq Hassan,Split AC,07-Dec-26,06-Dec-26,352.19,
+JOB-5369,Yusuf Dar,Bilal Qureshi,Front-Load Washer,05-Dec-26,05-Dec-26,845.08,PO-3236
+JOB-5370,Nadia Al-Mansoor,Faisal Darwish,Dishwasher,05-Dec-26,05-Dec-26,399.50,
+JOB-5371,Amira Suleiman,Bilal Qureshi,Front-Load Washer,05-Dec-26,05-Dec-26,267.22,PO-3256
+JOB-5372,Rashed Al-Nuaimi,Tariq Hassan,Front-Load Washer,07-Dec-26,06-Dec-26,1398.30,PO-3253
+JOB-5373,Palm Horizon Facility Mgmt,Samer Nassar,Front-Load Washer,07-Dec-26,09-Dec-26,576.23,
+JOB-5374,Walid Saab,Bilal Qureshi,Built-in Oven,08-Dec-26,08-Dec-26,328.58,
+JOB-5375,Amira Suleiman,Bilal Qureshi,Built-in Oven,03-Dec-26,06-Dec-26,756.78,PO-3237
+JOB-5376,Farah Al-Suwaidi,Samer Nassar,Split AC,08-Dec-26,08-Dec-26,745.88,PO-3254
+JOB-5377,Palm Horizon Facility Mgmt,Rami Al-Saleh,Double-Door Fridge,08-Dec-26,08-Dec-26,397.34,
+JOB-5378,Walid Saab,Faisal Darwish,Dishwasher,06-Dec-26,06-Dec-26,"1,156.82",PO-3241
+JOB-5379,Ziad Masri,Faisal Darwish,Double-Door Fridge,07-Dec-26,06-Dec-26,222.72,
+JOB-5380,Karim Jabbour,Tariq Hassan,Double-Door Fridge,07-Dec-26,07-Dec-26,432.99,
+JOB-5381,Nadia Al-Mansoor,Samer Nassar,Dishwasher,05-Dec-26,04-Dec-26,542.85,PO-3244
+JOB-5382,Marina Gate Estates,Faisal Darwish,Built-in Oven,08-Dec-26,10-Dec-26,972.54,PO-3251
+JOB-5383,Farah Al-Suwaidi,Tariq Hassan,Double-Door Fridge,07-Dec-26,07-Dec-26,890.82,PO-3250
+JOB-5384,Farah Al-Suwaidi,Samer Nassar,Split AC,06-Dec-26,06-Dec-26,1073.13,PO-3249
+JOB-5385,Samira Khoury,Bilal Qureshi,Dishwasher,05-Dec-26,05-Dec-26,414.95,PO-3240
+JOB-5386,Karim Jabbour,Tariq Hassan,Built-in Oven,04-Dec-26,04-Dec-26,226.81,
+JOB-5387,Palm Horizon Facility Mgmt,Rami Al-Saleh,Split AC,03-Dec-26,02-Dec-26,473.84,
+JOB-5388,Ziad Masri,Bilal Qureshi,Split AC,05-Dec-26,05-Dec-26,"1,349.27",PO-3252
+JOB-5389,Marina Gate Estates,Faisal Darwish,Double-Door Fridge,05-Dec-26,05-Dec-26,561.48,PO-3243
+JOB-5390,Dune Tower Property Services,Samer Nassar,Double-Door Fridge,08-Dec-26,07-Dec-26,"1,041.18",PO-3242
+JOB-5391,Nadia Al-Mansoor,Rami Al-Saleh,Split AC,05-Dec-26,05-Dec-26,170.65,
+JOB-5392,Dune Tower Property Services,Tariq Hassan,Front-Load Washer,06-Dec-26,06-Dec-26,567.37,
+JOB-5393,Amira Suleiman,Bilal Qureshi,Double-Door Fridge,14-Dec-26,13-Dec-26,788.46,PO-3261
+JOB-5394,Karim Jabbour,Tariq Hassan,Built-in Oven,09-Dec-26,12-Dec-26,654.95,PO-3247
+JOB-5395,Dune Tower Property Services,Samer Nassar,Front-Load Washer,11-Dec-26,10-Dec-26,285.82,
+JOB-5396,Rashed Al-Nuaimi,Rami Al-Saleh,Front-Load Washer,10-Dec-26,10-Dec-26,329.30,PO-3248
+JOB-5397,Farah Al-Suwaidi,Rami Al-Saleh,Double-Door Fridge,14-Dec-26,13-Dec-26,360.32,
+JOB-5398,Omar Al-Zaabi,Bilal Qureshi,Split AC,09-Dec-26,08-Dec-26,784.40,PO-3246
+JOB-5399,Rashed Al-Nuaimi,Rami Al-Saleh,Split AC,10-Dec-26,10-Dec-26,204.28,
+JOB-5400,Yusuf Dar,Samer Nassar,Built-in Oven,13-Dec-26,13-Dec-26,244.08,PO-3263
+JOB-5401,Rashed Al-Nuaimi,Samer Nassar,Split AC,10-Dec-26,10-Dec-26,704.68,PO-3264
+JOB-5402,Dune Tower Property Services,Faisal Darwish,Double-Door Fridge,12-Dec-26,11-Dec-26,529.37,
+JOB-5403,Khalid Haddad,Bilal Qureshi,Built-in Oven,16-Dec-26,16-Dec-26,573.68,
+JOB-5404,Nadia Al-Mansoor,Samer Nassar,Dishwasher,11-Dec-26,10-Dec-26,417.20,
+JOB-5405,Palm Horizon Facility Mgmt,Tariq Hassan,Front-Load Washer,15-Dec-26,14-Dec-26,537.75,
+JOB-5406,Yusuf Dar,Faisal Darwish,Split AC,10-Dec-26,09-Dec-26,1038.81,PO-3255
+JOB-5407,Khalid Haddad,Samer Nassar,Front-Load Washer,16-Dec-26,15-Dec-26,371.78,
+JOB-5408,Walid Saab,Tariq Hassan,Dishwasher,14-Dec-26,14-Dec-26,518.87,
+JOB-5409,Palm Horizon Facility Mgmt,Tariq Hassan,Built-in Oven,10-Dec-26,09-Dec-26,828.81,PO-3265
+JOB-5410,Palm Horizon Facility Mgmt,Samer Nassar,Dishwasher,12-Dec-26,12-Dec-26,"1,119.23",PO-3258
+JOB-5411,Salma Barakat,Tariq Hassan,Front-Load Washer,13-Dec-26,12-Dec-26,326.88,PO-3260
+JOB-5412,Farah Al-Suwaidi,Tariq Hassan,Dishwasher,12-Dec-26,12-Dec-26,682.67,PO-3259
+JOB-5413,Amira Suleiman,Faisal Darwish,Dishwasher,12-Dec-26,13-Dec-26,1284.54,PO-3257
+JOB-5414,Dana Al-Maktoum,Rami Al-Saleh,Double-Door Fridge,10-Dec-26,09-Dec-26,530.83,PO-3245
+JOB-5415,Salma Barakat,Rami Al-Saleh,Built-in Oven,16-Dec-26,16-Dec-26,860.63,PO-3262
+JOB-5416,Huda Al-Hashimi,Tariq Hassan,Double-Door Fridge,19-Dec-26,19-Dec-26,522.14,PO-3278
+JOB-5417,Salma Barakat,Tariq Hassan,Built-in Oven,19-Dec-26,18-Dec-26,430.50,
+JOB-5418,Amira Suleiman,Faisal Darwish,Split AC,21-Dec-26,25-Dec-26,1192.49,PO-3280
+JOB-5419,Rashed Al-Nuaimi,Bilal Qureshi,Built-in Oven,16-Dec-26,15-Dec-26,845.29,PO-3267
+JOB-5420,Farah Al-Suwaidi,Faisal Darwish,Split AC,21-Dec-26,21-Dec-26,944.58,PO-3275
+JOB-5421,Marina Gate Estates,Faisal Darwish,Front-Load Washer,23-Dec-26,22-Dec-26,417.69,
+JOB-5422,Ziad Masri,Faisal Darwish,Dishwasher,18-Dec-26,20-Dec-26,253.14,
+JOB-5423,Ziad Masri,Rami Al-Saleh,Front-Load Washer,17-Dec-26,16-Dec-26,482.19,
+JOB-5424,Omar Al-Zaabi,Rami Al-Saleh,Front-Load Washer,16-Dec-26,15-Dec-26,261.34,
+JOB-5425,Yusuf Dar,Bilal Qureshi,Front-Load Washer,17-Dec-26,17-Dec-26,975.90,PO-3279
+JOB-5426,Khalid Haddad,Faisal Darwish,Double-Door Fridge,17-Dec-26,20-Dec-26,941.08,PO-3266
+JOB-5427,Dune Tower Property Services,Bilal Qureshi,Double-Door Fridge,17-Dec-26,18-Dec-26,939.37,PO-3271
+JOB-5428,Palm Horizon Facility Mgmt,Rami Al-Saleh,Double-Door Fridge,20-Dec-26,19-Dec-26,222.81,PO-3272
+JOB-5429,Marina Gate Estates,Bilal Qureshi,Dishwasher,17-Dec-26,16-Dec-26,606.71,PO-3284
+JOB-5430,Karim Jabbour,Tariq Hassan,Front-Load Washer,21-Dec-26,20-Dec-26,1075.58,PO-3282
+JOB-5431,Huda Al-Hashimi,Tariq Hassan,Dishwasher,20-Dec-26,19-Dec-26,775.58,PO-3273
+JOB-5432,Walid Saab,Faisal Darwish,Front-Load Washer,18-Dec-26,17-Dec-26,604.22,PO-3276
+JOB-5433,Dune Tower Property Services,Rami Al-Saleh,Dishwasher,17-Dec-26,16-Dec-26,413.53,PO-3269
+JOB-5434,Dana Al-Maktoum,Faisal Darwish,Dishwasher,18-Dec-26,18-Dec-26,707.05,PO-3277
+JOB-5435,Omar Al-Zaabi,Bilal Qureshi,Front-Load Washer,17-Dec-26,17-Dec-26,"1,113.45",PO-3268
+JOB-5436,Amira Suleiman,Rami Al-Saleh,Built-in Oven,17-Dec-26,17-Dec-26,1251.16,PO-3270
+JOB-5437,Dune Tower Property Services,Samer Nassar,Double-Door Fridge,19-Dec-26,21-Dec-26,440.92,
+JOB-5438,Walid Saab,Rami Al-Saleh,Built-in Oven,17-Dec-26,17-Dec-26,"1,189.93",PO-3285
+JOB-5439,Salma Barakat,Tariq Hassan,Split AC,27-Dec-26,27-Dec-26,575.43,
+JOB-5440,Amira Suleiman,Tariq Hassan,Front-Load Washer,24-Dec-26,24-Dec-26,565.89,PO-3274
+JOB-5441,Nadia Al-Mansoor,Rami Al-Saleh,Built-in Oven,29-Dec-26,,424.74,
+JOB-5442,Omar Al-Zaabi,Faisal Darwish,Front-Load Washer,26-Dec-26,26-Dec-26,413.82,PO-3299
+JOB-5443,Nadia Al-Mansoor,Faisal Darwish,Dishwasher,26-Dec-26,27-Dec-26,534.36,PO-3297
+JOB-5444,Palm Horizon Facility Mgmt,Samer Nassar,Double-Door Fridge,25-Dec-26,25-Dec-26,512.00,
+JOB-5445,Yusuf Dar,Bilal Qureshi,Built-in Oven,28-Dec-26,,1433.63,PO-3289
+JOB-5446,Dune Tower Property Services,Bilal Qureshi,Front-Load Washer,25-Dec-26,24-Dec-26,303.12,
+JOB-5447,Amira Suleiman,Bilal Qureshi,Dishwasher,26-Dec-26,,"1,144.58",PO-3292
+JOB-5448,Walid Saab,Samer Nassar,Built-in Oven,26-Dec-26,25-Dec-26,943.81,PO-3294
+JOB-5449,Amira Suleiman,Faisal Darwish,Built-in Oven,26-Dec-26,,1281.13,PO-3287
+JOB-5450,Farah Al-Suwaidi,Faisal Darwish,Built-in Oven,23-Dec-26,23-Dec-26,760.25,PO-3281
+JOB-5451,Rashed Al-Nuaimi,Faisal Darwish,Split AC,23-Dec-26,22-Dec-26,495.20,PO-3286
+JOB-5452,Farah Al-Suwaidi,Samer Nassar,Front-Load Washer,27-Dec-26,26-Dec-26,259.54,
+JOB-5453,Rashed Al-Nuaimi,Tariq Hassan,Double-Door Fridge,23-Dec-26,22-Dec-26,"1,323.06",PO-3283
+JOB-5454,Palm Horizon Facility Mgmt,Bilal Qureshi,Dishwasher,25-Dec-26,24-Dec-26,182.27,
+JOB-5455,Rashed Al-Nuaimi,Bilal Qureshi,Double-Door Fridge,26-Dec-26,,308.70,
+JOB-5456,Farah Al-Suwaidi,Rami Al-Saleh,Dishwasher,27-Dec-26,27-Dec-26,1220.64,PO-3300
+JOB-5457,Salma Barakat,Rami Al-Saleh,Double-Door Fridge,30-Dec-26,,416.88,
+JOB-5458,Amira Suleiman,Rami Al-Saleh,Dishwasher,26-Dec-26,25-Dec-26,900.40,PO-3298
+JOB-5459,Yusuf Dar,Faisal Darwish,Front-Load Washer,27-Dec-26,27-Dec-26,384.81,PO-3293

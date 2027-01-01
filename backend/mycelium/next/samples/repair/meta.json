@@ -1,0 +1,19 @@
+{
+  "id": "repair",
+  "name": "Al Mina Appliance Care",
+  "blurb": "Twelve-person appliance repair shop in Dubai fixing fridges, washers, ovens, and AC units for homes and property managers.",
+  "size": "12 people",
+  "currency": "AED",
+  "as_of": "2026-12-27",
+  "date_style": "dd-Mon-yy",
+  "agreed_fees": {
+    "TapGulf": 2.2
+  },
+  "planted": [
+    "parts.csv: 'Deira Cooling Components' delivers late ~38% of the time in Jun-Nov and worsens to ~72% late (2-5 days) in December; recent open POs have blank or 'pending' in Received.",
+    "jobs.csv: ~70% of late parts in parts.csv (linked via 'Part PO') cause the repair job to be returned late within 7 days.",
+    "invoices.csv: Three corporate building-management customers ('Palm Horizon Facility Mgmt', 'Dune Tower Property Services', 'Marina Gate Estates') pay 20-45 days past Due; recent open invoices are blank or 'unpaid'.",
+    "card_fees.csv: Terminal 'TapGulf' agreed rate is 2.2%, but every Friday it charges 2.9%.",
+    "Messy cells: extra spaces around one Supplier in parts.csv and one Customer in jobs.csv, plus one blank Appliance cell in jobs.csv."
+  ]
+}
