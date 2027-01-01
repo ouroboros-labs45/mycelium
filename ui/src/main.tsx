@@ -10,7 +10,10 @@ const wantsApp = ["details", "hood", "story"].includes(q.get("view") ?? "") ||
 
 const el = document.getElementById("root")!;
 
-if (q.get("view") === "fees") {
+if (q.get("view") === "next") {
+  // Mycelium next: Rewind, Work, Grow, Dream, Inbox for any business's CSVs. Its own chunk.
+  void import("./next/Next").then(({ Next }) => createRoot(el).render(<StrictMode><Next /></StrictMode>));
+} else if (q.get("view") === "fees") {
   void import("./Fees").then(({ Fees }) => createRoot(el).render(<Fees />));
 } else if (q.get("view") === "onboard" || (!q.has("view") && !wantsApp && !q.has("b"))) {
   // Bring-your-company onboarding flow: its own small chunk.

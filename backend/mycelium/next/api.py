@@ -16,6 +16,7 @@ from .ingest import Business, read_business
 from .rewind import Catch, rewind
 
 SAMPLES = Path(__file__).resolve().parent / "samples"
+PREPARED = Path(__file__).resolve().parent / "prepared"
 MAX_BODY_FILES = 8
 
 
@@ -144,6 +145,14 @@ def create_next_app() -> FastAPI:
         except Exception:  # noqa: BLE001 - the adapter may not exist yet; the page must still say so
             m = {"status": "off", "note": "AI writer is off on this preview."}
         return {"ok": True, "model": m}
+
+    @app.get("/prepared/{sid}")
+    def prepared(sid: str) -> dict | None:
+        """Drafts Minhaj's private script wrote earlier on the made-up samples. Shown as PREPARED EARLIER BY AI, never as live."""
+        if sid not in {m["id"] for m in _sample_list()}:
+            raise HTTPException(404, "No such sample.")
+        p = PREPARED / f"{sid}.json"
+        return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
 
     return app
 
