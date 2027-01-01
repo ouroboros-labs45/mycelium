@@ -7,10 +7,12 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 
+from . import closed_book
 from . import grow as growmod
+from . import model as modelmod
 from . import work as workmod
 from .ingest import Business, read_business
 from .rewind import Catch, rewind
@@ -94,6 +96,31 @@ def create_next_app() -> FastAPI:
         lad = workmod.ladders(corrections, s.promotions)
         return _draft(jobs[s.job_id], {c.id: c for c in rw.catches}, corrections, lad, s).model_dump()
 
+    @app.post("/reword")
+    def reword(s: DraftIn, request: Request) -> dict:
+        """AI rewording of one rule-based draft. Only a few fields leave the server; the checker has the last word."""
+        biz, _meta = _business(s)
+        rw = rewind(biz)
+        corrections = workmod.number(s.corrections)
+        jobs = {j.id: j for j in workmod.group_jobs(rw.catches, s.splits)}
+        if s.job_id not in jobs:
+            raise HTTPException(404, "That job is not in these files.")
+        job = jobs[s.job_id]
+        lad = workmod.ladders(corrections, s.promotions)
+        d = _draft(job, {c.id: c for c in rw.catches}, corrections, lad, s)
+        if not d.text:
+            return {"ok": False, "text": "", "writer": "template", "model": "", "dropped": [],
+                    "reason": "This one is an action, not a message, so there is nothing to reword."}
+        record = closed_book.Record(ids=set(job.catch_ids), names={job.who, s.owner}, refs=set(job.refs))
+        record.add_text(d.text)
+        fields = {"kind": job.work,
+                  "who": job.who, "refs": job.refs[:3], "amount": workmod.fmt(job.money, job.currency),
+                  "days": job.days, "owner": s.owner, "draft": d.text,
+                  "owner_style": [f"{x.rule}: {x.value}" for x in d.changed_by]}
+        ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else ""))
+        vid = modelmod.visitor_id(ip, request.headers.get("user-agent", ""))
+        return modelmod.reword(fields, record, job.catch_ids, vid)
+
     @app.post("/grow")
     def do_grow(s: Session) -> dict:
         biz, meta = _business(s)
@@ -110,7 +137,9 @@ def create_next_app() -> FastAPI:
         from . import dream as dreammod
         biz, meta = _business(s)
         rw = rewind(biz)
-        return {"meta": meta, **dreammod.dream(biz, rw, shocks=s.answers.get("dream:shock", "")).model_dump()}
+        d = dreammod.dream(biz, rw, shocks=s.answers.get("dream:shock", "")).model_dump()
+        d["brief"], d["brief_dropped"] = _closed_book_brief(biz, d)
+        return {"meta": meta, **d}
 
     @app.post("/inbox")
     def inbox(s: Session) -> dict:
@@ -155,6 +184,34 @@ def create_next_app() -> FastAPI:
         return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
 
     return app
+
+
+def _closed_book_brief(biz: Business, d: dict) -> tuple[list[dict], list[dict]]:
+    """The morning brief may only use row ids that exist, names from the rows, and numbers the simulation produced."""
+    rec = closed_book.Record()
+    for f in biz.files:
+        for r in f.rows:
+            rec.ids.add(f"{f.name}:{r.line}")
+            for n in (r.who, r.staff, r.item, r.branch):
+                if n:
+                    rec.names.add(n)
+            if r.id:
+                rec.refs.add(r.id)
+    computed = {k: v for k, v in d.items() if k not in ("brief", "brief_dropped")}
+    rec.add_text(json.dumps(computed, ensure_ascii=False, default=str))
+    # Money is kept in minor units; the brief shows it in whole units, exactly as dream.brief() formats it.
+    for ld in d.get("local", []):
+        for amt in (ld.get("money_at_risk") or {}).values():
+            rec.numbers.add(f"{amt / 100:,.0f}".replace(",", ""))
+    kept, dropped = [], []
+    for item in d.get("brief", []):
+        res = closed_book.check([{"text": item["text"], "sources": item.get("sources", [])},
+                                 {"text": item.get("action", ""), "sources": item.get("sources", [])}], rec)
+        if res.dropped:
+            dropped += [x.model_dump() for x in res.dropped]
+        else:
+            kept.append(item)
+    return kept, dropped
 
 
 def _draft(job, by_id: dict[str, Catch], corrections, lad, s: Session):

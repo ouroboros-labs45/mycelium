@@ -61,7 +61,9 @@ export interface InboxOut {
   readings: { message_id: string; about: string; matched_record: string; suspicious: string[]; reply: string; sends: string; actions_taken: string[] }[];
   permissions: Record<string, { channel: string; route: string; needs: string[]; limits: string[]; status: string }>;
 }
-export interface Status { ok: boolean; model: { status: string; note?: string; provider?: string; model?: string; warning?: string; reason?: string } }
+export interface Status { ok: boolean; model: { status: string; note?: string; provider?: string; model?: string; data_use?: string; reason?: string;
+  limits?: { per_visitor: string; daily: number; used_today: number; resets: string; scope: string } } }
+export interface Reworded { ok: boolean; text: string; writer: string; model: string; reason: string; dropped: { text: string; reason: string }[] }
 export interface Prepared { generated_at: string; model: string; tool?: string; items: { job_id: string; source_ids: string[]; template_text: string; ai_text: string; kept: boolean; dropped: unknown[] }[] }
 export interface Unplaced { clause: string; sentence: string; reason: string }
 export interface Understanding {
@@ -105,6 +107,7 @@ export const api = {
   dream: (s: Session) => call<DreamOut>("/dream", s),
   inbox: (s: Session) => call<InboxOut>("/inbox", s),
   status: () => call<Status>("/status"),
+  reword: (s: Session, job_id: string) => call<Reworded>("/reword", { ...s, job_id }),
   prepared: (id: string) => call<Prepared | null>(`/prepared/${id}`).catch(() => null),
   understand: async (description: string): Promise<Understanding> => {
     const res = await fetch("/api/custom/understand", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ description }) });

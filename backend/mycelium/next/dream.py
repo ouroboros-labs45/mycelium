@@ -341,7 +341,7 @@ def dream(biz: Business, rw: Rewind, shocks: str = "", seed: int = SEED) -> Drea
                 if s["p90"] else "Any new one would be unusual.")
         trend = "rising" if recent > before * 1.25 and recent - before >= 2 else "falling" if recent < before * .75 and before - recent >= 2 else "flat"
         action = _action(kind, rw, trend)
-        local.append(LocalDream(helper=helper, area=area, weekly=series[-12:], next4_p10=s["p10"], next4_median=s["median"], next4_p90=s["p90"],
+        local.append(LocalDream(helper=helper, area=area, weekly=series[-12:], next4_p10=round(s["p10"]), next4_median=round(s["median"]), next4_p90=round(s["p90"]),
                                 money_at_risk={cur_of.get(kind, ""): s["money_median"]} if s["money_median"] else {},
                                 early_sign=sign, action=action, sources=src_of[kind][:6]))
 

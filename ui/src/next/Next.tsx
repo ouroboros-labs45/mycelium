@@ -4,7 +4,7 @@ import "./next.css";
 import {
   api, money, moneys, KIND_WORDS,
   type Catch, type Correction, type Draft, type DreamOut, type GrowOut, type InboxOut, type Kind, type Meta,
-  type Prepared, type RewindOut, type Session, type Status, type Understanding,
+  type Prepared, type Reworded, type RewindOut, type Session, type Status, type Understanding,
 } from "./api";
 
 type Step = "start" | "rewind" | "work" | "grow" | "dream" | "hands" | "finder" | "later";
@@ -149,7 +149,7 @@ function Start({ s, setS, go, status }: { s: Session; setS: (s: Session) => void
     <Head badge="real" kicker="Rewind your last few months" title={<>Give it your order book. It shows you what slipped, with the row it came from.</>}>
       Late deliveries, money still owed, fees above the rate you agreed. Then it drafts the chasing for you, learns from your red pen, and guesses what's coming.
     </Head>
-    {status?.model?.warning && <p className="nx-note">{status.model.warning}</p>}
+    <p className="nx-warn">Made-up data only, please. {status?.model?.status === "live" ? status.model.data_use : "This preview does the maths in plain code on our server and keeps nothing after you close the tab."}</p>
 
     <section className="nx-sec">
       <h2>Try a made-up business</h2>
@@ -317,10 +317,13 @@ function WorkView({ s, setS, go, status }: { s: Session; setS: (s: Session) => v
     </Head>
     <Oops err={w.err} />
 
+    {aiOn && <p className="nx-warn"><b>AI rewording is on, and it's Google's free tier.</b> {status?.model?.data_use} Only the draft, the customer name, up to 3 invoice numbers, the amount and your name are sent. Limit: {status?.model?.limits?.per_visitor}.</p>}
+
     <label className="nx-owner">Sign drafts as <input value={s.owner} placeholder="your name" maxLength={40} onChange={(e) => setS({ ...s, owner: e.target.value })} /></label>
 
     <ol className="nx-drafts">
       {d.drafts.map((dr) => <DraftRow key={dr.job.id + s.corrections.length} dr={dr} onJudge={judge}
+        reword={aiOn ? () => api.reword(s, dr.job.id) : undefined}
         prepared={prep.data?.items.find((p) => p.job_id === dr.job.id && p.kept)} preparedMeta={prep.data} />)}
     </ol>
 
@@ -351,14 +354,28 @@ function WorkView({ s, setS, go, status }: { s: Session; setS: (s: Session) => v
   </>;
 }
 
-function DraftRow({ dr, onJudge, prepared, preparedMeta }: {
+function DraftRow({ dr, onJudge, prepared, preparedMeta, reword }: {
   dr: Draft; onJudge: (d: Draft, v: Correction["verdict"], final: string, reason: string) => void;
+  reword?: () => Promise<Reworded>;
   prepared?: Prepared["items"][number]; preparedMeta: Prepared | null;
 }) {
   const [text, setText] = useState(dr.text);
   const [reason, setReason] = useState("");
   const [binning, setBinning] = useState(false);
+  const [ai, setAi] = useState<Reworded | null>(null);
+  const [asking, setAsking] = useState(false);
   const edited = text.trim() !== dr.text.trim();
+  async function askAi() {
+    if (!reword) return;
+    setAsking(true);
+    try {
+      const r = await reword();
+      setAi(r);
+      if (r.ok) setText(r.text);
+    } catch (e) {
+      setAi({ ok: false, text: dr.text, writer: "template", model: "", reason: `The AI step failed (${String(e)}). This is the plain rule-based draft.`, dropped: [] });
+    } finally { setAsking(false); }
+  }
   return <li className="nx-draft">
     <div className="nx-draft-top">
       <span className="nx-draft-who">{dr.job.who || "someone"}</span>
@@ -376,7 +393,11 @@ function DraftRow({ dr, onJudge, prepared, preparedMeta }: {
         <p className="nx-faint">{preparedMeta?.model} · {preparedMeta?.generated_at} · sources {prepared.source_ids.join(", ")}</p>
         <button type="button" className="nx-btn-s" onClick={() => setText(prepared.ai_text)}>Use this wording</button>
       </details>}
-      <p className="nx-action">Then: {dr.action}. {dr.would}</p>
+      {reword && !ai && <button type="button" className="nx-btn-s" disabled={asking} onClick={askAi}>{asking ? "Asking the AI…" : "Reword with AI"}</button>}
+      {ai && (ai.ok
+        ? <p className="nx-faint"><Badge kind="live-ai" /> Reworded live by {ai.writer}. Every sentence passed the checker against this job's rows. Plain code still did the numbers.</p>
+        : <p className="nx-faint"><Badge kind="real" /> {ai.reason}{ai.dropped.length > 0 && <> Thrown out: {ai.dropped.map((x) => `“${x.text}” (${x.reason})`).join("; ")}.</>}</p>)}
+      <p className="nx-action">{dr.action ? `Then: ${dr.action}. ` : ""}{dr.would}</p>
     </>}
     <div className="nx-judge">
       {!binning ? <>

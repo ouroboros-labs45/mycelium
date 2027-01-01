@@ -119,6 +119,7 @@
 .nx-changed { font-size: 13px; margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--turmeric); }
 .nx-action { font-size: 13px; color: var(--beet-2); margin: 8px 0 0; }
 .nx-watch { background: var(--turmeric-tint-1); padding: 10px 12px; font-size: 14px; }
+.nx-warn { border-top: 2px solid var(--beet); border-bottom: 1px solid var(--turmeric-tint-3); padding: 10px 0; font-size: 14px; margin: 0 0 var(--space-4); }
 .nx-judge { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
 .nx-reason { flex: 1 1 240px; }
 .nx-prepared { margin-top: 10px; font-size: 14px; }
