@@ -81,7 +81,7 @@ function Pages() {
           <ul className="later-list">
             <li><span>WhatsApp Business Cloud API</span><Badge kind="TEST MODE" /></li>
             <li><span>Email &amp; bank connections</span><Badge kind="CONCEPT" /></li>
-            <li><span>Prepared AI sample wording</span><Badge kind="PREPARED EARLIER BY AI" /></li>
+            <li><span>Prepared AI wording on the samples: none written yet. When it exists it will carry this badge.</span><Badge kind="PREPARED EARLIER BY AI" /></li>
           </ul>
         </div>
       </>

@@ -17,7 +17,7 @@
 .queue-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); flex-wrap: wrap; margin-bottom: var(--s-2); }
 .queue-h { font-size: var(--t-xs); line-height: var(--lh-xs); font-weight: var(--w-bold); color: var(--text-3); letter-spacing: 0.02em; }
 .queue-learned { font-size: var(--t-xs); line-height: var(--lh-xs); color: var(--text-2); padding: var(--s-2) var(--s-3);
-  margin-bottom: var(--s-3); background: var(--bg-sunk); border-left: 2px solid var(--thread); }
+  margin-bottom: var(--s-3); background: var(--bg-sunk); border: 1px solid var(--line-hair); border-radius: var(--r-sm); }
 .queue-learned strong { color: var(--text); font-weight: var(--w-bold); }
 
 .queue-done { padding: var(--s-4) 0; border-bottom: 1px solid var(--line-hair); margin-bottom: var(--s-3); }
@@ -32,9 +32,6 @@
   text-decoration: none; border-radius: var(--r-sm); }
 .q-row:hover { background: var(--bg-hover); }
 .q-row[aria-current="true"] { background: var(--bg-selected); }
-.q-row[aria-current="true"]::before {
-  content: ""; position: absolute; left: 4px; top: 10px; bottom: 10px; width: 2px; background: var(--thread);
-}
 .q-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .q-who { font-size: var(--t-sm); line-height: var(--lh-sm); font-weight: var(--w-bold); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .q-work { font-size: var(--t-sm); line-height: var(--lh-sm); color: var(--text-2); }
@@ -66,7 +63,7 @@
 }
 
 /* Diff from last correction */
-.diff-box { margin-bottom: var(--s-3); padding: var(--s-2) var(--s-3); border: 1px solid var(--line-hair); border-left: 2px solid var(--thread); border-radius: var(--r-sm); background: var(--bg-sunk); }
+.diff-box { margin-bottom: var(--s-3); padding: var(--s-2) var(--s-3); border: 1px solid var(--line-hair); border-radius: var(--r-sm); background: var(--bg-sunk); }
 .diff-h { font-size: var(--t-xs); line-height: var(--lh-xs); font-weight: var(--w-bold); color: var(--text); margin-bottom: var(--s-1); }
 .diff-lines { display: flex; flex-direction: column; gap: 2px; font-size: var(--t-xs); line-height: var(--lh-sm); }
 .diff-del { color: var(--danger); text-decoration: line-through; }

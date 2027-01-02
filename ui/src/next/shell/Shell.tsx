@@ -108,9 +108,11 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="stage">
         <div className="topstrip" role="region" aria-label="Mycelium positioning and business sample">
           <p className="topstrip-headline">
-            Mycelium fits into a business and grows with it, street vendor to big company.
+            Mycelium fits into a business and grows with it. Street vendor to big company.
           </p>
-          <div className="sample-switch" role="group" aria-label="Contract sample business">
+          <div className="sample-pick">
+          <span className="sample-pick-label" id="sample-pick-label">Made-up sample</span>
+          <div className="sample-switch" role="group" aria-labelledby="sample-pick-label">
             {SAMPLE_ORDER.map((s) => (
               <button
                 key={s.id}
@@ -123,6 +125,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 <span className="sample-btn-cur">{s.currency}</span>
               </button>
             ))}
+          </div>
           </div>
         </div>
 

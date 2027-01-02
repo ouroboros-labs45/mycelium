@@ -15,8 +15,8 @@
 /* Nested list along the vertical amber thread */
 .tree-list { display: flex; flex-direction: column; }
 .tree-node { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); }
-.tree-rail { width: 24px; height: 100%; display: block; }
-.tree-entry { min-width: 0; padding-bottom: var(--s-2); }
+.tree-rail { position: absolute; left: 0; top: 0; bottom: 0; width: 24px; height: 100%; display: block; }
+.tree-entry { grid-column: 2; min-width: 0; padding-bottom: var(--s-2); }
 
 .helper-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-3); align-items: center;
   min-height: 60px; padding: var(--s-3); border-top: 1px solid var(--line-hair); border-bottom: 1px solid var(--line-hair);
@@ -24,9 +24,6 @@
 .helper-row.is-asleep { opacity: 0.65; }
 .helper-row:hover { background: var(--bg-hover); }
 .helper-row.is-selected { background: var(--bg-selected); }
-.helper-row.is-selected::before {
-  content: ""; position: absolute; left: 4px; top: 10px; bottom: 10px; width: 2px; background: var(--thread);
-}
 .helper-row-main { display: flex; flex-direction: column; gap: 2px; text-decoration: none; min-width: 0; padding-left: 6px; }
 .helper-top { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
 .helper-name { font-size: var(--t-md); line-height: var(--lh-md); font-weight: var(--w-bold); color: var(--text); }
@@ -65,7 +62,7 @@
 .helper-hero-amt { font-size: var(--t-xl); line-height: var(--lh-xl); font-weight: var(--w-bold); color: var(--text); }
 .helper-hero-sub { font-size: var(--t-sm); color: var(--text-2); }
 
-.split-box { margin-top: var(--s-4); padding: var(--s-4); border: 1px solid var(--line-rule); border-left: 2px solid var(--thread);
+.split-box { margin-top: var(--s-4); padding: var(--s-4); border: 1px solid var(--line-rule);
   border-radius: var(--r-sm); background: var(--bg-sunk); }
 .split-box.is-proposal { border-style: dashed; border-left-style: solid; }
 .split-box-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }

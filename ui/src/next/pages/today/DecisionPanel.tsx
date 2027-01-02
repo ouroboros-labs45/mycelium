@@ -175,7 +175,6 @@ export function DecisionPanel({
               <div className="draft-provenance">
                 <Badge kind="REAL" title="Written by the deterministic rule-based template from your files and corrections." />
                 <span className="draft-prov-sep" aria-hidden="true">·</span>
-                <Badge kind="PREPARED EARLIER BY AI" title="Prepared AI wording is never presented as live; none generated for this sample yet." />
                 <span className="draft-prov-note">{statusNote}</span>
               </div>
             </div>

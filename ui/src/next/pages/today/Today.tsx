@@ -110,6 +110,9 @@ export function Today({ openUid }: { openUid?: string }) {
               <span>{count(waitingItems.length)} waiting for your yes</span>
               {doneCount > 0 && <span> · {count(doneCount)} handled now</span>}
               <span> · {count(work.jobs_total)} total open items across {bundle.meta.name}</span>
+              {work.judged > 0 && (
+                <span className="sample-note"> · {count(work.judged)} already judged in a sample run on this made-up business</span>
+              )}
             </>
           }
         />

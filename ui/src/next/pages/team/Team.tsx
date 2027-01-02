@@ -75,7 +75,7 @@ export function Team({ openUid }: { openUid?: string }) {
         <PageHeader
           title="Team"
           badge="REAL"
-          badgeTitle="Helpers, scorecards, and splits derived strictly from this business's files and session corrections."
+          badgeTitle="Helpers, scorecards, and splits from this business's files and the engine's scorecard. The corrections on samples are a labelled sample run."
           sub={
             <>
               <span>
@@ -83,6 +83,13 @@ export function Team({ openUid }: { openUid?: string }) {
                 {activeSplit ? ` · 1 split active (${activeSplit.parent} → ${activeSplit.name})` : ""}
                 {!activeSplit && proposal && !splitRefused ? ` · 1 split proposed (${proposal.name})` : ""}
               </span>
+              {bundle.session_corrections.length > 0 && (
+                <span className="sample-note sample-note-block">
+                  Sample run: {count(bundle.session_corrections.length)} corrections were played in on this made-up business
+                  ({count(bundle.session_corrections.filter((c) => c.verdict === "approve").length)} approved,{" "}
+                  {count(bundle.session_corrections.filter((c) => c.verdict === "edit").length)} edited) so you can see a split happen. With your own files it starts from zero.
+                </span>
+              )}
             </>
           }
         />
@@ -93,7 +100,7 @@ export function Team({ openUid }: { openUid?: string }) {
             <span className="tree-root-node" aria-hidden="true" />
             <div className="tree-root-body">
               <span className="tree-root-name">{bundle.meta.name}</span>
-              <span className="tree-root-meta">Sam (owner) · everything needs your yes until a helper earns trust</span>
+              <span className="tree-root-meta">You (owner) · everything needs your yes until a helper earns trust</span>
             </div>
           </div>
 

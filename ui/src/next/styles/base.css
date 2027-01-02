@@ -28,6 +28,8 @@ h1:focus-visible, h2:focus-visible, main:focus-visible { outline: none; }
 .topstrip { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
   padding: var(--s-2) var(--s-6); border-bottom: 1px solid var(--line-hair); background: var(--bg); min-height: 44px; }
 .topstrip-headline { font-size: var(--t-xs); line-height: var(--lh-xs); color: var(--text-2); font-weight: var(--w-med); }
+.sample-pick { display: inline-flex; align-items: center; gap: var(--s-2); flex: none; }
+.sample-pick-label { font-size: var(--t-xs); line-height: var(--lh-xs); color: var(--text-3); }
 .sample-switch { display: inline-flex; align-items: center; border: 1px solid var(--line-hair); border-radius: var(--r-sm); overflow: hidden; flex: none; }
 .sample-btn { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 var(--s-2);
   background: transparent; border: 0; border-right: 1px solid var(--line-hair); cursor: pointer;
@@ -75,6 +77,9 @@ h1:focus-visible, h2:focus-visible, main:focus-visible { outline: none; }
   .shell { grid-template-columns: 1fr; padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
   .rail { display: none; }
   .topstrip { flex-direction: column; align-items: stretch; gap: var(--s-2); padding: var(--s-2) var(--s-4); }
+  .sample-pick { display: grid; gap: var(--s-1); }
+  .sample-switch { display: flex; }
+  .sample-btn { flex: 1; justify-content: center; padding: 0 var(--s-1); }
   .sample-switch { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
   .sample-btn { justify-content: center; height: 32px; padding: 0 var(--s-1); }
   .bottombar { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; inset: auto 0 0 0; z-index: 20;
@@ -91,6 +96,7 @@ h1:focus-visible, h2:focus-visible, main:focus-visible { outline: none; }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-4); padding: var(--s-5) var(--s-6) var(--s-4); }
 .page-head-title { display: flex; align-items: baseline; gap: var(--s-3); flex-wrap: wrap; }
 .page-head h1 { font-size: var(--t-xl); line-height: var(--lh-xl); font-weight: var(--w-bold); font-stretch: var(--wide); letter-spacing: var(--track-wide); }
+.page-head-sub .sample-note-block { display: block; margin-top: var(--s-1); }
 .page-head-sub { margin-top: var(--s-2); font-size: var(--t-sm); line-height: var(--lh-sm); color: var(--text-2); max-width: var(--measure); }
 .page-head-action { flex: none; }
 @media (max-width: 767px) { .page-head { padding: var(--s-4) var(--s-4) var(--s-3); flex-wrap: wrap; } }
