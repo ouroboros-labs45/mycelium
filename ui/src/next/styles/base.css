@@ -46,6 +46,7 @@ h1:focus-visible, h2:focus-visible, main:focus-visible { outline: none; }
 .rail-biz { display: flex; flex-direction: column; gap: 3px; padding: var(--s-1) var(--s-2) 0; }
 .rail-biz-name { font-size: var(--t-sm); line-height: var(--lh-sm); font-weight: var(--w-bold); color: var(--text); font-stretch: var(--wide); }
 .rail-biz-size { font-size: var(--t-xs); line-height: var(--lh-xs); color: var(--text-3); }
+.rail-biz-source { display: flex; align-items: center; gap: var(--s-1); font-size: var(--t-xs); line-height: var(--lh-xs); color: var(--text-3); }
 .rail-search { display: flex; align-items: center; gap: var(--s-2); height: var(--h-sm); padding: 0 var(--s-2);
   background: var(--bg); border: 1px solid var(--line-hair); border-radius: var(--r-sm); font-size: var(--t-sm); color: var(--text-3); cursor: pointer; text-align: left; }
 .rail-search span { flex: 1; }

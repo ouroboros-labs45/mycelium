@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useRoute } from "../lib/router";
-import { getSample, SAMPLE_ORDER } from "../data/samples";
+import { getSample, SAMPLE_ORDER, type DataSource } from "../data/samples";
 import { decisionKey, store, useStore } from "../lib/store";
 import type { SampleId } from "../data/types";
 import { Badge } from "../ui/ui";
@@ -8,7 +8,7 @@ import { Search } from "./Search";
 
 type Place = { to: string; label: string; hint: string; meta?: string; icon: ReactNode };
 
-export function Shell({ children }: { children: ReactNode }) {
+export function Shell({ children, source }: { children: ReactNode; source: DataSource }) {
   const { path, go } = useRoute();
   const sampleId = useStore((s) => s.sample);
   const splitActive = useStore((s) => s.splitActive[s.sample]);
@@ -70,8 +70,13 @@ export function Shell({ children }: { children: ReactNode }) {
       <nav className="rail" aria-label="Main">
         <div className="rail-biz">
           <span className="rail-biz-name">{bundle.meta.name}</span>
-          <span className="rail-biz-size">{bundle.meta.size} · {bundle.meta.currency}</span>
-          <Badge kind="REAL" title="Real engine running on a made-up contract sample." />
+          <span className="rail-biz-size">{bundle.meta.size}, {bundle.meta.currency}</span>
+          <span className="rail-biz-source" role="status" title={source.kind === "frozen" ? source.reason : undefined}>
+            <Badge kind="REAL" title="Real engine running on a made-up contract sample." />
+            {source.kind === "live" && "Live from the engine"}
+            {source.kind === "loading" && "Asking the engine…"}
+            {source.kind === "frozen" && "Saved engine run"}
+          </span>
         </div>
 
         <button className="rail-search" type="button" onClick={() => setSearchOpen(true)} aria-keyshortcuts="Control+K Meta+K /">

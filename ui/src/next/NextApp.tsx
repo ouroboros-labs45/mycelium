@@ -6,7 +6,7 @@ import { Past, type PastOpen } from "./pages/past/Past";
 import { Today } from "./pages/today/Today";
 import { Team } from "./pages/team/Team";
 import { PageHeader, Badge } from "./ui/ui";
-import { getSample } from "./data/samples";
+import { getSample, useLiveSample } from "./data/samples";
 import { useStore } from "./lib/store";
 import type { Kind } from "./data/types";
 
@@ -92,9 +92,11 @@ function Pages() {
 }
 
 export function NextApp() {
+  const sampleId = useStore((s) => s.sample);
+  const source = useLiveSample(sampleId);
   return (
     <Router>
-      <Shell>
+      <Shell source={source}>
         <Pages />
       </Shell>
     </Router>

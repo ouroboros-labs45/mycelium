@@ -1,5 +1,8 @@
-// Contract sample bundles generated directly by the real engine (origin/next/rewind-dreams)
-// on the three contract samples: vendor (KES), repair (AED), distributor (GBP).
+// Sample bundles for the three contract samples: vendor (KES), repair (AED), distributor (GBP).
+// Live first: each bundle is rebuilt from the engine's /api/next/* routes (data/live.ts). The frozen JSON is an
+// earlier run of the same engine (scripts/next/redesign_samples.py) and stays on screen if the engine can't be reached.
+import { useEffect, useSyncExternalStore } from "react";
+import { fetchLiveBundle } from "./live";
 import vendorRaw from "./samples/vendor.json";
 import repairRaw from "./samples/repair.json";
 import distributorRaw from "./samples/distributor.json";
@@ -27,12 +30,67 @@ export interface IndexedSample {
   totalClean: number;
 }
 
-const cache = new Map<SampleId, IndexedSample>();
+export type DataSource =
+  | { kind: "loading" }
+  | { kind: "live" }
+  | { kind: "frozen"; reason: string };
+
+const live = new Map<SampleId, SampleBundle>();
+const source = new Map<SampleId, DataSource>();
+const inflight = new Set<SampleId>();
+const subs = new Set<() => void>();
+let version = 0;
+const bump = () => {
+  version += 1;
+  subs.forEach((f) => f());
+};
+
+function loadLive(id: SampleId) {
+  if (live.has(id) || inflight.has(id)) return;
+  inflight.add(id);
+  source.set(id, { kind: "loading" });
+  bump();
+  fetchLiveBundle(id, SAMPLES[id])
+    .then((b) => {
+      live.set(id, b);
+      source.set(id, { kind: "live" });
+    })
+    .catch((e: unknown) => {
+      const reason = e instanceof Error && e.name !== "AbortError" ? e.message : "The engine took too long to answer.";
+      source.set(id, { kind: "frozen", reason });
+    })
+    .finally(() => {
+      inflight.delete(id);
+      bump();
+    });
+}
+
+/** Starts the live load for a sample and re-renders the caller when it lands. Returns where the numbers come from. */
+export function useLiveSample(id: SampleId): DataSource {
+  useSyncExternalStore(
+    (f) => {
+      subs.add(f);
+      return () => subs.delete(f);
+    },
+    () => version,
+  );
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has("frozen")) {
+      source.set(id, { kind: "frozen", reason: "Asked for the saved run." });
+      bump();
+      return;
+    }
+    loadLive(id);
+  }, [id]);
+  return source.get(id) ?? { kind: "loading" };
+}
+
+const cache = new WeakMap<SampleBundle, IndexedSample>();
 
 export function getSample(id: SampleId): IndexedSample {
-  const hit = cache.get(id);
+  const bundle = live.get(id) ?? SAMPLES[id] ?? SAMPLES.repair;
+  const hit = cache.get(bundle);
   if (hit) return hit;
-  const bundle = SAMPLES[id] ?? SAMPLES.repair;
   const catchByUid = new Map<string, CatchRow>();
   const catchById = new Map<string, CatchRow>();
   for (const c of bundle.rewind.catches) {
@@ -48,7 +106,7 @@ export function getSample(id: SampleId): IndexedSample {
   const totalChecked = Object.values(bundle.rewind.checked).reduce((a, b) => a + b, 0);
   const totalClean = Object.values(bundle.rewind.clean).reduce((a, b) => a + b, 0);
   const idx: IndexedSample = { bundle, catchByUid, catchById, findingByUid, findingByJobId, totalChecked, totalClean };
-  cache.set(id, idx);
+  cache.set(bundle, idx);
   return idx;
 }
 
