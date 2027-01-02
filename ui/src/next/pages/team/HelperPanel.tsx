@@ -109,18 +109,19 @@ export function HelperPanel({
         </div>
       </div>
 
-      <p className="panel-kicker">
+
+      <h2 id="helper-h" className="panel-h" tabIndex={-1}>{helper.name}</h2>
+
+      <p className="panel-sub">
         {parentHelper ? (
           <>
-            Split from <Link to={`/team/${parentHelper.uid}`} className="textlink">{parentHelper.name}</Link>
+            Split off from <Link to={`/team/${parentHelper.uid}`} className="textlink">{parentHelper.name}</Link>
           </>
         ) : (
           "Helper"
         )}
-        <span> · {helper.kinds.map((k) => KIND_LABEL[k]).join(" · ")}</span>
+        <span> handles {helper.kinds.map((k) => KIND_LABEL[k].toLowerCase()).join(", ")}</span>
       </p>
-
-      <h2 id="helper-h" className="panel-h" tabIndex={-1}>{helper.name}</h2>
 
       <div className="helper-hero-nums">
         <NumButton
@@ -171,7 +172,7 @@ export function HelperPanel({
             })}
           </ul>
           <p className="split-box-note">
-            Undoing removes the split and merges scorecards back immediately — everything is re-derived from the same corrections.
+            Undoing removes the split and merges the scorecards back at once. Everything is worked out again from the same corrections.
           </p>
         </section>
       )}
@@ -251,8 +252,8 @@ export function HelperPanel({
               ) : (
                 "0 judged"
               )}
-              {" · "}
-              {count(helper.scorecard.approved)} approved as written · {count(helper.scorecard.edited)} edited ·{" "}
+              {", "}
+              {count(helper.scorecard.approved)} approved as written, {count(helper.scorecard.edited)} edited,{" "}
               {count(helper.scorecard.rejected)} rejected
               {helper.scorecard.rate_ok != null ? ` (${pct(helper.scorecard.rate_ok)} ok)` : ""}
             </dd>

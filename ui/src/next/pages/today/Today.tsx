@@ -157,7 +157,7 @@ export function Today({ openUid }: { openUid?: string }) {
           <div className="queue-head">
             <h2 id="queue-h" className="queue-h">Queue ({count(items.length)})</h2>
             <KeyHint id="today-keys">
-              <kbd>J</kbd>/<kbd>K</kbd> move · <kbd>A</kbd> approve · <kbd>E</kbd> edit · <kbd>R</kbd> reject
+              <kbd>J</kbd>/<kbd>K</kbd> move, <kbd>A</kbd> approve, <kbd>E</kbd> edit, <kbd>R</kbd> reject
             </KeyHint>
           </div>
 

@@ -46,7 +46,7 @@ export function SourceRows({ rows, caption, initialLimit = 10, highlightUid }: {
                 </div>
               </td>
               <td className="n">
-                {r.money != null ? <Money minor={r.money} currency={r.currency} alwaysDecimals /> : <span className="src">—</span>}
+                {r.money != null ? <Money minor={r.money} currency={r.currency} alwaysDecimals /> : <span className="src">none</span>}
               </td>
             </tr>
           ))}

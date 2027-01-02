@@ -86,7 +86,7 @@ export function FindingPanel({ finding, onClose }: { finding: ContractFinding; o
               Open draft in Today
             </Button>
             <p className="panel-note">
-              Action: {finding.next_step.what}. Ready in Today — nothing sends until you approve.
+              Action: {finding.next_step.what}. Ready in Today. Nothing sends until you approve.
             </p>
           </>
         ) : (

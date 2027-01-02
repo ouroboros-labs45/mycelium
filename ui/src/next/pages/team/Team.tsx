@@ -132,7 +132,7 @@ export function Team({ openUid }: { openUid?: string }) {
                           </Status>
                         </span>
                         <span className="helper-kinds">
-                          {h.kinds.map((k) => KIND_LABEL[k]).join(" · ")}
+                          {h.kinds.map((k) => KIND_LABEL[k]).join(", ")}
                         </span>
                         <span className="helper-score">
                           {h.scorecard.judged > 0
@@ -216,10 +216,10 @@ export function Team({ openUid }: { openUid?: string }) {
                                       </Status>
                                     </span>
                                     <span className="helper-kinds">
-                                      {child.kinds.map((k) => KIND_LABEL[k]).join(" · ")}
+                                      {child.kinds.map((k) => KIND_LABEL[k]).join(", ")}
                                     </span>
                                     <span className="helper-score">
-                                      {count(child.scorecard.judged)} judged · {pct(child.scorecard.rate_ok)} approved ·{" "}
+                                      {count(child.scorecard.judged)} judged, {pct(child.scorecard.rate_ok)} approved,{" "}
                                       {count(child.scorecard.edited)} edited
                                     </span>
                                   </Link>

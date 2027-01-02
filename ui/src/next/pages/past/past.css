@@ -65,7 +65,7 @@
 }
 @media (max-width: 767px) {
   .past-answer, .past-all { padding-left: var(--s-4); padding-right: var(--s-4); }
-  .past-total-num { font-size: 36px; line-height: 40px; }
+  .past-total-num { font-size: 2.25rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .past-top-row { grid-template-columns: 20px minmax(0, 1fr); }
   .past-top-amt { grid-column: 2; font-size: var(--t-md); padding-top: 2px; }
   .past-next .btn { width: 100%; }
@@ -96,7 +96,7 @@
 @media (max-width: 767px) {
   .rewind { padding: var(--s-4); }
   .rewind-found { margin-top: var(--s-4); }
-  .rewind-found .money { font-size: 36px; line-height: 40px; }
+  .rewind-found .money { font-size: 2.25rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .rewind-row { grid-template-columns: 10px 52px minmax(0, 1fr); }
   .rewind-text { white-space: normal; }
   .rewind-amt { grid-column: 3; }

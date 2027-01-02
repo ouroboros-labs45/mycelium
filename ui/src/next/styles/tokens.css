@@ -52,12 +52,12 @@
   --font: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --wide: 118%;          /* titles only */
   --normal: 100%;
-  --t-xs: 12px;  --lh-xs: 16px;   /* badges, axis labels */
-  --t-sm: 14px;  --lh-sm: 20px;   /* dense rows */
-  --t-md: 16px;  --lh-md: 24px;   /* reading */
-  --t-lg: 20px;  --lh-lg: 28px;   /* section titles */
-  --t-xl: 28px;  --lh-xl: 32px;   /* page title, wide */
-  --t-hero: 48px; --lh-hero: 52px; /* one number per page at most */
+  --t-xs: 0.75rem;  --lh-xs: 1.34;   /* badges, axis labels */
+  --t-sm: 0.875rem; --lh-sm: 1.43;   /* dense rows */
+  --t-md: 1rem;  --lh-md: 1.5;   /* reading */
+  --t-lg: 1.25rem;  --lh-lg: 1.4;   /* section titles */
+  --t-xl: 1.75rem;  --lh-xl: 1.15;   /* page title, wide */
+  --t-hero: 3rem; --lh-hero: 1.1; /* one number per page at most */
   --w-reg: 400; --w-med: 550; --w-bold: 700;
   --track-wide: -0.01em;
   --measure: 68ch;

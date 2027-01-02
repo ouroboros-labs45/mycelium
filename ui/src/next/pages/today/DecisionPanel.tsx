@@ -94,19 +94,19 @@ export function DecisionPanel({
           </button>
           <div className="decision-top-badges">
             <Badge kind="TEST MODE" title="No message or payment leaves this browser in test mode." />
-            <span className="decision-step">Step {decision.level + 1} of 4 · {trustLabel}</span>
+            <span className="decision-step">Step {decision.level + 1} of 4: {trustLabel}</span>
           </div>
         </div>
 
         <header className="decision-head">
-          <p className="panel-kicker">
-            <Link to={`/team/${decision.helper_uid}`} className="textlink">{decision.job.helper}</Link>
-            <span> · {KIND_LABEL[decision.job.kind]}</span>
-            {decision.job.branch ? <span> · {decision.job.branch}</span> : null}
-          </p>
           <h2 id="decision-h" className="decision-h" tabIndex={-1}>
-            {decision.job.who} — {decision.job.work}
+            {decision.job.who}: {decision.job.work}
           </h2>
+          <p className="panel-sub">
+            <Link to={`/team/${decision.helper_uid}`} className="textlink">{decision.job.helper}</Link>
+            <span> handles {KIND_LABEL[decision.job.kind].toLowerCase()}</span>
+            {decision.job.branch ? <span> at {decision.job.branch}</span> : null}
+          </p>
           <div className="decision-worth-row">
             <NumButton
               onClick={jumpToEvidence}
