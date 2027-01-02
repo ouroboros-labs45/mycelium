@@ -22,11 +22,13 @@
     ]
   },
   "index.html": {
-    "file": "assets/index-Bq38iTy2.js",
+    "file": "assets/index-Cbnlz3oz.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
     "dynamicImports": [
+      "src/next/NextApp.tsx",
+      "src/next/Next.tsx",
       "src/Fees.tsx",
       "src/onboard/Onboard.tsx",
       "src/front/FrontPage.tsx",
@@ -37,7 +39,7 @@
     ]
   },
   "src/App.tsx": {
-    "file": "assets/App-ChbvYKFg.js",
+    "file": "assets/App-DLDDyQEY.js",
     "name": "App",
     "src": "src/App.tsx",
     "isDynamicEntry": true,
@@ -48,7 +50,7 @@
     ]
   },
   "src/Fees.tsx": {
-    "file": "assets/Fees-BhGDMR7b.js",
+    "file": "assets/Fees-KBgv3Tsf.js",
     "name": "Fees",
     "src": "src/Fees.tsx",
     "isDynamicEntry": true,
@@ -65,7 +67,7 @@
     ]
   },
   "src/film/Film.tsx": {
-    "file": "assets/Film-CiV5IjI9.js",
+    "file": "assets/Film-BWQxxGSy.js",
     "name": "Film",
     "src": "src/film/Film.tsx",
     "isDynamicEntry": true,
@@ -671,7 +673,7 @@
     "src": "src/film/clips/no_wide_1.jpg"
   },
   "src/front/FrontPage.tsx": {
-    "file": "assets/FrontPage-BBRj2qeY.js",
+    "file": "assets/FrontPage-DlgLc3r1.js",
     "name": "FrontPage",
     "src": "src/front/FrontPage.tsx",
     "isDynamicEntry": true,
@@ -705,7 +707,7 @@
     "src": "src/front/assets/paper.jpg"
   },
   "src/grow/Grow.tsx": {
-    "file": "assets/Grow-NES_LpY7.js",
+    "file": "assets/Grow-Chgmp5R9.js",
     "name": "Grow",
     "src": "src/grow/Grow.tsx",
     "isDynamicEntry": true,
@@ -721,8 +723,41 @@
       "assets/paper-BUzJIBBr.jpg"
     ]
   },
+  "src/next/Next.tsx": {
+    "file": "assets/Next--eqVqybU.js",
+    "name": "Next",
+    "src": "src/next/Next.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ],
+    "css": [
+      "assets/Next-CxKSnOD_.css",
+      "assets/tokens-BTAkiBkv.css"
+    ],
+    "assets": [
+      "assets/archivo-latin-ext-standard-normal-7khWdh9v.woff2",
+      "assets/archivo-latin-standard-normal-DY7AcnAa.woff2"
+    ]
+  },
+  "src/next/NextApp.tsx": {
+    "file": "assets/NextApp-DLHnnXyy.js",
+    "name": "NextApp",
+    "src": "src/next/NextApp.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ],
+    "css": [
+      "assets/NextApp-C0nz8DwV.css"
+    ],
+    "assets": [
+      "assets/archivo-latin-standard-normal-DY7AcnAa.woff2",
+      "assets/archivo-latin-ext-standard-normal-7khWdh9v.woff2"
+    ]
+  },
   "src/onboard/Onboard.tsx": {
-    "file": "assets/Onboard-D69ct_9K.js",
+    "file": "assets/Onboard-B9R3tUjs.js",
     "name": "Onboard",
     "src": "src/onboard/Onboard.tsx",
     "isDynamicEntry": true,
@@ -748,7 +783,7 @@
     "src": "src/styles.css"
   },
   "src/team/Team.tsx": {
-    "file": "assets/Team-j6a2cyrY.js",
+    "file": "assets/Team-B8PDutN4.js",
     "name": "Team",
     "src": "src/team/Team.tsx",
     "isDynamicEntry": true,
@@ -772,7 +807,7 @@
     "src": "src/team/paper-fibre.png"
   },
   "src/team/scene.ts": {
-    "file": "assets/scene-DFaUE-51.js",
+    "file": "assets/scene-CNkP3xnC.js",
     "name": "scene",
     "src": "src/team/scene.ts",
     "isDynamicEntry": true,

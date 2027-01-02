@@ -10,6 +10,9 @@ const wantsApp = ["details", "hood", "story"].includes(q.get("view") ?? "") ||
 
 const el = document.getElementById("root")!;
 
+// The plain address opens the redesign on the repair shop sample. The earlier app stays at /?view=onboard.
+if (location.pathname === "/" && !location.search) history.replaceState(null, "", "/next/past");
+
 if (location.pathname === "/next" || location.pathname.startsWith("/next/") || q.get("view") === "redesign") {
   // The redesign (Past, Today, Ahead, Team) at /next/*. Its own chunk; ?view=next stays the engine's screen.
   void import("./next/NextApp").then(({ NextApp }) => createRoot(el).render(<StrictMode><NextApp /></StrictMode>));

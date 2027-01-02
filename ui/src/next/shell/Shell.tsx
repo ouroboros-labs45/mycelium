@@ -104,9 +104,12 @@ export function Shell({ children, source }: { children: ReactNode; source: DataS
           <Link to="/settings" className="rail-link rail-settings" aria-current={path.startsWith("/settings") ? "page" : undefined}>
             <span className="rail-label">
               Settings
-              <span className="rail-hint">Rules, links · CONCEPT</span>
+              <span className="rail-hint">Rules and links, CONCEPT</span>
             </span>
           </Link>
+          <a href="/?view=onboard" className="rail-link rail-old">
+            <span className="rail-label">Earlier version</span>
+          </a>
         </div>
       </nav>
 

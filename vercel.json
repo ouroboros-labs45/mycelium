@@ -33,6 +33,18 @@
     {
       "source": "/api/(.*)",
       "destination": "/api/index.py"
+    },
+    {
+      "source": "/next/:p*/:kind(assets|fonts)/:file*",
+      "destination": "/:kind/:file*"
+    },
+    {
+      "source": "/next/:p*/favicon.svg",
+      "destination": "/favicon.svg"
+    },
+    {
+      "source": "/next/:p*",
+      "destination": "/index.html"
     }
   ]
 }

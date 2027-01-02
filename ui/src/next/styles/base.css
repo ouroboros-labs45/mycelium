@@ -72,7 +72,8 @@ h1:focus-visible, h2:focus-visible, main:focus-visible { outline: none; }
 .rail-hint { font-size: var(--t-xs); line-height: var(--lh-xs); font-weight: var(--w-reg); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rail-meta { font-size: var(--t-xs); font-variant-numeric: tabular-nums; color: var(--text-2); white-space: nowrap; font-weight: var(--w-reg); }
 .rail-foot { margin-top: auto; border-top: 1px solid var(--line-hair); padding-top: var(--s-2); }
-.rail-settings { padding-left: calc(var(--s-2) + 22px); }
+.rail-settings, .rail-old { padding-left: calc(var(--s-2) + 22px); }
+.rail-old { color: var(--text-3); font-size: 0.8125rem; }
 
 .bottombar { display: none; }
 
