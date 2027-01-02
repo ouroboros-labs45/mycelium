@@ -23,3 +23,6 @@ brand/audio/**/*.wav
 .qa/
 ui/dist-prev/
 ui/.ssr/
+
+# Impeccable engine download, kept in-repo
+.impeccable/
